@@ -17,6 +17,9 @@
 - **Gift senders ranked by spending:** **Top Gifters** in **Danmu Statistics** now ranks viewers by what they spent instead of by how many gifts they sent, and includes the price of Bilibili super chats and guard purchases. Existing sessions are still ranked by the number of gifts. See [Configure the summary](https://docs.srec.rs/en/guides/danmu#configure-the-summary).
 - **Automatic multi-CDN failover without quality downgrade:** Recordings on multi-CDN platforms (such as Bilibili, Douyin, Huya, Douyu and Redbook) now fail over automatically across backup CDNs at the same quality when a source fails to start or disconnects. Degraded CDNs enter a temporary per-streamer cooldown so retries switch straight to healthy mirrors without lowering stream quality or affecting other streamers.
 - **Chat connection status and notifications:** When a recording loses its chat connection, the streamer card now shows **Chat reconnecting** until chat works again. The new **Chat disconnected** notification is sent once chat has been down for 5 minutes, followed by **Chat reconnected** when it returns. See [Record chat and view statistics](https://docs.srec.rs/en/guides/danmu#understand-live-and-interrupted-sessions).
+- **Category filters in the web interface:** A streamer's filters can now include **Category**, which records only streams in the games or site sections you list. A stream matches when any one of its categories is listed. Filters created through the API must list each name separately instead of as one entry such as `A, B`. See [Category filters](https://docs.srec.rs/en/guides/schedules#category-filters).
+- **Stream categories from more platforms:** Notifications and category filters now also work with the categories of AcFun, Douyu, Huya, Douyin and Picarto streams, and with Bilibili's own areas besides the tags of a room.
+- **Stream start times and viewer counts:** A session's page now also shows when the stream itself went live, which can be earlier than the start of the recording, for AcFun, Bilibili, Douyin, Douyu, Huya, PandaTV, SOOP, TikTok and Twitch. The bars of a streamer's check history show how many people were watching on AcFun, Douyin, PandaTV, Picarto, TikTok and Twitch. See [Start times and viewer counts](https://docs.srec.rs/en/platforms/#start-times-and-viewer-counts).
 
 ## Recording and recovery
 
@@ -38,8 +41,12 @@
 - Fixed every SOOP channel being reported as region-locked, live or not, on connections that SOOP treats as covered by the EU's GDPR, for example from Germany. Monitoring of these streamers stopped with **Fatal error** and does not restart by itself: after upgrading, filter **Streamers** by **Fatal error**, select the SOOP ones and choose **Enable**. See [SOOP](https://docs.srec.rs/en/platforms/soop).
 - Fixed Twitch streams that the selected account may not watch, such as subscriber-only ones, failing with an unexplained error. The streamer now shows **Access restricted**, and rust-srec keeps checking. See [Twitch](https://docs.srec.rs/en/platforms/twitch).
 - Fixed recordings silently missing chat after the chat connection stopped responding without closing. rust-srec now notices this within 1 to 3 minutes and reconnects, on every platform with chat except SOOP.
+- Fixed notifications for AcFun, Douyu, Picarto and Twitch streams never including the cover image.
+- Fixed streamers that do not exist failing with an unexplained error on Huya when **Extraction API Mode** is set to **MP**. They are now reported as not found.
+- Fixed AcFun streamers being shown as offline when AcFun refused the check for another reason. The check now fails with the reason that AcFun gives, and failed checks on Bilibili, Twitch and Douyin (with **Force Mobile API** enabled) also include the platform's own explanation.
 
 ## Web interface
 
 - Fixed the recording player dialog on **Sessions** opening too narrow, hiding its close button and clipping player controls in shorter browser windows. The dialog now opens at full player width with a visible close button and fits the video frame inside shorter windows.
 - Fixed recordings and downloads with `#` in their file name, usually from a stream title such as `Ranked #3`, having no play button in the web interface or the desktop app.
+- Fixed AcFun streamers being shown without their profile picture.

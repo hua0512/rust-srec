@@ -1,6 +1,8 @@
+use std::collections::HashMap;
+
 use super::*;
 use crate::JobFailureOutcome;
-use crate::job_queue::parse_job_state;
+use crate::job_queue::{AttemptToken, parse_job_state};
 use srec_core::CoreError;
 use srec_sqlite::models::{DagExecutionStatus, DagStepStatus, JobDbModel};
 
@@ -222,16 +224,12 @@ async fn test_delete_dag_stands_down_active_jobs() {
         .unwrap();
 
     // Stands in for a worker claiming the job: dequeue is what registers its token.
-    let (claimed, _) = job_queue
+    let (claimed, token) = job_queue
         .dequeue(None)
         .await
         .unwrap()
         .expect("the root job is claimable");
     assert_eq!(claimed.id, created.root_job_ids[0]);
-    let token = job_queue
-        .get_cancellation_token(&claimed.id)
-        .await
-        .expect("dequeue registers a cancellation token");
     assert!(!token.is_cancelled());
     assert_eq!(job_queue.depth(), 1);
 
@@ -247,12 +245,7 @@ async fn test_delete_dag_stands_down_active_jobs() {
         "the deleted job still counted as queued"
     );
     assert!(job_queue.get_job(&claimed.id).await.unwrap().is_none());
-    assert!(
-        job_queue
-            .get_cancellation_token(&claimed.id)
-            .await
-            .is_none()
-    );
+    assert!(job_queue.attempt_token(&claimed.id).is_none());
     assert!(job_repo.get_job(&claimed.id).await.is_err());
 }
 
@@ -1138,13 +1131,26 @@ async fn job_attempt_failure_is_retried_or_applied_by_kind_budget_and_persistenc
             .clone()
             .unwrap()
     };
-    let record = |job_id: String| {
+    let mut claims = HashMap::new();
+    while let Some((job, claim)) = queue.dequeue(None).await.unwrap() {
+        claims.insert(job.id, claim);
+    }
+    let record = |job_id: String, claim: AttemptToken| {
         let queue = queue.clone();
         let job_repo = job_repo.clone();
         move |planned: Option<PlannedRetry>| async move {
             let retry_after = planned.map(|planned| planned.retry_after);
             let recorded = queue
-                .fail_with_step_info(&job_id, "boom", retry_after, Some("noop"), &[])
+                .fail_attempt_with_step_info(
+                    &job_id,
+                    &claim,
+                    "boom",
+                    retry_after,
+                    Some("noop"),
+                    &[],
+                    None,
+                    || {},
+                )
                 .await;
             // The failure write itself carries the planned retry, so a
             // reader or a restart right after it never sees one without
@@ -1173,7 +1179,7 @@ async fn job_attempt_failure_is_retried_or_applied_by_kind_budget_and_persistenc
         .on_job_attempt_failed(
             &step_id("A"),
             attempt(&job_a, 0, StepFailureKind::ProcessorError),
-            record(job_a.clone()),
+            record(job_a.clone(), claims[&job_a].clone()),
         )
         .await
         .unwrap();
@@ -1206,11 +1212,12 @@ async fn job_attempt_failure_is_retried_or_applied_by_kind_budget_and_persistenc
     // The sweeper re-queues A; its next failure spends the budget and
     // reaches the workflow: D is cancelled while the siblings keep running.
     queue.retry_job(&job_a).await.unwrap();
+    let (_, retried_claim) = queue.dequeue(None).await.unwrap().unwrap();
     let outcome = scheduler
         .on_job_attempt_failed(
             &step_id("A"),
             attempt(&job_a, 1, StepFailureKind::ProcessorError),
-            record(job_a.clone()),
+            record(job_a.clone(), retried_claim),
         )
         .await
         .unwrap();
@@ -1231,7 +1238,7 @@ async fn job_attempt_failure_is_retried_or_applied_by_kind_budget_and_persistenc
         .on_job_attempt_failed(
             &step_id("B"),
             attempt(&job_b, 0, StepFailureKind::NonRetryable),
-            record(job_b.clone()),
+            record(job_b.clone(), claims[&job_b].clone()),
         )
         .await
         .unwrap();
@@ -1246,7 +1253,7 @@ async fn job_attempt_failure_is_retried_or_applied_by_kind_budget_and_persistenc
         .on_job_attempt_failed(
             &step_id("B"),
             attempt(&job_b, 0, StepFailureKind::ProcessorError),
-            record(job_b.clone()),
+            record(job_b.clone(), claims[&job_b].clone()),
         )
         .await
         .unwrap();
@@ -1272,13 +1279,13 @@ async fn job_attempt_failure_is_retried_or_applied_by_kind_budget_and_persistenc
     );
     assert_eq!(
         job_repo.get_job(&job_e).await.unwrap().get_status(),
-        Some(JobStatus::Pending)
+        Some(JobStatus::Processing)
     );
     let outcome = scheduler
         .on_job_attempt_failed(
             &step_id("E"),
             attempt(&job_e, 0, StepFailureKind::ExecutionStart),
-            record(job_e.clone()),
+            record(job_e.clone(), claims[&job_e].clone()),
         )
         .await
         .unwrap();
@@ -1290,7 +1297,7 @@ async fn job_attempt_failure_is_retried_or_applied_by_kind_budget_and_persistenc
         .on_job_attempt_failed(
             &step_id("F"),
             attempt(&job_f, 0, StepFailureKind::ExecutionStart),
-            record(job_f.clone()),
+            record(job_f.clone(), claims[&job_f].clone()),
         )
         .await
         .unwrap();
@@ -1382,7 +1389,7 @@ async fn recovery_settles_active_jobs_of_terminal_workflows_before_claiming() {
             assert!(stored.completed_at.is_some());
             assert!(stored.retry_after.is_none());
             assert_eq!(queue.depth(), 0);
-            assert!(queue.get_cancellation_token(&job.id).await.is_none());
+            assert!(queue.attempt_token(&job.id).is_none());
             assert!(queue.dequeue(None).await.unwrap().is_none());
             assert_eq!(
                 queue.recover_jobs().await.unwrap(),
@@ -1427,7 +1434,7 @@ async fn cancelled_attempt_does_not_schedule_retry_or_apply_step_failure() {
         )
         .await
         .unwrap();
-    let (job, _) = queue.dequeue(None).await.unwrap().unwrap();
+    let (job, claim) = queue.dequeue(None).await.unwrap().unwrap();
     let trace = std::sync::Mutex::new(None);
     let outcome = scheduler
         .on_job_attempt_failed(
@@ -1444,19 +1451,23 @@ async fn cancelled_attempt_does_not_schedule_retry_or_apply_step_failure() {
                 let pool = &pool;
                 let trace = &trace;
                 let job_id = &job.id;
+                let claim = &claim;
                 let dag_id = &created.dag_id;
                 async move {
-                    // Cancellation wins after retry planning but before the conditional job update.
+                    // Cancellation wins after retry planning but before the failure is recorded.
                     scheduler.cancel_dag(dag_id).await.unwrap();
                     let observer = SqlTrace::install(pool).await;
                     *trace.lock().unwrap() = Some(observer);
                     queue
-                        .fail_with_step_info(
+                        .fail_attempt_with_step_info(
                             job_id,
+                            claim,
                             "late failure",
                             planned.map(|planned| planned.retry_after),
                             Some("noop"),
                             &[],
+                            None,
+                            || {},
                         )
                         .await
                 }
@@ -1480,7 +1491,7 @@ async fn cancelled_attempt_does_not_schedule_retry_or_apply_step_failure() {
         Some(DagExecutionStatus::Cancelled)
     );
     assert_eq!(queue.depth(), 0);
-    assert!(queue.get_cancellation_token(&job.id).await.is_none());
+    assert!(queue.attempt_token(&job.id).is_none());
     queue.stop_progress_aggregator().await;
 }
 
@@ -1529,9 +1540,9 @@ async fn failed_attempt_observability_errors_preserve_retry_and_cleanup() {
             )
             .await
             .unwrap();
-        let (job, _) = queue.dequeue(None).await.unwrap().unwrap();
+        let (job, claim) = queue.dequeue(None).await.unwrap().unwrap();
         assert_eq!(queue.depth(), 1);
-        assert!(queue.get_cancellation_token(&job.id).await.is_some());
+        assert!(queue.attempt_token(&job.id).is_some());
         sqlx::query(fault).execute(&pool).await.unwrap();
 
         let outcome = scheduler
@@ -1546,14 +1557,18 @@ async fn failed_attempt_observability_errors_preserve_retry_and_cleanup() {
                 |planned| {
                     let queue = &queue;
                     let job_id = &job.id;
+                    let claim = &claim;
                     async move {
                         queue
-                            .fail_with_step_info(
+                            .fail_attempt_with_step_info(
                                 job_id,
+                                claim,
                                 "upload failed",
                                 planned.map(|planned| planned.retry_after),
                                 Some("rclone"),
                                 &[],
+                                None,
+                                || {},
                             )
                             .await
                     }
@@ -1571,7 +1586,7 @@ async fn failed_attempt_observability_errors_preserve_retry_and_cleanup() {
             Some(planned.retry_after.as_millisecond())
         );
         assert_eq!(queue.depth(), 0);
-        assert!(queue.get_cancellation_token(&job.id).await.is_none());
+        assert!(queue.attempt_token(&job.id).is_none());
         assert_eq!(
             step_statuses(&dag_repo, &created.dag_id).await,
             ["upload=PROCESSING"]

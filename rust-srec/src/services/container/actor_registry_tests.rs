@@ -180,6 +180,7 @@ fn dummy_live_payload(title: &str) -> Box<LiveProbePayload> {
     Box::new(LiveProbePayload {
         title: title.to_owned(),
         category: None,
+        stream_start_time: None,
         avatar: None,
         cover_url: None,
         streams: vec![crate::monitor::StreamInfo {

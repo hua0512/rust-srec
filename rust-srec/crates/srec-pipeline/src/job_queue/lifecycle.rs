@@ -1,11 +1,9 @@
 //! Job enqueue, dequeue, completion, failure, retry, cancellation, and fan-out.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use jiff::Timestamp;
-use tokio_util::sync::CancellationToken;
 use tracing::{info, warn};
 
 use super::logs_progress::{extend_logs_capped, update_log_summary};
@@ -20,7 +18,7 @@ use crate::upload_events::{UploadStatusEvent, UploadTerminalStatus};
 use crate::{PipelineError as Error, PipelineResult as Result};
 use srec_core::CoreError;
 use srec_core::utils::json::{self, JsonContext};
-use srec_sqlite::models::{JobStatus, Pagination};
+use srec_sqlite::models::JobStatus;
 
 impl JobQueue {
     /// Enqueue a new job.
@@ -104,13 +102,6 @@ impl JobQueue {
         Ok(Some((job, attempt)))
     }
 
-    /// Mark a job as completed.
-    pub async fn complete(&self, job_id: &str, result: JobResult) -> Result<()> {
-        self.complete_if_processing_inner(job_id, None, result)
-            .await?;
-        Ok(())
-    }
-
     /// Mark a specific worker attempt as completed and report whether the job
     /// left an active state. A cancelled or superseded attempt is rejected, so
     /// it cannot overwrite the attempt a retry has started since.
@@ -120,27 +111,15 @@ impl JobQueue {
         attempt: &AttemptToken,
         result: JobResult,
     ) -> Result<bool> {
-        self.complete_if_processing_inner(job_id, Some(attempt), result)
-            .await
-    }
-
-    async fn complete_if_processing_inner(
-        &self,
-        job_id: &str,
-        expected_attempt: Option<&AttemptToken>,
-        result: JobResult,
-    ) -> Result<bool> {
         let attempt_lease = self.attempt_gate.read().await;
-        if let Some(attempt) = expected_attempt {
-            let owns_active = self
-                .cancellation_tokens
-                .get(job_id)
-                .is_some_and(|current| current.id() == attempt.id() && !current.is_cancelled());
-            if !owns_active {
-                drop(attempt_lease);
-                self.finalize_attempt(job_id, attempt).await;
-                return Ok(false);
-            }
+        let owns_active = self
+            .cancellation_tokens
+            .get(job_id)
+            .is_some_and(|current| current.id() == attempt.id() && !current.is_cancelled());
+        if !owns_active {
+            drop(attempt_lease);
+            self.finalize_attempt(job_id, attempt).await;
+            return Ok(false);
         }
 
         // Capture outputs for persistence before they are moved into cache/DB models.
@@ -153,12 +132,8 @@ impl JobQueue {
         let completed_streamer_id = db_job.streamer_id.clone();
 
         if db_job.get_status() != Some(JobStatus::Processing) {
-            if let Some(attempt) = expected_attempt {
-                drop(attempt_lease);
-                self.finalize_attempt(job_id, attempt).await;
-            } else {
-                self.finalize_cancelled_job(job_id);
-            }
+            drop(attempt_lease);
+            self.finalize_attempt(job_id, attempt).await;
             return Ok(false);
         }
 
@@ -182,12 +157,8 @@ impl JobQueue {
             .update_job_if_status(&db_job, JobStatus::Processing)
             .await?;
         if updated == 0 {
-            if let Some(attempt) = expected_attempt {
-                drop(attempt_lease);
-                self.finalize_attempt(job_id, attempt).await;
-            } else {
-                self.finalize_cancelled_job(job_id);
-            }
+            drop(attempt_lease);
+            self.finalize_attempt(job_id, attempt).await;
             return Ok(false);
         }
 
@@ -322,9 +293,9 @@ impl JobQueue {
         self.finish_long_job_tracking(job_id, true);
 
         // Cleanup in-memory tracking for this job.
-        let _ = self.cancellation_tokens.remove_if(job_id, |_, current| {
-            expected_attempt.is_none_or(|attempt| current.id() == attempt.id())
-        });
+        let _ = self
+            .cancellation_tokens
+            .remove_if(job_id, |_, current| current.id() == attempt.id());
         let _ = self.persisted_log_cursor.remove(job_id);
         self.progress_cache.remove(job_id);
 
@@ -333,7 +304,9 @@ impl JobQueue {
 
         Ok(true)
     }
-    /// Mark a job as failed.
+
+    /// Fail a job that no worker has claimed, so it has no attempt to check.
+    /// Workers settle theirs with `fail_attempt` and its variants.
     pub async fn fail(&self, job_id: &str, error: &str) -> Result<JobFailureOutcome> {
         let outcome = self
             .fail_internal(
@@ -380,25 +353,6 @@ impl JobQueue {
     }
 
     /// Fail before processor invocation without rewriting unavailable or invalid metadata.
-    pub async fn fail_execution_start(
-        &self,
-        job_id: &str,
-        error: &str,
-    ) -> Result<JobFailureOutcome> {
-        self.fail_internal(
-            job_id,
-            None,
-            error,
-            None,
-            None,
-            FailureMetadata::Preserve,
-            &[],
-            None,
-            || {},
-        )
-        .await
-    }
-
     pub(crate) async fn fail_execution_start_attempt(
         &self,
         job_id: &str,
@@ -419,39 +373,13 @@ impl JobQueue {
         .await
     }
 
-    /// Mark a job as failed with step information for observability.
+    /// Mark an attempt as failed with step information for observability.
     /// Records the error message, failing step, and processor name in execution_info.
     /// `retry_after` is when the job's automatic retry is due, if one is planned.
     /// `uploads` carries the per-file results an upload processor reported for
     /// a partially failed batch; inputs it does not cover are recorded as failed
-    /// with the job's error.
-    pub async fn fail_with_step_info(
-        &self,
-        job_id: &str,
-        error: &str,
-        retry_after: Option<Timestamp>,
-        processor_name: Option<&str>,
-        uploads: &[UploadResultItem],
-    ) -> Result<JobFailureOutcome> {
-        let outcome = self
-            .fail_internal(
-                job_id,
-                None,
-                error,
-                retry_after,
-                processor_name,
-                FailureMetadata::DatabaseLog,
-                uploads,
-                None,
-                || {},
-            )
-            .await?;
-        if outcome == JobFailureOutcome::Transitioned {
-            warn!(job_id, processor_name, error, "Job failed at pipeline step");
-        }
-        Ok(outcome)
-    }
-
+    /// with the job's error. `on_transitioned` runs only when this failure wins,
+    /// before a retry can claim the job.
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn fail_attempt_with_step_info(
         &self,
@@ -487,24 +415,7 @@ impl JobQueue {
     pub async fn get_job(&self, id: &str) -> Result<Option<Job>> {
         let repo = &self.job_repository;
         match repo.get_job(id).await {
-            Ok(db_job) => {
-                let job = db_model_to_job(&db_job);
-                if let Some(info) = &job.execution_info
-                    && !info.logs.is_empty()
-                {
-                    let (_, rows) = repo.list_execution_logs(id, &Pagination::new(0, 0)).await?;
-                    if rows > 0 {
-                        let owner: Arc<str> = Arc::from(id);
-                        for entry in &info.logs {
-                            entry.mark_persisted(owner.clone());
-                        }
-                    }
-                    // An empty log table may be a legacy snapshot-only job. Its
-                    // entries must be copied on the next snapshot update, before
-                    // new rows make list_job_logs stop using its legacy fallback.
-                }
-                Ok(Some(job))
-            }
+            Ok(db_job) => Ok(Some(db_model_to_job(&db_job))),
             Err(srec_sqlite::DbError::Core(CoreError::NotFound { .. })) => Ok(None),
             Err(e) => Err(e.into()),
         }
@@ -788,13 +699,6 @@ impl JobQueue {
             pipeline_id
         );
         Ok(cancelled_jobs)
-    }
-
-    /// Get the cancellation token for a job.
-    pub async fn get_cancellation_token(&self, job_id: &str) -> Option<CancellationToken> {
-        self.cancellation_tokens
-            .get(job_id)
-            .map(|t| t.token.clone())
     }
 
     /// The current attempt of a dequeued job, for the worker that must later

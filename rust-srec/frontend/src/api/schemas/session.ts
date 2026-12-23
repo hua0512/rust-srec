@@ -84,6 +84,9 @@ export const SessionSchema = z.object({
   title: z.string(),
   start_time: z.string(),
   end_time: z.string().nullable().optional(),
+  // When the broadcast began according to the platform. Null for platforms
+  // that do not report it and for sessions recorded before it was stored.
+  stream_start_time: z.string().nullable().optional(),
   duration_secs: z.number().nullable().optional(),
   output_count: z.number(),
   total_size_bytes: z.number(),

@@ -968,7 +968,7 @@ async fn failed_status_writes_retry_without_rerunning_and_allow_cancel_or_shutdo
                     Some(DagStepStatus::Processing)
                 );
                 assert_eq!(queue.depth(), 0);
-                assert!(queue.get_cancellation_token(&job_id).await.is_none());
+                assert!(queue.attempt_token(&job_id).is_none());
                 assert_eq!(failed_events, 0);
             }
             "cancel" => {
@@ -978,7 +978,7 @@ async fn failed_status_writes_retry_without_rerunning_and_allow_cancel_or_shutdo
                     Some(DagExecutionStatus::Cancelled)
                 );
                 assert_eq!(queue.depth(), 0);
-                assert!(queue.get_cancellation_token(&job_id).await.is_none());
+                assert!(queue.attempt_token(&job_id).is_none());
                 assert_eq!(failed_events, 0);
             }
             _ => {
@@ -1023,8 +1023,9 @@ async fn late_failures_preserve_terminal_jobs_and_do_not_emit_events() {
             }
             JobStatus::Completed => {
                 queue
-                    .complete(
+                    .complete_attempt(
                         &job.id,
+                        &attempt,
                         JobResult {
                             succeeded_inputs: Vec::new(),
                             skipped_inputs: Vec::new(),
@@ -1070,7 +1071,7 @@ async fn late_failures_preserve_terminal_jobs_and_do_not_emit_events() {
         assert!(receiver.try_recv().is_err());
         assert_eq!(
             queue
-                .fail_execution_start(&job.id, "late startup failure")
+                .fail_execution_start_attempt(&job.id, &facts.attempt, "late startup failure")
                 .await
                 .unwrap(),
             JobFailureOutcome::Unchanged
@@ -1084,7 +1085,7 @@ async fn late_failures_preserve_terminal_jobs_and_do_not_emit_events() {
             assert_eq!(stored.outputs, ["output.mp4"]);
         }
         assert_eq!(queue.depth(), 0);
-        assert!(queue.get_cancellation_token(&job.id).await.is_none());
+        assert!(queue.attempt_token(&job.id).is_none());
     }
     queue.stop_progress_aggregator().await;
 }
@@ -1144,7 +1145,7 @@ async fn rejected_attempt_metadata_never_invokes_processor_or_rewrites_history()
             PipelineEvent::JobFailed { .. }
         ));
         assert!(event_rx.try_recv().is_err());
-        assert!(queue.get_cancellation_token(&model.id).await.is_none());
+        assert!(queue.attempt_token(&model.id).is_none());
         assert_eq!(runner.active_workers.load(Ordering::SeqCst), 0);
         pool.close().await;
     }

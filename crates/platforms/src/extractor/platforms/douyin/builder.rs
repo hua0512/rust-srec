@@ -313,13 +313,19 @@ mod tests {
     }
 
     #[test]
-    fn forced_mobile_result_keeps_the_pc_broadcaster_identity() {
+    fn forced_mobile_result_keeps_the_pc_broadcaster_identity_and_category() {
         let config =
             Douyin::new(TEST_URL.to_string(), default_client(), None, None).force_mobile_api(true);
-        let pc = pc_identity_body(
+        let mut pc = pc_identity_body(
             "9007199254740993",
             room_fixture(StreamSource::Sdk, LIVE_FLV, LIVE_HLS),
         );
+        pc["data"]["data"][0]["game_data"] =
+            json!({"game_tag_info": {"is_game": 1, "game_tag_id": 2, "game_tag_name": "无畏契约"}});
+        pc["data"]["partition_road_map"] = json!({
+            "partition": {"id_str": "1", "type": 1, "title": "射击游戏"},
+            "sub_partition": {"partition": {"id_str": "2", "type": 1, "title": ""}}
+        });
         for app_body in [REFLOW_LIVE_ROOM, REFLOW_ENDED_ROOM] {
             let mut request = DouyinRequest::new(
                 config.extractor.cookies.clone(),
@@ -330,6 +336,11 @@ mod tests {
                 .extract_user_info_from_pc_response(&pc.to_string())
                 .unwrap();
             let info = request.parse_app_response(app_body).unwrap();
+            assert_eq!(
+                info.category,
+                info.is_live
+                    .then(|| ["无畏契约", "射击游戏"].map(String::from).to_vec())
+            );
             assert_eq!(
                 info.platform_metadata.unwrap().data["user_id"],
                 "9007199254740993"
@@ -521,6 +532,27 @@ mod tests {
                 .all(|stream| has_reflow_tag(&stream.url))
         );
         assert_eq!(info.title, "Test Room");
+        assert_eq!(
+            info.live_start_time.map(|at| at.as_second()),
+            Some(1_699_959_206)
+        );
+    }
+
+    #[test]
+    fn web_room_reports_when_it_opened_and_who_is_watching() {
+        for (display_type, viewers) in [(1, Some(4321)), (3, None)] {
+            let mut room = room_fixture(StreamSource::Sdk, LIVE_FLV, LIVE_HLS);
+            room["id_str"] = json!(((1_798_000_000_u64 << 32) | 0x1234_5678).to_string());
+            room["room_view_stats"] = json!({
+                "is_hidden": false, "display_type": display_type, "display_value": 4321
+            });
+            let info = parse_room_fixture(room, false, StreamSource::Sdk);
+            assert_eq!(
+                info.live_start_time.map(|at| at.as_second()),
+                Some(1_798_000_000)
+            );
+            assert_eq!(info.viewer_count, viewers, "display_type {display_type}");
+        }
     }
 
     #[test]
@@ -737,6 +769,26 @@ mod tests {
         );
         let media_info = result.unwrap();
         assert!(!media_info.is_live);
+    }
+
+    #[test]
+    fn refused_room_reports_the_platform_prompt_in_both_modes() {
+        let config = Douyin::new(TEST_URL.to_string(), default_client(), None, None);
+        let mut request =
+            DouyinRequest::new(config.extractor.cookies.clone(), &config, "123".to_string());
+        let body = r#"{"data":{"prompts":"该内容\u6682\u65f6无法查看"},"status_code":4001038}"#;
+
+        for error in [
+            request.parse_pc_response(body).unwrap_err(),
+            request
+                .extract_user_info_from_pc_response(body)
+                .unwrap_err(),
+        ] {
+            assert!(
+                matches!(&error, ExtractorError::ValidationError(message) if message.contains("该内容暂时无法查看")),
+                "{error:?}"
+            );
+        }
     }
 
     #[test]

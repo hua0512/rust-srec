@@ -234,14 +234,7 @@ fn media_info(page_url: &str, status: &Value) -> MediaInfo {
         .and_then(Value::as_array)
         .map(|streams| streams.iter().map(stream_info).collect())
         .unwrap_or_default();
-    let extras = status
-        .get("viewers")
-        .and_then(Value::as_u64)
-        .map(|viewers| {
-            [("viewer_count".to_owned(), viewers.to_string())]
-                .into_iter()
-                .collect()
-        });
+    let started_at = text(status, "started_at").and_then(|at| at.parse().ok());
     let unrecordable = status.get("unrecordable").cloned().and_then(|value| {
         serde_json::from_value::<platforms_parser::media::UnrecordableInfo>(value).ok()
     });
@@ -254,10 +247,12 @@ fn media_info(page_url: &str, status: &Value) -> MediaInfo {
     .category_one_opt(text(status, "category"))
     .artist_url_opt(text(status, "avatar"))
     .cover_url_opt(text(status, "cover"))
+    .live_start_time_opt(started_at)
+    .viewer_count_opt(status.get("viewers").and_then(Value::as_u64))
     .is_live(live)
     .streams(streams)
     .headers_opt(string_map(status.get("headers")))
-    .extras_opt(extras)
+    .extras_opt(string_map(status.get("extras")))
     .unrecordable_opt(unrecordable)
     .build()
 }
@@ -693,6 +688,18 @@ impl Live {
 
     pub fn viewers(mut self, viewers: u64) -> Self {
         self.0.insert("viewers".to_owned(), json!(viewers));
+        self
+    }
+
+    /// When the platform says the broadcast started (RFC 3339).
+    pub fn started_at(mut self, started_at: &str) -> Self {
+        self.0.insert("started_at".to_owned(), json!(started_at));
+        self
+    }
+
+    /// `MediaInfo.extras`.
+    pub fn extras(mut self, extras: Value) -> Self {
+        self.0.insert("extras".to_owned(), extras);
         self
     }
 

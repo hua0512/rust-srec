@@ -409,7 +409,7 @@ mod tests {
                     "invalid timezone must not turn the entire restrictive filter into a skipped row",
                 );
                 let now = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
-                assert!(!filter.matches("title", "category", now));
+                assert!(!filter.matches("title", &[], now));
                 assert!(filter.next_match_time(now).is_none());
                 assert!(filter.next_unmatch_time(now).is_none());
             }

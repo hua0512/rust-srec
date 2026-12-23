@@ -73,21 +73,11 @@ struct TwitcastingComment {
     from_user: Option<CommentUser>,
     #[serde(default, alias = "createdAt", alias = "created_at")]
     created_at: Option<i64>,
-    #[serde(default, alias = "num_comments")]
-    #[expect(
-        dead_code,
-        reason = "retained for protocol variants and forward-compatible response handling"
-    )]
-    num_comments: Option<u64>,
 }
 
 /// User info in comment
 #[derive(Debug, Deserialize, Default, Clone)]
 #[serde(rename_all = "camelCase")]
-#[expect(
-    dead_code,
-    reason = "retained for protocol variants and forward-compatible response handling"
-)]
 struct CommentUser {
     #[serde(default)]
     name: Option<String>,
@@ -101,8 +91,6 @@ struct CommentUser {
     user_id: Option<String>,
     #[serde(default, alias = "profile_image", alias = "image", alias = "avatar")]
     profile_image: Option<String>,
-    #[serde(default)]
-    grade: Option<i32>,
 }
 
 /// TwitCasting chat.

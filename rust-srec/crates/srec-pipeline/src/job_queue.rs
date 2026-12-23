@@ -19,6 +19,8 @@ use crate::manifest::PipelineInputManifest;
 use crate::repositories::{JobRepository, StagedOutputRepository, UploadRecordRepository};
 
 mod lifecycle;
+#[cfg(test)]
+mod log_tests;
 mod logs_progress;
 mod metadata;
 mod recovery;
@@ -248,18 +250,6 @@ pub struct JobExecutionInfo {
     pub extra_metadata: serde_json::Map<String, serde_json::Value>,
 }
 
-impl JobExecutionInfo {
-    /// Create a new empty execution info.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Add a log entry.
-    pub fn add_log(&mut self, entry: JobLogEntry) {
-        self.logs.push_back(entry);
-    }
-}
-
 /// A job in the queue.
 #[derive(Debug, Clone)]
 pub struct Job {
@@ -381,7 +371,7 @@ pub struct JobResult {
     /// Additional metadata.
     pub metadata: Option<String>,
     /// Per-file upload results (from `ProcessorOutput::uploads`); persisted
-    /// to `upload_records` by `JobQueue::complete` for upload job types.
+    /// to `upload_records` by `JobQueue::complete_attempt` for upload job types.
     pub uploads: Vec<UploadResultItem>,
     /// Execution logs.
     pub logs: Vec<JobLogEntry>,

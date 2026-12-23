@@ -85,8 +85,8 @@ pub enum LiveStatus {
         credential_snapshot: Option<std::sync::Arc<crate::credentials::CredentialSnapshot>>,
         /// Stream title.
         title: String,
-        /// Stream category (if available).
-        category: Option<String>,
+        /// Stream categories, empty if the platform gives none.
+        categories: Vec<String>,
         /// Stream start time (if available).
         started_at: Option<Timestamp>,
         /// Viewer count (if available).
@@ -178,6 +178,11 @@ impl std::fmt::Debug for LiveStatus {
             Self::UnsupportedPlatform => formatter.write_str("UnsupportedPlatform"),
         }
     }
+}
+
+/// Joins a stream's categories for display, or `None` without any.
+pub(crate) fn category_label(categories: &[String]) -> Option<String> {
+    (!categories.is_empty()).then(|| categories.join(", "))
 }
 
 /// Reason why a stream was filtered.
@@ -584,17 +589,7 @@ impl StreamDetector {
         }
 
         if media_info.is_live {
-            let category = media_info
-                .category
-                .as_ref()
-                .filter(|c| !c.is_empty())
-                .map(|c| c.join(", "));
-
-            let viewer_count = media_info
-                .extras
-                .as_ref()
-                .and_then(|extras| extras.get("viewer_count"))
-                .and_then(|v| v.parse::<u64>().ok());
+            let categories = media_info.category.take().unwrap_or_default();
 
             // Extract HTTP headers from MediaInfo.headers for download engines
             let media_headers = media_info.headers.as_ref().map(|h| {
@@ -704,8 +699,9 @@ impl StreamDetector {
                 streamer_name = %streamer.name,
                 streamer_url = %streamer.url,
                 title = %media_info.title,
-                category = ?category,
-                viewers = ?viewer_count,
+                categories = ?categories,
+                started_at = ?media_info.live_start_time,
+                viewers = ?media_info.viewer_count,
                 streams = streams.len(),
                 candidates = candidates.len(),
                 alternate_cdn = ?alternate_cdn,
@@ -719,11 +715,11 @@ impl StreamDetector {
                     credential_binding: None,
                     credential_snapshot: None,
                     title: media_info.title,
-                    category,
+                    categories,
                     avatar: media_info.artist_url.clone(),
                     cover_url: media_info.cover_url.clone(),
-                    started_at: None, // TODO: platforms crate doesn't provide start time
-                    viewer_count,
+                    started_at: media_info.live_start_time,
+                    viewer_count: media_info.viewer_count,
                     streams,
                     media_headers: media_headers.map(Box::new),
                     media_extras: media_extras.map(Box::new),
@@ -770,14 +766,14 @@ impl StreamDetector {
 
         // Apply filters
         if let LiveStatus::Live {
-            title, category, ..
+            title, categories, ..
         } = &status
         {
             let now = Timestamp::now();
             let mut next_check_hint: Option<Timestamp> = None;
 
             for filter in filters {
-                let matches = filter.matches(title, category.as_deref().unwrap_or(""), now);
+                let matches = filter.matches(title, categories, now);
 
                 if !matches {
                     let reason = match filter.filter_type() {
@@ -793,7 +789,7 @@ impl StreamDetector {
                     return Ok(LiveStatus::Filtered {
                         reason,
                         title: title.clone(),
-                        category: category.clone(),
+                        category: category_label(categories),
                     });
                 }
 
@@ -813,7 +809,7 @@ impl StreamDetector {
             // Attach the hint to the live status.
             if let LiveStatus::Live {
                 title,
-                category,
+                categories,
                 started_at,
                 viewer_count,
                 avatar,
@@ -830,7 +826,7 @@ impl StreamDetector {
                     credential_binding: None,
                     credential_snapshot: None,
                     title,
-                    category,
+                    categories,
                     started_at,
                     viewer_count,
                     avatar,

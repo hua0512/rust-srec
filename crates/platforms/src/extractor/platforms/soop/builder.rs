@@ -1,6 +1,7 @@
 use std::sync::LazyLock;
 
 use async_trait::async_trait;
+use jiff::{SignedDuration, Timestamp};
 use parking_lot::RwLock;
 use regex::Regex;
 use reqwest::header::{COOKIE, HeaderValue, REFERER};
@@ -16,7 +17,9 @@ use crate::extractor::platforms::soop::auth::login_for_cookies;
 use crate::extractor::platforms::soop::models::{
     SoopChannel, SoopPlayerResponse, SoopStationStatus, SoopStreamAssign, SoopViewPreset,
 };
-use crate::extractor::utils::{extras_get_str, merge_cookie_header_strs, merge_cookie_headers};
+use crate::extractor::utils::{
+    category_names, extras_get_str, merge_cookie_header_strs, merge_cookie_headers,
+};
 use crate::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
 
 pub static URL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
@@ -318,26 +321,8 @@ impl Soop {
     }
 
     fn categories(channel: &SoopChannel) -> Option<Vec<String>> {
-        let categories = channel
-            .category_tags
-            .as_deref()
-            .unwrap_or_default()
-            .iter()
-            .map(|category| category.trim())
-            .filter(|category| !category.is_empty())
-            .map(ToOwned::to_owned)
-            .collect::<Vec<_>>();
-
-        if !categories.is_empty() {
-            return Some(categories);
-        }
-
-        channel
-            .cate
-            .as_deref()
-            .map(str::trim)
-            .filter(|category| !category.is_empty())
-            .map(|category| vec![category.to_string()])
+        let tags = channel.category_tags.iter().flatten().map(String::as_str);
+        category_names(tags).or_else(|| category_names(channel.cate.as_deref()))
     }
 
     async fn build_offline_media_info(&self, channel_id: &str, channel: SoopChannel) -> MediaInfo {
@@ -624,6 +609,11 @@ impl PlatformExtractor for Soop {
         let ftk = channel.ftk.clone().filter(|s| !s.is_empty());
         let chpt = channel.chpt;
         let categories = Self::categories(&channel);
+        let live_start_time = channel.btime.and_then(|elapsed| {
+            Timestamp::now()
+                .checked_sub(SignedDuration::from_secs(elapsed.into()))
+                .ok()
+        });
         let presets = channel.viewpreset.unwrap_or_default();
 
         let streams = Self::build_streams(&channel_id, &bno, &rmd, &cdn, pwd, presets);
@@ -664,6 +654,7 @@ impl PlatformExtractor for Soop {
             .artist_url_opt(Self::profile_image_url(&channel_id))
             .cover_url(cover_url)
             .category_opt(categories)
+            .live_start_time_opt(live_start_time)
             .is_live(true)
             .streams(streams)
             .headers(self.extractor.get_platform_headers_map())

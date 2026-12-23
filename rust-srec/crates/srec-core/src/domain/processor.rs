@@ -253,19 +253,6 @@ impl PipelineInputManifest {
             .unwrap_or(&[])
     }
 
-    /// Every `(video, danmu)` combination within a segment, in segment order.
-    /// A segment with videos but no danmu yields nothing.
-    pub fn pairs(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.segments.iter().flat_map(|segment| {
-            segment.video.iter().flat_map(move |video| {
-                segment
-                    .danmu
-                    .iter()
-                    .map(move |danmu| (video.as_str(), danmu.as_str()))
-            })
-        })
-    }
-
     pub fn is_empty(&self) -> bool {
         self.segments
             .iter()

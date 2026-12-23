@@ -357,7 +357,8 @@
       "start_time"
     ],
     "nullable_epoch_ms": [
-      "end_time"
+      "end_time",
+      "stream_start_time"
     ],
     "non_timestamp_columns": [
       "id",

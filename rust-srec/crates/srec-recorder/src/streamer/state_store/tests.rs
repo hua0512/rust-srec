@@ -230,6 +230,7 @@ fn start_op() -> crate::recorder::DbCommitOp {
         streamer_name: "Original".into(),
         title: "Title".into(),
         category: None,
+        stream_start_time: None,
         current_avatar: None,
         new_avatar: Some("avatar".into()),
         cover_url: None,

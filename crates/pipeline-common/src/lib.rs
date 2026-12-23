@@ -51,7 +51,7 @@ pub use manual_split::{
     ManualSplitControl, ManualSplitError, ManualSplitExpiryReason, ManualSplitSnapshot,
     ManualSplitStatus, ManualSplitUpdates,
 };
-pub use pipeline::{Pipeline, ProgressSink, ProgressThrottle};
+pub use pipeline::Pipeline;
 pub use processor::Processor;
 pub use run_completion::{RunCompletionError, settle_run};
 pub use utils::{

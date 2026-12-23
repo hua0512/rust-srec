@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use regex::Regex;
+use serde::de::{Deserialize, DeserializeOwned, Deserializer};
 use serde_json::Value;
 
 use crate::extractor::error::ExtractorError;
@@ -67,6 +68,30 @@ pub fn extras_get_u64(extras: Option<&Value>, key: &str) -> Option<u64> {
             None
         }
     })
+}
+
+/// Reads a field that recording does not depend on. A value of an unexpected
+/// type counts as missing, so a site that changes the field cannot make the
+/// whole reply unreadable. Combine it with `default` for a missing field.
+pub(crate) fn lenient<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned,
+{
+    Ok(T::deserialize(Value::deserialize(deserializer)?).ok())
+}
+
+/// The category list of a [`MediaInfo`](crate::media::MediaInfo) from the names
+/// a site sends: trimmed, without empty names and repeats.
+pub(crate) fn category_names<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<Vec<String>> {
+    let mut categories: Vec<String> = Vec::new();
+    for name in names {
+        let name = name.trim();
+        if !name.is_empty() && !categories.iter().any(|known| known == name) {
+            categories.push(name.to_owned());
+        }
+    }
+    (!categories.is_empty()).then_some(categories)
 }
 
 /// Returns whether a `Cookie` header contains a non-empty value for `name`.
@@ -148,6 +173,28 @@ pub fn merge_cookie_header_strs(base: &str, extra: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lenient_field_of_an_unexpected_type_counts_as_missing() {
+        #[derive(serde::Deserialize)]
+        struct Reply {
+            title: String,
+            #[serde(default, deserialize_with = "lenient")]
+            viewers: Option<u64>,
+        }
+
+        for (json, viewers) in [
+            (r#"{"title":"a","viewers":7}"#, Some(7)),
+            (r#"{"title":"a","viewers":"7k"}"#, None),
+            (r#"{"title":"a","viewers":{"total":7}}"#, None),
+            (r#"{"title":"a","viewers":null}"#, None),
+            (r#"{"title":"a"}"#, None),
+        ] {
+            let reply: Reply = serde_json::from_str(json).unwrap();
+            assert_eq!(reply.title, "a");
+            assert_eq!(reply.viewers, viewers, "{json}");
+        }
+    }
 
     #[test]
     fn test_merge_cookie_headers_ignores_empty_parts() {

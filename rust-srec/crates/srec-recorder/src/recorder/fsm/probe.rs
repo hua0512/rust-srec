@@ -262,6 +262,7 @@ impl StreamerFsm {
             streamer_name: self.config.streamer_name.clone(),
             title: payload.title.clone(),
             category: payload.category.clone(),
+            stream_start_time: payload.stream_start_time,
             current_avatar: self.config.avatar_url.clone(),
             new_avatar: payload.avatar.clone(),
             cover_url: payload.cover_url.clone(),

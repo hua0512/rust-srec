@@ -1,6 +1,8 @@
 use crate::extractor::error::ExtractorError;
+use crate::extractor::utils::category_names;
 use crate::media::MediaInfo;
 use crate::media::formats::StreamFormat;
+use crate::media::media_info::start_time_from_unix;
 use crate::media::stream_info::StreamInfo;
 use rustc_hash::FxHashMap;
 use tracing::debug;
@@ -239,6 +241,8 @@ impl Huya {
             Some(extras),
         );
         info.platform_metadata = platform_metadata;
+        info.category = category_names([notice.s_game_name.as_str()]);
+        info.live_start_time = start_time_from_unix(notice.i_start_time.into());
         Ok(info)
     }
 
@@ -372,6 +376,8 @@ mod tests {
                 l_presenter_uid: 0,
                 s_nick: "Host".to_string(),
                 s_live_desc: "Live".to_string(),
+                s_game_name: "英雄联盟".to_string(),
+                i_start_time: 1_798_000_000,
                 v_stream_info: vec![TarsStreamInfo {
                     l_presenter_uid: 0,
                     s_cdn_type: "AL".to_string(),
@@ -394,6 +400,11 @@ mod tests {
             .parse_living_info(&fallback_live, "test-ua")
             .unwrap();
         assert!(info.is_live);
+        assert_eq!(info.category, Some(vec!["英雄联盟".to_string()]));
+        assert_eq!(
+            info.live_start_time.map(|at| at.as_second()),
+            Some(1_798_000_000)
+        );
         assert_eq!(
             info.platform_metadata
                 .as_ref()

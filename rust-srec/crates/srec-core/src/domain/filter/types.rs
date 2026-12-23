@@ -55,11 +55,11 @@ impl Filter {
 
     /// Check if the filter matches the given context.
     /// For Cron and Regex filters, use the FilterEvaluator directly for more control.
-    pub fn matches(&self, title: &str, category: &str, now: Timestamp) -> bool {
+    pub fn matches(&self, title: &str, categories: &[String], now: Timestamp) -> bool {
         match self {
             Self::TimeBased(f) => f.matches(now),
             Self::Keyword(f) => f.matches(title),
-            Self::Category(f) => f.matches(category),
+            Self::Category(f) => f.matches(categories),
             Self::Cron(f) => f.matches(now),
             Self::Regex(f) => f.matches(title),
         }
@@ -261,15 +261,14 @@ impl CategoryFilter {
         Self { categories }
     }
 
-    /// Check if a category matches this filter.
-    pub fn matches(&self, category: &str) -> bool {
-        if self.categories.is_empty() {
-            return true;
-        }
-
-        self.categories
-            .iter()
-            .any(|c| c.eq_ignore_ascii_case(category))
+    /// Check if any of a stream's categories is allowed.
+    pub fn matches(&self, categories: &[String]) -> bool {
+        self.categories.is_empty()
+            || categories.iter().any(|category| {
+                self.categories
+                    .iter()
+                    .any(|allowed| allowed.eq_ignore_ascii_case(category))
+            })
     }
 }
 
@@ -531,12 +530,16 @@ mod tests {
     #[test]
     fn test_category_filter() {
         let filter = CategoryFilter::new(vec!["Just Chatting".to_string(), "Art".to_string()]);
-        assert!(filter.matches("Just Chatting"));
-        assert!(filter.matches("just chatting")); // Case insensitive
-        assert!(filter.matches("Art"));
-        assert!(!filter.matches("Gaming"));
+        let matches = |filter: &CategoryFilter, categories: &[&str]| {
+            filter.matches(&categories.iter().map(|c| c.to_string()).collect::<Vec<_>>())
+        };
+        assert!(matches(&filter, &["just chatting"])); // Case insensitive
+        assert!(matches(&filter, &["Music", "Art", "IRL"]));
+        assert!(!matches(&filter, &["Gaming"]));
+        assert!(!matches(&filter, &[]));
 
         let filter = CategoryFilter::new(vec![]);
-        assert!(filter.matches("Anything"));
+        assert!(matches(&filter, &["Anything"]));
+        assert!(matches(&filter, &[]));
     }
 }

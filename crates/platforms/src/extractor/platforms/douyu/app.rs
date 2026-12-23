@@ -6,8 +6,12 @@ use serde_json::json;
 use tracing::debug;
 
 use crate::{
-    extractor::{error::ExtractorError, platform_configs::DouyuCodec, utils::extras_get_u64},
-    media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo},
+    extractor::{
+        error::ExtractorError,
+        platform_configs::DouyuCodec,
+        utils::{category_names, extras_get_u64},
+    },
+    media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo, media_info::start_time_from_unix},
 };
 
 use super::{
@@ -267,15 +271,20 @@ impl Douyu {
         } else {
             vec![]
         };
-        Ok(self.create_media_info(
+        let mut info = self.create_media_info(
             &room.room_name,
             &room.owner_name,
-            (!room.room_thumb.is_empty()).then_some(room.room_thumb),
+            (!room.room_pic.is_empty()).then_some(room.room_pic),
             room.avatar.get_best(),
             is_live,
             streams,
             Some(room.room_id),
-        ))
+        );
+        info.category = category_names([room.second_lvl_name.as_str()]);
+        if is_live {
+            info.live_start_time = room.show_time.and_then(start_time_from_unix);
+        }
+        Ok(info)
     }
 
     async fn app_streams(

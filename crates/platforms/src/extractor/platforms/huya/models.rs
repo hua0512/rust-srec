@@ -1,7 +1,4 @@
-#![expect(
-    dead_code,
-    reason = "API response models include fields and variant payloads not consumed by the extractor"
-)]
+use crate::extractor::utils::lenient;
 use std::borrow::Cow;
 
 use serde::Deserialize;
@@ -96,7 +93,7 @@ where
 pub struct MpApiResponse<'a> {
     pub status: i32,
     #[serde(borrow)]
-    pub message: &'a str,
+    pub message: Cow<'a, str>,
     #[serde(deserialize_with = "deserialize_mp_data")]
     pub data: Option<MpData<'a>>,
 }
@@ -132,6 +129,11 @@ pub struct LiveData<'a> {
     #[serde(borrow)]
     pub screenshot: Cow<'a, str>,
     pub bit_rate: u32,
+    #[serde(borrow, default)]
+    pub game_full_name: Cow<'a, str>,
+    /// Unix seconds.
+    #[serde(default, deserialize_with = "lenient")]
+    pub start_time: Option<i64>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -143,17 +145,6 @@ pub struct StreamData<'a> {
     #[serde(default)]
     #[serde(borrow)]
     pub bit_rate_info: Vec<BitrateInfo<'a>>,
-    // Fallback fields for older API versions
-    pub flv: Option<RateContainer<'a>>,
-    pub hls: Option<RateContainer<'a>>,
-}
-
-#[derive(Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct RateContainer<'a> {
-    #[serde(default)]
-    #[serde(borrow)]
-    pub rate_array: Vec<BitrateInfo<'a>>,
 }
 
 // This struct is for the TT_ROOM_DATA variable
@@ -203,17 +194,16 @@ pub struct WebStreamDataContainer<'a> {
 #[derive(Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct GameLiveInfo<'a> {
-    #[serde(deserialize_with = "deserialize_lp")]
-    pub uid: i64,
-    #[serde(borrow)]
-    pub room_name: Cow<'a, str>,
-    #[serde(borrow)]
-    pub nick: Cow<'a, str>,
     #[serde(borrow)]
     pub screenshot: Cow<'a, str>,
     pub bit_rate: u32,
     #[serde(borrow)]
     pub introduction: Cow<'a, str>,
+    #[serde(borrow, default)]
+    pub game_full_name: Cow<'a, str>,
+    /// Unix seconds.
+    #[serde(default, deserialize_with = "lenient")]
+    pub start_time: Option<i64>,
 }
 
 #[derive(Deserialize, Debug)]

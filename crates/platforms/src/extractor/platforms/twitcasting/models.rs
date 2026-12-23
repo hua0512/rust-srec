@@ -1,43 +1,30 @@
-#![expect(
-    unused,
-    reason = "API response models include fields not consumed by the extractor"
-)]
-
 use serde::Deserialize;
+
+use crate::extractor::utils::lenient;
 
 #[derive(Debug, Deserialize)]
 pub struct TwitcastingData {
     /// Missing when the account has never broadcast or does not exist.
     pub movie: Option<Movie>,
-    pub hls: Option<Hls>,
-    pub fmp4: Option<Fmp4>,
     #[serde(rename = "tc-hls")]
     pub tc_hls: Option<StreamContainer>,
+    #[expect(
+        dead_code,
+        reason = "low-latency streams over WebSocket, which cannot be recorded yet"
+    )]
+    #[serde(default, deserialize_with = "lenient")]
     pub llfmp4: Option<StreamContainer>,
-    #[serde(rename = "llfmp4.h265")]
+    #[expect(
+        dead_code,
+        reason = "low-latency streams over WebSocket, which cannot be recorded yet"
+    )]
+    #[serde(default, rename = "llfmp4.h265", deserialize_with = "lenient")]
     pub llfmp4_h265: Option<StreamContainer>,
-    pub webrtc: Option<Webrtc>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Movie {
-    pub id: i64,
     pub live: bool,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct Hls {
-    pub host: String,
-    pub proto: String,
-    pub source: bool,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct Fmp4 {
-    pub host: String,
-    pub proto: String,
-    pub source: bool,
-    pub mobilesource: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -47,7 +34,7 @@ pub struct StreamContainer {
 
 #[derive(Debug, Deserialize)]
 pub struct Streams {
-    // those are hls streams
+    // Set for `tc-hls`.
     #[serde(default)]
     pub medium: Option<String>,
     #[serde(default)]
@@ -55,23 +42,14 @@ pub struct Streams {
     #[serde(default)]
     pub high: Option<String>,
 
-    // those are fmp4 streams
-    #[serde(default)]
+    // Set for `llfmp4`.
+    #[expect(dead_code, reason = "WebSocket streams cannot be recorded yet")]
+    #[serde(default, deserialize_with = "lenient")]
     pub mobilesource: Option<String>,
-    #[serde(default)]
+    #[expect(dead_code, reason = "WebSocket streams cannot be recorded yet")]
+    #[serde(default, deserialize_with = "lenient")]
     pub main: Option<String>,
-    #[serde(default)]
+    #[expect(dead_code, reason = "WebSocket streams cannot be recorded yet")]
+    #[serde(default, deserialize_with = "lenient")]
     pub base: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct Webrtc {
-    pub streams: Streams,
-    pub app: App,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct App {
-    pub mode: String,
-    pub url: String,
 }

@@ -50,6 +50,7 @@ async fn session_binding_is_revision_and_epoch_checked() {
             "recording",
             "Recording",
             jiff::Timestamp::now(),
+            None,
             "Live",
         )
         .await
@@ -213,6 +214,7 @@ async fn a_fixed_selection_records_without_its_account_where_accounts_are_option
             &streamer_id,
             "Recording",
             jiff::Timestamp::now(),
+            None,
             "Live",
         )
         .await

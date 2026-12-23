@@ -37,4 +37,10 @@ describe('filter form schema', () => {
       issuePaths(timeBased({ start_time: '21:00', end_time: '21:00:00' })),
     ).toEqual(['config.end_time']);
   });
+
+  it('requires at least one category', () => {
+    expect(
+      issuePaths({ filter_type: 'CATEGORY', config: { categories: [] } }),
+    ).toEqual(['config.categories']);
+  });
 });

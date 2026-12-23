@@ -26,6 +26,7 @@ import { toast } from 'sonner';
 import { FilterTypeSelector } from './forms/FilterTypeSelector';
 import { TimeBasedFilterForm } from './forms/TimeBasedFilterForm';
 import { KeywordFilterForm } from './forms/KeywordFilterForm';
+import { CategoryFilterForm } from './forms/CategoryFilterForm';
 import { CronFilterForm } from './forms/CronFilterForm';
 import { RegexFilterForm } from './forms/RegexFilterForm';
 import { useEffect, useMemo } from 'react';
@@ -42,11 +43,22 @@ type FilterConfigInput = FormInput['config'];
 type Filter = z.infer<typeof FilterSchema>;
 
 /**
- * The request schema plus time-window checks the backend also enforces. Kept out of
- * the shared schema so saved filters that predate the checks still render.
+ * The request schema plus the time-window checks the backend also enforces, and a check
+ * that a category filter names a category, as an empty one lets every stream through.
+ * Kept out of the shared schema so saved filters that predate the checks still render.
  */
 export function getFilterFormSchema(i18n: I18n) {
   return CreateFilterRequestSchema.superRefine((data, ctx) => {
+    if (
+      data.filter_type === 'CATEGORY' &&
+      data.config.categories.length === 0
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['config', 'categories'],
+        message: i18n._(msg`Add at least one category.`),
+      });
+    }
     if (data.filter_type !== 'TIME_BASED') return;
     const { days_of_week, start_time, end_time } = data.config;
     if (days_of_week.length === 0) {
@@ -147,6 +159,9 @@ export function FilterDialog({
               exclude: [],
             };
             break;
+          case 'CATEGORY':
+            defaultConfig = { categories: [] };
+            break;
           case 'CRON':
             defaultConfig = { expression: '* * * * * *', timezone: 'UTC' };
             break;
@@ -211,6 +226,8 @@ export function FilterDialog({
         return <TimeBasedFilterForm />;
       case 'KEYWORD':
         return <KeywordFilterForm />;
+      case 'CATEGORY':
+        return <CategoryFilterForm />;
       case 'CRON':
         return <CronFilterForm />;
       case 'REGEX':

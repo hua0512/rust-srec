@@ -95,12 +95,14 @@ impl SessionTxOps {
     /// `streamer_name` is denormalized into `live_sessions.streamer_name` so
     /// the row still carries a label after its `streamers` row is deleted and
     /// the `ON DELETE SET NULL` foreign key clears `streamer_id`.
+    /// `stream_start_time` is when the platform says the streamer went live.
     pub async fn create_session(
         tx: &mut SqliteConnection,
         session_id: &str,
         streamer_id: &str,
         streamer_name: &str,
         start_time: Timestamp,
+        stream_start_time: Option<Timestamp>,
         initial_title: &str,
     ) -> Result<()> {
         let initial_titles = vec![TitleEntry {
@@ -114,6 +116,7 @@ impl SessionTxOps {
             streamer_id: Some(streamer_id.to_owned()),
             streamer_name: Some(streamer_name.to_owned()),
             start_time: start_time.as_millisecond(),
+            stream_start_time: stream_start_time.map(Timestamp::as_millisecond),
             end_time: None,
             titles: Some(titles_json),
             total_size_bytes: 0,

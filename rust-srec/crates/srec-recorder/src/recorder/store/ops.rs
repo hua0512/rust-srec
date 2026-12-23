@@ -71,6 +71,7 @@ pub(super) async fn execute_commit_op(
             streamer_name,
             title,
             category,
+            stream_start_time,
             current_avatar,
             new_avatar,
             cover_url,
@@ -84,6 +85,7 @@ pub(super) async fn execute_commit_op(
                     streamer_name,
                     title,
                     category,
+                    stream_start_time,
                     current_avatar,
                     new_avatar,
                     cover_url,
@@ -269,6 +271,7 @@ struct StartOrResumeParams {
     streamer_name: String,
     title: String,
     category: Option<String>,
+    stream_start_time: Option<Timestamp>,
     current_avatar: Option<String>,
     new_avatar: Option<String>,
     cover_url: Option<String>,
@@ -459,6 +462,7 @@ async fn start_or_resume_session(
                 &params.streamer_id,
                 &params.streamer_name,
                 exact_now,
+                params.stream_start_time,
                 &params.title,
             )
             .await?;

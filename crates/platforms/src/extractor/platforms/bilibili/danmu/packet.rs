@@ -22,12 +22,7 @@ pub(super) const HEARTBEAT: &[u8] = &[
 ];
 
 /// Operation codes
-#[expect(
-    dead_code,
-    reason = "retained for protocol variants and forward-compatible response handling"
-)]
 pub(super) mod op {
-    pub const HEARTBEAT_REPLY: u32 = 3;
     pub const NOTIFICATION: u32 = 5;
     pub const AUTH: u32 = 7;
     pub const AUTH_REPLY: u32 = 8;

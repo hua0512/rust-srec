@@ -24,17 +24,6 @@ impl StreamFormat {
             StreamFormat::Dash => "dash",
         }
     }
-
-    pub fn from_extension(s: &str) -> Self {
-        match s.to_lowercase().as_str() {
-            "flv" => StreamFormat::Flv,
-            "m3u8" => StreamFormat::Hls,
-            "mp4" => StreamFormat::Mp4,
-            "wss" => StreamFormat::Wss,
-            "mpd" => StreamFormat::Dash,
-            _ => StreamFormat::Flv,
-        }
-    }
 }
 
 impl Display for StreamFormat {

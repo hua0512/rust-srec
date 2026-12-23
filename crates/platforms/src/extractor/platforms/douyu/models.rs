@@ -1,9 +1,6 @@
-#![expect(
-    dead_code,
-    reason = "API response models include fields not consumed by the extractor"
-)]
-
 use serde::Deserialize;
+
+use crate::extractor::utils::lenient;
 
 #[derive(Debug, Deserialize)]
 pub struct DouyuRoomInfoResponse {
@@ -13,16 +10,11 @@ pub struct DouyuRoomInfoResponse {
 
 #[derive(Debug, Deserialize)]
 pub struct DouyuRoomInfoData {
-    pub room_id: String,
     pub room_thumb: String,
-    // pub cate_id: u64,
     pub cate_name: String,
     pub room_name: String,
-    pub room_status: String,
-    pub start_time: String,
     pub owner_name: String,
     pub avatar: String,
-    // pub online: u64,
 }
 
 /// Response from the betard API (www.douyu.com/betard/{rid})
@@ -71,7 +63,12 @@ pub struct DouyuBetardRoom {
     #[serde(rename = "isVip")]
     pub is_vip: u64,
     #[serde(default, deserialize_with = "deserialize_string_or_any")]
-    pub room_thumb: String,
+    pub room_pic: String,
+    #[serde(default, deserialize_with = "deserialize_string_or_any")]
+    pub second_lvl_name: String,
+    /// When the current broadcast started, in Unix seconds.
+    #[serde(default, deserialize_with = "lenient")]
+    pub show_time: Option<i64>,
     #[serde(default)]
     pub avatar: DouyuAvatar,
 }
@@ -217,7 +214,9 @@ where
 /// Used to detect if a room is running an interactive game
 #[derive(Debug, Deserialize)]
 pub struct DouyuInteractiveGameResponse {
-    pub error: i32,
+    #[expect(dead_code, reason = "tells a failed lookup from a room without a game")]
+    #[serde(default, deserialize_with = "lenient")]
+    pub error: Option<i32>,
     #[serde(default)]
     pub data: Option<serde_json::Value>,
 }
@@ -363,71 +362,6 @@ pub struct Multirates {
     pub diamond_fan: u64,
 }
 
-/// Response from the mobile API (m.douyu.com/api/room/ratestream)
-/// Mobile tokens have looser validation and are useful for CDN switching
-#[derive(Debug, Deserialize)]
-pub struct DouyuMobilePlayResponse {
-    pub code: i32,
-    #[serde(default)]
-    pub msg: String,
-    #[serde(default)]
-    pub data: Option<DouyuMobilePlayData>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct DouyuMobilePlayData {
-    /// The stream URL with query parameters
-    pub url: String,
-    #[serde(default)]
-    pub rate: u64,
-}
-
-/// Parsed stream information from a Douyu stream URL
-#[derive(Debug, Clone)]
-pub struct ParsedStreamInfo {
-    /// The Tencent app name (e.g., "dyliveflv1", "dyliveflv3")
-    pub tx_app_name: String,
-    /// The stream ID (room ID with suffix)
-    pub stream_id: String,
-    /// Query parameters from the URL
-    pub query_params: std::collections::HashMap<String, String>,
-    /// The original host
-    pub host: String,
-}
-
-/// CDN origin types
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CdnOrigin {
-    /// Douyu self-built CDN
-    Douyu,
-    /// Tencent Cloud CDN
-    Tencent,
-    /// Huawei Cloud CDN
-    Huawei,
-    /// Unknown origin
-    Unknown,
-}
-
-impl CdnOrigin {
-    pub fn from_str(s: &str) -> Self {
-        match s {
-            "dy" => CdnOrigin::Douyu,
-            "tct" => CdnOrigin::Tencent,
-            "hw" => CdnOrigin::Huawei,
-            _ => CdnOrigin::Unknown,
-        }
-    }
-
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            CdnOrigin::Douyu => "dy",
-            CdnOrigin::Tencent => "tct",
-            CdnOrigin::Huawei => "hw",
-            CdnOrigin::Unknown => "unknown",
-        }
-    }
-}
-
 // ==================== Fallback Authentication ====================
 
 /// Response from the encryption key API (www.douyu.com/wgapi/livenc/liveweb/websec/getEncryption)
@@ -458,9 +392,6 @@ pub struct DouyuEncryptionData {
     pub is_special: bool,
     /// Additional encrypted data to include in requests
     pub enc_data: String,
-    /// CPP data (contains additional info)
-    #[serde(default)]
-    pub cpp: Option<serde_json::Value>,
 }
 
 fn unix_secs_now() -> u64 {

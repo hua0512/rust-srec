@@ -176,6 +176,7 @@ impl StreamerFsm {
                         let recovered_payload = LiveProbePayload {
                             title: open.title.clone(),
                             category: None,
+                            stream_start_time: None,
                             avatar: None,
                             cover_url: None,
                             streams: media.streams,

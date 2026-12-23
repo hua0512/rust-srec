@@ -688,6 +688,7 @@ mod tests {
                 streamer_name: "Sealed Streamer".into(),
                 title: "Sealed Start".into(),
                 category: None,
+                stream_start_time: None,
                 current_avatar: None,
                 new_avatar: None,
                 cover_url: None,

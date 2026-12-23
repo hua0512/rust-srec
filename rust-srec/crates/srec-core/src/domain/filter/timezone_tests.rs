@@ -303,7 +303,7 @@ fn invalid_explicit_zones_fail_closed_for_matching_and_wakes() {
             Filter::Cron(CronFilter::with_timezone("0 * * * * *", timezone)),
         ] {
             let now = utc("2024-01-01T12:00:00Z");
-            assert!(!filter.matches("title", "category", now));
+            assert!(!filter.matches("title", &[], now));
             assert!(filter.next_match_time(now).is_none());
             assert!(filter.next_unmatch_time(now).is_none());
         }

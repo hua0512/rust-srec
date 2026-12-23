@@ -257,6 +257,16 @@ function BarTooltipContent({
       {entry.title && (
         <div className="text-[11px] opacity-90 line-clamp-2">{entry.title}</div>
       )}
+      {!!entry.viewer_count && (
+        <div className="flex items-center justify-between gap-3 opacity-80">
+          <span>
+            <Trans>Viewers</Trans>
+          </span>
+          <span className="font-mono">
+            {entry.viewer_count.toLocaleString(i18n.locale)}
+          </span>
+        </div>
+      )}
       {entry.source === 'batch' && (
         <div className="opacity-80">
           <Trans>

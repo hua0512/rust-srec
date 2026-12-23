@@ -35,6 +35,7 @@ async fn output(database: &TestDatabase, id: &str) -> PathBuf {
             streamer_name: Some("Maintenance".to_owned()),
             start_time: OLD - 1000,
             end_time: Some(OLD),
+            stream_start_time: None,
             titles: None,
             total_size_bytes: 0,
             pipeline_notes: None,

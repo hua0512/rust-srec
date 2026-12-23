@@ -2,7 +2,7 @@
 //!
 //! One row per (upload job, local file): the durable outcome of an upload
 //! attempt. Rows are written only at terminal job transitions
-//! (`JobQueue::complete` on success, worker-pool failure synthesis on error);
+//! (`JobQueue::complete_attempt` on success, worker-pool failure synthesis on error);
 //! live upload state travels through the job queue's in-memory progress and
 //! the upload WebSocket events instead.
 

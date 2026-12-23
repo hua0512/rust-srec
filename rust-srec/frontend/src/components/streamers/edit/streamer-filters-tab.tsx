@@ -44,7 +44,7 @@ export function StreamerFiltersTab({
           <p className="text-sm text-muted-foreground">
             <Trans>
               Define rules to automatically record or skip streams based on
-              title, time, or language.
+              title, category, or time.
             </Trans>
           </p>
         </div>

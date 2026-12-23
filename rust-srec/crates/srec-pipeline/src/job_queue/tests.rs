@@ -376,10 +376,11 @@ async fn test_complete_persists_upload_records_for_upload_jobs() {
     // Upload job type → rows persisted.
     let rclone_job = Job::new("rclone", vec!["/videos/a.mp4".to_string()], vec![], "", "");
     let rclone_id = queue.enqueue(rclone_job).await.unwrap();
-    queue.dequeue(None).await.unwrap().unwrap();
-    queue
-        .complete(
+    let (_, attempt) = queue.dequeue(None).await.unwrap().unwrap();
+    let completed = queue
+        .complete_attempt(
             &rclone_id,
+            &attempt,
             JobResult {
                 succeeded_inputs: Vec::new(),
                 skipped_inputs: Vec::new(),
@@ -394,6 +395,7 @@ async fn test_complete_persists_upload_records_for_upload_jobs() {
         )
         .await
         .unwrap();
+    assert!(completed);
     let rows = upload_repo.list_by_job(&rclone_id).await.unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].uploader, "rclone");
@@ -404,10 +406,11 @@ async fn test_complete_persists_upload_records_for_upload_jobs() {
     // Non-upload job type → uploads on the result are ignored.
     let remux_job = Job::new("remux", vec!["/videos/a.mp4".to_string()], vec![], "", "");
     let remux_id = queue.enqueue(remux_job).await.unwrap();
-    queue.dequeue(None).await.unwrap().unwrap();
-    queue
-        .complete(
+    let (_, attempt) = queue.dequeue(None).await.unwrap().unwrap();
+    let completed = queue
+        .complete_attempt(
             &remux_id,
+            &attempt,
             JobResult {
                 succeeded_inputs: Vec::new(),
                 skipped_inputs: Vec::new(),
@@ -422,6 +425,7 @@ async fn test_complete_persists_upload_records_for_upload_jobs() {
         )
         .await
         .unwrap();
+    assert!(completed);
     assert!(upload_repo.list_by_job(&remux_id).await.unwrap().is_empty());
 }
 
@@ -509,11 +513,12 @@ async fn failed_upload_records_and_terminal_events_follow_the_winning_failure() 
         ))
         .await
         .unwrap();
-    queue.dequeue(None).await.unwrap().unwrap();
+    let (_, attempt) = queue.dequeue(None).await.unwrap().unwrap();
     let batch_error = "1 of 3 inputs failed: /rec/c.mp4: boom";
     queue
-        .fail_with_step_info(
+        .fail_attempt_with_step_info(
             &batch_id,
+            &attempt,
             batch_error,
             None,
             Some("rclone"),
@@ -533,6 +538,8 @@ async fn failed_upload_records_and_terminal_events_follow_the_winning_failure() 
                     error: Some("exists".to_string()),
                 },
             ],
+            None,
+            || {},
         )
         .await
         .unwrap();
@@ -580,23 +587,35 @@ async fn failed_upload_records_and_terminal_events_follow_the_winning_failure() 
         .enqueue(Job::new("rclone", vec!["/a.mp4".into()], vec![], "s1", ""))
         .await
         .unwrap();
-    queue.dequeue(None).await.unwrap().unwrap();
+    let (_, attempt) = queue.dequeue(None).await.unwrap().unwrap();
     queue
-        .fail_with_step_info(
+        .fail_attempt_with_step_info(
             &retried_id,
+            &attempt,
             "rate limited",
             Some(Timestamp::now()),
             Some("rclone"),
             &[],
+            None,
+            || {},
         )
         .await
         .unwrap();
     let (_, status, error) = terminal_of(&retried_id).await;
     assert_eq!((status, error), (UploadTerminalStatus::Retrying, None));
     queue.retry_job(&retried_id).await.unwrap();
-    queue.dequeue(None).await.unwrap().unwrap();
+    let (_, attempt) = queue.dequeue(None).await.unwrap().unwrap();
     queue
-        .fail_with_step_info(&retried_id, "exhausted", None, Some("rclone"), &[])
+        .fail_attempt_with_step_info(
+            &retried_id,
+            &attempt,
+            "exhausted",
+            None,
+            Some("rclone"),
+            &[],
+            None,
+            || {},
+        )
         .await
         .unwrap();
     let (_, status, error) = terminal_of(&retried_id).await;
@@ -676,9 +695,11 @@ async fn terminal_transitions_drop_progress_and_late_reports_stay_dropped() {
     let [completed, failed, cancelled, live] = job_ids.as_slice() else {
         unreachable!("four jobs were enqueued");
     };
+    let completed_attempt = queue.attempt_token(completed).unwrap();
     queue
-        .complete(
+        .complete_attempt(
             completed,
+            &completed_attempt,
             JobResult {
                 succeeded_inputs: Vec::new(),
                 skipped_inputs: Vec::new(),
@@ -914,12 +935,15 @@ async fn due_retry_waits_for_the_failed_attempt_cleanup() {
         .unwrap();
     let (_, failed) = queue.dequeue(None).await.unwrap().unwrap();
 
-    let mut failure = std::pin::pin!(queue.fail_with_step_info(
+    let mut failure = std::pin::pin!(queue.fail_attempt_with_step_info(
         &job_id,
+        &failed,
         "boom",
         Some(Timestamp::now()),
         Some("rclone"),
         &[],
+        None,
+        || {},
     ));
     tokio::select! {
         outcome = &mut failure => panic!("the upload write did not pause: {outcome:?}"),
@@ -1430,13 +1454,14 @@ async fn retried_job_queue_wait_uses_reenqueue_timestamp_in_sqlite() {
         .await
         .unwrap();
 
-    let (retried, _attempt) = queue.dequeue(None).await.unwrap().unwrap();
+    let (retried, attempt) = queue.dequeue(None).await.unwrap().unwrap();
     assert_eq!(retried.has_step_retry, Some(true));
     assert_eq!(retried.enqueued_at_ms, Some(twelve_secs_ago_ms));
 
     queue
-        .complete(
+        .complete_attempt(
             &job_id,
+            &attempt,
             JobResult {
                 succeeded_inputs: Vec::new(),
                 skipped_inputs: Vec::new(),
