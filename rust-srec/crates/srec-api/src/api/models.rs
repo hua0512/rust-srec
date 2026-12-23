@@ -1099,7 +1099,11 @@ pub struct SessionResponse {
     /// before the `session_events` migration ran.
     #[serde(default)]
     pub events: Vec<SessionEventResponse>,
+    /// When the recorder opened the session.
     pub start_time: Timestamp,
+    /// When the streamer went live according to the platform, which can be
+    /// earlier than `start_time`. `None` when the platform does not tell.
+    pub stream_start_time: Option<Timestamp>,
     pub end_time: Option<Timestamp>,
     /// `true` when the recording is still in progress (`end_time` is null).
     ///

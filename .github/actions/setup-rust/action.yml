@@ -8,8 +8,10 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - uses: actions-rust-lang/setup-rust-toolchain@v1
+    - uses: actions-rust-lang/setup-rust-toolchain@v2
       with:
         target: ${{ inputs.target }}
         cache: false
-        rustflags: ""
+        # The default, "deny", would turn any compiler warning into a build
+        # failure. The Clippy and rustdoc steps deny warnings themselves.
+        build-warnings: ""

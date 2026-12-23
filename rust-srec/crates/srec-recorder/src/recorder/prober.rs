@@ -28,7 +28,7 @@ use crate::credentials::{
 use crate::monitor::{
     BatchAnswer, BatchPrecheck, BigoNotifications, CheckContext, CheckHistoryWriter,
     DetectionResult, FilterReason, GroupKey, LiveStatus, Poll, StreamDetector, UnrecordableRooms,
-    batch_detection_enabled,
+    batch_detection_enabled, category_label,
 };
 use crate::proxies::ProxyTarget;
 use crate::recorder::ports::{
@@ -915,7 +915,8 @@ fn live_status_to_probe_status(status: LiveStatus, batch_live_hint_armed: bool) 
             credential_binding,
             credential_snapshot,
             title,
-            category,
+            categories,
+            started_at,
             avatar,
             cover_url,
             streams,
@@ -926,7 +927,8 @@ fn live_status_to_probe_status(status: LiveStatus, batch_live_hint_armed: bool) 
             ..
         } => ProbeStatus::Live(Box::new(LiveProbePayload {
             title,
-            category,
+            category: category_label(&categories),
+            stream_start_time: started_at,
             avatar,
             cover_url,
             streams,
@@ -992,14 +994,14 @@ fn check_record_from_live_status(
         match status {
             LiveStatus::Live {
                 title,
-                category,
+                categories,
                 viewer_count,
                 streams,
                 candidates,
                 ..
             } => CheckOutcome::Live {
                 title: title.clone(),
-                category: category.clone(),
+                category: category_label(categories),
                 viewer_count: *viewer_count,
                 candidates: candidates.iter().map(selected_stream_summary).collect(),
                 selected_stream: streams.first().map(selected_stream_summary),

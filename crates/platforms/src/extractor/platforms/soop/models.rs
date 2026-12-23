@@ -1,5 +1,7 @@
 use serde::{Deserialize, Deserializer};
 
+use crate::extractor::utils::lenient;
+
 #[derive(Deserialize, Debug)]
 pub struct SoopPlayerResponse {
     #[serde(rename = "CHANNEL")]
@@ -51,6 +53,9 @@ pub struct SoopChannel {
     /// Fan/session ticket required on chat join.
     #[serde(rename = "FTK", default)]
     pub ftk: Option<String>,
+    /// Seconds since the broadcast started.
+    #[serde(rename = "BTIME", default, deserialize_with = "lenient")]
+    pub btime: Option<u32>,
 }
 
 #[derive(Deserialize, Debug, Clone)]

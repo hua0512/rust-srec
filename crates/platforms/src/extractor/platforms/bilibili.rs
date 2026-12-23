@@ -14,8 +14,7 @@ pub use builder::Bilibili;
 pub use builder::BilibiliQuality;
 pub use builder::URL_REGEX;
 pub use cookie_utils::{
-    REFRESH_TOKEN_KEY, embed_refresh_token, extract_cookie_value, extract_refresh_token,
-    rebuild_cookies, strip_refresh_token, urls as cookie_urls,
+    extract_cookie_value, rebuild_cookies, strip_refresh_token, urls as cookie_urls,
 };
 pub use qr_login::{
     QrGenerateResponse, QrLoginError, QrPollResult, QrPollStatus, generate_qr, poll_qr,

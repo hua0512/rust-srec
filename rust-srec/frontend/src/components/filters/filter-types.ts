@@ -1,4 +1,11 @@
-import { Calendar, Clock, Regex, Tag, type LucideIcon } from 'lucide-react';
+import {
+  Calendar,
+  Clock,
+  Gamepad2,
+  Regex,
+  Tag,
+  type LucideIcon,
+} from 'lucide-react';
 import { msg } from '@lingui/core/macro';
 import type { MessageDescriptor } from '@lingui/core';
 import type { z } from 'zod';
@@ -32,6 +39,15 @@ export const FILTER_TYPES: FilterTypeMeta[] = [
     color: 'text-emerald-500',
     bg: 'bg-emerald-500/10',
     border: 'peer-data-[state=checked]:border-emerald-500',
+  },
+  {
+    value: 'CATEGORY',
+    label: msg`Category`,
+    description: msg`Filter by game or section`,
+    icon: Gamepad2,
+    color: 'text-violet-500',
+    bg: 'bg-violet-500/10',
+    border: 'peer-data-[state=checked]:border-violet-500',
   },
   {
     value: 'TIME_BASED',

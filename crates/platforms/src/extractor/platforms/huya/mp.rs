@@ -1,5 +1,6 @@
 use crate::extractor::error::ExtractorError;
-use crate::media::media_info::MediaInfo;
+use crate::extractor::utils::category_names;
+use crate::media::media_info::{MediaInfo, start_time_from_unix};
 use crate::media::stream_info::StreamInfo;
 use rustc_hash::FxHashMap;
 
@@ -169,6 +170,8 @@ impl Huya {
             Some(extras),
         );
         info.platform_metadata = platform_metadata;
+        info.category = category_names([live_data.game_full_name.as_ref()]);
+        info.live_start_time = live_data.start_time.and_then(start_time_from_unix);
         Ok(info)
     }
 
@@ -300,8 +303,14 @@ mod tests {
 
         // Test case 4: Streamer not found
         response.status = 422;
-        response.message = "主播不存在";
+        response.message = "主播不存在".into();
         let result = extractor.parse_mp_live_status(&response);
+        assert!(matches!(result, Err(ExtractorError::StreamerNotFound)));
+
+        // The API escapes every non-ASCII character, and sends a list instead of an object.
+        let result = extractor.parse_mp_media_info(
+            r#"{"status":422,"message":"\u8be5\u4e3b\u64ad\u4e0d\u5b58\u5728\uff01","data":[]}"#,
+        );
         assert!(matches!(result, Err(ExtractorError::StreamerNotFound)));
     }
 
@@ -321,7 +330,10 @@ mod tests {
                         "realLiveStatus": "ON",
                         "liveStatus": "ON",
                         "profileInfo": { "uid": uid, "nick": "Host", "avatar180": "" },
-                        "liveData": { "introduction": "Playing", "screenshot": "", "bitRate": 4000 },
+                        "liveData": {
+                            "introduction": "Playing", "screenshot": "", "bitRate": 4000,
+                            "gameFullName": "英雄联盟", "startTime": 1_798_000_000
+                        },
                         "stream": {
                             "baseSteamInfoList": [{
                                 "sCdnType": "AL",
@@ -406,6 +418,11 @@ mod tests {
             let info = extractor.parse_mp_media_info(&body).unwrap();
             assert_eq!(info.is_live, expected_live, "{case}");
             if expected_live {
+                assert_eq!(info.category, Some(vec!["英雄联盟".to_string()]));
+                assert_eq!(
+                    info.live_start_time.map(|at| at.as_second()),
+                    Some(1_798_000_000)
+                );
                 assert!(info.streams.iter().all(crate::media::StreamInfo::is_ready));
                 let origin_extractor = Huya::new(
                     url.to_string(),

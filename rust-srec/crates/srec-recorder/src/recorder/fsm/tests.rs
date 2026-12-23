@@ -128,6 +128,7 @@ fn live_payload(title: &str) -> Box<LiveProbePayload> {
     Box::new(LiveProbePayload {
         title: title.into(),
         category: Some("Gaming".into()),
+        stream_start_time: None,
         avatar: None,
         cover_url: None,
         streams: vec![sample_stream()],

@@ -1276,6 +1276,10 @@ msgstr "Add argument template"
 msgid "Add at least {count, plural, one {# item} other {# items}}"
 msgstr "Add at least {count, plural, one {# item} other {# items}}"
 
+#: src/components/filters/FilterDialog.tsx:59
+msgid "Add at least one category."
+msgstr "Add at least one category."
+
 #: src/components/logging/module-log-levels-card.tsx:1364
 msgid "Add at least one module or discard changes before saving."
 msgstr "Add at least one module or discard changes before saving."
@@ -1490,7 +1494,7 @@ msgstr "Advanced Options"
 msgid "Advanced rules:"
 msgstr "Advanced rules:"
 
-#: src/components/filters/filter-types.ts:48
+#: src/components/filters/filter-types.ts:64
 msgid "Advanced scheduling"
 msgstr "Advanced scheduling"
 
@@ -2285,7 +2289,7 @@ msgstr "Avg. {0}"
 msgid "Avg. Duration"
 msgstr "Avg. Duration"
 
-#: src/components/streamers/edit/status-check-history.tsx:535
+#: src/components/streamers/edit/status-check-history.tsx:545
 msgid "Awaiting first check"
 msgstr "Awaiting first check"
 
@@ -2854,7 +2858,7 @@ msgstr "C:path1.flv,C:path2.flv"
 #: src/components/credentials/delete-profile-dialog.tsx:146
 #: src/components/downloads/quick-download-bar.tsx:582
 #: src/components/downloads/retry-download-dialog.tsx:378
-#: src/components/filters/FilterDialog.tsx:285
+#: src/components/filters/FilterDialog.tsx:302
 #: src/components/layout/themes/import-modal.tsx:127
 #: src/components/logging/module-log-levels-card.tsx:1251
 #: src/components/notifications/channel-card.tsx:178
@@ -2986,6 +2990,12 @@ msgstr "Case Insensitive"
 msgid "Catchphrases to keep"
 msgstr "Catchphrases to keep"
 
+#: src/components/filters/FilterCard.tsx:141
+#: src/components/filters/forms/CategoryFilterForm.tsx:29
+msgid "Categories"
+msgstr "Categories"
+
+#: src/components/filters/filter-types.ts:45
 #: src/components/notifications/events/payload-preview.tsx:46
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:192
 msgid "Category"
@@ -3135,7 +3145,7 @@ msgstr "Chatters tracked"
 msgid "Cheap operations, so the default of 8 is usually fine. Increase if you have many small files against a slow remote."
 msgstr "Cheap operations, so the default of 8 is usually fine. Increase if you have many small files against a slow remote."
 
-#: src/components/streamers/edit/status-check-history.tsx:354
+#: src/components/streamers/edit/status-check-history.tsx:364
 msgid "Check duration"
 msgstr "Check duration"
 
@@ -3301,7 +3311,7 @@ msgstr "Choose timezone"
 msgid "Choose what happens after recording"
 msgstr "Choose what happens after recording"
 
-#: src/components/filters/FilterDialog.tsx:240
+#: src/components/filters/FilterDialog.tsx:257
 msgid "Choose when this streamer should be recorded."
 msgstr "Choose when this streamer should be recorded."
 
@@ -3691,7 +3701,7 @@ msgstr "Completed"
 msgid "Completed recordings will appear here."
 msgstr "Completed recordings will appear here."
 
-#: src/components/filters/filter-types.ts:57
+#: src/components/filters/filter-types.ts:73
 msgid "Complex patterns"
 msgstr "Complex patterns"
 
@@ -4417,7 +4427,7 @@ msgstr "Create engine"
 msgid "Create Engine"
 msgstr "Create Engine"
 
-#: src/components/filters/FilterDialog.tsx:301
+#: src/components/filters/FilterDialog.tsx:318
 msgid "Create filter"
 msgstr "Create filter"
 
@@ -4586,7 +4596,7 @@ msgstr "Critical Only"
 msgid "Critical system errors or streamer failures."
 msgstr "Critical system errors or streamer failures."
 
-#: src/components/filters/filter-types.ts:47
+#: src/components/filters/filter-types.ts:63
 msgid "Cron"
 msgstr "Cron"
 
@@ -4859,7 +4869,7 @@ msgstr "Danmu settings"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:84
 #: src/components/sessions/danmu-stats-panel.tsx:507
-#: src/components/sessions/overview-tab.tsx:312
+#: src/components/sessions/overview-tab.tsx:322
 msgid "Danmu Statistics"
 msgstr "Danmu Statistics"
 
@@ -4877,7 +4887,7 @@ msgstr "Danmu Stream Closed"
 msgid "Danmu/min"
 msgstr "Danmu/min"
 
-#: src/components/sessions/overview-tab.tsx:172
+#: src/components/sessions/overview-tab.tsx:173
 msgid "Danmus"
 msgstr "Danmus"
 
@@ -5069,8 +5079,8 @@ msgid "Define how this step identifies itself and connects to others."
 msgstr "Define how this step identifies itself and connects to others."
 
 #: src/components/streamers/edit/streamer-filters-tab.tsx:45
-msgid "Define rules to automatically record or skip streams based on title, time, or language."
-msgstr "Define rules to automatically record or skip streams based on title, time, or language."
+msgid "Define rules to automatically record or skip streams based on title, category, or time."
+msgstr "Define rules to automatically record or skip streams based on title, category, or time."
 
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:137
 msgid "Define sequences of processing steps for your recordings"
@@ -5173,8 +5183,8 @@ msgstr "Delete Download"
 msgid "Delete every partial file?"
 msgstr "Delete every partial file?"
 
-#: src/components/filters/FilterCard.tsx:220
-#: src/components/filters/FilterCard.tsx:230
+#: src/components/filters/FilterCard.tsx:248
+#: src/components/filters/FilterCard.tsx:258
 msgid "Delete filter"
 msgstr "Delete filter"
 
@@ -6236,8 +6246,8 @@ msgstr "Edit channel"
 msgid "Edit Engine"
 msgstr "Edit Engine"
 
-#: src/components/filters/FilterCard.tsx:208
-#: src/components/filters/FilterDialog.tsx:234
+#: src/components/filters/FilterCard.tsx:236
+#: src/components/filters/FilterDialog.tsx:251
 msgid "Edit filter"
 msgstr "Edit filter"
 
@@ -6279,7 +6289,7 @@ msgstr "Email always connects to the mail server directly; proxy settings do not
 msgid "Embed metadata"
 msgstr "Embed metadata"
 
-#: src/components/filters/FilterCard.tsx:161
+#: src/components/filters/FilterCard.tsx:189
 msgid "Empty pattern"
 msgstr "Empty pattern"
 
@@ -6363,7 +6373,7 @@ msgstr "End Stream On Danmu Close"
 msgid "End Time"
 msgstr "End Time"
 
-#: src/components/filters/FilterDialog.tsx:63
+#: src/components/filters/FilterDialog.tsx:75
 msgid "End time must differ from start time."
 msgstr "End time must differ from start time."
 
@@ -6377,7 +6387,7 @@ msgid "End-to-end encrypted configuration snapshots for safe cross-device migrat
 msgstr "End-to-end encrypted configuration snapshots for safe cross-device migration and disaster recovery."
 
 #: src/components/player/playback-state.ts:21
-#: src/components/sessions/overview-tab.tsx:293
+#: src/components/sessions/overview-tab.tsx:303
 msgid "Ended"
 msgstr "Ended"
 
@@ -6460,6 +6470,10 @@ msgstr "Engines & proxies"
 #: src/components/config/appearance/language-settings-card.tsx:37
 msgid "English (International)"
 msgstr "English (International)"
+
+#: src/components/filters/forms/CategoryFilterForm.tsx:40
+msgid "Enter a category name..."
+msgstr "Enter a category name..."
 
 #: src/components/logging/module-log-levels-card.tsx:679
 msgid "Enter a crate or module path, such as <0>srec_recorder::monitor</0>."
@@ -6613,7 +6627,7 @@ msgstr "Error loading template"
 msgid "Error loading workflow"
 msgstr "Error loading workflow"
 
-#: src/components/streamers/edit/status-check-history.tsx:348
+#: src/components/streamers/edit/status-check-history.tsx:358
 msgid "Error:"
 msgstr "Error:"
 
@@ -6678,8 +6692,8 @@ msgstr "Examples:"
 msgid "Exceptional states"
 msgstr "Exceptional states"
 
-#: src/components/filters/FilterCard.tsx:111
-#: src/components/filters/FilterCard.tsx:144
+#: src/components/filters/FilterCard.tsx:112
+#: src/components/filters/FilterCard.tsx:172
 #: src/components/filters/forms/RegexFilterForm.tsx:56
 msgid "Exclude"
 msgstr "Exclude"
@@ -6881,7 +6895,7 @@ msgstr "Extraction Method"
 msgid "Extraction Settings"
 msgstr "Extraction Settings"
 
-#: src/components/filters/filter-types.ts:103
+#: src/components/filters/filter-types.ts:119
 msgctxt "Friday initial"
 msgid "F"
 msgstr "F"
@@ -6989,7 +7003,7 @@ msgstr "Failed to create API key"
 msgid "Failed to create channel"
 msgstr "Failed to create channel"
 
-#: src/components/filters/FilterDialog.tsx:179
+#: src/components/filters/FilterDialog.tsx:194
 msgid "Failed to create filter"
 msgstr "Failed to create filter"
 
@@ -7401,7 +7415,7 @@ msgstr "Failed to update cloud backup settings"
 msgid "Failed to update desktop setting"
 msgstr "Failed to update desktop setting"
 
-#: src/components/filters/FilterDialog.tsx:194
+#: src/components/filters/FilterDialog.tsx:209
 msgid "Failed to update filter"
 msgstr "Failed to update filter"
 
@@ -7553,8 +7567,8 @@ msgstr "Fast H.264 compression (CRF 23). Good balance of speed, quality, and fil
 msgid "Fastest"
 msgstr "Fastest"
 
-#: src/components/streamers/edit/status-check-history.tsx:443
-#: src/components/streamers/edit/status-check-history.tsx:464
+#: src/components/streamers/edit/status-check-history.tsx:453
+#: src/components/streamers/edit/status-check-history.tsx:474
 #: src/lib/notification-event-types.ts:35
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:119
 msgid "Fatal error"
@@ -7564,7 +7578,7 @@ msgstr "Fatal error"
 msgid "Fatal Error"
 msgstr "Fatal Error"
 
-#: src/components/streamers/edit/status-check-history.tsx:342
+#: src/components/streamers/edit/status-check-history.tsx:352
 msgid "Fatal:"
 msgstr "Fatal:"
 
@@ -7661,11 +7675,15 @@ msgstr "Files this step had nothing to do with, and why."
 msgid "Filter"
 msgstr "Filter"
 
-#: src/components/filters/filter-types.ts:30
+#: src/components/filters/filter-types.ts:46
+msgid "Filter by game or section"
+msgstr "Filter by game or section"
+
+#: src/components/filters/filter-types.ts:37
 msgid "Filter by title keywords"
 msgstr "Filter by title keywords"
 
-#: src/components/filters/FilterDialog.tsx:172
+#: src/components/filters/FilterDialog.tsx:187
 msgid "Filter created successfully"
 msgstr "Filter created successfully"
 
@@ -7705,7 +7723,7 @@ msgstr "Filter settings..."
 msgid "Filter snapshots by device"
 msgstr "Filter snapshots by device"
 
-#: src/components/filters/FilterDialog.tsx:261
+#: src/components/filters/FilterDialog.tsx:278
 msgid "Filter Type"
 msgstr "Filter Type"
 
@@ -7714,16 +7732,16 @@ msgstr "Filter Type"
 msgid "Filter Type"
 msgstr "Filter Type"
 
-#: src/components/filters/FilterDialog.tsx:187
+#: src/components/filters/FilterDialog.tsx:202
 msgid "Filter updated successfully"
 msgstr "Filter updated successfully"
 
-#: src/components/streamers/edit/status-check-history.tsx:439
-#: src/components/streamers/edit/status-check-history.tsx:460
+#: src/components/streamers/edit/status-check-history.tsx:449
+#: src/components/streamers/edit/status-check-history.tsx:470
 msgid "Filtered"
 msgstr "Filtered"
 
-#: src/components/streamers/edit/status-check-history.tsx:336
+#: src/components/streamers/edit/status-check-history.tsx:346
 msgid "Filtered:"
 msgstr "Filtered:"
 
@@ -7984,7 +8002,7 @@ msgstr "Freeze"
 msgid "Freeze source files into temporary local snapshots so concurrent writes cannot mutate an upload in flight (--strict-source)."
 msgstr "Freeze source files into temporary local snapshots so concurrent writes cannot mutate an upload in flight (--strict-source)."
 
-#: src/components/filters/filter-types.ts:104
+#: src/components/filters/filter-types.ts:120
 msgid "Friday"
 msgstr "Friday"
 
@@ -8007,7 +8025,7 @@ msgstr "From {platform}"
 msgid "From Address"
 msgstr "From Address"
 
-#: src/components/streamers/edit/status-check-history.tsx:262
+#: src/components/streamers/edit/status-check-history.tsx:272
 msgid "From batch detection: one request reported many streamers at once, so this streamer was not checked on its own."
 msgstr "From batch detection: one request reported many streamers at once, so this streamer was not checked on its own."
 
@@ -8795,7 +8813,7 @@ msgstr "If enabled, streams matching this pattern will be ignored."
 msgid "If set, stream titles must contain at least one of these keywords."
 msgstr "If set, stream titles must contain at least one of these keywords."
 
-#: src/components/filters/FilterCard.tsx:154
+#: src/components/filters/FilterCard.tsx:182
 msgid "Ignore case"
 msgstr "Ignore case"
 
@@ -8846,7 +8864,7 @@ msgstr "Import user accounts and password hashes from the backup. Leave off when
 msgid "Importing..."
 msgstr "Importing..."
 
-#: src/components/sessions/overview-tab.tsx:382
+#: src/components/sessions/overview-tab.tsx:397
 msgid "In progress"
 msgstr "In progress"
 
@@ -8866,8 +8884,8 @@ msgstr "In: {inputSize}"
 msgid "Inactive"
 msgstr "Inactive"
 
-#: src/components/filters/FilterCard.tsx:104
-#: src/components/filters/FilterCard.tsx:146
+#: src/components/filters/FilterCard.tsx:105
+#: src/components/filters/FilterCard.tsx:174
 msgid "Include"
 msgstr "Include"
 
@@ -9307,7 +9325,7 @@ msgstr "Key Retry Delay (ms)"
 msgid "Key Timeout (ms)"
 msgstr "Key Timeout (ms)"
 
-#: src/components/filters/filter-types.ts:29
+#: src/components/filters/filter-types.ts:36
 msgid "Keyword"
 msgstr "Keyword"
 
@@ -9340,7 +9358,7 @@ msgstr "Last backup {lastBackupRelative}"
 msgid "Last Check"
 msgstr "Last Check"
 
-#: src/components/streamers/edit/status-check-history.tsx:544
+#: src/components/streamers/edit/status-check-history.tsx:554
 msgid "Last check {ago}"
 msgstr "Last check {ago}"
 
@@ -9607,9 +9625,9 @@ msgstr "live"
 #: src/components/notifications/forms/telegram-preview.tsx:146
 #: src/components/streamers/card/use-streamer-status.tsx:437
 #: src/components/streamers/edit/recent-sessions-list.tsx:77
-#: src/components/streamers/edit/status-check-history.tsx:435
-#: src/components/streamers/edit/status-check-history.tsx:456
-#: src/components/streamers/edit/status-check-history.tsx:525
+#: src/components/streamers/edit/status-check-history.tsx:445
+#: src/components/streamers/edit/status-check-history.tsx:466
+#: src/components/streamers/edit/status-check-history.tsx:535
 #: src/components/streamers/edit/streamer-header.tsx:89
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:160
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:94
@@ -9954,7 +9972,7 @@ msgstr "Lowest bandwidth"
 msgid "Lowest bitrate"
 msgstr "Lowest bitrate"
 
-#: src/components/filters/filter-types.ts:83
+#: src/components/filters/filter-types.ts:99
 msgctxt "Monday initial"
 msgid "M"
 msgstr "M"
@@ -10412,7 +10430,7 @@ msgstr "Modify the parameters for this processing step."
 msgid "Module Log Levels"
 msgstr "Module Log Levels"
 
-#: src/components/filters/filter-types.ts:84
+#: src/components/filters/filter-types.ts:100
 msgid "Monday"
 msgstr "Monday"
 
@@ -10806,7 +10824,7 @@ msgstr "New password (min 8 chars)"
 msgid "New Preset Name"
 msgstr "New Preset Name"
 
-#: src/components/filters/FilterDialog.tsx:236
+#: src/components/filters/FilterDialog.tsx:253
 msgid "New recording filter"
 msgstr "New recording filter"
 
@@ -10889,6 +10907,10 @@ msgstr "No Archives Found"
 #: src/components/credentials/credential-selection-editor.tsx:246
 msgid "No authentication"
 msgstr "No authentication"
+
+#: src/components/filters/FilterCard.tsx:134
+msgid "No categories set"
+msgstr "No categories set"
 
 #: src/components/config/backup/restore-shared.tsx:262
 msgid "No changes detected"
@@ -11001,7 +11023,7 @@ msgstr "No jobs found"
 msgid "No keyframe arrived in time, so no safe cut boundary was found. Recording continues."
 msgstr "No keyframe arrived in time, so no safe cut boundary was found. Recording continues."
 
-#: src/components/filters/FilterCard.tsx:95
+#: src/components/filters/FilterCard.tsx:96
 msgid "No keywords set"
 msgstr "No keywords set"
 
@@ -11163,7 +11185,7 @@ msgstr "No presets found"
 msgid "No presets yet"
 msgstr "No presets yet"
 
-#: src/components/sessions/overview-tab.tsx:249
+#: src/components/sessions/overview-tab.tsx:250
 msgid "No preview generated"
 msgstr "No preview generated"
 
@@ -11677,8 +11699,8 @@ msgstr "Office proxy"
 #: src/components/streamers/card/use-streamer-status.tsx:555
 #: src/components/streamers/card/use-streamer-status.tsx:564
 #: src/components/streamers/edit/recent-sessions-list.tsx:75
-#: src/components/streamers/edit/status-check-history.tsx:437
-#: src/components/streamers/edit/status-check-history.tsx:458
+#: src/components/streamers/edit/status-check-history.tsx:447
+#: src/components/streamers/edit/status-check-history.tsx:468
 #: src/components/streamers/edit/streamer-header.tsx:91
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:95
 msgid "Offline"
@@ -11805,6 +11827,10 @@ msgstr "Only kicks in for files above the Cutoff size. Default is 4. Set to 0 to
 #: src/components/pipeline/skip-reasons.ts:20
 msgid "Only one video part was recorded, so there was nothing to merge."
 msgstr "Only one video part was recorded, so there was nothing to merge."
+
+#: src/components/filters/forms/CategoryFilterForm.tsx:46
+msgid "Only streams in at least one of these categories are recorded. Enter the full name as the platform shows it, then press Enter to add it."
+msgstr "Only streams in at least one of these categories are recorded. Enter the full name as the platform shows it, then press Enter to add it."
 
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:119
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:561
@@ -12080,7 +12106,7 @@ msgid "Output Settings"
 msgstr "Output Settings"
 
 #: src/components/layout/site-header.tsx:78
-#: src/components/sessions/overview-tab.tsx:166
+#: src/components/sessions/overview-tab.tsx:167
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:439
 msgid "Outputs"
@@ -12491,7 +12517,7 @@ msgstr "Per-file cap (rclone --bwlimit-file). Same syntax as Bandwidth Limit; co
 msgid "Per-Streamer"
 msgstr "Per-Streamer"
 
-#: src/components/sessions/overview-tab.tsx:264
+#: src/components/sessions/overview-tab.tsx:265
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:546
 msgid "Performance"
 msgstr "Performance"
@@ -12719,7 +12745,7 @@ msgstr "Platforms & templates"
 
 #: src/components/downloads/download-card.tsx:454
 #: src/components/downloads/download-card.tsx:550
-#: src/components/sessions/overview-tab.tsx:223
+#: src/components/sessions/overview-tab.tsx:224
 #: src/components/sessions/recordings-tab.tsx:250
 msgid "Play"
 msgstr "Play"
@@ -13045,7 +13071,7 @@ msgstr "Preview thumbnail"
 msgid "Preview Thumbnail"
 msgstr "Preview Thumbnail"
 
-#: src/components/sessions/overview-tab.tsx:235
+#: src/components/sessions/overview-tab.tsx:236
 msgid "Preview Unavailable"
 msgstr "Preview Unavailable"
 
@@ -13790,7 +13816,7 @@ msgstr "Refresh token"
 msgid "Refreshing…"
 msgstr "Refreshing…"
 
-#: src/components/filters/filter-types.ts:56
+#: src/components/filters/filter-types.ts:72
 msgid "Regex"
 msgstr "Regex"
 
@@ -13848,7 +13874,7 @@ msgstr "Remove {item}"
 msgid "Remove {module}"
 msgstr "Remove {module}"
 
-#: src/components/ui/tag-input.tsx:72
+#: src/components/ui/tag-input.tsx:75
 msgid "Remove {tag}"
 msgstr "Remove {tag}"
 
@@ -13920,7 +13946,7 @@ msgstr "Remove source on success"
 msgid "Remove Step"
 msgstr "Remove Step"
 
-#: src/components/filters/FilterCard.tsx:232
+#: src/components/filters/FilterCard.tsx:260
 msgid "Remove this filter from the streamer? This cannot be undone."
 msgstr "Remove this filter from the streamer? This cannot be undone."
 
@@ -14586,12 +14612,12 @@ msgstr "Rust-Srec v{0} is available"
 msgid "Rust-Srec v{latestVersion}"
 msgstr "Rust-Srec v{latestVersion}"
 
-#: src/components/filters/filter-types.ts:108
+#: src/components/filters/filter-types.ts:124
 msgctxt "Saturday initial"
 msgid "S"
 msgstr "S"
 
-#: src/components/filters/filter-types.ts:113
+#: src/components/filters/filter-types.ts:129
 msgctxt "Sunday initial"
 msgid "S"
 msgstr "S"
@@ -14630,7 +14656,7 @@ msgstr "Sanitized session title"
 msgid "Sanitized streamer name"
 msgstr "Sanitized streamer name"
 
-#: src/components/filters/filter-types.ts:109
+#: src/components/filters/filter-types.ts:125
 msgid "Saturday"
 msgstr "Saturday"
 
@@ -14678,7 +14704,7 @@ msgid "Save Blocked as Comments"
 msgstr "Save Blocked as Comments"
 
 #: src/components/config/engines/engine-editor.tsx:312
-#: src/components/filters/FilterDialog.tsx:299
+#: src/components/filters/FilterDialog.tsx:316
 #: src/components/notifications/channel-form.tsx:524
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:272
 #: src/components/proxies/proxy-editor-dialog.tsx:363
@@ -14803,7 +14829,7 @@ msgstr "Saved right away, separately from the rest of this page."
 msgid "Saved together with this configuration."
 msgstr "Saved together with this configuration."
 
-#: src/components/filters/FilterDialog.tsx:296
+#: src/components/filters/FilterDialog.tsx:313
 #: src/components/shared/save-fab.tsx:91
 msgid "Saving"
 msgstr "Saving"
@@ -14875,7 +14901,7 @@ msgstr "Scanning replaces this account's saved login. Account selections are not
 msgid "scans {0}"
 msgstr "scans {0}"
 
-#: src/components/filters/filter-types.ts:39
+#: src/components/filters/filter-types.ts:55
 msgid "Schedule recording times"
 msgstr "Schedule recording times"
 
@@ -15122,7 +15148,7 @@ msgstr "Select an engine"
 msgid "Select API Mode"
 msgstr "Select API Mode"
 
-#: src/components/filters/FilterDialog.tsx:56
+#: src/components/filters/FilterDialog.tsx:68
 msgid "Select at least one day."
 msgstr "Select at least one day."
 
@@ -15246,7 +15272,7 @@ msgstr "Select the steps that must complete successfully before this step runs."
 msgid "Select type"
 msgstr "Select type"
 
-#: src/components/streamers/edit/status-check-history.tsx:307
+#: src/components/streamers/edit/status-check-history.tsx:317
 msgid "Selected"
 msgstr "Selected"
 
@@ -15285,7 +15311,7 @@ msgstr "Selected file is too large for a recovery key"
 msgid "Selected license file is empty"
 msgstr "Selected license file is empty"
 
-#: src/components/streamers/edit/status-check-history.tsx:383
+#: src/components/streamers/edit/status-check-history.tsx:393
 msgid "Selected stream"
 msgstr "Selected stream"
 
@@ -15293,7 +15319,7 @@ msgstr "Selected stream"
 msgid "Separate multiple paths with commas."
 msgstr "Separate multiple paths with commas."
 
-#: src/components/filters/FilterCard.tsx:245
+#: src/components/filters/FilterCard.tsx:273
 #: src/components/filters/forms/TimezoneField.tsx:24
 msgid "Server local"
 msgstr "Server local"
@@ -15346,7 +15372,7 @@ msgstr "Session deleted successfully"
 msgid "Session Details"
 msgstr "Session Details"
 
-#: src/components/sessions/overview-tab.tsx:272
+#: src/components/sessions/overview-tab.tsx:273
 msgid "Session Duration"
 msgstr "Session Duration"
 
@@ -15379,7 +15405,7 @@ msgstr "Session not found"
 msgid "Session pairing (same segment)"
 msgstr "Session pairing (same segment)"
 
-#: src/components/sessions/overview-tab.tsx:201
+#: src/components/sessions/overview-tab.tsx:202
 msgid "Session Preview"
 msgstr "Session Preview"
 
@@ -15395,7 +15421,7 @@ msgstr "SESSION STARTED"
 msgid "Session started. Additional details are unavailable."
 msgstr "Session started. Additional details are unavailable."
 
-#: src/components/sessions/overview-tab.tsx:210
+#: src/components/sessions/overview-tab.tsx:211
 msgid "Session thumbnail"
 msgstr "Session thumbnail"
 
@@ -15452,7 +15478,7 @@ msgstr "Set up live notifications."
 msgid "Setting up another device or restoring? Unlock your existing cloud backups with your sync passphrase or recovery key."
 msgstr "Setting up another device or restoring? Unlock your existing cloud backups with your sync passphrase or recovery key."
 
-#: src/components/filters/FilterDialog.tsx:268
+#: src/components/filters/FilterDialog.tsx:285
 #: src/components/layout/app-sidebar.tsx:98
 #: src/components/layout/site-header.tsx:52
 #: src/components/layout/site-header.tsx:54
@@ -16017,7 +16043,7 @@ msgstr "Start Time"
 msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 msgstr "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 
-#: src/components/sessions/overview-tab.tsx:287
+#: src/components/sessions/overview-tab.tsx:297
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:565
 msgid "Started"
 msgstr "Started"
@@ -16287,6 +16313,10 @@ msgstr "Stream URLs (one per line, up to 50)"
 msgid "Stream Variant"
 msgstr "Stream Variant"
 
+#: src/components/sessions/overview-tab.tsx:289
+msgid "Stream went live"
+msgstr "Stream went live"
+
 #: src/components/config/shared/pipeline-scope-strip.tsx:284
 #: src/components/notifications/events/payload-preview.tsx:28
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:238
@@ -16298,7 +16328,7 @@ msgctxt "setup kind"
 msgid "Streamer"
 msgstr "Streamer"
 
-#: src/components/sessions/overview-tab.tsx:143
+#: src/components/sessions/overview-tab.tsx:144
 msgid "STREAMER"
 msgstr "STREAMER"
 
@@ -16431,14 +16461,18 @@ msgstr "Streams"
 msgid "Streams & Metadata"
 msgstr "Streams & Metadata"
 
-#: src/components/streamers/edit/status-check-history.tsx:279
-#: src/components/streamers/edit/status-check-history.tsx:299
+#: src/components/streamers/edit/status-check-history.tsx:289
+#: src/components/streamers/edit/status-check-history.tsx:309
 msgid "Streams extracted"
 msgstr "Streams extracted"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:525
 msgid "Streams per file (--multi-thread-streams)."
 msgstr "Streams per file (--multi-thread-streams)."
+
+#: src/components/filters/forms/CategoryFilterForm.tsx:52
+msgid "Streams without a category are not recorded. Some platforms, such as TikTok and AcFun, never report one."
+msgstr "Streams without a category are not recorded. Some platforms, such as TikTok and AcFun, never report one."
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:659
 msgid "Streams, Tags & Custom Flags"
@@ -16494,7 +16528,7 @@ msgctxt "danmaku stat mode"
 msgid "Summary table"
 msgstr "Summary table"
 
-#: src/components/filters/filter-types.ts:114
+#: src/components/filters/filter-types.ts:130
 msgid "Sunday"
 msgstr "Sunday"
 
@@ -16629,12 +16663,12 @@ msgstr "System shutting down"
 msgid "System started"
 msgstr "System started"
 
-#: src/components/filters/filter-types.ts:98
+#: src/components/filters/filter-types.ts:114
 msgctxt "Thursday initial"
 msgid "T"
 msgstr "T"
 
-#: src/components/filters/filter-types.ts:88
+#: src/components/filters/filter-types.ts:104
 msgctxt "Tuesday initial"
 msgid "T"
 msgstr "T"
@@ -17124,7 +17158,7 @@ msgstr "This encoder was not detected as working on this host."
 msgid "This filter activates only during the window highlighted on the timeline. If the start time is after the end time, the window will wrap around midnight automatically."
 msgstr "This filter activates only during the window highlighted on the timeline. If the start time is after the end time, the window will wrap around midnight automatically."
 
-#: src/components/filters/FilterCard.tsx:259
+#: src/components/filters/FilterCard.tsx:287
 msgid "This filter's settings could not be read."
 msgstr "This filter's settings could not be read."
 
@@ -17332,7 +17366,7 @@ msgstr "Thumbnail"
 msgid "Thumbnail (JPG)"
 msgstr "Thumbnail (JPG)"
 
-#: src/components/filters/filter-types.ts:99
+#: src/components/filters/filter-types.ts:115
 msgid "Thursday"
 msgstr "Thursday"
 
@@ -17340,7 +17374,7 @@ msgstr "Thursday"
 msgid "TikTok Batch Detection"
 msgstr "TikTok Batch Detection"
 
-#: src/components/filters/filter-types.ts:38
+#: src/components/filters/filter-types.ts:54
 msgid "Time Based"
 msgstr "Time Based"
 
@@ -17423,7 +17457,7 @@ msgstr "Timestamp reset"
 msgid "Timezone"
 msgstr "Timezone"
 
-#: src/components/filters/FilterCard.tsx:249
+#: src/components/filters/FilterCard.tsx:277
 msgid "Timezone: {label}"
 msgstr "Timezone: {label}"
 
@@ -17567,7 +17601,7 @@ msgstr "Total"
 msgid "Total Danmu"
 msgstr "Total Danmu"
 
-#: src/components/sessions/overview-tab.tsx:160
+#: src/components/sessions/overview-tab.tsx:161
 msgid "Total Size"
 msgstr "Total Size"
 
@@ -17621,8 +17655,8 @@ msgstr "Transfers"
 msgid "Transfers help"
 msgstr "Transfers help"
 
-#: src/components/streamers/edit/status-check-history.tsx:441
-#: src/components/streamers/edit/status-check-history.tsx:462
+#: src/components/streamers/edit/status-check-history.tsx:451
+#: src/components/streamers/edit/status-check-history.tsx:472
 msgid "Transient error"
 msgstr "Transient error"
 
@@ -17768,7 +17802,7 @@ msgstr "Try server proxy"
 msgid "TTWID Management Mode"
 msgstr "TTWID Management Mode"
 
-#: src/components/filters/filter-types.ts:89
+#: src/components/filters/filter-types.ts:105
 msgid "Tuesday"
 msgstr "Tuesday"
 
@@ -17899,7 +17933,7 @@ msgstr "Unknown error"
 msgid "Unknown File"
 msgstr "Unknown File"
 
-#: src/components/filters/FilterCard.tsx:172
+#: src/components/filters/FilterCard.tsx:200
 msgid "Unknown filter type"
 msgstr "Unknown filter type"
 
@@ -17973,7 +18007,7 @@ msgstr "Unsupported link"
 
 #: src/components/streamers/card/use-streamer-status.tsx:239
 #: src/components/streamers/card/use-streamer-status.tsx:530
-#: src/components/streamers/edit/status-check-history.tsx:325
+#: src/components/streamers/edit/status-check-history.tsx:335
 msgid "Until"
 msgstr "Until"
 
@@ -18651,6 +18685,10 @@ msgstr "View transfer tasks"
 msgid "View Workflow Jobs"
 msgstr "View Workflow Jobs"
 
+#: src/components/streamers/edit/status-check-history.tsx:263
+msgid "Viewers"
+msgstr "Viewers"
+
 #: src/components/downloads/download-card.tsx:147
 #: src/components/downloads/quick-download-bar.tsx:490
 msgid "VOD"
@@ -18668,7 +18706,7 @@ msgstr "VOD Segment Timeout (ms)"
 msgid "Vulkan Video (Cross-platform)"
 msgstr "Vulkan Video (Cross-platform)"
 
-#: src/components/filters/filter-types.ts:93
+#: src/components/filters/filter-types.ts:109
 msgctxt "Wednesday initial"
 msgid "W"
 msgstr "W"
@@ -18783,7 +18821,7 @@ msgstr "Webhook URL"
 msgid "WebSocket connections"
 msgstr "WebSocket connections"
 
-#: src/components/filters/filter-types.ts:94
+#: src/components/filters/filter-types.ts:110
 msgid "Wednesday"
 msgstr "Wednesday"
 

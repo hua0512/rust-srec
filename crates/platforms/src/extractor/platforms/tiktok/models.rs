@@ -1,11 +1,8 @@
-#![expect(
-    unused,
-    reason = "API response models include fields not consumed by the extractor"
-)]
-
 use std::collections::HashMap;
 
 use serde::Deserialize;
+
+use crate::extractor::utils::lenient;
 
 /// Response of `GET https://www.tiktok.com/api-live/user/room/`.
 ///
@@ -62,36 +59,15 @@ pub struct User {
     /// The user's unique handle.
     #[serde(default, rename = "uniqueId")]
     pub unique_id: String,
-    /// The user's profile signature or bio.
-    #[serde(default)]
-    pub signature: String,
     /// URL for the user's larger avatar.
     #[serde(default, rename = "avatarLarger")]
     pub avatar_larger: String,
-    /// URL for the user's medium avatar.
-    #[serde(default, rename = "avatarMedium")]
-    pub avatar_medium: String,
-    /// URL for the user's thumbnail avatar.
-    #[serde(default, rename = "avatarThumb")]
-    pub avatar_thumb: String,
-    /// The secure user ID.
-    #[serde(default, rename = "secUid")]
-    pub sec_uid: String,
-    /// Indicates if the user's account is secret.
-    #[serde(default)]
-    pub secret: bool,
-    /// Indicates if the user is verified.
-    #[serde(default)]
-    pub verified: bool,
     /// Live status of the user: `2` = live, `4` = offline.
     #[serde(default)]
     pub status: Option<i32>,
     /// The webcast room ID (also the danmu room ID); may be numeric or string.
     #[serde(default, rename = "roomId", deserialize_with = "de_string_or_number")]
     pub room_id: String,
-    /// The follow status in relation to the viewer.
-    #[serde(default, rename = "followStatus")]
-    pub follow_status: i32,
 }
 
 /// Contains detailed information about the live stream.
@@ -106,6 +82,8 @@ pub struct StreamDetails {
     /// The Unix timestamp (seconds) of when the stream started.
     #[serde(default, rename = "startTime", deserialize_with = "de_i64_or_string")]
     pub start_time: i64,
+    #[serde(default, rename = "liveRoomStats", deserialize_with = "lenient")]
+    pub stats: Option<LiveRoomStats>,
     /// Live status of the room: `2` = live, `4` = ended.
     #[serde(default)]
     pub status: Option<i32>,
@@ -115,6 +93,14 @@ pub struct StreamDetails {
     /// Data for the HEVC (H.265) stream, if available.
     #[serde(rename = "hevcStreamData")]
     pub hevc_stream_data: Option<StreamData>,
+}
+
+/// Audience figures of a live room.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveRoomStats {
+    /// People watching now.
+    pub user_count: u64,
 }
 
 /// Contains the pull data for a video stream, including different qualities.
@@ -234,8 +220,9 @@ pub struct SdkParams {
     #[serde(default, rename = "drType")]
     pub dr_type: String,
     /// GOP length in seconds.
-    #[serde(default)]
-    pub gop: u32,
+    #[expect(dead_code, reason = "the shortest distance between two cuts")]
+    #[serde(default, deserialize_with = "lenient")]
+    pub gop: Option<u32>,
     /// True when the rendition carries audio only (`1`, `"1"`, or `true`).
     #[serde(default, deserialize_with = "de_only_audio")]
     pub only_audio: bool,

@@ -312,6 +312,14 @@ impl OutputManager {
             ));
         }
 
+        if let Some(viewers) = media_info.viewer_count {
+            output.push_str(&format!(
+                "  {}: {}\n",
+                self.colorize("Viewers", &Color::Yellow, false),
+                self.colorize(&viewers.to_string(), &Color::Cyan, false)
+            ));
+        }
+
         if let Some(cover_url) = &media_info.cover_url {
             output.push_str(&format!(
                 "  {}: {}\n",
@@ -501,6 +509,13 @@ impl OutputManager {
             });
         }
 
+        if let Some(viewers) = media_info.viewer_count {
+            rows.push(TableRow {
+                property: "Viewers",
+                value: Cow::Owned(viewers.to_string()),
+            });
+        }
+
         if let Some(cover_url) = &media_info.cover_url {
             rows.push(TableRow {
                 property: "Cover URL",
@@ -609,6 +624,10 @@ impl OutputManager {
                 output.push_str(&format!("live_started,{}\n", Self::csv_field(started)));
             }
 
+            if let Some(viewers) = media_info.viewer_count {
+                output.push_str(&format!("viewer_count,{viewers}\n"));
+            }
+
             if let Some(cover_url) = &media_info.cover_url {
                 output.push_str(&format!("cover_url,{}\n", Self::csv_field(cover_url)));
             }
@@ -687,6 +706,7 @@ impl OutputManager {
                 "fps",
                 "priority",
                 "is_audio_only",
+                "viewer_count",
             ];
             output.push_str(&headers.join(","));
             output.push('\n');
@@ -696,9 +716,13 @@ impl OutputManager {
             let cover_cell = Self::csv_field(media_info.cover_url.as_deref().unwrap_or(""));
             let artist_url_cell = Self::csv_field(media_info.artist_url.as_deref().unwrap_or(""));
             let ua_cell = Self::csv_field(user_agent);
+            let viewers_cell = media_info
+                .viewer_count
+                .map(|viewers| viewers.to_string())
+                .unwrap_or_default();
 
             if media_info.streams.is_empty() {
-                let row: [Cow<str>; 17] = [
+                let row: [Cow<str>; 18] = [
                     Self::csv_field(&media_info.artist),
                     Self::csv_field(&media_info.title),
                     Cow::Owned(media_info.is_live.to_string()),
@@ -716,6 +740,7 @@ impl OutputManager {
                     Cow::Borrowed(""),
                     Cow::Borrowed(""),
                     Cow::Borrowed(""),
+                    Cow::Borrowed(viewers_cell.as_str()),
                 ];
                 output.push_str(&row.join(","));
                 output.push('\n');
@@ -739,6 +764,7 @@ impl OutputManager {
                         Cow::Owned(stream.fps.to_string()),
                         Cow::Owned(stream.priority.to_string()),
                         Cow::Owned(stream.is_audio_only.to_string()),
+                        Cow::Borrowed(viewers_cell.as_str()),
                     ];
                     output.push_str(&row.join(","));
                     output.push('\n');

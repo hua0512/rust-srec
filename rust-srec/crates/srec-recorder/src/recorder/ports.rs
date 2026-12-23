@@ -245,6 +245,8 @@ pub struct ProbeRequest {
 pub struct LiveProbePayload {
     pub title: String,
     pub category: Option<String>,
+    /// When the platform says the streamer went live.
+    pub stream_start_time: Option<Timestamp>,
     pub avatar: Option<String>,
     pub cover_url: Option<String>,
     pub streams: Vec<StreamInfo>,
@@ -335,6 +337,9 @@ pub enum DbCommitOp {
         streamer_name: String,
         title: String,
         category: Option<String>,
+        /// When the platform says the streamer went live. Kept only for a new
+        /// session, so a session that spans a restart keeps its first start.
+        stream_start_time: Option<Timestamp>,
         current_avatar: Option<String>,
         new_avatar: Option<String>,
         cover_url: Option<String>,

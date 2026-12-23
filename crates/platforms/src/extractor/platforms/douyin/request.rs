@@ -79,6 +79,8 @@ pub(super) struct DouyinRequest<'a> {
     pub(super) user_id: Option<String>,
     pub(super) sec_rid: Option<String>,
     cached_user: Option<CachedUser>,
+    /// Only the PC response has category names.
+    category: Option<Vec<String>>,
     pc_is_app_only: bool,
     pc_is_web_offline: bool,
     auto_fetched_ttwid: Option<String>,
@@ -101,6 +103,7 @@ impl<'a> DouyinRequest<'a> {
             user_id: None,
             sec_rid: None,
             cached_user: None,
+            category: None,
             pc_is_app_only: false,
             pc_is_web_offline: false,
             auto_fetched_ttwid: None,
@@ -192,11 +195,17 @@ impl<'a> DouyinRequest<'a> {
                 self.platform_metadata = super::metadata::metadata(&self.web_rid, user.id_str);
             }
         } else {
-            let msg = response.data.message.as_ref().unwrap_or(&"Unknown error");
+            let msg = response
+                .data
+                .prompts
+                .as_deref()
+                .or(response.data.message.as_deref())
+                .unwrap_or("Unknown error");
             return Err(ExtractorError::ValidationError(format!("API error: {msg}")));
         }
 
         self.id_str = normalize_room_id(response.data.enter_room_id);
+        self.category = response.data.category();
         self.pc_is_app_only = response.data.is_app_only();
         self.pc_is_web_offline = response.data.is_web_offline();
 
@@ -588,6 +597,7 @@ impl<'a> DouyinRequest<'a> {
             ExtractorError::ValidationError("User data not available".to_string())
         })?;
         self.id_str = normalize_room_id(response.data.enter_room_id);
+        self.category = response.data.category();
         self.record_user_info(user);
 
         let room = response.data.data.as_ref().and_then(|data| data.first());
@@ -782,7 +792,7 @@ impl<'a> DouyinRequest<'a> {
                 return Err(ExtractorError::StreamerNotFound);
             }
         } else {
-            let msg = response.data.message.as_ref().unwrap_or(&"Unknown error");
+            let msg = response.data.message.as_deref().unwrap_or("Unknown error");
             return Err(ExtractorError::ValidationError(format!("API error: {msg}")));
         }
         Ok(())
@@ -844,6 +854,9 @@ impl<'a> DouyinRequest<'a> {
             Some(self.config.extractor.get_platform_headers_map()),
             Some(extras),
         );
+        info.category = self.category.clone();
+        info.live_start_time = data.start_time();
+        info.viewer_count = data.viewer_count();
         info.platform_metadata = self.platform_metadata.clone();
         Ok(info)
     }

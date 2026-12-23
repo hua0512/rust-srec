@@ -1,6 +1,7 @@
 use std::sync::LazyLock;
 
 use async_trait::async_trait;
+use jiff::Timestamp;
 use regex::Regex;
 use reqwest::{Client, StatusCode};
 use rustc_hash::FxHashMap;
@@ -31,6 +32,13 @@ pub struct PandaTV {
 fn is_live_broadcast(is_live: bool, on_air_type: Option<&str>, live_type: Option<&str>) -> bool {
     // Recorded broadcasts can still have isLive set to true.
     is_live && on_air_type != Some("rec") && live_type != Some("rec")
+}
+
+/// Parses a start time such as `2026-12-23 19:09:08`, which is Korean time
+/// although the API does not say so.
+fn parse_start_time(value: &str) -> Option<Timestamp> {
+    let local: jiff::civil::DateTime = value.parse().ok()?;
+    jiff::tz::offset(9).to_timestamp(local).ok()
 }
 
 /// Decodes a PandaTV API reply. The API reports expected failures (unknown
@@ -178,7 +186,7 @@ impl PandaTV {
             ))?;
 
         let category = (!live_media.category.is_empty()).then(|| vec![live_media.category.clone()]);
-        let live_start_time = live_media.start_time.parse::<i64>().ok();
+        let live_start_time = parse_start_time(&live_media.start_time);
 
         // debug!("Live info: {:?}", live_info);
 
@@ -192,9 +200,7 @@ impl PandaTV {
             .clone();
 
         let mut extras = FxHashMap::default();
-        // Keep the historical meaning of "token" (chat server token). The live token is still
-        // available in the response model if needed.
-        // extras.insert("chat_server".to_string(), live_info.chat_server.url);
+        // "token" is the chat server's token, not the one of the live stream.
         extras.insert("t".to_string(), chat_server.t.to_string());
         extras.insert("token".to_string(), chat_server.token);
         extras.insert("rid".to_string(), bj_info.id.to_string());
@@ -209,16 +215,12 @@ impl PandaTV {
             .category_opt(category)
             .artist_url(artist_url)
             .cover_url_opt(cover_url)
+            .live_start_time_opt(live_start_time)
+            .viewer_count_opt(live_media.user)
             .is_live(true)
             .streams(streams)
             .headers(self.extractor.get_platform_headers_map())
             .extras(extras);
-
-        let builder = if let Some(live_start_time) = live_start_time {
-            builder.live_start_time_unix(live_start_time)
-        } else {
-            builder
-        };
 
         Ok(builder.build())
     }
@@ -282,7 +284,10 @@ mod tests {
     use crate::extractor::{
         default::default_client,
         platform_extractor::PlatformExtractor,
-        platforms::pandatv::{builder::PandaTV, models::PandaTvBjResponse},
+        platforms::pandatv::{
+            builder::{PandaTV, parse_start_time},
+            models::PandaTvBjResponse,
+        },
     };
 
     const TEST_URL: &str = "https://www.pandalive.co.kr/play/codud23";
@@ -307,6 +312,15 @@ mod tests {
         let info = extractor.parse_live_info(response).await.unwrap();
         assert!(!info.is_live);
         assert!(info.streams.is_empty());
+    }
+
+    #[test]
+    fn start_time_is_read_as_korean_time() {
+        assert_eq!(
+            parse_start_time("2026-12-23 19:09:08"),
+            Some("2026-12-23T10:09:08Z".parse().unwrap())
+        );
+        assert_eq!(parse_start_time("0000-00-00 00:00:00"), None);
     }
 
     #[tokio::test]

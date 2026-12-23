@@ -117,6 +117,7 @@ async fn an_enabled_streamer_goes_live_records_flv_and_ends_when_the_platform_re
         room.live("Morning stream")
             .category("Talk")
             .viewers(42)
+            .started_at("2026-01-02T03:04:05Z")
             .header("Referer", "https://fake.invalid/alice"),
     );
     let app =
@@ -132,6 +133,7 @@ async fn an_enabled_streamer_goes_live_records_flv_and_ends_when_the_platform_re
     assert_eq!(session["streamer_id"], id.as_str());
     assert_eq!(session["streamer_name"], "Alice");
     assert_eq!(session["title"], "Morning stream");
+    assert_eq!(session["stream_start_time"], "2026-01-02T03:04:05Z");
     assert_eq!(
         event_kinds(&session),
         ["session_started", "hysteresis_entered", "session_ended"]

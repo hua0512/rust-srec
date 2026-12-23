@@ -60,75 +60,8 @@ pub fn rebuild_cookies(original: &str, updates: &HashMap<String, String>) -> Str
     result.join("; ")
 }
 
-/// Name used for storing refresh_token in cookie string.
-pub const REFRESH_TOKEN_KEY: &str = "refresh_token";
-
-/// Extract refresh_token from a cookie string.
-///
-/// The refresh_token may be stored as a pseudo-cookie with the key "refresh_token".
-/// This allows storing refresh_token alongside cookies in a single string.
-///
-/// # Example
-/// ```
-/// use platforms_parser::extractor::platforms::bilibili::cookie_utils::extract_refresh_token;
-///
-/// let cookies = "SESSDATA=abc; bili_jct=xyz; refresh_token=my_token";
-/// assert_eq!(extract_refresh_token(cookies), Some("my_token".to_string()));
-/// ```
-pub fn extract_refresh_token(cookies: &str) -> Option<String> {
-    extract_cookie_value(cookies, REFRESH_TOKEN_KEY)
-}
-
-/// Embed refresh_token into a cookie string.
-///
-/// This allows storing refresh_token alongside cookies for simpler storage.
-/// If refresh_token already exists, it will be updated.
-///
-/// # Example
-/// ```
-/// use platforms_parser::extractor::platforms::bilibili::cookie_utils::embed_refresh_token;
-///
-/// let cookies = "SESSDATA=abc; bili_jct=xyz";
-/// let with_token = embed_refresh_token(cookies, "my_token");
-/// assert!(with_token.contains("refresh_token=my_token"));
-/// ```
-pub fn embed_refresh_token(cookies: &str, refresh_token: &str) -> String {
-    let mut cookie_map: HashMap<String, String> = HashMap::new();
-
-    // Parse existing cookies
-    for cookie in cookies.split(';') {
-        let parts: Vec<&str> = cookie.trim().splitn(2, '=').collect();
-        if parts.len() == 2 {
-            cookie_map.insert(parts[0].to_string(), parts[1].to_string());
-        }
-    }
-
-    // Add/update refresh_token
-    cookie_map.insert(REFRESH_TOKEN_KEY.to_string(), refresh_token.to_string());
-
-    // Rebuild with priority ordering
-    let priority_cookies = [
-        "SESSDATA",
-        "bili_jct",
-        "DedeUserID",
-        "DedeUserID__ckMd5",
-        REFRESH_TOKEN_KEY,
-    ];
-    let mut result = Vec::new();
-
-    for key in priority_cookies {
-        if let Some(value) = cookie_map.remove(key) {
-            result.push(format!("{}={}", key, value));
-        }
-    }
-
-    // Add remaining cookies
-    for (key, value) in cookie_map {
-        result.push(format!("{}={}", key, value));
-    }
-
-    result.join("; ")
-}
+/// Name under which a cookie string may carry the refresh_token.
+const REFRESH_TOKEN_KEY: &str = "refresh_token";
 
 /// Remove refresh_token from a cookie string (for sending to API).
 ///

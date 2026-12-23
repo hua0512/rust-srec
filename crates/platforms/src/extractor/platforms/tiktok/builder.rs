@@ -662,6 +662,7 @@ impl TikTok {
             .artist_url(user.avatar_larger.clone())
             .cover_url(stream_details.cover_url.clone())
             .live_start_time_unix(stream_details.start_time)
+            .viewer_count_opt(stream_details.stats.as_ref().map(|stats| stats.user_count))
             .is_live(is_live)
             .streams(streams)
             .headers_opt(headers)
@@ -798,6 +799,7 @@ mod tests {
             "title": "Testing",
             "coverUrl": "https://cover.example/1.jpg",
             "startTime": 1789087176,
+            "liveRoomStats": {"enterCount": 9832, "userCount": 90},
             "status": 2,
             "streamData": stream_data("h264", &[("origin", "1920x1080", 6000000, "o"), ("hd", "1280x720", 1800000, "hd"), ("ao", "", 0, "ao")]),
         });
@@ -825,6 +827,11 @@ mod tests {
         assert!(media.is_live);
         assert_eq!(media.title, "Testing");
         assert_eq!(media.artist, "Tester");
+        assert_eq!(
+            media.live_start_time.map(|at| at.as_second()),
+            Some(1_789_087_176)
+        );
+        assert_eq!(media.viewer_count, Some(90));
         let extras = media.extras.as_ref().unwrap();
         assert_eq!(
             extras.get("room_id").map(String::as_str),

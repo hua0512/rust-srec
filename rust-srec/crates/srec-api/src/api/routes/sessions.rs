@@ -292,6 +292,9 @@ pub async fn list_sessions(
                 // it; the detail endpoint populates it.
                 events: Vec::new(),
                 start_time,
+                stream_start_time: session
+                    .stream_start_time
+                    .map(crate::database::time::ms_to_datetime),
                 end_time,
                 is_live: end_time.is_none(),
                 duration_secs,
@@ -335,6 +338,7 @@ pub async fn list_sessions(
 ///         {"title": "Current Stream Title", "timestamp": "2025-12-03T12:00:00Z"}
 ///     ],
 ///     "start_time": "2025-12-03T10:00:00Z",
+///     "stream_start_time": "2025-12-03T09:58:12Z",
 ///     "end_time": "2025-12-03T14:00:00Z",
 ///     "duration_secs": 14400,
 ///     "output_count": 3,
@@ -450,6 +454,9 @@ pub async fn get_session(
         titles,
         events,
         start_time,
+        stream_start_time: session
+            .stream_start_time
+            .map(crate::database::time::ms_to_datetime),
         end_time,
         is_live: end_time.is_none(),
         duration_secs,

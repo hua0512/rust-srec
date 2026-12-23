@@ -1,12 +1,11 @@
-#![expect(
-    dead_code,
-    reason = "API response models include fields and variant payloads not consumed by the extractor"
-)]
-
+use jiff::Timestamp;
 use rustc_hash::FxHashMap;
 use serde::Deserialize;
 use serde::de::Deserializer;
 use std::borrow::Cow;
+
+use crate::extractor::utils::{category_names, lenient};
+use crate::media::media_info::start_time_from_unix;
 
 #[derive(Deserialize, Debug)]
 
@@ -17,8 +16,6 @@ pub(crate) struct DouyinAppResponse<'a> {
 
 #[derive(Deserialize, Debug)]
 pub(crate) struct DouyinAppResponseData<'a> {
-    #[serde(rename = "status_code")]
-    pub code: Option<i32>,
     #[serde(borrow)]
     pub prompts: Option<Cow<'a, str>>,
     #[serde(borrow)]
@@ -27,8 +24,6 @@ pub(crate) struct DouyinAppResponseData<'a> {
     pub room: Option<DouyinPcData<'a>>,
     #[serde(borrow)]
     pub user: Option<DouyinUserInfo<'a>>,
-    #[serde(borrow)]
-    pub enter_room_id: Option<&'a str>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -69,9 +64,50 @@ pub(crate) struct DouyinPcData<'a> {
     /// Toolbar data, contains entrance list with interactive game info
     #[serde(borrow)]
     pub toolbar_data: Option<ToolbarData<'a>>,
+    /// Holds the name of the game being played, read through
+    /// [`DouyinPcResponseData::category`].
+    #[serde(default)]
+    pub game_data: serde_json::Value,
+    /// Unix seconds. Only the reflow API reports it, see [`Self::start_time`].
+    #[serde(default, rename = "start_time", deserialize_with = "lenient")]
+    pub reported_start_time: Option<i64>,
+    /// Only the reflow API reports it, see [`Self::viewer_count`].
+    #[serde(default, deserialize_with = "lenient")]
+    pub user_count: Option<u64>,
+    #[serde(default, deserialize_with = "lenient")]
+    pub room_view_stats: Option<DouyinRoomViewStats>,
 }
 
+/// The audience figure shown on the room's page.
+#[derive(Deserialize, Debug)]
+pub(crate) struct DouyinRoomViewStats {
+    /// `1` = people watching now (在线观众), `3` = visits since the start (人看过).
+    pub display_type: i32,
+    pub display_value: u64,
+}
+
+const VIEW_STATS_WATCHING_NOW: i32 = 1;
+
 impl DouyinPcData<'_> {
+    /// When the broadcast started.
+    ///
+    /// The web enter API leaves the time out. The upper half of a room ID is the Unix time at
+    /// which the room was opened, which can be a few minutes before the video starts.
+    pub fn start_time(&self) -> Option<Timestamp> {
+        let opened = || i64::try_from(self.id_str.parse::<u64>().ok()? >> 32).ok();
+        start_time_from_unix(self.reported_start_time.or_else(opened)?)
+    }
+
+    /// People watching now.
+    pub fn viewer_count(&self) -> Option<u64> {
+        self.user_count.or_else(|| {
+            self.room_view_stats
+                .as_ref()
+                .filter(|stats| stats.display_type == VIEW_STATS_WATCHING_NOW)
+                .map(|stats| stats.display_value)
+        })
+    }
+
     /// Whether the room records that its broadcast has ended, regardless of `status`.
     ///
     /// While a room is live, the mobile reflow API fills `finish_time` with the anchor's
@@ -146,7 +182,7 @@ const WEB_ROOM_STATUS_OFFLINE: i32 = 2;
 #[derive(Deserialize, Debug)]
 pub(crate) struct DouyinPcResponseData<'a> {
     #[serde(borrow)]
-    pub prompts: Option<&'a str>,
+    pub prompts: Option<Cow<'a, str>>,
     #[serde(borrow)]
     pub data: Option<Vec<DouyinPcData<'a>>>,
     #[serde(borrow)]
@@ -159,10 +195,30 @@ pub(crate) struct DouyinPcResponseData<'a> {
     pub room_status: Option<i32>,
 
     #[serde(borrow)]
-    pub message: Option<&'a str>,
+    pub message: Option<Cow<'a, str>>,
+
+    /// The room's place in the category tree, or `{}` for rooms outside it,
+    /// such as shopping streams.
+    #[serde(default)]
+    pub partition_road_map: serde_json::Value,
 }
 
 impl DouyinPcResponseData<'_> {
+    /// The game being played, then the site section it belongs to.
+    pub fn category(&self) -> Option<Vec<String>> {
+        let room = self.data.as_ref().and_then(|rooms| rooms.first());
+        let game = room.and_then(|room| room.game_data.pointer("/game_tag_info/game_tag_name"));
+        // The sub-section is the game again, but usually without its title.
+        let sections = ["/sub_partition/partition/title", "/partition/title"]
+            .into_iter()
+            .map(|path| self.partition_road_map.pointer(path));
+        category_names(
+            std::iter::once(game)
+                .chain(sections)
+                .filter_map(|name| name?.as_str()),
+        )
+    }
+
     /// Whether the web enter API omitted room playback data because the room is app-only.
     pub fn is_app_only(&self) -> bool {
         self.enter_mode == Some(ENTER_MODE_APP_ONLY)
@@ -464,11 +520,10 @@ pub struct DouyinStreamUrl<'a> {
     pub hls_pull_url: Cow<'a, str>,
     #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
     pub rtmp_pull_url: Cow<'a, str>,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub stream_orientation: i32,
     #[serde(borrow, default)]
     pub live_core_sdk_data: Option<DouyinLiveCoreSdkData<'a>>,
-    #[serde(default)]
+    #[expect(dead_code, reason = "size of the source video")]
+    #[serde(default, deserialize_with = "lenient")]
     pub extra: Option<DouyinStreamExtra>,
     #[serde(default, deserialize_with = "deserialize_pull_datas")]
     pub pull_datas: DouyinPullDatas,
@@ -515,24 +570,8 @@ pub(crate) struct DouyinSdkPullData<'a> {
 
 #[derive(Deserialize, Default, Debug, Clone)]
 pub(crate) struct DouyinStreamDataParsed {
-    #[serde(default)]
-    pub common: Option<DouyinStreamDataCommon>,
     #[serde(default, deserialize_with = "deserialize_quality_map")]
     pub data: FxHashMap<String, DouyinStreamDataQuality>,
-}
-
-#[derive(Deserialize, Default, Debug, Clone)]
-pub(crate) struct DouyinStreamDataCommon {
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub ts: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub session_id: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub stream: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub mode: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub stream_name: String,
 }
 
 #[derive(Deserialize, Default, Debug, Clone)]
@@ -579,12 +618,9 @@ pub(crate) struct DouyinStreamDataMain {
     pub hls: String,
     #[serde(default, deserialize_with = "deserialize_json_string_or_default")]
     pub sdk_params: DouyinSdkParams,
-    #[serde(
-        default,
-        rename = "enableEncryption",
-        deserialize_with = "deserialize_null_default"
-    )]
-    pub enable_encryption: bool,
+    #[expect(dead_code, reason = "would explain a recording that does not play")]
+    #[serde(default, rename = "enableEncryption", deserialize_with = "lenient")]
+    pub enable_encryption: Option<bool>,
 }
 
 fn deserialize_json_string_or_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
@@ -649,8 +685,6 @@ where
 
 #[derive(Deserialize, Default, Debug, Clone)]
 pub(crate) struct DouyinStreamOptions<'a> {
-    #[serde(borrow, default)]
-    pub default_quality: DouyinQuality<'a>,
     #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
     pub qualities: Vec<DouyinQuality<'a>>,
 }
@@ -665,12 +699,8 @@ pub(crate) struct DouyinQuality<'a> {
     pub v_codec: Cow<'a, str>,
     #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
     pub resolution: Cow<'a, str>,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub level: i32,
     #[serde(default, deserialize_with = "deserialize_non_negative_u64")]
     pub v_bit_rate: u64,
-    #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
-    pub additional_content: Cow<'a, str>,
     #[serde(default, deserialize_with = "deserialize_non_negative_f64")]
     pub fps: f64,
     #[serde(default, deserialize_with = "deserialize_null_default")]
@@ -678,24 +708,12 @@ pub(crate) struct DouyinQuality<'a> {
 }
 
 #[derive(Deserialize, Debug)]
+#[expect(dead_code, reason = "size of the source video")]
 pub(crate) struct DouyinStreamExtra {
-    pub height: i32,
-    pub width: i32,
-    pub fps: i32,
-    pub max_bitrate: i64,
-    pub min_bitrate: i64,
-    pub default_bitrate: i64,
-    pub bitrate_adapt_strategy: i32,
-    pub anchor_interact_profile: i32,
-    pub audience_interact_profile: i32,
-    pub hardware_encode: bool,
-    pub video_profile: i32,
-    pub h265_enable: bool,
-    pub gop_sec: i32,
-    pub bframe_enable: bool,
-    pub roi: bool,
-    pub sw_roi: bool,
-    pub bytevc1_enable: bool,
+    #[serde(default)]
+    pub height: Option<i32>,
+    #[serde(default)]
+    pub width: Option<i32>,
 }
 
 /// Normalizes Douyin codec identifiers (case-insensitively) to canonical names:
@@ -759,21 +777,11 @@ mod tests {
         );
 
         let pull_data = result.expect("Should deserialize DouyinSdkPullData");
-        assert!(pull_data.stream_data.common.is_some());
         assert!(!pull_data.stream_data.data.is_empty());
-
-        let common = pull_data
-            .stream_data
-            .common
-            .as_ref()
-            .expect("Expected common stream data");
-        assert_eq!(common.ts, "1751545222");
-        assert_eq!(common.session_id, "test-session");
 
         assert!(pull_data.stream_data.data.contains_key("hd"));
         let hd_quality = &pull_data.stream_data.data["hd"];
         assert_eq!(hd_quality.main.flv, "http://example.com/hd.flv");
         assert_eq!(hd_quality.main.hls, "http://example.com/hd.m3u8");
-        assert!(!hd_quality.main.enable_encryption);
     }
 }

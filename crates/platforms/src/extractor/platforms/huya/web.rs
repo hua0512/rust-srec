@@ -3,7 +3,8 @@ use std::sync::LazyLock;
 use crate::extractor::error::ExtractorError;
 use crate::extractor::platforms::huya::Huya;
 use crate::extractor::platforms::huya::models::{RoomData, WebProfileInfo, WebStreamResponse};
-use crate::media::media_info::MediaInfo;
+use crate::extractor::utils::category_names;
+use crate::media::media_info::{MediaInfo, start_time_from_unix};
 use regex::Regex;
 use rustc_hash::FxHashMap;
 use tracing::warn;
@@ -115,6 +116,8 @@ impl Huya {
             Some(extras),
         );
         info.platform_metadata = platform_metadata;
+        info.category = category_names([game_live_info.game_full_name.as_ref()]);
+        info.live_start_time = game_live_info.start_time.and_then(start_time_from_unix);
         Ok(info)
     }
 
@@ -185,6 +188,8 @@ mod tests {
                     "screenshot": "https://example.com/cover.jpg",
                     "bitRate": 4000,
                     "introduction": introduction,
+                    "gameFullName": "英雄联盟",
+                    "startTime": 1_798_000_000,
                 },
                 "gameStreamInfoList": [{
                     "sCdnType": "AL",
@@ -220,6 +225,11 @@ mod tests {
             let info = extractor.parse_web_media_info(&html).await.unwrap();
             assert_eq!(info.is_live, expected_live, "{case}");
             if expected_live {
+                assert_eq!(info.category, Some(vec!["英雄联盟".to_string()]));
+                assert_eq!(
+                    info.live_start_time.map(|at| at.as_second()),
+                    Some(1_798_000_000)
+                );
                 assert!(
                     info.streams
                         .iter()

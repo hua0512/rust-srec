@@ -11,63 +11,9 @@
 
 use crate::{PipelineError, Processor, StreamerContext};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 /// Default capacity hint for intermediate vectors
 const DEFAULT_STAGE_CAPACITY: usize = 8;
-
-pub trait ProgressSink: Send {
-    fn on_items(&mut self, processed_items: usize);
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct ProgressThrottle {
-    item_interval: usize,
-    min_interval: Duration,
-}
-
-impl ProgressThrottle {
-    pub fn new(item_interval: usize, min_interval: Duration) -> Self {
-        Self {
-            item_interval: item_interval.max(1),
-            min_interval,
-        }
-    }
-
-    pub fn every_items(item_interval: usize) -> Self {
-        Self::new(item_interval, Duration::ZERO)
-    }
-}
-
-struct ProgressObserver {
-    sink: Box<dyn ProgressSink>,
-    throttle: ProgressThrottle,
-    next_item: usize,
-    last_update: Instant,
-}
-
-impl ProgressObserver {
-    fn new(sink: impl ProgressSink + 'static, throttle: ProgressThrottle) -> Self {
-        Self {
-            sink: Box::new(sink),
-            throttle,
-            next_item: throttle.item_interval,
-            last_update: Instant::now(),
-        }
-    }
-
-    fn observe(&mut self, processed_items: usize) {
-        if processed_items < self.next_item
-            || self.last_update.elapsed() < self.throttle.min_interval
-        {
-            return;
-        }
-
-        self.sink.on_items(processed_items);
-        self.next_item = processed_items.saturating_add(self.throttle.item_interval);
-        self.last_update = Instant::now();
-    }
-}
 
 /// A generic pipeline for processing data through a series of processors.
 ///
@@ -76,7 +22,6 @@ impl ProgressObserver {
 pub struct Pipeline<T> {
     processors: Vec<Box<dyn Processor<T> + Send>>,
     context: Arc<StreamerContext>,
-    progress: Option<ProgressObserver>,
     processed_items: usize,
 }
 
@@ -86,7 +31,6 @@ impl<T> Pipeline<T> {
         Self {
             processors: Vec::new(),
             context,
-            progress: None,
             processed_items: 0,
         }
     }
@@ -96,15 +40,6 @@ impl<T> Pipeline<T> {
     /// Returns self for method chaining.
     pub fn add_processor<P: Processor<T> + Send + 'static>(mut self, processor: P) -> Self {
         self.processors.push(Box::new(processor));
-        self
-    }
-
-    pub fn with_progress_sink(
-        mut self,
-        sink: impl ProgressSink + 'static,
-        throttle: ProgressThrottle,
-    ) -> Self {
-        self.progress = Some(ProgressObserver::new(sink, throttle));
         self
     }
 
@@ -217,9 +152,6 @@ impl<T> Pipeline<T> {
             }
 
             self.processed_items = self.processed_items.saturating_add(1);
-            if let Some(progress) = &mut self.progress {
-                progress.observe(self.processed_items);
-            }
         }
 
         Ok(())

@@ -30,9 +30,9 @@ use crate::{
             DouyuH5PlayResponse, DouyuInteractiveGameResponse, DouyuRoomInfoResponse,
             FallbackSignResult,
         },
-        utils::{extras_get_bool, extras_get_i64, extras_get_str, extras_get_u64},
+        utils::{category_names, extras_get_bool, extras_get_i64, extras_get_str, extras_get_u64},
     },
-    media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo},
+    media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo, media_info::start_time_from_unix},
 };
 
 pub static URL_REGEX: LazyLock<Regex> =
@@ -1159,8 +1159,14 @@ impl Douyu {
         let betard_info = self.get_betard_room_info(rid).await;
         // debug!("betard_info: {:#?}", betard_info);
 
+        let live_start_time = betard_info
+            .as_ref()
+            .ok()
+            .and_then(|info| info.room.show_time)
+            .and_then(start_time_from_unix);
+
         // Determine live status - prefer betard API, fallback to HTML parsing
-        let (is_live, is_vip, title, artist, cover_url, avatar_url) = match betard_info {
+        let (is_live, is_vip, title, artist, cover_url, avatar_url, category) = match betard_info {
             Ok(info) => {
                 let room = &info.room;
                 if room.room_id > 0 {
@@ -1178,12 +1184,9 @@ impl Douyu {
                     vip,
                     room.room_name.clone(),
                     room.owner_name.clone(),
-                    if room.room_thumb.is_empty() {
-                        None
-                    } else {
-                        Some(room.room_thumb.clone())
-                    },
+                    (!room.room_pic.is_empty()).then(|| room.room_pic.clone()),
                     room.avatar.get_best(),
+                    category_names([room.second_lvl_name.as_str()]),
                 )
             }
             Err(e) => {
@@ -1203,10 +1206,19 @@ impl Douyu {
                         room_info.data.owner_name,
                         Some(room_info.data.room_thumb),
                         Some(room_info.data.avatar),
+                        category_names([room_info.data.cate_name.as_str()]),
                     ),
                     Err(e) => {
                         debug!("RoomApi failed for {}: {}", rid, e.category());
-                        (live, false, "Douyu".to_string(), String::new(), None, None)
+                        (
+                            live,
+                            false,
+                            "Douyu".to_string(),
+                            String::new(),
+                            None,
+                            None,
+                            None,
+                        )
                     }
                 }
             }
@@ -1271,7 +1283,7 @@ impl Douyu {
             Err(e) => return Err(e),
         };
 
-        Ok(self.create_media_info(
+        let mut info = self.create_media_info(
             &title,
             &artist,
             cover_url,
@@ -1279,7 +1291,10 @@ impl Douyu {
             true,
             streams,
             Some(rid),
-        ))
+        );
+        info.category = category;
+        info.live_start_time = live_start_time;
+        Ok(info)
     }
 
     /// Gets streams using stable server-side authentication
@@ -2003,7 +2018,6 @@ mod tests {
             key: "secret".to_owned(),
             is_special: false,
             enc_data: "enc".to_owned(),
-            cpp: None,
         };
 
         // Host clock 10 hours behind server; server TTL is 1 hour.

@@ -4,7 +4,7 @@ INSERT INTO notification_channel (id, name, channel_type, settings) VALUES ('tim
 INSERT INTO platform_config (id, platform_name) VALUES ('timestamp-contract', 'timestamp-contract');
 INSERT INTO users (id, username, password_hash, last_login_at, created_at, updated_at) VALUES ('timestamp-contract', 'timestamp-contract', 'test-hash', 1788784496123, 1788784496123, 1788784496123);
 INSERT INTO streamers (id, name, url, platform_config_id, state, last_live_time, disabled_until, created_at, updated_at, deleted_at) VALUES ('timestamp-contract', 'timestamp-contract', 'https://example.test/timestamp-contract', 'timestamp-contract', 'NOT_LIVE', 1788784496123, 1788784496123, 1788784496123, 1788784496123, 1788784496123);
-INSERT INTO live_sessions (id, streamer_id, start_time, end_time) VALUES ('timestamp-contract', 'timestamp-contract', 1788784496123, 1788784496123);
+INSERT INTO live_sessions (id, streamer_id, start_time, end_time, stream_start_time) VALUES ('timestamp-contract', 'timestamp-contract', 1788784496123, 1788784496123, 1788784496123);
 INSERT INTO credential_profiles (id, platform_config_id, label, cookies, created_at, updated_at, last_used_at) VALUES ('timestamp-contract', 'timestamp-contract', 'timestamp-contract', 'session=test', 1788784496123, 1788784496123, 1788784496123);
 INSERT INTO credential_profile_health (profile_id, revision, last_check_at, last_refresh_at, last_failure_at) VALUES ('timestamp-contract', 1, 1788784496123, 1788784496123, 1788784496123);
 INSERT INTO credential_login_sessions (id, principal, platform_config_id, target, provider_auth_code, created_at, expires_at, completed_at) VALUES ('timestamp-contract', 'timestamp-contract', 'timestamp-contract', '{}', 'test-code', 1788784496123, 1788784496123, 1788784496123);

@@ -79,6 +79,12 @@ When **End stream on danmu stream closed** (`end_stream_on_danmu_stream_closed`)
 
 When **Split On Title Change** (`split_on_title_change`, off by default) is enabled alongside **Record Danmu**, rust-srec starts a new recording file cleanly at the next safe cut point whenever the platform's danmu channel reports a new stream title while keeping the same session. Splitting uses the **Mesio** engine (with stream processing enabled) or **FFmpeg** / **Streamlink** with **Enable lossless cutting** turned on. If your filename template uses `{title}`, the new file picks up the updated title automatically. Supported on **Bilibili** and **SOOP**, and configurable per platform, template or streamer.
 
+### Start times and viewer counts {#start-times-and-viewer-counts}
+
+When a platform says when the stream began, the page of a recording session shows that time as **Stream went live**. It is earlier than **Started** when rust-srec found the stream after it had begun. Supported on **AcFun**, **Bilibili**, **Douyin**, **Douyu**, **Huya**, **PandaTV**, **SOOP**, **TikTok** and **Twitch**. On Douyin this is usually the time the room was opened, which can be a few minutes before the video starts.
+
+The bars of a streamer's check history show the number of **Viewers** at that check on **AcFun**, **Douyin**, **PandaTV**, **Picarto**, **TikTok** and **Twitch**. Some Douyin rooms publish only the total number of visits, which is not shown. Bilibili, Douyu and Huya publish a popularity score instead of a viewer count, so no number is shown for them either. Checks answered by a batch request never include the number.
+
 ### Stream Inspection
 
 You can use the built-in player to inspect available stream details for any live streamer:

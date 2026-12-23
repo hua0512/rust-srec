@@ -1,9 +1,6 @@
-#![expect(
-    dead_code,
-    reason = "API response models include fields not consumed by the extractor"
-)]
-
 use serde::Deserialize;
+
+use crate::extractor::utils::lenient;
 
 fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
@@ -46,15 +43,16 @@ pub struct RoomInfoData {
 
 #[derive(Debug, Deserialize)]
 pub struct RoomInfoDetails {
-    pub uid: u64,
     pub room_id: u64,
-    pub short_id: u64,
     pub title: String,
     pub cover: String,
     pub tags: String,
-    pub background: String,
+    #[serde(default)]
+    pub area_name: String,
+    #[serde(default)]
+    pub parent_area_name: String,
     pub live_status: u8,
-    pub live_start_time: u64,
+    pub live_start_time: i64,
     #[serde(default)]
     pub lock_status: u8,
     #[serde(default)]
@@ -63,7 +61,6 @@ pub struct RoomInfoDetails {
     pub hidden_status: u8,
     #[serde(default)]
     pub hidden_time: i64,
-    pub live_id: u64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -81,24 +78,16 @@ pub struct RoomInfoAnchorInfoBaseInfo {
 pub struct RoomPlayInfo {
     pub code: i32,
     pub message: String,
-    pub ttl: i32,
     // Absent when `code != 0`; callers must check `code` before unwrapping `data`.
     pub data: Option<RoomPlayInfoData>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct RoomPlayInfoData {
-    pub room_id: u64,
-    #[serde(default)]
-    pub short_id: u64,
-    #[serde(default)]
-    pub uid: u64,
     #[serde(default)]
     pub is_hidden: bool,
     #[serde(default)]
     pub is_locked: bool,
-    #[serde(default)]
-    pub is_portrait: bool,
     #[serde(default)]
     pub live_status: u8,
     #[serde(default)]
@@ -109,10 +98,6 @@ pub struct RoomPlayInfoData {
     pub encrypted: bool,
     #[serde(default)]
     pub pwd_verified: bool,
-    #[serde(default)]
-    pub live_time: i64,
-    #[serde(default)]
-    pub room_shield: i32,
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub all_special_types: Vec<i32>,
     // Null while the room is offline (`live_status == 0`) or restricted even though `code == 0`.
@@ -121,13 +106,11 @@ pub struct RoomPlayInfoData {
 
 #[derive(Debug, Deserialize)]
 pub struct PlayUrlInfo {
-    pub conf_json: String,
     pub playurl: PlayUrl,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct PlayUrl {
-    pub cid: u64,
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub g_qn_desc: Vec<GqnDesc>,
     #[serde(default, deserialize_with = "deserialize_null_default")]
@@ -138,25 +121,30 @@ pub struct PlayUrl {
 pub struct GqnDesc {
     pub qn: i32,
     pub desc: String,
-    pub hdr_desc: String,
+    #[expect(dead_code, reason = "names the HDR variant of a quality")]
+    #[serde(default, deserialize_with = "lenient")]
+    pub hdr_desc: Option<String>,
+    #[expect(dead_code, reason = "names the variant of a quality")]
+    #[serde(default, deserialize_with = "lenient")]
     pub attr_desc: Option<String>,
-    pub hdr_type: i32,
+    #[expect(dead_code, reason = "marks the HDR variant of a quality")]
+    #[serde(default, deserialize_with = "lenient")]
+    pub hdr_type: Option<i32>,
+    #[expect(dead_code, reason = "the resolution that `desc` leaves out")]
+    #[serde(default, deserialize_with = "lenient")]
     pub media_base_desc: Option<MediaBaseDesc>,
 }
 
 #[derive(Debug, Deserialize)]
+#[expect(dead_code, reason = "the resolution that `GqnDesc::desc` leaves out")]
 pub struct MediaBaseDesc {
     pub detail_desc: Option<DetailDesc>,
-    pub brief_desc: Option<BriefDesc>,
 }
 
 #[derive(Debug, Deserialize)]
+#[expect(dead_code, reason = "the resolution that `GqnDesc::desc` leaves out")]
 pub struct DetailDesc {
-    pub desc: String,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct BriefDesc {
+    /// Such as `1080P 原画`.
     pub desc: Option<String>,
 }
 
@@ -181,10 +169,18 @@ pub struct Codec {
     pub accept_qn: Vec<i32>,
     pub base_url: String,
     pub url_info: Vec<UrlInfo>,
+    #[expect(dead_code, reason = "marks an HDR stream")]
+    #[serde(default, deserialize_with = "lenient")]
     pub hdr_qn: Option<i32>,
-    pub dolby_type: i32,
-    pub attr_name: String,
-    pub hdr_type: i32,
+    #[expect(dead_code, reason = "marks a Dolby stream")]
+    #[serde(default, deserialize_with = "lenient")]
+    pub dolby_type: Option<i32>,
+    #[expect(dead_code, reason = "names the variant of a stream")]
+    #[serde(default, deserialize_with = "lenient")]
+    pub attr_name: Option<String>,
+    #[expect(dead_code, reason = "marks an HDR stream")]
+    #[serde(default, deserialize_with = "lenient")]
+    pub hdr_type: Option<i32>,
     #[serde(default)]
     pub drm: bool,
     #[serde(default, deserialize_with = "deserialize_null_default")]
@@ -193,13 +189,15 @@ pub struct Codec {
 
 #[derive(Debug, Deserialize)]
 pub struct DrmKeySystem {
-    #[serde(default)]
+    #[expect(dead_code, reason = "tells which DRM system the entry is for")]
+    #[serde(default, deserialize_with = "lenient")]
     pub name: Option<i32>,
     #[serde(default)]
     pub license_url: Option<String>,
     #[serde(default)]
     pub certificate_url: Option<String>,
-    #[serde(default)]
+    #[expect(dead_code, reason = "the DRM security level the stream asks for")]
+    #[serde(default, deserialize_with = "lenient")]
     pub security: Option<String>,
     #[serde(default)]
     pub drm_uri: Option<String>,
@@ -209,7 +207,6 @@ pub struct DrmKeySystem {
 pub struct UrlInfo {
     pub host: String,
     pub extra: String,
-    pub stream_ttl: i32,
 }
 
 #[derive(Debug, Deserialize)]

@@ -2,6 +2,7 @@ import {
   FilterSchema,
   TimeBasedFilterConfigSchema,
   KeywordFilterConfigSchema,
+  CategoryFilterConfigSchema,
   CronFilterConfigSchema,
   RegexFilterConfigSchema,
   type FilterType,
@@ -114,6 +115,33 @@ export function FilterCard({ filter, onEdit, onDelete }: FilterCardProps) {
               />
             )}
           </div>
+        );
+      }
+
+      case 'CATEGORY': {
+        const config = CategoryFilterConfigSchema.safeParse(
+          normalizeFilterConfigForType(
+            filter.filter_type as FilterType,
+            filter.config,
+          ),
+        );
+        if (!config.success) return <InvalidConfig />;
+        const { categories } = config.data;
+
+        if (categories.length === 0) {
+          return (
+            <p className="text-sm text-muted-foreground">
+              <Trans>No categories set</Trans>
+            </p>
+          );
+        }
+
+        return (
+          <KeywordGroup
+            title={<Trans>Categories</Trans>}
+            words={categories}
+            tone="include"
+          />
         );
       }
 

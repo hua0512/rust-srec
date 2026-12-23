@@ -19,8 +19,7 @@ use crate::{
             },
             wbi::{encode_wbi, get_wbi_keys},
         },
-        utils::capture_group_1_or_invalid_url,
-        utils::extras_get_u64,
+        utils::{capture_group_1_or_invalid_url, category_names, extras_get_u64},
     },
     media::{
         MediaInfo, StreamFormat, StreamInfo, UnrecordableInfo, UnrecordableReason,
@@ -99,7 +98,7 @@ struct TestApiOverride {
 }
 
 impl Bilibili {
-    fn api_error(code: i32) -> ExtractorError {
+    fn api_error(code: i32, message: &str) -> ExtractorError {
         if let Some(error) = super::utils::rate_limit_error(i64::from(code)) {
             return error;
         }
@@ -107,7 +106,9 @@ impl Bilibili {
             -101 => ExtractorError::Authentication {
                 code: code.to_string(),
             },
-            _ => ExtractorError::ValidationError(format!("Bilibili API returned code {code}")),
+            _ => ExtractorError::ValidationError(format!(
+                "Bilibili API returned code {code}: {message}"
+            )),
         }
     }
     pub(in crate::extractor::platforms::bilibili) const BASE_URL: &str = "https://www.bilibili.com";
@@ -264,7 +265,7 @@ impl Bilibili {
         let json: RoomInfo = self.get_bilibili_api(self.room_info_url(), params).await?;
 
         if json.code != 0 {
-            return Err(Self::api_error(json.code));
+            return Err(Self::api_error(json.code, &json.message));
         }
 
         let data = json
@@ -336,7 +337,7 @@ impl Bilibili {
         };
 
         if json.code != 0 {
-            return Err(Self::api_error(json.code));
+            return Err(Self::api_error(json.code, &json.message));
         }
 
         // `code == 0` with no `data` means the room went offline between `fetch_room_info`
@@ -510,7 +511,7 @@ impl Bilibili {
             }
         };
         if json.code != 0 {
-            match Self::api_error(json.code) {
+            match Self::api_error(json.code, &json.message) {
                 error @ (ExtractorError::RateLimited { .. }
                 | ExtractorError::Authentication { .. }) => {
                     return Err(error);
@@ -519,6 +520,7 @@ impl Bilibili {
                     debug!(
                         room_id,
                         code = json.code,
+                        message = %json.message,
                         "Bilibili user room status returned non-zero code"
                     );
                     return Ok(false);
@@ -539,6 +541,8 @@ impl Bilibili {
             title,
             cover,
             tags,
+            area_name,
+            parent_area_name,
             live_status,
             live_start_time,
             lock_status,
@@ -553,13 +557,11 @@ impl Bilibili {
         let room_locked = lock_status != 0;
         let room_hidden = hidden_status != 0;
         let artist = anchor_info.base_info.uname;
-        let categories = tags
-            .split(&[',', '|', '/'][..])
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(ToString::to_string)
-            .collect::<Vec<_>>();
-        let category = (!categories.is_empty()).then_some(categories);
+        let category = category_names(
+            [area_name.as_str(), parent_area_name.as_str()]
+                .into_iter()
+                .chain(tags.split(',')),
+        );
 
         let (streams, unrecordable) = if room_locked || room_hidden {
             is_live = false;
@@ -664,22 +666,18 @@ impl Bilibili {
 
         let headers = Some(self.extractor.get_platform_headers_map());
 
-        let builder = MediaInfo::builder(self.extractor.url.clone(), title, artist)
-            .category_opt(category)
-            .cover_url(cover)
-            .artist_url(anchor_info.base_info.face)
-            .is_live(is_live)
-            .streams(streams)
-            .headers_opt(headers)
-            .unrecordable_opt(unrecordable);
-
-        let builder = if live_start_time > 0 {
-            builder.live_start_time_unix_seconds(live_start_time as i64)
-        } else {
-            builder
-        };
-
-        Ok(builder.build())
+        Ok(
+            MediaInfo::builder(self.extractor.url.clone(), title, artist)
+                .category_opt(category)
+                .live_start_time_unix_seconds(live_start_time)
+                .cover_url(cover)
+                .artist_url(anchor_info.base_info.face)
+                .is_live(is_live)
+                .streams(streams)
+                .headers_opt(headers)
+                .unrecordable_opt(unrecordable)
+                .build(),
+        )
     }
 }
 
@@ -873,7 +871,7 @@ impl PlatformExtractor for Bilibili {
         };
 
         if json.code != 0 {
-            return Err(Self::api_error(json.code));
+            return Err(Self::api_error(json.code, &json.message));
         }
 
         let playurl_info = json
@@ -1004,12 +1002,12 @@ mod tests {
         use crate::extractor::error::ExtractorError;
 
         assert!(
-            matches!(super::Bilibili::api_error(-101), ExtractorError::Authentication { code } if code == "-101")
+            matches!(super::Bilibili::api_error(-101, "账号未登录"), ExtractorError::Authentication { code } if code == "-101")
         );
         for expected in [-412, -352] {
             assert!(
                 matches!(
-                    super::Bilibili::api_error(expected),
+                    super::Bilibili::api_error(expected, ""),
                     ExtractorError::RateLimited {
                         code: Some(code),
                         retry_after: None,
@@ -1019,8 +1017,9 @@ mod tests {
             );
         }
         assert!(matches!(
-            super::Bilibili::api_error(-403),
-            ExtractorError::ValidationError(_)
+            super::Bilibili::api_error(19002000, "获取初始化数据失败"),
+            ExtractorError::ValidationError(message)
+                if message == "Bilibili API returned code 19002000: 获取初始化数据失败"
         ));
     }
 
@@ -1495,7 +1494,9 @@ mod tests {
                                     "short_id": 0,
                                     "title": "Charge Room",
                                     "cover": "",
-                                    "tags": "",
+                                    "tags": "主机游戏,单机游戏,Fate/GO",
+                                    "area_name": "主机游戏",
+                                    "parent_area_name": "单机游戏",
                                     "background": "",
                                     "live_status": 1,
                                     "live_start_time": 1_700_000_000,
@@ -1653,6 +1654,15 @@ mod tests {
         let authed = make_client(true, Some("SESSDATA=ok".to_owned()));
         let info = authed.get_live_info("100").await.unwrap();
         assert!(info.is_live);
+        assert_eq!(
+            info.category.as_deref(),
+            Some(
+                ["主机游戏", "单机游戏", "Fate/GO"]
+                    .map(String::from)
+                    .as_slice()
+            ),
+            "the area and its parent come first, and tags do not repeat them"
+        );
         assert!(info.unrecordable.is_none());
         assert!(saw_drm_origin.load(Ordering::SeqCst));
         assert_eq!(info.streams.len(), 2, "10000 + 400 DRM variants only");

@@ -13,12 +13,15 @@ interface TagInputProps extends Omit<
   value: string[];
   onChange: (value: string[]) => void;
   placeholder?: string;
+  /** Whether typing a comma adds the tag. Turn off for values that can contain one. */
+  addOnComma?: boolean;
 }
 
 export function TagInput({
   value,
   onChange,
   placeholder,
+  addOnComma = true,
   className,
   ...props
 }: TagInputProps) {
@@ -31,7 +34,7 @@ export function TagInput({
     // WebKit fires compositionend before the confirming keydown and clears
     // isComposing, so keyCode 229 is the only signal there.
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-    if (e.key === 'Enter' || e.key === ',') {
+    if (e.key === 'Enter' || (addOnComma && e.key === ',')) {
       // Always prevent default to avoid form submission or comma insertion
       e.preventDefault();
       e.stopPropagation();

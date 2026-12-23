@@ -508,6 +508,7 @@ async fn actor_runtime_hard_cap_retains_recorder_store_commit_across_force_shutd
                             streamer_name,
                             title: "Hard-cap retained session".into(),
                             category: None,
+                            stream_start_time: None,
                             current_avatar: None,
                             new_avatar: None,
                             cover_url: None,

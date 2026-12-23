@@ -1276,6 +1276,10 @@ msgstr "添加参数模板"
 msgid "Add at least {count, plural, one {# item} other {# items}}"
 msgstr "至少添加 {count} 项"
 
+#: src/components/filters/FilterDialog.tsx:59
+msgid "Add at least one category."
+msgstr "请至少添加一个分类。"
+
 #: src/components/logging/module-log-levels-card.tsx:1364
 msgid "Add at least one module or discard changes before saving."
 msgstr "保存前请至少添加一个模块，或放弃更改。"
@@ -1490,7 +1494,7 @@ msgstr "高级选项"
 msgid "Advanced rules:"
 msgstr "高级规则："
 
-#: src/components/filters/filter-types.ts:48
+#: src/components/filters/filter-types.ts:64
 msgid "Advanced scheduling"
 msgstr "高级排程"
 
@@ -2285,7 +2289,7 @@ msgstr "平均耗时 {0}"
 msgid "Avg. Duration"
 msgstr "平均时长"
 
-#: src/components/streamers/edit/status-check-history.tsx:535
+#: src/components/streamers/edit/status-check-history.tsx:545
 msgid "Awaiting first check"
 msgstr "等待首次检查"
 
@@ -2854,7 +2858,7 @@ msgstr "C:path1.flv,C:path2.flv"
 #: src/components/credentials/delete-profile-dialog.tsx:146
 #: src/components/downloads/quick-download-bar.tsx:582
 #: src/components/downloads/retry-download-dialog.tsx:378
-#: src/components/filters/FilterDialog.tsx:285
+#: src/components/filters/FilterDialog.tsx:302
 #: src/components/layout/themes/import-modal.tsx:127
 #: src/components/logging/module-log-levels-card.tsx:1251
 #: src/components/notifications/channel-card.tsx:178
@@ -2986,6 +2990,12 @@ msgstr "不区分大小写"
 msgid "Catchphrases to keep"
 msgstr "保留高频短语数量"
 
+#: src/components/filters/FilterCard.tsx:141
+#: src/components/filters/forms/CategoryFilterForm.tsx:29
+msgid "Categories"
+msgstr "分类"
+
+#: src/components/filters/filter-types.ts:45
 #: src/components/notifications/events/payload-preview.tsx:46
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:192
 msgid "Category"
@@ -3135,7 +3145,7 @@ msgstr "跟踪发言人数"
 msgid "Cheap operations, so the default of 8 is usually fine. Increase if you have many small files against a slow remote."
 msgstr "此操作开销较低，默认值 8 通常已足够。如果远端较慢且有大量小文件，可适当调高。"
 
-#: src/components/streamers/edit/status-check-history.tsx:354
+#: src/components/streamers/edit/status-check-history.tsx:364
 msgid "Check duration"
 msgstr "检查耗时"
 
@@ -3301,7 +3311,7 @@ msgstr "选择时区"
 msgid "Choose what happens after recording"
 msgstr "选择录制完成后要做什么"
 
-#: src/components/filters/FilterDialog.tsx:240
+#: src/components/filters/FilterDialog.tsx:257
 msgid "Choose when this streamer should be recorded."
 msgstr "设置该主播在什么情况下会被录制。"
 
@@ -3691,7 +3701,7 @@ msgstr "下载断开"
 msgid "Completed recordings will appear here."
 msgstr "已完成的录制将显示在这里。"
 
-#: src/components/filters/filter-types.ts:57
+#: src/components/filters/filter-types.ts:73
 msgid "Complex patterns"
 msgstr "复杂模式"
 
@@ -4417,7 +4427,7 @@ msgstr "创建引擎"
 msgid "Create Engine"
 msgstr "创建引擎"
 
-#: src/components/filters/FilterDialog.tsx:301
+#: src/components/filters/FilterDialog.tsx:318
 msgid "Create filter"
 msgstr "创建过滤器"
 
@@ -4586,7 +4596,7 @@ msgstr "仅限严重"
 msgid "Critical system errors or streamer failures."
 msgstr "严重的系统错误或主播故障。"
 
-#: src/components/filters/filter-types.ts:47
+#: src/components/filters/filter-types.ts:63
 msgid "Cron"
 msgstr "Cron"
 
@@ -4859,7 +4869,7 @@ msgstr "弹幕设置"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:84
 #: src/components/sessions/danmu-stats-panel.tsx:507
-#: src/components/sessions/overview-tab.tsx:312
+#: src/components/sessions/overview-tab.tsx:322
 msgid "Danmu Statistics"
 msgstr "弹幕统计"
 
@@ -4877,7 +4887,7 @@ msgstr "弹幕流已关闭"
 msgid "Danmu/min"
 msgstr "弹幕/分钟"
 
-#: src/components/sessions/overview-tab.tsx:172
+#: src/components/sessions/overview-tab.tsx:173
 msgid "Danmus"
 msgstr "弹幕数"
 
@@ -5069,8 +5079,8 @@ msgid "Define how this step identifies itself and connects to others."
 msgstr "定义此步骤如何标识自身以及如何连接到其他步骤。"
 
 #: src/components/streamers/edit/streamer-filters-tab.tsx:45
-msgid "Define rules to automatically record or skip streams based on title, time, or language."
-msgstr "根据标题、时间或语言定义自动录制或跳过的规则。"
+msgid "Define rules to automatically record or skip streams based on title, category, or time."
+msgstr "定义规则，根据标题、分类或时间自动录制或跳过直播。"
 
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:137
 msgid "Define sequences of processing steps for your recordings"
@@ -5173,8 +5183,8 @@ msgstr "删除下载"
 msgid "Delete every partial file?"
 msgstr "删除所有残留文件？"
 
-#: src/components/filters/FilterCard.tsx:220
-#: src/components/filters/FilterCard.tsx:230
+#: src/components/filters/FilterCard.tsx:248
+#: src/components/filters/FilterCard.tsx:258
 msgid "Delete filter"
 msgstr "删除过滤器"
 
@@ -6236,8 +6246,8 @@ msgstr "编辑渠道"
 msgid "Edit Engine"
 msgstr "编辑引擎"
 
-#: src/components/filters/FilterCard.tsx:208
-#: src/components/filters/FilterDialog.tsx:234
+#: src/components/filters/FilterCard.tsx:236
+#: src/components/filters/FilterDialog.tsx:251
 msgid "Edit filter"
 msgstr "编辑过滤器"
 
@@ -6279,7 +6289,7 @@ msgstr "邮件始终直接连接邮件服务器，不使用代理设置。"
 msgid "Embed metadata"
 msgstr "写入元数据"
 
-#: src/components/filters/FilterCard.tsx:161
+#: src/components/filters/FilterCard.tsx:189
 msgid "Empty pattern"
 msgstr "表达式为空"
 
@@ -6363,7 +6373,7 @@ msgstr "弹幕关闭时结束录制"
 msgid "End Time"
 msgstr "结束时间"
 
-#: src/components/filters/FilterDialog.tsx:63
+#: src/components/filters/FilterDialog.tsx:75
 msgid "End time must differ from start time."
 msgstr "结束时间不能与开始时间相同。"
 
@@ -6377,7 +6387,7 @@ msgid "End-to-end encrypted configuration snapshots for safe cross-device migrat
 msgstr "端到端加密的配置快照，支持跨设备安全迁移与灾难恢复。"
 
 #: src/components/player/playback-state.ts:21
-#: src/components/sessions/overview-tab.tsx:293
+#: src/components/sessions/overview-tab.tsx:303
 msgid "Ended"
 msgstr "已结束"
 
@@ -6460,6 +6470,10 @@ msgstr "引擎与代理"
 #: src/components/config/appearance/language-settings-card.tsx:37
 msgid "English (International)"
 msgstr "英语（国际）"
+
+#: src/components/filters/forms/CategoryFilterForm.tsx:40
+msgid "Enter a category name..."
+msgstr "输入分类名称..."
 
 #: src/components/logging/module-log-levels-card.tsx:679
 msgid "Enter a crate or module path, such as <0>srec_recorder::monitor</0>."
@@ -6613,7 +6627,7 @@ msgstr "加载模板失败"
 msgid "Error loading workflow"
 msgstr "加载工作流失败"
 
-#: src/components/streamers/edit/status-check-history.tsx:348
+#: src/components/streamers/edit/status-check-history.tsx:358
 msgid "Error:"
 msgstr "错误："
 
@@ -6678,8 +6692,8 @@ msgstr "示例："
 msgid "Exceptional states"
 msgstr "异常状态"
 
-#: src/components/filters/FilterCard.tsx:111
-#: src/components/filters/FilterCard.tsx:144
+#: src/components/filters/FilterCard.tsx:112
+#: src/components/filters/FilterCard.tsx:172
 #: src/components/filters/forms/RegexFilterForm.tsx:56
 msgid "Exclude"
 msgstr "排除"
@@ -6881,7 +6895,7 @@ msgstr "提取方式"
 msgid "Extraction Settings"
 msgstr "提取设置"
 
-#: src/components/filters/filter-types.ts:103
+#: src/components/filters/filter-types.ts:119
 msgctxt "Friday initial"
 msgid "F"
 msgstr "五"
@@ -6989,7 +7003,7 @@ msgstr "创建 API 密钥失败"
 msgid "Failed to create channel"
 msgstr "创建渠道失败"
 
-#: src/components/filters/FilterDialog.tsx:179
+#: src/components/filters/FilterDialog.tsx:194
 msgid "Failed to create filter"
 msgstr "创建过滤器失败"
 
@@ -7401,7 +7415,7 @@ msgstr "更新云备份设置失败"
 msgid "Failed to update desktop setting"
 msgstr "更新桌面设置失败"
 
-#: src/components/filters/FilterDialog.tsx:194
+#: src/components/filters/FilterDialog.tsx:209
 msgid "Failed to update filter"
 msgstr "更新过滤器失败"
 
@@ -7553,8 +7567,8 @@ msgstr "快速 H.264 压缩（CRF 23）。在速度、画质与体积之间取�
 msgid "Fastest"
 msgstr "最快"
 
-#: src/components/streamers/edit/status-check-history.tsx:443
-#: src/components/streamers/edit/status-check-history.tsx:464
+#: src/components/streamers/edit/status-check-history.tsx:453
+#: src/components/streamers/edit/status-check-history.tsx:474
 #: src/lib/notification-event-types.ts:35
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:119
 msgid "Fatal error"
@@ -7564,7 +7578,7 @@ msgstr "致命错误"
 msgid "Fatal Error"
 msgstr "严重错误"
 
-#: src/components/streamers/edit/status-check-history.tsx:342
+#: src/components/streamers/edit/status-check-history.tsx:352
 msgid "Fatal:"
 msgstr "致命："
 
@@ -7661,11 +7675,15 @@ msgstr "这个步骤没有处理的文件及原因。"
 msgid "Filter"
 msgstr "筛选"
 
-#: src/components/filters/filter-types.ts:30
+#: src/components/filters/filter-types.ts:46
+msgid "Filter by game or section"
+msgstr "按游戏或分区过滤"
+
+#: src/components/filters/filter-types.ts:37
 msgid "Filter by title keywords"
 msgstr "按标题关键字过滤"
 
-#: src/components/filters/FilterDialog.tsx:172
+#: src/components/filters/FilterDialog.tsx:187
 msgid "Filter created successfully"
 msgstr "过滤器创建成功"
 
@@ -7705,7 +7723,7 @@ msgstr "搜索配置项..."
 msgid "Filter snapshots by device"
 msgstr "按设备筛选快照"
 
-#: src/components/filters/FilterDialog.tsx:261
+#: src/components/filters/FilterDialog.tsx:278
 msgid "Filter Type"
 msgstr "过滤器类型"
 
@@ -7714,16 +7732,16 @@ msgstr "过滤器类型"
 msgid "Filter Type"
 msgstr "过滤器类型"
 
-#: src/components/filters/FilterDialog.tsx:187
+#: src/components/filters/FilterDialog.tsx:202
 msgid "Filter updated successfully"
 msgstr "过滤器更新成功"
 
-#: src/components/streamers/edit/status-check-history.tsx:439
-#: src/components/streamers/edit/status-check-history.tsx:460
+#: src/components/streamers/edit/status-check-history.tsx:449
+#: src/components/streamers/edit/status-check-history.tsx:470
 msgid "Filtered"
 msgstr "已过滤"
 
-#: src/components/streamers/edit/status-check-history.tsx:336
+#: src/components/streamers/edit/status-check-history.tsx:346
 msgid "Filtered:"
 msgstr "过滤原因："
 
@@ -7984,7 +8002,7 @@ msgstr "定格"
 msgid "Freeze source files into temporary local snapshots so concurrent writes cannot mutate an upload in flight (--strict-source)."
 msgstr "将源文件冻结为本地临时快照，防止并发写入修改正在上传的文件（--strict-source）。"
 
-#: src/components/filters/filter-types.ts:104
+#: src/components/filters/filter-types.ts:120
 msgid "Friday"
 msgstr "星期五"
 
@@ -8007,7 +8025,7 @@ msgstr "来自 {platform}"
 msgid "From Address"
 msgstr "发件人地址"
 
-#: src/components/streamers/edit/status-check-history.tsx:262
+#: src/components/streamers/edit/status-check-history.tsx:272
 msgid "From batch detection: one request reported many streamers at once, so this streamer was not checked on its own."
 msgstr "来自批量检测：平台一次返回了多位主播的状态，因此未单独检测该主播。"
 
@@ -8795,7 +8813,7 @@ msgstr "启用后，将忽略匹配此模式的流。"
 msgid "If set, stream titles must contain at least one of these keywords."
 msgstr "如果设置，直播标题必须包含至少一个这些关键字。"
 
-#: src/components/filters/FilterCard.tsx:154
+#: src/components/filters/FilterCard.tsx:182
 msgid "Ignore case"
 msgstr "忽略大小写"
 
@@ -8846,7 +8864,7 @@ msgstr "从备份导入用户账号和密码哈希。跨设备恢复时请保持
 msgid "Importing..."
 msgstr "正在导入..."
 
-#: src/components/sessions/overview-tab.tsx:382
+#: src/components/sessions/overview-tab.tsx:397
 msgid "In progress"
 msgstr "进行中"
 
@@ -8866,8 +8884,8 @@ msgstr "输入：{inputSize}"
 msgid "Inactive"
 msgstr "未激活"
 
-#: src/components/filters/FilterCard.tsx:104
-#: src/components/filters/FilterCard.tsx:146
+#: src/components/filters/FilterCard.tsx:105
+#: src/components/filters/FilterCard.tsx:174
 msgid "Include"
 msgstr "包含"
 
@@ -9307,7 +9325,7 @@ msgstr "密钥重试延迟（毫秒）"
 msgid "Key Timeout (ms)"
 msgstr "密钥超时（毫秒）"
 
-#: src/components/filters/filter-types.ts:29
+#: src/components/filters/filter-types.ts:36
 msgid "Keyword"
 msgstr "关键字"
 
@@ -9340,7 +9358,7 @@ msgstr "上次备份：{lastBackupRelative}"
 msgid "Last Check"
 msgstr "最后检查"
 
-#: src/components/streamers/edit/status-check-history.tsx:544
+#: src/components/streamers/edit/status-check-history.tsx:554
 msgid "Last check {ago}"
 msgstr "上次检查：{ago}"
 
@@ -9607,9 +9625,9 @@ msgstr "直播中"
 #: src/components/notifications/forms/telegram-preview.tsx:146
 #: src/components/streamers/card/use-streamer-status.tsx:437
 #: src/components/streamers/edit/recent-sessions-list.tsx:77
-#: src/components/streamers/edit/status-check-history.tsx:435
-#: src/components/streamers/edit/status-check-history.tsx:456
-#: src/components/streamers/edit/status-check-history.tsx:525
+#: src/components/streamers/edit/status-check-history.tsx:445
+#: src/components/streamers/edit/status-check-history.tsx:466
+#: src/components/streamers/edit/status-check-history.tsx:535
 #: src/components/streamers/edit/streamer-header.tsx:89
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:160
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:94
@@ -9954,7 +9972,7 @@ msgstr "最低带宽"
 msgid "Lowest bitrate"
 msgstr "最低码率"
 
-#: src/components/filters/filter-types.ts:83
+#: src/components/filters/filter-types.ts:99
 msgctxt "Monday initial"
 msgid "M"
 msgstr "一"
@@ -10412,7 +10430,7 @@ msgstr "修改此处理步骤的参数。"
 msgid "Module Log Levels"
 msgstr "模块日志级别"
 
-#: src/components/filters/filter-types.ts:84
+#: src/components/filters/filter-types.ts:100
 msgid "Monday"
 msgstr "星期一"
 
@@ -10806,7 +10824,7 @@ msgstr "新密码（至少 8 个字符）"
 msgid "New Preset Name"
 msgstr "新预设名称"
 
-#: src/components/filters/FilterDialog.tsx:236
+#: src/components/filters/FilterDialog.tsx:253
 msgid "New recording filter"
 msgstr "新建录制过滤器"
 
@@ -10889,6 +10907,10 @@ msgstr "未找到归档"
 #: src/components/credentials/credential-selection-editor.tsx:246
 msgid "No authentication"
 msgstr "不使用身份验证"
+
+#: src/components/filters/FilterCard.tsx:134
+msgid "No categories set"
+msgstr "未设置分类"
 
 #: src/components/config/backup/restore-shared.tsx:262
 msgid "No changes detected"
@@ -11001,7 +11023,7 @@ msgstr "未找到处理任务"
 msgid "No keyframe arrived in time, so no safe cut boundary was found. Recording continues."
 msgstr "未在时限内收到关键帧，未找到安全分割点，录制仍在继续。"
 
-#: src/components/filters/FilterCard.tsx:95
+#: src/components/filters/FilterCard.tsx:96
 msgid "No keywords set"
 msgstr "未设置关键字"
 
@@ -11163,7 +11185,7 @@ msgstr "未找到预设"
 msgid "No presets yet"
 msgstr "暂无预设"
 
-#: src/components/sessions/overview-tab.tsx:249
+#: src/components/sessions/overview-tab.tsx:250
 msgid "No preview generated"
 msgstr "未生成预览"
 
@@ -11677,8 +11699,8 @@ msgstr "办公室代理"
 #: src/components/streamers/card/use-streamer-status.tsx:555
 #: src/components/streamers/card/use-streamer-status.tsx:564
 #: src/components/streamers/edit/recent-sessions-list.tsx:75
-#: src/components/streamers/edit/status-check-history.tsx:437
-#: src/components/streamers/edit/status-check-history.tsx:458
+#: src/components/streamers/edit/status-check-history.tsx:447
+#: src/components/streamers/edit/status-check-history.tsx:468
 #: src/components/streamers/edit/streamer-header.tsx:91
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:95
 msgid "Offline"
@@ -11805,6 +11827,10 @@ msgstr "仅对超过阈值大小的文件生效。默认值为 4，设为 0 可�
 #: src/components/pipeline/skip-reasons.ts:20
 msgid "Only one video part was recorded, so there was nothing to merge."
 msgstr "本场只录到了一个视频分段，无需合并。"
+
+#: src/components/filters/forms/CategoryFilterForm.tsx:46
+msgid "Only streams in at least one of these categories are recorded. Enter the full name as the platform shows it, then press Enter to add it."
+msgstr "仅录制至少属于其中一个分类的直播。请按平台显示的写法输入完整名称，然后按 Enter 添加。"
 
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:119
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:561
@@ -12080,7 +12106,7 @@ msgid "Output Settings"
 msgstr "输出设置"
 
 #: src/components/layout/site-header.tsx:78
-#: src/components/sessions/overview-tab.tsx:166
+#: src/components/sessions/overview-tab.tsx:167
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:439
 msgid "Outputs"
@@ -12491,7 +12517,7 @@ msgstr "单文件上限（rclone --bwlimit-file）。语法与带宽限制相同
 msgid "Per-Streamer"
 msgstr "按主播"
 
-#: src/components/sessions/overview-tab.tsx:264
+#: src/components/sessions/overview-tab.tsx:265
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:546
 msgid "Performance"
 msgstr "性能"
@@ -12719,7 +12745,7 @@ msgstr "平台与模板"
 
 #: src/components/downloads/download-card.tsx:454
 #: src/components/downloads/download-card.tsx:550
-#: src/components/sessions/overview-tab.tsx:223
+#: src/components/sessions/overview-tab.tsx:224
 #: src/components/sessions/recordings-tab.tsx:250
 msgid "Play"
 msgstr "播放"
@@ -13045,7 +13071,7 @@ msgstr "预览缩略图"
 msgid "Preview Thumbnail"
 msgstr "预览缩略图"
 
-#: src/components/sessions/overview-tab.tsx:235
+#: src/components/sessions/overview-tab.tsx:236
 msgid "Preview Unavailable"
 msgstr "预览不可用"
 
@@ -13790,7 +13816,7 @@ msgstr "刷新令牌"
 msgid "Refreshing…"
 msgstr "正在刷新…"
 
-#: src/components/filters/filter-types.ts:56
+#: src/components/filters/filter-types.ts:72
 msgid "Regex"
 msgstr "正则表达式"
 
@@ -13848,7 +13874,7 @@ msgstr "移除 {item}"
 msgid "Remove {module}"
 msgstr "移除 {module}"
 
-#: src/components/ui/tag-input.tsx:72
+#: src/components/ui/tag-input.tsx:75
 msgid "Remove {tag}"
 msgstr "移除 {tag}"
 
@@ -13920,7 +13946,7 @@ msgstr "成功后移除源文件"
 msgid "Remove Step"
 msgstr "移除步骤"
 
-#: src/components/filters/FilterCard.tsx:232
+#: src/components/filters/FilterCard.tsx:260
 msgid "Remove this filter from the streamer? This cannot be undone."
 msgstr "确定要从该主播移除此过滤器吗？此操作无法撤销。"
 
@@ -14586,12 +14612,12 @@ msgstr "发现新版本 Rust-Srec v{0}"
 msgid "Rust-Srec v{latestVersion}"
 msgstr "Rust-Srec v{latestVersion}"
 
-#: src/components/filters/filter-types.ts:108
+#: src/components/filters/filter-types.ts:124
 msgctxt "Saturday initial"
 msgid "S"
 msgstr "六"
 
-#: src/components/filters/filter-types.ts:113
+#: src/components/filters/filter-types.ts:129
 msgctxt "Sunday initial"
 msgid "S"
 msgstr "日"
@@ -14630,7 +14656,7 @@ msgstr "清理后的会话标题"
 msgid "Sanitized streamer name"
 msgstr "清理后的主播名称"
 
-#: src/components/filters/filter-types.ts:109
+#: src/components/filters/filter-types.ts:125
 msgid "Saturday"
 msgstr "星期六"
 
@@ -14678,7 +14704,7 @@ msgid "Save Blocked as Comments"
 msgstr "屏蔽项存为注释"
 
 #: src/components/config/engines/engine-editor.tsx:312
-#: src/components/filters/FilterDialog.tsx:299
+#: src/components/filters/FilterDialog.tsx:316
 #: src/components/notifications/channel-form.tsx:524
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:272
 #: src/components/proxies/proxy-editor-dialog.tsx:363
@@ -14803,7 +14829,7 @@ msgstr "立即保存，与本页其他设置分开保存。"
 msgid "Saved together with this configuration."
 msgstr "随此配置一起保存。"
 
-#: src/components/filters/FilterDialog.tsx:296
+#: src/components/filters/FilterDialog.tsx:313
 #: src/components/shared/save-fab.tsx:91
 msgid "Saving"
 msgstr "保存中"
@@ -14875,7 +14901,7 @@ msgstr "扫码会替换该账号已保存的登录信息，不会更改账号选
 msgid "scans {0}"
 msgstr "扫描 {0}"
 
-#: src/components/filters/filter-types.ts:39
+#: src/components/filters/filter-types.ts:55
 msgid "Schedule recording times"
 msgstr "安排录制时间"
 
@@ -15122,7 +15148,7 @@ msgstr "选择引擎"
 msgid "Select API Mode"
 msgstr "选择 API 模式"
 
-#: src/components/filters/FilterDialog.tsx:56
+#: src/components/filters/FilterDialog.tsx:68
 msgid "Select at least one day."
 msgstr "请至少选择一天。"
 
@@ -15246,7 +15272,7 @@ msgstr "选择必须在此步骤运行前成功完成的步骤。"
 msgid "Select type"
 msgstr "选择类型"
 
-#: src/components/streamers/edit/status-check-history.tsx:307
+#: src/components/streamers/edit/status-check-history.tsx:317
 msgid "Selected"
 msgstr "已选择"
 
@@ -15285,7 +15311,7 @@ msgstr "所选文件过大，不是有效的恢复码文件"
 msgid "Selected license file is empty"
 msgstr "所选许可证文件为空"
 
-#: src/components/streamers/edit/status-check-history.tsx:383
+#: src/components/streamers/edit/status-check-history.tsx:393
 msgid "Selected stream"
 msgstr "已选择的流"
 
@@ -15293,7 +15319,7 @@ msgstr "已选择的流"
 msgid "Separate multiple paths with commas."
 msgstr "用英文逗号分隔多个路径。"
 
-#: src/components/filters/FilterCard.tsx:245
+#: src/components/filters/FilterCard.tsx:273
 #: src/components/filters/forms/TimezoneField.tsx:24
 msgid "Server local"
 msgstr "服务器本地"
@@ -15346,7 +15372,7 @@ msgstr "会话已删除"
 msgid "Session Details"
 msgstr "录制会话详情"
 
-#: src/components/sessions/overview-tab.tsx:272
+#: src/components/sessions/overview-tab.tsx:273
 msgid "Session Duration"
 msgstr "录制时长"
 
@@ -15379,7 +15405,7 @@ msgstr "未找到录制会话"
 msgid "Session pairing (same segment)"
 msgstr "会话配对（同一分段）"
 
-#: src/components/sessions/overview-tab.tsx:201
+#: src/components/sessions/overview-tab.tsx:202
 msgid "Session Preview"
 msgstr "录制预览"
 
@@ -15395,7 +15421,7 @@ msgstr "会话已启动"
 msgid "Session started. Additional details are unavailable."
 msgstr "会话已启动。其他详细信息不可用。"
 
-#: src/components/sessions/overview-tab.tsx:210
+#: src/components/sessions/overview-tab.tsx:211
 msgid "Session thumbnail"
 msgstr "会话缩略图"
 
@@ -15452,7 +15478,7 @@ msgstr "设置开播通知。"
 msgid "Setting up another device or restoring? Unlock your existing cloud backups with your sync passphrase or recovery key."
 msgstr "正在迁移新设备或恢复配置？使用你的同步口令或恢复码解锁已有云端备份。"
 
-#: src/components/filters/FilterDialog.tsx:268
+#: src/components/filters/FilterDialog.tsx:285
 #: src/components/layout/app-sidebar.tsx:98
 #: src/components/layout/site-header.tsx:52
 #: src/components/layout/site-header.tsx:54
@@ -16017,7 +16043,7 @@ msgstr "开始时间"
 msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 msgstr "请以 / 加 CloudDrive2 中的云盘名称开头，例如 /115/Recordings"
 
-#: src/components/sessions/overview-tab.tsx:287
+#: src/components/sessions/overview-tab.tsx:297
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:565
 msgid "Started"
 msgstr "已开始"
@@ -16287,6 +16313,10 @@ msgstr "流链接（每行一个，最多 50 个）"
 msgid "Stream Variant"
 msgstr "码流版本"
 
+#: src/components/sessions/overview-tab.tsx:289
+msgid "Stream went live"
+msgstr "开播时间"
+
 #: src/components/config/shared/pipeline-scope-strip.tsx:284
 #: src/components/notifications/events/payload-preview.tsx:28
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:238
@@ -16298,7 +16328,7 @@ msgctxt "setup kind"
 msgid "Streamer"
 msgstr "主播"
 
-#: src/components/sessions/overview-tab.tsx:143
+#: src/components/sessions/overview-tab.tsx:144
 msgid "STREAMER"
 msgstr "主播"
 
@@ -16431,14 +16461,18 @@ msgstr "流数"
 msgid "Streams & Metadata"
 msgstr "流与元数据"
 
-#: src/components/streamers/edit/status-check-history.tsx:279
-#: src/components/streamers/edit/status-check-history.tsx:299
+#: src/components/streamers/edit/status-check-history.tsx:289
+#: src/components/streamers/edit/status-check-history.tsx:309
 msgid "Streams extracted"
 msgstr "已提取流"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:525
 msgid "Streams per file (--multi-thread-streams)."
 msgstr "每个文件的流数（--multi-thread-streams）。"
+
+#: src/components/filters/forms/CategoryFilterForm.tsx:52
+msgid "Streams without a category are not recorded. Some platforms, such as TikTok and AcFun, never report one."
+msgstr "没有分类的直播不会被录制。部分平台（例如 TikTok 和 AcFun）从不提供分类。"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:659
 msgid "Streams, Tags & Custom Flags"
@@ -16494,7 +16528,7 @@ msgctxt "danmaku stat mode"
 msgid "Summary table"
 msgstr "统计表格"
 
-#: src/components/filters/filter-types.ts:114
+#: src/components/filters/filter-types.ts:130
 msgid "Sunday"
 msgstr "星期日"
 
@@ -16629,12 +16663,12 @@ msgstr "系统正在关闭"
 msgid "System started"
 msgstr "系统已启动"
 
-#: src/components/filters/filter-types.ts:98
+#: src/components/filters/filter-types.ts:114
 msgctxt "Thursday initial"
 msgid "T"
 msgstr "四"
 
-#: src/components/filters/filter-types.ts:88
+#: src/components/filters/filter-types.ts:104
 msgctxt "Tuesday initial"
 msgid "T"
 msgstr "二"
@@ -17124,7 +17158,7 @@ msgstr "当前主机未检测到此编码器可用。"
 msgid "This filter activates only during the window highlighted on the timeline. If the start time is after the end time, the window will wrap around midnight automatically."
 msgstr "此过滤器仅在时间线上突出显示的窗口期间激活。如果开始时间在结束时间之后，窗口将自动跨越午夜。"
 
-#: src/components/filters/FilterCard.tsx:259
+#: src/components/filters/FilterCard.tsx:287
 msgid "This filter's settings could not be read."
 msgstr "无法读取该过滤器的设置。"
 
@@ -17332,7 +17366,7 @@ msgstr "缩略图"
 msgid "Thumbnail (JPG)"
 msgstr "缩略图（JPG）"
 
-#: src/components/filters/filter-types.ts:99
+#: src/components/filters/filter-types.ts:115
 msgid "Thursday"
 msgstr "星期四"
 
@@ -17340,7 +17374,7 @@ msgstr "星期四"
 msgid "TikTok Batch Detection"
 msgstr "TikTok 批量检测"
 
-#: src/components/filters/filter-types.ts:38
+#: src/components/filters/filter-types.ts:54
 msgid "Time Based"
 msgstr "基于时间"
 
@@ -17423,7 +17457,7 @@ msgstr "时间戳重置"
 msgid "Timezone"
 msgstr "时区"
 
-#: src/components/filters/FilterCard.tsx:249
+#: src/components/filters/FilterCard.tsx:277
 msgid "Timezone: {label}"
 msgstr "时区：{label}"
 
@@ -17567,7 +17601,7 @@ msgstr "总计"
 msgid "Total Danmu"
 msgstr "总弹幕数"
 
-#: src/components/sessions/overview-tab.tsx:160
+#: src/components/sessions/overview-tab.tsx:161
 msgid "Total Size"
 msgstr "总大小"
 
@@ -17621,8 +17655,8 @@ msgstr "传输数"
 msgid "Transfers help"
 msgstr "传输数帮助"
 
-#: src/components/streamers/edit/status-check-history.tsx:441
-#: src/components/streamers/edit/status-check-history.tsx:462
+#: src/components/streamers/edit/status-check-history.tsx:451
+#: src/components/streamers/edit/status-check-history.tsx:472
 msgid "Transient error"
 msgstr "瞬时错误"
 
@@ -17768,7 +17802,7 @@ msgstr "尝试服务器代理"
 msgid "TTWID Management Mode"
 msgstr "TTWID 管理模式"
 
-#: src/components/filters/filter-types.ts:89
+#: src/components/filters/filter-types.ts:105
 msgid "Tuesday"
 msgstr "星期二"
 
@@ -17899,7 +17933,7 @@ msgstr "未知错误"
 msgid "Unknown File"
 msgstr "未知文件"
 
-#: src/components/filters/FilterCard.tsx:172
+#: src/components/filters/FilterCard.tsx:200
 msgid "Unknown filter type"
 msgstr "未知的过滤器类型"
 
@@ -17973,7 +18007,7 @@ msgstr "不支持的链接"
 
 #: src/components/streamers/card/use-streamer-status.tsx:239
 #: src/components/streamers/card/use-streamer-status.tsx:530
-#: src/components/streamers/edit/status-check-history.tsx:325
+#: src/components/streamers/edit/status-check-history.tsx:335
 msgid "Until"
 msgstr "直到"
 
@@ -18651,6 +18685,10 @@ msgstr "查看传输任务"
 msgid "View Workflow Jobs"
 msgstr "查看处理任务"
 
+#: src/components/streamers/edit/status-check-history.tsx:263
+msgid "Viewers"
+msgstr "在线观众"
+
 #: src/components/downloads/download-card.tsx:147
 #: src/components/downloads/quick-download-bar.tsx:490
 msgid "VOD"
@@ -18668,7 +18706,7 @@ msgstr "点播分段超时（毫秒）"
 msgid "Vulkan Video (Cross-platform)"
 msgstr "Vulkan Video (跨平台)"
 
-#: src/components/filters/filter-types.ts:93
+#: src/components/filters/filter-types.ts:109
 msgctxt "Wednesday initial"
 msgid "W"
 msgstr "三"
@@ -18783,7 +18821,7 @@ msgstr "Webhook URL"
 msgid "WebSocket connections"
 msgstr "WebSocket 连接"
 
-#: src/components/filters/filter-types.ts:94
+#: src/components/filters/filter-types.ts:110
 msgid "Wednesday"
 msgstr "星期三"
 

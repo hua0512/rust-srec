@@ -15,6 +15,7 @@ import {
   Calendar,
   Video,
   Play,
+  Radio,
   Timer,
   Zap,
   HardDrive,
@@ -283,6 +284,15 @@ export function OverviewTab({
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
+                  {session.stream_start_time && (
+                    <TimeBlock
+                      label={i18n._(msg`Stream went live`)}
+                      date={session.stream_start_time}
+                      icon={Radio}
+                      delay={0}
+                      className="col-span-2"
+                    />
+                  )}
                   <TimeBlock
                     label={i18n._(msg`Started`)}
                     date={session.start_time}
@@ -344,11 +354,13 @@ function TimeBlock({
   date,
   icon: Icon,
   delay,
+  className,
 }: {
   label: string;
   date: string | null | undefined;
   icon: LucideIcon;
   delay: number;
+  className?: string;
 }) {
   const { i18n } = useLingui();
   return (
@@ -356,7 +368,10 @@ function TimeBlock({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 + delay }}
-      className="flex flex-col gap-1.5 p-3 rounded-xl bg-muted/20 border border-transparent hover:border-border/50 transition-colors"
+      className={cn(
+        'flex flex-col gap-1.5 p-3 rounded-xl bg-muted/20 border border-transparent hover:border-border/50 transition-colors',
+        className,
+      )}
     >
       <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <Icon className="h-3.5 w-3.5" />

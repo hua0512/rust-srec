@@ -11,6 +11,37 @@ Use a time-based filter for weekly recording hours or a Cron filter for recurrin
 
 To record across midnight, use an overnight interval such as 22:00–02:00. It belongs to the weekday on which it starts. The schedule permits recording; the channel must also be live and a recording slot available.
 
+## Category filters {#category-filters}
+
+A category filter allows recording only while the stream is in one of the categories you list, such as a game or a site section.
+
+1. Add a **Category** filter to the streamer.
+2. Under **Categories**, enter a name and press Enter. Repeat for each further category.
+3. Save the filter.
+
+- A stream matches when any one of its categories has a listed name. Enter the whole name as the platform writes it; only the case of the letters A–Z is ignored.
+- If the streamer has other filters, all of them must match.
+- The filter decides whether a recording starts. A category change does not stop a recording that is already running.
+
+The **Stream online** notification shows all categories of a stream, separated by commas. For API clients, `category` in `GET /api/streamers/{streamer_id}/check-history` has the same text.
+
+| Platform | Categories |
+|---|---|
+| Bilibili | Area, parent area and the tags of the room |
+| Douyu, Huya, Twitch | Game or section |
+| AcFun | Section and subsection |
+| Douyin | Game or topic and the section it belongs to; many rooms outside games have none |
+| SOOP, Picarto | One or more categories |
+| PandaTV | Only the site's own code, such as `talk` or `ind` |
+| Streamlink sites | Depends on the site's Streamlink plugin |
+| Bigo Live, Redbook, TikTok, Twitcasting, Weibo | None |
+
+<Callout type="warning" title="Streams without a category">
+
+A stream without a category never matches, so a category filter on such a platform or room blocks every recording.
+
+</Callout>
+
 ## Filter Timezones and Boundaries {#filter-timezones-and-boundaries}
 
 Backend `TIME_BASED` and `CRON` filter JSON accept an optional IANA `timezone`, for

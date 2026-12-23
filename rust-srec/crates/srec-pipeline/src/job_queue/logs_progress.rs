@@ -1,7 +1,7 @@
 //! Execution log persistence, live progress aggregation, and upload/long-job WebSocket events.
 
+use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
-use std::collections::{HashMap, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
@@ -175,13 +175,6 @@ pub(super) fn extend_logs_capped(exec_info: &mut JobExecutionInfo, new_logs: &[J
     exec_info.logs.extend(tail.iter().cloned());
     while exec_info.logs.len() > EXECUTION_INFO_MAX_LOGS {
         exec_info.logs.pop_front();
-    }
-}
-
-pub(super) fn cap_logs_in_place(logs: &mut VecDeque<JobLogEntry>, cap: usize) {
-    // VecDeque::pop_front is O(1) vs Vec::drain which is O(n)
-    while logs.len() > cap {
-        logs.pop_front();
     }
 }
 
@@ -693,7 +686,6 @@ impl JobQueue {
                     persisted_for: Arc::default(),
                 }
             })
-            .inspect(|entry| entry.mark_persisted(Arc::from(job_id)))
             .collect();
 
         if total > 0 {
@@ -772,40 +764,6 @@ impl JobQueue {
                 .get_or_insert_with(JobExecutionInfo::default)
                 .current_processor = Some(processor.to_owned());
         }
-        Ok(())
-    }
-
-    /// Replace execution info with an explicit snapshot, persisting new log entries.
-    pub async fn update_execution_info(
-        &self,
-        job_id: &str,
-        exec_info: JobExecutionInfo,
-    ) -> Result<()> {
-        let mut exec_info = exec_info;
-
-        if !exec_info.logs.is_empty() {
-            // make_contiguous() allows VecDeque to be used as a slice
-            let new_logs = self
-                .persist_logs_to_db(
-                    job_id,
-                    exec_info.logs.make_contiguous(),
-                    LogPersistence::Snapshot,
-                )
-                .await?;
-            update_log_summary(&mut exec_info, &new_logs);
-            cap_logs_in_place(&mut exec_info.logs, EXECUTION_INFO_MAX_LOGS);
-        }
-
-        let exec_info_json = serde_json::to_string(&exec_info)?;
-        self.job_repository
-            .update_job_execution_info(job_id, &exec_info_json)
-            .await?;
-
-        // Update cache
-        if let Some(mut job) = self.jobs_cache.get_mut(job_id) {
-            job.execution_info = Some(exec_info);
-        }
-
         Ok(())
     }
 }

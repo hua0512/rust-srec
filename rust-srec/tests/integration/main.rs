@@ -17,7 +17,6 @@ mod domain_boundaries;
 mod filter_timezone_migration;
 mod integration_tests;
 mod job_claim_rank;
-mod job_execution_logs_persist;
 mod literal_database_search;
 mod mesio_buffer_size_migration;
 mod mesio_cache_settings_migration;

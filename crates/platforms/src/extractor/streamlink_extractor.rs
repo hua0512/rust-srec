@@ -387,7 +387,7 @@ impl PlatformExtractor for StreamlinkExtractor {
 
         let title = metadata.title.unwrap_or_default();
         let artist = metadata.author.unwrap_or_default();
-        let category = metadata.category;
+        let category = metadata.category.filter(|name| !name.is_empty());
 
         let mut media_extras = FxHashMap::default();
         media_extras.insert("streamlink_plugin".to_string(), plugin);

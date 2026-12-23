@@ -532,6 +532,7 @@ async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_cl
             streamer_name: "Shutdown tracer".to_string(),
             title: "Resumed shutdown tracer".to_string(),
             category: None,
+            stream_start_time: None,
             current_avatar: None,
             new_avatar: None,
             cover_url: None,
@@ -564,6 +565,7 @@ async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_cl
             payload: Some(LiveProbePayload {
                 title: "Resumed shutdown tracer".to_string(),
                 category: None,
+                stream_start_time: None,
                 avatar: None,
                 cover_url: None,
                 streams: resume_streams,

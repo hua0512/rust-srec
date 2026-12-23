@@ -360,6 +360,8 @@ async fn parse_returns_streams_for_a_live_room() {
         room.live("Parsed show")
             .category("Music")
             .viewers(7)
+            .started_at("2026-01-02T03:04:05Z")
+            .extras(json!({ "rid": "7" }))
             .header("Referer", "https://fake.invalid/")
             .stream(json!({
                 "url": backup, "format": "flv", "media": "flv", "quality": "backup",
@@ -393,9 +395,10 @@ async fn parse_returns_streams_for_a_live_room() {
                 "cover_url": null,
                 "category": ["Music"],
                 "is_live": true,
-                "live_start_time": null,
+                "live_start_time": "2026-01-02T03:04:05Z",
+                "viewer_count": 7,
                 "headers": { "Referer": "https://fake.invalid/" },
-                "extras": { "viewer_count": "7" },
+                "extras": { "rid": "7" },
                 "streams": [
                     stream(&room.flv_url(), "origin", 16_000, 0, Value::Null),
                     stream(&backup, "backup", 8_000, 1, json!({ "headers": { "X-Edge": "b" } })),

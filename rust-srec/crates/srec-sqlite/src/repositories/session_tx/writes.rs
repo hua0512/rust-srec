@@ -6,8 +6,9 @@ use crate::DbResult as Result;
 use crate::models::{LiveSessionDbModel, MediaOutputDbModel, SessionSegmentDbModel};
 
 const INSERT_SESSION: &str = r#"
-    INSERT INTO live_sessions (id, streamer_id, streamer_name, start_time, end_time, titles, total_size_bytes)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO live_sessions (
+        id, streamer_id, streamer_name, start_time, stream_start_time, end_time, titles, total_size_bytes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 "#;
 
 const END_SESSION: &str = r#"
@@ -43,6 +44,7 @@ pub async fn insert_session(
         .bind(&session.streamer_id)
         .bind(&session.streamer_name)
         .bind(session.start_time)
+        .bind(session.stream_start_time)
         .bind(session.end_time)
         .bind(&session.titles)
         .bind(session.total_size_bytes)

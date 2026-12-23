@@ -20,6 +20,10 @@ pub struct LiveSessionDbModel {
     pub streamer_name: Option<String>,
     /// Unix epoch milliseconds (UTC) when the session began.
     pub start_time: i64,
+    /// Unix epoch milliseconds (UTC) when the streamer went live according to
+    /// the platform; `None` when it does not tell.
+    #[serde(default)]
+    pub stream_start_time: Option<i64>,
     /// Unix epoch milliseconds (UTC) when the session ended (null if ongoing).
     pub end_time: Option<i64>,
     /// JSON array of timestamped stream titles
@@ -38,6 +42,7 @@ impl LiveSessionDbModel {
             streamer_id: Some(streamer_id.into()),
             streamer_name: None,
             start_time: crate::time::now_ms(),
+            stream_start_time: None,
             end_time: None,
             titles: Some("[]".to_string()),
             total_size_bytes: 0,

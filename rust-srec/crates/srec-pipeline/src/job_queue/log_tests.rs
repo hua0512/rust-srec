@@ -1,13 +1,10 @@
 use std::sync::Arc;
 
-use rust_srec::database;
-use rust_srec::database::models::Pagination;
-use rust_srec::database::repositories::JobRepository;
-use rust_srec::database::repositories::SqlxJobRepository;
-use rust_srec::pipeline::{
-    Job, JobExecutionInfo, JobLogEntry, JobQueue, JobQueueConfig, JobResult, LogLevel,
-};
+use srec_sqlite::models::Pagination;
 use tempfile::TempDir;
+
+use super::{Job, JobExecutionInfo, JobLogEntry, JobQueue, JobQueueConfig, JobResult, LogLevel};
+use crate::repositories::{JobRepository, SqlxJobRepository};
 
 async fn log_queue() -> (TempDir, JobQueue, Arc<SqlxJobRepository>, String) {
     let dir = TempDir::new().unwrap();
@@ -18,8 +15,8 @@ async fn log_queue() -> (TempDir, JobQueue, Arc<SqlxJobRepository>, String) {
             .to_string_lossy()
             .replace('\\', "/")
     );
-    let pool = database::init_pool(&db_url).await.unwrap();
-    database::run_migrations(&pool).await.unwrap();
+    let pool = srec_sqlite::init_pool(&db_url).await.unwrap();
+    srec_sqlite::run_migrations(&pool).await.unwrap();
     let repo = Arc::new(SqlxJobRepository::new(pool.clone(), pool));
     let queue = JobQueue::with_repository(JobQueueConfig::default(), repo.clone());
     let job_id = queue
@@ -77,10 +74,6 @@ async fn beginning_retry_preserves_metadata_and_never_replays_historical_log_row
     info.logs.push_back(prior);
     info.log_lines_total = 1;
     info.items_produced.push("published.mp4".to_owned());
-    queue
-        .update_execution_info(&job_id, info.clone())
-        .await
-        .unwrap();
     let mut expected = serde_json::to_value(&info).unwrap();
     expected["extension_metadata"] = serde_json::json!({"preserve": true});
     repo.update_job_execution_info(&job_id, &expected.to_string())
@@ -139,7 +132,7 @@ async fn retry_terminal_updates_preserve_history_and_extension_metadata() {
         repo.update_job_execution_info(&job_id, &document.to_string())
             .await
             .unwrap();
-        queue.dequeue(None).await.unwrap().unwrap();
+        let (_, attempt) = queue.dequeue(None).await.unwrap().unwrap();
         queue.begin_execution(&job_id, "retry").await.unwrap();
         queue
             .record_produced_items(&job_id, &["new.mp4".to_owned()])
@@ -147,13 +140,23 @@ async fn retry_terminal_updates_preserve_history_and_extension_metadata() {
             .unwrap();
         if fail {
             queue
-                .fail_with_step_info(&job_id, "retry failed", None, Some("retry"), &[])
+                .fail_attempt_with_step_info(
+                    &job_id,
+                    &attempt,
+                    "retry failed",
+                    None,
+                    Some("retry"),
+                    &[],
+                    None,
+                    || {},
+                )
                 .await
                 .unwrap();
         } else {
             queue
-                .complete(
+                .complete_attempt(
                     &job_id,
+                    &attempt,
                     JobResult {
                         succeeded_inputs: Vec::new(),
                         skipped_inputs: Vec::new(),
@@ -224,22 +227,19 @@ async fn disjoint_batches_preserve_same_timestamp_and_identical_messages() {
         .await
         .unwrap();
 
-    let mut snapshot = JobExecutionInfo::new();
-    snapshot.logs.extend([first, second, third]);
+    let mut result_logs = vec![first, second, third];
     queue
-        .update_execution_info(&job_id, snapshot.clone())
+        .record_result_logs(&job_id, &result_logs)
         .await
         .unwrap();
     // A new occurrence with exactly the same public fields must still be inserted.
-    snapshot.logs.push_back(entry("repeated"));
-    queue
-        .update_execution_info(&job_id, snapshot.clone())
-        .await
-        .unwrap();
-    queue
-        .update_execution_info(&job_id, snapshot)
-        .await
-        .unwrap();
+    result_logs.push(entry("repeated"));
+    for _ in 0..2 {
+        queue
+            .record_result_logs(&job_id, &result_logs)
+            .await
+            .unwrap();
+    }
 
     let (rows, total) = repo
         .list_execution_logs(&job_id, &Pagination::new(100, 0))
@@ -261,89 +261,21 @@ async fn disjoint_batches_preserve_same_timestamp_and_identical_messages() {
 }
 
 #[tokio::test]
-async fn rehydrated_execution_snapshot_does_not_reinsert_stored_logs() {
-    let (_dir, queue, repo, job_id) = log_queue().await;
-    let mut snapshot = JobExecutionInfo::new();
-    snapshot.logs.push_back(JobLogEntry::info("stored"));
-    queue
-        .update_execution_info(&job_id, snapshot)
-        .await
-        .unwrap();
-    let mut recovered = queue
-        .get_job(&job_id)
-        .await
-        .unwrap()
-        .unwrap()
-        .execution_info
-        .unwrap();
-    recovered.logs.push_back(JobLogEntry::info("new"));
-    queue
-        .update_execution_info(&job_id, recovered.clone())
-        .await
-        .unwrap();
-    queue
-        .update_execution_info(&job_id, recovered)
-        .await
-        .unwrap();
-    let (_, total) = repo
-        .list_execution_logs(&job_id, &Pagination::new(100, 0))
-        .await
-        .unwrap();
-    assert_eq!(total, 2);
-}
-
-#[tokio::test]
-async fn legacy_snapshot_logs_survive_the_first_new_log_row() {
-    let (_dir, queue, repo, job_id) = log_queue().await;
-    let mut legacy = JobExecutionInfo::new();
-    legacy.logs.push_back(JobLogEntry::info("legacy"));
-    repo.update_job_execution_info(&job_id, &serde_json::to_string(&legacy).unwrap())
-        .await
-        .unwrap();
-    let mut recovered = queue
-        .get_job(&job_id)
-        .await
-        .unwrap()
-        .unwrap()
-        .execution_info
-        .unwrap();
-    recovered.logs.push_back(JobLogEntry::info("new"));
-    queue
-        .update_execution_info(&job_id, recovered.clone())
-        .await
-        .unwrap();
-    queue
-        .update_execution_info(&job_id, recovered)
-        .await
-        .unwrap();
-    let (logs, total) = queue
-        .list_job_logs(&job_id, &Pagination::new(100, 0))
-        .await
-        .unwrap();
-    assert_eq!(total, 2);
-    assert!(logs.iter().any(|entry| entry.message == "legacy"));
-    assert!(logs.iter().any(|entry| entry.message == "new"));
-}
-
-#[tokio::test]
-async fn concurrent_snapshots_persist_each_occurrence_once() {
+async fn concurrent_result_logs_persist_each_occurrence_once() {
     let (_dir, queue, repo, job_id) = log_queue().await;
     let queue = Arc::new(queue);
-    let mut snapshot = JobExecutionInfo::new();
-    snapshot
-        .logs
-        .push_back(JobLogEntry::info("shared occurrence"));
+    let result_logs = [JobLogEntry::info("shared occurrence")];
     let barrier = Arc::new(tokio::sync::Barrier::new(3));
     let mut tasks = tokio::task::JoinSet::new();
     for _ in 0..2 {
         let queue = queue.clone();
         let job_id = job_id.clone();
-        let snapshot = snapshot.clone();
+        let result_logs = result_logs.clone();
         let barrier = barrier.clone();
         tasks.spawn(async move {
             barrier.wait().await;
             queue
-                .update_execution_info(&job_id, snapshot)
+                .record_result_logs(&job_id, &result_logs)
                 .await
                 .unwrap();
         });
@@ -416,7 +348,7 @@ async fn concurrent_appends_preserve_cap_after_queue_recreation() {
 async fn completion_snapshot_does_not_replay_streamed_logs_after_ring_trimming() {
     const CAP: usize = 5000;
     let (_dir, queue, repo, job_id) = log_queue().await;
-    queue.dequeue(None).await.unwrap().unwrap();
+    let (_, attempt) = queue.dequeue(None).await.unwrap().unwrap();
     let base = jiff::Timestamp::now();
     let mut retained_warning = JobLogEntry::warn("early warning");
     retained_warning.timestamp = base;
@@ -435,8 +367,9 @@ async fn completion_snapshot_does_not_replay_streamed_logs_after_ring_trimming()
     let mut final_entry = JobLogEntry::info("completion only");
     final_entry.timestamp = base + jiff::SignedDuration::from_millis((CAP + 2) as i64);
     queue
-        .complete(
+        .complete_attempt(
             &job_id,
+            &attempt,
             JobResult {
                 succeeded_inputs: Vec::new(),
                 skipped_inputs: Vec::new(),
@@ -487,7 +420,7 @@ fn log_persistence_provenance_is_not_serialized() {
 }
 
 #[tokio::test]
-async fn failed_append_does_not_mark_snapshot_entries_as_persisted() {
+async fn failed_append_does_not_mark_result_logs_as_persisted() {
     let (dir, queue, repo, job_id) = log_queue().await;
     let db_url = format!(
         "sqlite:{}?mode=rw",
@@ -515,16 +448,12 @@ async fn failed_append_does_not_mark_snapshot_entries_as_persisted() {
         .execute(&pool)
         .await
         .unwrap();
-    let mut snapshot = JobExecutionInfo::new();
-    snapshot.logs.push_back(entry);
-    queue
-        .update_execution_info(&job_id, snapshot.clone())
-        .await
-        .unwrap();
-    queue
-        .update_execution_info(&job_id, snapshot)
-        .await
-        .unwrap();
+    for _ in 0..2 {
+        queue
+            .record_result_logs(&job_id, std::slice::from_ref(&entry))
+            .await
+            .unwrap();
+    }
     let (_, total) = repo
         .list_execution_logs(&job_id, &Pagination::new(100, 0))
         .await
@@ -589,67 +518,6 @@ async fn successful_trim_retries_excess_left_by_a_failed_trim() {
 }
 
 #[tokio::test]
-async fn update_execution_info_persists_logs_to_job_execution_logs() {
-    let dir = TempDir::new().unwrap();
-    let db_path = dir.path().join("job_logs.db");
-    let db_url = format!(
-        "sqlite:{}?mode=rwc",
-        db_path.to_string_lossy().replace('\\', "/")
-    );
-
-    let pool = database::init_pool(&db_url).await.unwrap();
-    database::run_migrations(&pool).await.unwrap();
-
-    let repo = Arc::new(SqlxJobRepository::new(pool.clone(), pool));
-    let queue = JobQueue::with_repository(JobQueueConfig::default(), repo.clone());
-
-    let job = Job::new(
-        "remux",
-        vec!["/input.flv".to_string()],
-        vec![],
-        "streamer-1",
-        "session-1",
-    );
-    let job_id = queue.enqueue(job).await.unwrap();
-
-    let mut exec_info = JobExecutionInfo::new();
-    exec_info.add_log(JobLogEntry::new(LogLevel::Info, "hello"));
-    queue
-        .update_execution_info(&job_id, exec_info.clone())
-        .await
-        .unwrap();
-
-    let (rows, total) = repo
-        .list_execution_logs(&job_id, &Pagination::new(100, 0))
-        .await
-        .unwrap();
-    assert_eq!(total, 1);
-    assert_eq!(rows.len(), 1);
-
-    queue
-        .update_execution_info(&job_id, exec_info.clone())
-        .await
-        .unwrap();
-    let (_rows, total) = repo
-        .list_execution_logs(&job_id, &Pagination::new(100, 0))
-        .await
-        .unwrap();
-    assert_eq!(total, 1, "should dedupe identical updates");
-
-    exec_info.add_log(JobLogEntry::new(LogLevel::Warn, "second"));
-    queue
-        .update_execution_info(&job_id, exec_info)
-        .await
-        .unwrap();
-
-    let (_rows, total) = repo
-        .list_execution_logs(&job_id, &Pagination::new(100, 0))
-        .await
-        .unwrap();
-    assert_eq!(total, 2);
-}
-
-#[tokio::test]
 async fn persisted_logs_are_ring_buffered_per_job() {
     // Mirrors MAX_PERSISTED_LOG_ROWS_PER_JOB in pipeline::job_queue; the
     // assertions below pin that contract for one job run.
@@ -662,8 +530,8 @@ async fn persisted_logs_are_ring_buffered_per_job() {
         db_path.to_string_lossy().replace('\\', "/")
     );
 
-    let pool = database::init_pool(&db_url).await.unwrap();
-    database::run_migrations(&pool).await.unwrap();
+    let pool = srec_sqlite::init_pool(&db_url).await.unwrap();
+    srec_sqlite::run_migrations(&pool).await.unwrap();
 
     let repo = Arc::new(SqlxJobRepository::new(pool.clone(), pool));
     let queue = JobQueue::with_repository(JobQueueConfig::default(), repo.clone());

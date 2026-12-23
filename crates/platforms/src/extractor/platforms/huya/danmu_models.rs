@@ -1,20 +1,7 @@
-/// Huya message URI constants and packet structures.
-#[expect(
-    dead_code,
-    reason = "retained for protocol variants and forward-compatible response handling"
-)]
 /// Huya message URI constants for different message types.
 pub mod huya_uri {
     /// Chat message (弹幕消息)
     pub const MESSAGE_NOTICE: i32 = 1400;
-    /// Gift message (礼物消息)
-    pub const SEND_ITEM_SUB_BROADCAST: i32 = 6501;
-    /// Noble enter notification (贵族进场)
-    pub const NOBLE_ENTER_NOTICE: i32 = 6502;
-    /// VIP enter notification (VIP进场)
-    pub const VIP_ENTER_BANNER: i32 = 6503;
-    /// User enter notification (用户进场)
-    pub const USER_ENTER_NOTICE: i32 = 6504;
 }
 
 /// Huya WebSocket command types

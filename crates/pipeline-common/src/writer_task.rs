@@ -83,10 +83,8 @@ pub enum PostWriteAction {
     None,
     /// Close the current file.
     Close,
-    /// Rotate the current file.
-    Rotate,
     /// Close now and open the next sequence only when another item arrives.
-    /// Unlike `Rotate`, an end marker at EOF does not create an empty file.
+    /// Opening it right away would leave an empty file when the stream ends here.
     RotateOnNextItem,
 }
 
@@ -660,9 +658,6 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
                         PostWriteAction::None => {}
                         PostWriteAction::Close => {
                             self.close_inner()?;
-                        }
-                        PostWriteAction::Rotate => {
-                            self.rotate_file()?;
                         }
                         PostWriteAction::RotateOnNextItem => {
                             self.close_inner()?;

@@ -84,6 +84,7 @@ async fn session_creation_and_end_modes_preserve_raw_values_defaults_and_idempot
         streamer_name: None,
         start_time: -1234,
         end_time: Some(9876),
+        stream_start_time: Some(-5678),
         titles: Some(r#"[{"title":"raw","ts":42,"extra":true}]"#.into()),
         total_size_bytes: 77,
         pipeline_notes: None,
@@ -108,6 +109,7 @@ async fn session_creation_and_end_modes_preserve_raw_values_defaults_and_idempot
         "streamer",
         "Snapshot 名称",
         started,
+        Some(jiff::Timestamp::from_millisecond(1_710_000_000_456).unwrap()),
         "Title 名称",
     )
     .await
@@ -118,6 +120,7 @@ async fn session_creation_and_end_modes_preserve_raw_values_defaults_and_idempot
         streamer_id: Some("streamer".into()),
         streamer_name: Some("Snapshot 名称".into()),
         start_time: started.as_millisecond(),
+        stream_start_time: Some(1_710_000_000_456),
         end_time: None,
         titles: Some(
             serde_json::to_string(&[crate::models::TitleEntry {

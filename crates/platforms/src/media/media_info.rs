@@ -98,6 +98,9 @@ pub struct MediaInfo {
     #[serde(default, deserialize_with = "deserialize_category")]
     pub category: Option<Vec<String>>,
     pub live_start_time: Option<Timestamp>,
+    /// People watching now. Sites that only show a popularity score leave it out.
+    #[serde(default)]
+    pub viewer_count: Option<u64>,
     pub cover_url: Option<String>,
     pub artist_url: Option<String>,
     pub is_live: bool,
@@ -112,6 +115,13 @@ pub struct MediaInfo {
     pub unrecordable: Option<UnrecordableInfo>,
 }
 
+/// A start time in Unix seconds. Sites send 0 when they have none.
+pub(crate) fn start_time_from_unix(unix_seconds: i64) -> Option<Timestamp> {
+    (unix_seconds > 0)
+        .then(|| Timestamp::from_second(unix_seconds).ok())
+        .flatten()
+}
+
 #[derive(Debug, Clone)]
 pub struct MediaInfoBuilder {
     site_url: String,
@@ -119,6 +129,7 @@ pub struct MediaInfoBuilder {
     artist: String,
     category: Option<Vec<String>>,
     live_start_time: Option<Timestamp>,
+    viewer_count: Option<u64>,
     cover_url: Option<String>,
     artist_url: Option<String>,
     is_live: bool,
@@ -160,6 +171,7 @@ impl MediaInfo {
             artist,
             category: None,
             live_start_time: None,
+            viewer_count: None,
             cover_url,
             artist_url,
             is_live,
@@ -178,6 +190,7 @@ impl MediaInfo {
             artist: "".to_string(),
             category: None,
             live_start_time: None,
+            viewer_count: None,
             cover_url: None,
             artist_url: None,
             is_live: false,
@@ -291,6 +304,15 @@ impl MediaInfo {
             let _ = writeln!(output, "{}", format_line("⏰ Started:", &time_str));
         }
 
+        // Viewers (if present)
+        if let Some(viewers) = self.viewer_count {
+            let _ = writeln!(
+                output,
+                "{}",
+                format_line("👥 Viewers:", &viewers.to_string())
+            );
+        }
+
         // Cover URL (if present)
         if let Some(ref cover) = self.cover_url {
             let display_url = if cover.len() > 40 {
@@ -385,6 +407,7 @@ impl MediaInfoBuilder {
             artist: artist.into(),
             category: None,
             live_start_time: None,
+            viewer_count: None,
             cover_url: None,
             artist_url: None,
             is_live: false,
@@ -417,18 +440,24 @@ impl MediaInfoBuilder {
     }
 
     pub fn live_start_time_unix_seconds(mut self, unix_seconds: i64) -> Self {
-        self.live_start_time = jiff::Timestamp::from_second(unix_seconds).ok();
+        self.live_start_time = start_time_from_unix(unix_seconds);
         self
     }
 
+    /// Accepts seconds or milliseconds.
     pub fn live_start_time_unix(mut self, unix_timestamp: i64) -> Self {
         // Heuristic: "seconds since epoch" is currently ~1.7e9. Anything above
         // 1e10 is almost certainly milliseconds.
-        if unix_timestamp.abs() > 10_000_000_000 {
-            self.live_start_time = jiff::Timestamp::from_millisecond(unix_timestamp).ok();
+        self.live_start_time = if unix_timestamp > 10_000_000_000 {
+            Timestamp::from_millisecond(unix_timestamp).ok()
         } else {
-            self.live_start_time = jiff::Timestamp::from_second(unix_timestamp).ok();
-        }
+            start_time_from_unix(unix_timestamp)
+        };
+        self
+    }
+
+    pub fn viewer_count_opt(mut self, viewer_count: Option<u64>) -> Self {
+        self.viewer_count = viewer_count;
         self
     }
 
@@ -489,6 +518,7 @@ impl MediaInfoBuilder {
             artist: self.artist,
             category: self.category,
             live_start_time: self.live_start_time,
+            viewer_count: self.viewer_count,
             cover_url: self.cover_url,
             artist_url: self.artist_url,
             is_live: self.is_live,

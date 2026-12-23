@@ -12,7 +12,7 @@ use crate::{
         hls_extractor::HlsExtractor,
         platform_extractor::{Extractor, PlatformExtractor},
         platforms::picarto::models::PicartoResponse,
-        utils::capture_group_1_or_invalid_url,
+        utils::{capture_group_1_or_invalid_url, category_names},
     },
     media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo},
 };
@@ -60,6 +60,8 @@ impl Picarto {
             return Err(ExtractorError::StreamerNotFound);
         };
         let id = channel.id;
+        let categories = channel.categories.iter().flatten();
+        let category = category_names(categories.map(|category| category.name.as_str()));
 
         let artist = channel.name;
         let title = channel.title;
@@ -85,7 +87,7 @@ impl Picarto {
 
         let stream = get_multi_streams
             .streams
-            .iter()
+            .into_iter()
             .find(|stream| stream.id == id)
             .ok_or_else(|| ExtractorError::NoStreamsFound)?;
 
@@ -115,6 +117,9 @@ impl Picarto {
         Ok(
             MediaInfo::builder(self.extractor.url.clone(), title, artist)
                 .artist_url(avatar_url)
+                .cover_url_opt(stream.thumbnail_image.filter(|url| !url.is_empty()))
+                .category_opt(category)
+                .viewer_count_opt(stream.viewers)
                 .is_live(is_live)
                 .streams(streams)
                 .headers(self.extractor.get_platform_headers_map())

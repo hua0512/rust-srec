@@ -11,6 +11,7 @@ use crate::extractor::utils::{capture_group_1_or_invalid_url, extras_get_str};
 use crate::media::media_info::MediaInfo;
 use crate::media::{StreamInfo, UnrecordableInfo, UnrecordableReason};
 use async_trait::async_trait;
+use jiff::Timestamp;
 use rand::RngExt;
 use regex::Regex;
 use reqwest::Client;
@@ -25,12 +26,27 @@ pub(super) const CLIENT_ID: &str = "kimne78kx3ncx6brgo4mv6wki5h1ko";
 /// The endpoint for every Twitch GraphQL query.
 pub(super) const GQL_URL: &str = "https://gql.twitch.tv/gql";
 
+/// Holds a current picture of every live channel.
+const PREVIEW_URL: &str = "https://static-cdn.jtvnw.net/previews-ttv";
+
 /// Serves the playlists of live channels.
 const USHER_URL: &str = "https://usher.ttvnw.net";
 
 /// Whether Twitch lets the account (or a guest) watch a channel's stream.
 const VIEWER_ACCESS_QUERY: &str =
     "query($login:String!){user(login:$login){stream{self{canWatch}}}}";
+
+/// The preview picture of a live channel. Its address is the same for every
+/// stream, and services such as Discord keep a copy per address, so the start of
+/// the stream is added to it. They could show an earlier stream's picture otherwise.
+fn preview_url(login: &str, live_start_time: Option<Timestamp>) -> String {
+    let login = login.to_ascii_lowercase();
+    let url = format!("{PREVIEW_URL}/live_user_{login}-1280x720.jpg");
+    match live_start_time {
+        Some(at) => format!("{url}?t={}", at.as_second()),
+        None => url,
+    }
+}
 
 pub struct Twitch {
     extractor: Extractor,
@@ -235,12 +251,16 @@ impl Twitch {
 
         let response = self.post_gql::<TwitchResponse>(queries_string).await?;
 
-        let mut valid_responses = response.iter().filter(|r| r.data.is_some());
-        let Some(channel_shell) = valid_responses.next() else {
-            return Err(ExtractorError::ValidationError(
-                "No valid response from Twitch API".to_string(),
-            ));
+        let request_failed = || {
+            let message = response
+                .iter()
+                .find_map(|r| r.errors.as_ref()?.first())
+                .map_or("no data", |error| error.message.as_str());
+            ExtractorError::ValidationError(format!("Twitch channel request failed: {message}"))
         };
+
+        let mut valid_responses = response.iter().filter(|r| r.data.is_some());
+        let channel_shell = valid_responses.next().ok_or_else(request_failed)?;
 
         // Try to get stream_metadata, if not available use channel_shell data.
         let stream_metadata = valid_responses.next().unwrap_or(channel_shell);
@@ -249,9 +269,7 @@ impl Twitch {
             .data
             .as_ref()
             .and_then(|d| d.user_or_error.as_ref())
-            .ok_or_else(|| {
-                ExtractorError::ValidationError("Could not find user_or_error".to_string())
-            })?;
+            .ok_or_else(request_failed)?;
         if user_or_error.typename == "UserDoesNotExist" {
             let reason = user_or_error.reason.as_deref().unwrap_or_default();
             debug!(reason, "Twitch reports the channel does not exist");
@@ -301,6 +319,8 @@ impl Twitch {
             .and_then(|s| s.created_at.as_deref())
             .and_then(|s| s.parse().ok());
 
+        let viewer_count = user_or_error.stream.as_ref().and_then(|s| s.viewers_count);
+
         let streams = if is_live {
             self.get_streams(room_id).await
         } else {
@@ -322,11 +342,13 @@ impl Twitch {
         let media_info = MediaInfo::builder(Self::BASE_URL, title, artist)
             .category_opt(category)
             .live_start_time_opt(live_start_time)
+            .viewer_count_opt(viewer_count)
             .artist_url(avatar_url)
             .unrecordable_opt(unrecordable);
         Ok(match streams {
             Some(streams) => media_info
                 .is_live(true)
+                .cover_url(preview_url(room_id, live_start_time))
                 .streams(streams)
                 .headers(self.extractor.get_platform_headers_map())
                 .build(),
@@ -615,10 +637,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn failed_channel_request_reports_the_reason_from_twitch() {
+        for body in [
+            r#"[{"errors":[{"message":"service timeout"}],"data":null}]"#,
+            r#"[{"data":{"userOrError":null},"errors":[{"message":"service timeout","path":["userOrError"]}]}]"#,
+        ] {
+            let (url, _) = serve_in_order(vec![("200 OK", body)]).await;
+            let mut twitch = Twitch::new(
+                "https://www.twitch.tv/abby_".to_string(),
+                default_client(),
+                None,
+                None,
+            );
+            twitch.gql_url = url;
+            let error = twitch.get_live_stream_info().await.unwrap_err();
+            assert!(
+                matches!(&error, ExtractorError::ValidationError(message) if message.contains("service timeout")),
+                "{error:?}"
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn a_refused_playlist_is_restricted_only_if_twitch_says_so() {
         const METADATA: &str = r#"[
-            {"data":{"userOrError":{"__typename":"User","id":"1","login":"abby_","displayName":"Abby","profileImageURL":"","stream":{"id":"2","type":"live","createdAt":null,"game":null,"__typename":"Stream"}}}},
-            {"data":{"user":{"__typename":"User","id":"1","profileImageURL":"","lastBroadcast":{"id":"2","title":"subs only","__typename":"Broadcast"},"stream":{"id":"2","type":"live","createdAt":null,"game":null,"__typename":"Stream"}}}}
+            {"data":{"userOrError":{"__typename":"User","id":"1","login":"abby_","displayName":"Abby","profileImageURL":"","stream":{"id":"2","type":"live","createdAt":"2026-01-02T03:04:05Z","game":null,"__typename":"Stream"}}}},
+            {"data":{"user":{"__typename":"User","id":"1","profileImageURL":"","lastBroadcast":{"id":"2","title":"subs only","__typename":"Broadcast"},"stream":{"id":"2","type":"live","createdAt":"2026-01-02T03:04:05Z","game":null,"__typename":"Stream"}}}}
         ]"#;
         const TOKEN: &str =
             r#"{"data":{"streamPlaybackAccessToken":{"value":"{}","signature":"s"}}}"#;
@@ -645,7 +689,7 @@ mod tests {
             ])
             .await;
             let mut twitch = Twitch::new(
-                "https://www.twitch.tv/abby_".to_string(),
+                "https://www.twitch.tv/Abby_".to_string(),
                 default_client(),
                 None,
                 None,
@@ -662,6 +706,12 @@ mod tests {
                 let media = result.unwrap();
                 assert!(media.is_live && media.streams.is_empty());
                 assert_eq!(media.title, "subs only");
+                assert_eq!(
+                    media.cover_url.as_deref(),
+                    Some(
+                        "https://static-cdn.jtvnw.net/previews-ttv/live_user_abby_-1280x720.jpg?t=1767323045"
+                    )
+                );
                 assert_eq!(
                     media.unrecordable.map(|info| info.reason),
                     Some(UnrecordableReason::PermissionRestricted)
