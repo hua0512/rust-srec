@@ -46,6 +46,10 @@
 - Fixed streamers that do not exist failing with an unexplained error on Huya when **Extraction API Mode** is set to **MP**. They are now reported as not found.
 - Fixed AcFun streamers being shown as offline when AcFun refused the check for another reason. The check now fails with the reason that AcFun gives, and failed checks on Bilibili, Twitch and Douyin (with **Force Mobile API** enabled) also include the platform's own explanation.
 
+## Workflows and file processing
+
+- The Docker image now includes [rship v0.1.4](https://github.com/hua0512/rship/releases/tag/v0.1.4), which fixes errors in v0.1.3 that could make `sync` delete good files at the destination. If you imported remotes from rclone with v0.1.3 and your `rclone.conf` has sizes without a suffix, such as `chunk_size = 8192`, import them again with `rship config import-rclone --overwrite`.
+
 ## Web interface
 
 - Fixed the recording player dialog on **Sessions** opening too narrow, hiding its close button and clipping player controls in shorter browser windows. The dialog now opens at full player width with a visible close button and fits the video frame inside shorter windows.
