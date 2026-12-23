@@ -1,522 +1,189 @@
-use std::io;
+use bytes_util::{BitReader, BitWriter, Error, Result};
 
-use byteorder::ReadBytesExt;
-use bytes::Bytes;
-use bytes_util::{BitReader, BitWriter, BytesCursorExt};
+use crate::{Obu, ObuType, obus};
 
-/// AV1 Video Descriptor
-///
-/// <https://aomediacodec.github.io/av1-mpeg2-ts/#av1-video-descriptor>
-#[derive(Debug, Clone, PartialEq)]
-pub struct AV1VideoDescriptor {
-    /// This value shall be set to `0x80`.
-    ///
-    /// 8 bits
-    pub tag: u8,
-    /// This value shall be set to 4.
-    ///
-    /// 8 bits
-    pub length: u8,
-    /// AV1 Codec Configuration Record
-    pub codec_configuration_record: AV1CodecConfigurationRecord,
-}
-
-impl AV1VideoDescriptor {
-    /// Demuxes the AV1 Video Descriptor from the given reader.
-    pub fn demux(reader: &mut io::Cursor<Bytes>) -> io::Result<Self> {
-        let tag = reader.read_u8()?;
-        if tag != 0x80 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "Invalid AV1 video descriptor tag",
-            ));
-        }
-
-        let length = reader.read_u8()?;
-        if length != 4 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "Invalid AV1 video descriptor length",
-            ));
-        }
-
-        Ok(AV1VideoDescriptor {
-            tag,
-            length,
-            codec_configuration_record: AV1CodecConfigurationRecord::demux_mpeg2_ts(reader)?,
-        })
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-/// AV1 Codec Configuration Record
-///
-/// <https://aomediacodec.github.io/av1-isobmff/#av1codecconfigurationbox-syntax>
-pub struct AV1CodecConfigurationRecord {
-    /// This field shall be coded according to the semantics defined in [AV1](https://aomediacodec.github.io/av1-spec/av1-spec.pdf).
-    ///
-    /// 3 bits
+/// `AV1CodecConfigurationRecord` (AV1-ISOBMFF 2.3.3): the payload of an `av1C`
+/// box, which FLV sequence headers carry too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Av1CodecConfigurationRecord<'a> {
+    /// `seq_profile`: 0 for Main, 1 for High and 2 for Professional.
     pub seq_profile: u8,
-    /// This field shall be coded according to the semantics defined in [AV1](https://aomediacodec.github.io/av1-spec/av1-spec.pdf).
-    ///
-    /// 5 bits
+    /// `seq_level_idx_0`: the level of the first operating point.
     pub seq_level_idx_0: u8,
-    /// This field shall be coded according to the semantics defined in [AV1](https://aomediacodec.github.io/av1-spec/av1-spec.pdf), when present.
-    /// If they are not present, they will be coded using the value inferred by the semantics.
-    ///
-    /// 1 bit
+    /// `seq_tier_0`: whether the first operating point uses the High tier.
     pub seq_tier_0: bool,
-    /// This field shall be coded according to the semantics defined in [AV1](https://aomediacodec.github.io/av1-spec/av1-spec.pdf).
-    ///
-    /// 1 bit
+    /// `high_bitdepth`: whether samples have more than 8 bits.
     pub high_bitdepth: bool,
-    /// This field shall be coded according to the semantics defined in [AV1](https://aomediacodec.github.io/av1-spec/av1-spec.pdf), when present.
-    /// If they are not present, they will be coded using the value inferred by the semantics.
-    ///
-    /// 1 bit
+    /// `twelve_bit`: whether samples have 12 bits.
     pub twelve_bit: bool,
-    /// This field shall be coded according to the semantics defined in [AV1](https://aomediacodec.github.io/av1-spec/av1-spec.pdf), when present.
-    /// If they are not present, they will be coded using the value inferred by the semantics.
-    ///
-    /// 1 bit
+    /// `monochrome`
     pub monochrome: bool,
-    /// This field shall be coded according to the semantics defined in [AV1](https://aomediacodec.github.io/av1-spec/av1-spec.pdf), when present.
-    /// If they are not present, they will be coded using the value inferred by the semantics.
-    ///
-    /// 1 bit
+    /// `chroma_subsampling_x`: whether chroma has half of the width.
     pub chroma_subsampling_x: bool,
-    /// This field shall be coded according to the semantics defined in [AV1](https://aomediacodec.github.io/av1-spec/av1-spec.pdf), when present.
-    /// If they are not present, they will be coded using the value inferred by the semantics.
-    ///
-    /// 1 bit
+    /// `chroma_subsampling_y`: whether chroma has half of the height.
     pub chroma_subsampling_y: bool,
-    /// This field shall be coded according to the semantics defined in [AV1](https://aomediacodec.github.io/av1-spec/av1-spec.pdf), when present.
-    /// If they are not present, they will be coded using the value inferred by the semantics.
-    ///
-    /// 2 bits
+    /// `chroma_sample_position`, as in
+    /// [`ColorConfig`](crate::ColorConfig::chroma_sample_position).
     pub chroma_sample_position: u8,
-    /// The value of this syntax element indicates the presence or absence of high dynamic range (HDR) and/or
-    /// wide color gamut (WCG) video components in the associated PID according to the table below.
+    /// `hdr_wcg_idc`: 0 for a standard dynamic range, 1 for a wide colour gamut
+    /// only, 2 for a high dynamic range too and 3 for no indication.
     ///
-    /// | HDR/WCG IDC | Description   |
-    /// |-------------|---------------|
-    /// | 0           | SDR           |
-    /// | 1           | WCG only      |
-    /// | 2           | HDR and WCG   |
-    /// | 3           | No indication |
-    ///
-    /// 2 bits
-    ///
-    /// This is only signaled in the MPEG-2 TS AV1 video descriptor variant.
-    ///
-    /// For ISOBMFF `av1C`, these bits are reserved and this field is set to `0` by parser/writer.
-    ///
-    /// MPEG-2 TS reference: <https://aomediacodec.github.io/av1-mpeg2-ts/#av1-video-descriptor>
-    pub hdr_wcg_idc: u8,
-    /// Ignored for [MPEG-2 TS](https://www.iso.org/standard/83239.html) use,
-    /// included only to aid conversion to/from ISOBMFF.
-    ///
-    /// 4 bits
+    /// Only an MPEG-2 TS descriptor has this. The bits are reserved in `av1C`.
+    pub hdr_wcg_idc: Option<u8>,
+    /// `initial_presentation_delay_minus_one`: how many samples to decode before
+    /// the first one is presented, less one.
     pub initial_presentation_delay_minus_one: Option<u8>,
-    /// Zero or more OBUs. Refer to the linked specification for details.
-    ///
-    /// 8 bits
-    pub config_obu: Bytes,
+    /// `configOBUs`: the sequence header and metadata of the whole stream.
+    pub config_obus: &'a [u8],
 }
 
-impl AV1CodecConfigurationRecord {
-    /// Returns the `config_obu` payload as a zero-copy `Bytes` slice.
-    ///
-    /// The AV1 codec configuration record (`av1C` payload) has a fixed-size
-    /// 4-byte header. Any remaining bytes are the `configOBUs` field.
-    ///
-    /// This helper validates the marker bit and version and then returns
-    /// `data[4..]` as a `Bytes` slice without running the bit-level parser.
-    pub fn config_obu_bytes(data: &Bytes) -> io::Result<Bytes> {
-        if data.len() < 4 {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "AV1 codec configuration record is too short",
-            ));
-        }
-
-        let b0 = data[0];
-        if b0 & 0x80 == 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "marker is not set",
-            ));
-        }
-
-        let version = b0 & 0x7f;
-        if version != 1 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "version is not 1",
-            ));
-        }
-
-        Ok(data.slice(4..))
+impl<'a> Av1CodecConfigurationRecord<'a> {
+    /// Reads a record. The units in it are not checked.
+    pub fn parse(record: &'a [u8]) -> Result<Self> {
+        Self::read(record, false)
     }
 
-    /// Demuxes the ISOBMFF AV1 Codec Configuration Record (`av1C`) from the given reader.
-    ///
-    /// In this variant, 3 bits are reserved after `chroma_sample_position` and must be ignored.
-    /// `hdr_wcg_idc` is set to `0`.
-    pub fn demux(reader: &mut io::Cursor<Bytes>) -> io::Result<Self> {
-        Self::demux_inner(reader, false)
+    /// Reads an `AV1VideoDescriptor` (AV1 in MPEG-2 TS 2.1), which Enhanced RTMP
+    /// can carry in place of the record. Units after the descriptor become the
+    /// `config_obus`.
+    pub fn parse_descriptor(descriptor: &'a [u8]) -> Result<Self> {
+        /// `descriptor_tag` and `descriptor_length`.
+        const HEADER: &[u8] = &[0x80, 4];
+
+        let record = descriptor
+            .strip_prefix(HEADER)
+            .ok_or(Error::Invalid("AV1 video descriptor"))?;
+        Self::read(record, true)
     }
 
-    /// Demuxes the MPEG-2 TS AV1 video-descriptor record from the given reader.
-    ///
-    /// In this variant, 2 of the reserved bits are interpreted as `hdr_wcg_idc`.
-    pub fn demux_mpeg2_ts(reader: &mut io::Cursor<Bytes>) -> io::Result<Self> {
-        Self::demux_inner(reader, true)
-    }
-
-    fn demux_inner(reader: &mut io::Cursor<Bytes>, mpeg2_ts_variant: bool) -> io::Result<Self> {
-        let mut bit_reader = BitReader::new(reader);
-
-        let marker = bit_reader.read_bit()?;
-        if !marker {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "marker is not set",
-            ));
+    fn read(record: &'a [u8], in_descriptor: bool) -> Result<Self> {
+        let mut reader = BitReader::new(record);
+        // The marker bit, then version 1.
+        if reader.u8(8)? != 0x81 {
+            return Err(Error::Invalid("configuration record version"));
         }
-
-        let version = bit_reader.read_bits(7)? as u8;
-        if version != 1 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "version is not 1",
-            ));
-        }
-
-        let seq_profile = bit_reader.read_bits(3)? as u8;
-        let seq_level_idx_0 = bit_reader.read_bits(5)? as u8;
-
-        let seq_tier_0 = bit_reader.read_bit()?;
-        let high_bitdepth = bit_reader.read_bit()?;
-        let twelve_bit = bit_reader.read_bit()?;
-        let monochrome = bit_reader.read_bit()?;
-        let chroma_subsampling_x = bit_reader.read_bit()?;
-        let chroma_subsampling_y = bit_reader.read_bit()?;
-        let chroma_sample_position = bit_reader.read_bits(2)? as u8;
-
-        let hdr_wcg_idc = if mpeg2_ts_variant {
-            let idc = bit_reader.read_bits(2)? as u8;
-            bit_reader.seek_bits(1)?; // reserved 1 bit
-            idc
-        } else {
-            bit_reader.seek_bits(3)?; // reserved 3 bits
-            0
-        };
-
-        let initial_presentation_delay_minus_one = if bit_reader.read_bit()? {
-            Some(bit_reader.read_bits(4)? as u8)
-        } else {
-            bit_reader.seek_bits(4)?; // reserved 4 bits
-            None
-        };
-
-        if !bit_reader.is_aligned() {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "Bit reader is not aligned",
-            ));
-        }
-
-        let reader = bit_reader.into_inner();
-
-        Ok(AV1CodecConfigurationRecord {
-            seq_profile,
-            seq_level_idx_0,
-            seq_tier_0,
-            high_bitdepth,
-            twelve_bit,
-            monochrome,
-            chroma_subsampling_x,
-            chroma_subsampling_y,
-            chroma_sample_position,
-            hdr_wcg_idc,
-            initial_presentation_delay_minus_one,
-            config_obu: reader.extract_remaining(),
+        Ok(Self {
+            seq_profile: reader.u8(3)?,
+            seq_level_idx_0: reader.u8(5)?,
+            seq_tier_0: reader.flag()?,
+            high_bitdepth: reader.flag()?,
+            twelve_bit: reader.flag()?,
+            monochrome: reader.flag()?,
+            chroma_subsampling_x: reader.flag()?,
+            chroma_subsampling_y: reader.flag()?,
+            chroma_sample_position: reader.u8(2)?,
+            hdr_wcg_idc: in_descriptor.then_some(reader.u8(2)?),
+            initial_presentation_delay_minus_one: {
+                // A reserved bit, initial_presentation_delay_present, then the
+                // value or reserved bits.
+                let present = reader.u8(2)? & 1 != 0;
+                present.then_some(reader.u8(4)?)
+            },
+            config_obus: reader.remaining(),
         })
     }
 
-    /// Muxes the ISOBMFF AV1 Codec Configuration Record (`av1C`) to the given writer.
-    ///
-    /// Writes 3 reserved bits as zero after `chroma_sample_position`.
-    pub fn mux<T: io::Write>(&self, writer: &mut T) -> io::Result<()> {
-        self.mux_inner(writer, false)
+    /// Appends the record. In a descriptor, it follows the tag and the length.
+    pub fn write(&self, out: &mut Vec<u8>) {
+        let delay = self.initial_presentation_delay_minus_one;
+        let mut writer = BitWriter::new(out);
+        writer.bits(0x81, 8);
+        writer.bits(self.seq_profile.into(), 3);
+        writer.bits(self.seq_level_idx_0.into(), 5);
+        writer.flag(self.seq_tier_0);
+        writer.flag(self.high_bitdepth);
+        writer.flag(self.twelve_bit);
+        writer.flag(self.monochrome);
+        writer.flag(self.chroma_subsampling_x);
+        writer.flag(self.chroma_subsampling_y);
+        writer.bits(self.chroma_sample_position.into(), 2);
+        writer.bits(self.hdr_wcg_idc.unwrap_or(0).into(), 2);
+        writer.bits(0, 1);
+        writer.flag(delay.is_some());
+        writer.bits(delay.unwrap_or(0).into(), 4);
+        out.extend_from_slice(self.config_obus);
     }
 
-    /// Muxes the MPEG-2 TS AV1 video-descriptor record to the given writer.
-    ///
-    /// Writes `hdr_wcg_idc` (2 bits) followed by one reserved zero bit.
-    pub fn mux_mpeg2_ts<T: io::Write>(&self, writer: &mut T) -> io::Result<()> {
-        self.mux_inner(writer, true)
-    }
-
-    fn mux_inner<T: io::Write>(&self, writer: &mut T, mpeg2_ts_variant: bool) -> io::Result<()> {
-        let mut bit_writer = BitWriter::new(writer);
-
-        bit_writer.write_bit(true)?; // marker
-        bit_writer.write_bits(1, 7)?; // version
-
-        bit_writer.write_bits(self.seq_profile as u64, 3)?;
-        bit_writer.write_bits(self.seq_level_idx_0 as u64, 5)?;
-
-        bit_writer.write_bit(self.seq_tier_0)?;
-        bit_writer.write_bit(self.high_bitdepth)?;
-        bit_writer.write_bit(self.twelve_bit)?;
-        bit_writer.write_bit(self.monochrome)?;
-        bit_writer.write_bit(self.chroma_subsampling_x)?;
-        bit_writer.write_bit(self.chroma_subsampling_y)?;
-        bit_writer.write_bits(self.chroma_sample_position as u64, 2)?;
-
-        if mpeg2_ts_variant {
-            bit_writer.write_bits((self.hdr_wcg_idc & 0b11) as u64, 2)?;
-            bit_writer.write_bits(0, 1)?; // reserved 1 bit
-        } else {
-            bit_writer.write_bits(0, 3)?; // reserved 3 bits
-        }
-
-        if let Some(initial_presentation_delay_minus_one) =
-            self.initial_presentation_delay_minus_one
-        {
-            bit_writer.write_bit(true)?;
-            bit_writer.write_bits(initial_presentation_delay_minus_one as u64, 4)?;
-        } else {
-            bit_writer.write_bit(false)?;
-            bit_writer.write_bits(0, 4)?; // reserved 4 bits
-        }
-
-        bit_writer.finish()?.write_all(&self.config_obu)?;
-
-        Ok(())
+    /// The first unit of a type before any malformed one.
+    pub fn first_unit(&self, obu_type: ObuType) -> Option<Obu<'a>> {
+        obus(self.config_obus)
+            .map_while(Result::ok)
+            .find(|obu| obu.obu_type == obu_type)
     }
 }
 
 #[cfg(test)]
 #[cfg_attr(all(test, coverage_nightly), coverage(off))]
 mod tests {
-
     use super::*;
 
+    const SEQUENCE_HEADER: &[u8] =
+        b"\x0a\x0f\x00\x00\x00\x6a\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10\x40";
+
+    fn written(record: &Av1CodecConfigurationRecord) -> Vec<u8> {
+        let mut out = Vec::new();
+        record.write(&mut out);
+        out
+    }
+
     #[test]
-    fn test_config_demux() {
-        let data = b"\x81\r\x0c\0\n\x0f\0\0\0j\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10@".to_vec();
-
-        let config = AV1CodecConfigurationRecord::demux(&mut io::Cursor::new(data.into())).unwrap();
-
-        insta::assert_debug_snapshot!(config, @r#"
-        AV1CodecConfigurationRecord {
-            seq_profile: 0,
+    fn records_are_read_and_written_with_every_field() {
+        let record = [&[0x81, 0x4d, 0xf6, 0x17], SEQUENCE_HEADER].concat();
+        let expected = Av1CodecConfigurationRecord {
+            seq_profile: 2,
             seq_level_idx_0: 13,
-            seq_tier_0: false,
-            high_bitdepth: false,
-            twelve_bit: false,
-            monochrome: false,
-            chroma_subsampling_x: true,
+            seq_tier_0: true,
+            high_bitdepth: true,
+            twelve_bit: true,
+            monochrome: true,
+            chroma_subsampling_x: false,
             chroma_subsampling_y: true,
-            chroma_sample_position: 0,
-            hdr_wcg_idc: 0,
-            initial_presentation_delay_minus_one: None,
-            config_obu: b"\n\x0f\0\0\0j\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10@",
+            chroma_sample_position: 2,
+            hdr_wcg_idc: None,
+            initial_presentation_delay_minus_one: Some(7),
+            config_obus: SEQUENCE_HEADER,
+        };
+        let parsed = Av1CodecConfigurationRecord::parse(&record).unwrap();
+        assert_eq!(parsed, expected);
+        assert_eq!(written(&parsed), record);
+
+        let short = Av1CodecConfigurationRecord::parse(&record[..3]);
+        assert_eq!(short, Err(Error::UnexpectedEnd));
+        // No marker, then version 2.
+        for version in [0x01, 0x82] {
+            assert!(Av1CodecConfigurationRecord::parse(&[version, 0, 0, 0]).is_err());
         }
-        "#);
     }
 
     #[test]
-    fn test_config_obu_bytes_happy_path() {
-        let data = Bytes::from_static(
-            b"\x81\r\x0c\0\n\x0f\0\0\0j\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10@",
-        );
-        let obu = AV1CodecConfigurationRecord::config_obu_bytes(&data).unwrap();
-        assert_eq!(obu.as_ref(), &data.as_ref()[4..]);
+    fn only_descriptors_have_an_hdr_indication() {
+        let record = [0x81, 0x0d, 0x0c, 0x80];
+        let parsed = Av1CodecConfigurationRecord::parse(&record).unwrap();
+        assert_eq!(parsed.hdr_wcg_idc, None);
+        assert_eq!(written(&parsed), [0x81, 0x0d, 0x0c, 0]);
+
+        let descriptor = [&[0x80, 4], &record[..], SEQUENCE_HEADER].concat();
+        let parsed = Av1CodecConfigurationRecord::parse_descriptor(&descriptor).unwrap();
+        assert_eq!(parsed.hdr_wcg_idc, Some(2));
+        assert_eq!(parsed.config_obus, SEQUENCE_HEADER);
+        assert_eq!(written(&parsed), descriptor[2..]);
+        assert!(Av1CodecConfigurationRecord::parse_descriptor(&record).is_err());
     }
 
     #[test]
-    fn test_config_obu_bytes_invalid_marker() {
-        let data = Bytes::from_static(b"\x01\x00\x00\x00");
-        let err = AV1CodecConfigurationRecord::config_obu_bytes(&data).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(err.to_string(), "marker is not set");
-    }
-
-    #[test]
-    fn test_config_obu_bytes_invalid_version() {
-        // marker set, version=2
-        let data = Bytes::from_static(b"\x82\x00\x00\x00");
-        let err = AV1CodecConfigurationRecord::config_obu_bytes(&data).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(err.to_string(), "version is not 1");
-    }
-
-    #[test]
-    fn test_config_obu_bytes_too_short() {
-        let data = Bytes::from_static(b"\x81\x00\x00");
-        let err = AV1CodecConfigurationRecord::config_obu_bytes(&data).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::UnexpectedEof);
-    }
-
-    #[test]
-    fn test_marker_is_not_set() {
-        let data = vec![0b00000000];
-
-        let err =
-            AV1CodecConfigurationRecord::demux(&mut io::Cursor::new(data.into())).unwrap_err();
-
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(err.to_string(), "marker is not set");
-    }
-
-    #[test]
-    fn test_version_is_not_1() {
-        let data = vec![0b10000000];
-
-        let err =
-            AV1CodecConfigurationRecord::demux(&mut io::Cursor::new(data.into())).unwrap_err();
-
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(err.to_string(), "version is not 1");
-    }
-
-    #[test]
-    fn test_config_mux_with_delay() {
-        let config = AV1CodecConfigurationRecord {
-            seq_profile: 0,
-            seq_level_idx_0: 0,
-            seq_tier_0: false,
-            high_bitdepth: false,
-            twelve_bit: false,
-            monochrome: false,
-            chroma_subsampling_x: false,
-            chroma_subsampling_y: false,
-            chroma_sample_position: 0,
-            hdr_wcg_idc: 0,
-            initial_presentation_delay_minus_one: Some(0),
-            config_obu: Bytes::from_static(b"HELLO FROM THE OBU"),
+    fn units_are_found_until_a_malformed_one() {
+        let metadata = [0x2a, 2, 0xff, 0xff];
+        let first_unit = |config_obus: &[u8]| {
+            let record = [&[0x81, 0x0d, 0x0c, 0], config_obus].concat();
+            Av1CodecConfigurationRecord::parse(&record)
+                .unwrap()
+                .first_unit(ObuType::SEQUENCE_HEADER)
+                .map(|obu| obu.payload.to_vec())
         };
-
-        let mut buf = Vec::new();
-        config.mux(&mut buf).unwrap();
-
-        insta::assert_snapshot!(format!("{:?}", Bytes::from(buf)), @r#"b"\x81\0\0\x10HELLO FROM THE OBU""#);
-    }
-
-    #[test]
-    fn test_config_demux_isobmff_ignores_hdr_wcg_bits() {
-        // In ISOBMFF av1C, the three bits after chroma_sample_position are reserved.
-        // Even if set, they should not be interpreted as hdr_wcg_idc.
-        let data = b"\x81\x00\x00\xc0".to_vec();
-        let config = AV1CodecConfigurationRecord::demux(&mut io::Cursor::new(data.into())).unwrap();
-        assert_eq!(config.hdr_wcg_idc, 0);
-    }
-
-    #[test]
-    fn test_config_demux_mpeg2_ts_reads_hdr_wcg_bits() {
-        // In MPEG-2 TS descriptor variant, top two bits carry hdr_wcg_idc.
-        let data = b"\x81\x00\x00\xc0".to_vec();
-        let config =
-            AV1CodecConfigurationRecord::demux_mpeg2_ts(&mut io::Cursor::new(data.into())).unwrap();
-        assert_eq!(config.hdr_wcg_idc, 0b11);
-    }
-
-    #[test]
-    fn test_config_mux_isobmff_zeros_reserved_bits() {
-        let config = AV1CodecConfigurationRecord {
-            seq_profile: 0,
-            seq_level_idx_0: 0,
-            seq_tier_0: false,
-            high_bitdepth: false,
-            twelve_bit: false,
-            monochrome: false,
-            chroma_subsampling_x: false,
-            chroma_subsampling_y: false,
-            chroma_sample_position: 0,
-            hdr_wcg_idc: 0b11,
-            initial_presentation_delay_minus_one: None,
-            config_obu: Bytes::new(),
-        };
-
-        let mut buf = Vec::new();
-        config.mux(&mut buf).unwrap();
-        assert_eq!(buf, b"\x81\x00\x00\x00");
-    }
-
-    #[test]
-    fn test_config_mux_mpeg2_ts_writes_hdr_wcg_bits() {
-        let config = AV1CodecConfigurationRecord {
-            seq_profile: 0,
-            seq_level_idx_0: 0,
-            seq_tier_0: false,
-            high_bitdepth: false,
-            twelve_bit: false,
-            monochrome: false,
-            chroma_subsampling_x: false,
-            chroma_subsampling_y: false,
-            chroma_sample_position: 0,
-            hdr_wcg_idc: 0b11,
-            initial_presentation_delay_minus_one: None,
-            config_obu: Bytes::new(),
-        };
-
-        let mut buf = Vec::new();
-        config.mux_mpeg2_ts(&mut buf).unwrap();
-        assert_eq!(buf, b"\x81\x00\x00\xc0");
-    }
-
-    #[test]
-    fn test_video_descriptor_demux() {
-        let data = b"\x80\x04\x81\r\x0c\x3f\n\x0f\0\0\0j\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10@"
-            .to_vec();
-
-        let config = AV1VideoDescriptor::demux(&mut io::Cursor::new(data.into())).unwrap();
-
-        insta::assert_debug_snapshot!(config, @r#"
-        AV1VideoDescriptor {
-            tag: 128,
-            length: 4,
-            codec_configuration_record: AV1CodecConfigurationRecord {
-                seq_profile: 0,
-                seq_level_idx_0: 13,
-                seq_tier_0: false,
-                high_bitdepth: false,
-                twelve_bit: false,
-                monochrome: false,
-                chroma_subsampling_x: true,
-                chroma_subsampling_y: true,
-                chroma_sample_position: 0,
-                hdr_wcg_idc: 0,
-                initial_presentation_delay_minus_one: Some(
-                    15,
-                ),
-                config_obu: b"\n\x0f\0\0\0j\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10@",
-            },
-        }
-        "#);
-    }
-
-    #[test]
-    fn test_video_descriptor_demux_invalid_tag() {
-        let data = b"\x81".to_vec();
-
-        let err = AV1VideoDescriptor::demux(&mut io::Cursor::new(data.into())).unwrap_err();
-
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(err.to_string(), "Invalid AV1 video descriptor tag");
-    }
-
-    #[test]
-    fn test_video_descriptor_demux_invalid_length() {
-        let data = b"\x80\x05ju".to_vec();
-
-        let err = AV1VideoDescriptor::demux(&mut io::Cursor::new(data.into())).unwrap_err();
-
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(err.to_string(), "Invalid AV1 video descriptor length");
+        let payload = Some(SEQUENCE_HEADER[2..].to_vec());
+        assert_eq!(first_unit(&[&metadata, SEQUENCE_HEADER].concat()), payload);
+        assert_eq!(first_unit(&metadata), None);
+        assert_eq!(first_unit(&SEQUENCE_HEADER[..9]), None);
+        assert_eq!(first_unit(&[&[0x80], SEQUENCE_HEADER].concat()), None);
     }
 }

@@ -573,9 +573,8 @@ impl Processor<FlvData> for TimingRepairOperator {
                 // the media frames it initializes.
                 if tag.is_audio_sequence_header() || tag.is_video_sequence_header() {
                     if tag.is_audio_sequence_header() {
-                        if let Some(rate_hz) =
-                            tag.sequence_header().and_then(|hdr| hdr.aac_sample_rate())
-                        {
+                        if let Some(config) = tag.aac_config() {
+                            let rate_hz = config.sampling_frequency;
                             if self.state.update_audio_rate_from_config(f64::from(rate_hz)) {
                                 debug!(
                                     "{} TimingRepair: Updated audio interval from AAC sequence header: {}Hz ({}ms)",

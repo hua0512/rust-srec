@@ -3,9 +3,8 @@ use media_types::split_reason::SplitReason;
 
 use crate::mp4::{M4sData, M4sInitSegmentData, M4sSegmentData};
 use crate::playlist::MediaSegment;
-use crate::profile::{SegmentType, StreamProfile, StreamProfileOptions};
+use crate::profile::{SegmentType, StreamProfileOptions};
 use crate::ts::TsSegmentData;
-use mp4::isobmff;
 
 /// Main HLS data type representing various segment types
 #[derive(Debug, Clone)]
@@ -146,81 +145,6 @@ impl HlsData {
     #[inline]
     pub fn is_init_segment(&self) -> bool {
         matches!(self, HlsData::M4sData(M4sData::InitSegment(_)))
-    }
-
-    /// Get a compact stream profile for this segment with options.
-    pub fn get_stream_profile_with_options(
-        &self,
-        options: StreamProfileOptions,
-    ) -> Option<StreamProfile> {
-        match self {
-            HlsData::TsData(ts_data) => Self::get_ts_stream_profile(ts_data, options),
-            HlsData::M4sData(M4sData::InitSegment(init)) => {
-                Self::get_mp4_init_stream_profile(&init.data, options)
-            }
-            _ => None,
-        }
-    }
-
-    fn get_ts_stream_profile(
-        ts_data: &TsSegmentData,
-        options: StreamProfileOptions,
-    ) -> Option<StreamProfile> {
-        ts_data
-            .analysis(options)
-            .ok()
-            .map(|analysis| analysis.stream_profile())
-    }
-
-    fn get_mp4_init_stream_profile(
-        data: &Bytes,
-        options: StreamProfileOptions,
-    ) -> Option<StreamProfile> {
-        let info = isobmff::parse_init_segment_with_options(
-            data,
-            isobmff::ParseOptions {
-                include_resolution: options.include_resolution,
-            },
-        );
-
-        let has_video = info.has_av1 || info.has_h264 || info.has_h265;
-        let has_audio = info.has_aac || info.has_ac3;
-
-        let resolution = info.video_resolution;
-
-        let mut video_count = 0u32;
-        let mut audio_count = 0u32;
-        if has_video {
-            video_count = 1;
-        }
-        if has_audio {
-            audio_count = 1;
-        }
-
-        let mut summary_parts = Vec::new();
-        if video_count > 0 {
-            summary_parts.push(format!("{video_count} video stream(s)"));
-        }
-        if audio_count > 0 {
-            summary_parts.push(format!("{audio_count} audio stream(s)"));
-        }
-        let summary = if summary_parts.is_empty() {
-            "No recognized streams".to_string()
-        } else {
-            summary_parts.join(", ")
-        };
-
-        Some(StreamProfile {
-            has_video,
-            has_audio,
-            has_h264: info.has_h264,
-            has_h265: info.has_h265,
-            has_av1: info.has_av1,
-            has_aac: info.has_aac,
-            has_ac3: info.has_ac3,
-            resolution,
-            summary,
-        })
     }
 }
 

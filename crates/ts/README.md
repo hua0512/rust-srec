@@ -10,7 +10,7 @@ A Rust library for parsing MPEG Transport Stream (TS) data: PAT (Program Associa
 - **SCTE-35**: Splice information sections (`splice_insert`, `time_signal`), auto-detected from PMT entries registered as `CUEI`
 - **Descriptors and CRC-32**: Descriptor iteration (`DescriptorIterator`) and MPEG-2 section CRC validation (`validate_section_crc32`)
 - **Continuity Tracking**: Per-PID continuity counter checks (`ContinuityMode`, `ContinuityStatus`)
-- **Stream Type Detection**: Comprehensive support for MPEG-2, H.264, H.265, AAC, AC-3, and many other stream types
+- **Stream Type Detection**: Comprehensive support for MPEG-2, H.264, H.265, H.266, AAC, AC-3, and many other stream types
 - **Error Handling**: Robust error handling with detailed error messages
 - **Zero-copy Design**: Efficient parsing with minimal allocations
 
@@ -31,7 +31,8 @@ A Rust library for parsing MPEG Transport Stream (TS) data: PAT (Program Associa
 - ADTS AAC, LATM AAC
 - AC-3, E-AC-3
 - DTS, DTS-HD
-- Dolby TrueHD, Dolby E
+- Dolby TrueHD
+- MPEG-H 3D Audio
 - And more...
 
 ## Usage
@@ -134,7 +135,7 @@ The high-performance, callback-based parser.
 
 ### `StreamType`
 
-Enum representing various stream types defined in MPEG-2 and other standards.
+The stream types assigned by ITU-T H.222.0 V10 (04/2025) | ISO/IEC 13818-1:2025, and the values that ATSC, Blu-ray and the AVS standards use.
 
 #### Methods
 

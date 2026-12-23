@@ -20,15 +20,14 @@
 //! frames it repeats are dropped.
 
 use std::collections::VecDeque;
-use std::io;
 
 use ::flv::audio::SoundFormat;
-use ::flv::avc::AvcPacketType;
-use ::flv::video::{EnhancedPacketType, VideoCodecId, VideoFourCC, VideoFrameType};
-use ::flv::{FlvData, FlvHeader, FlvTag, FlvTagType};
-use bytes::{BufMut, Bytes};
-use h264::{AVCDecoderConfigurationRecord, NALUnitType as AvcNal};
-use h265::{HEVCDecoderConfigurationRecord, NALUnitType as HevcNal};
+use ::flv::video::{AvcPacketType, EnhancedPacketType, VideoCodecId, VideoFourCC, VideoFrameType};
+use ::flv::{FlvData, FlvHeader, FlvTag, FlvTagType, Resolution};
+use bytes::BufMut;
+use h26x::nal_units;
+use h264::AvcDecoderConfigurationRecord;
+use h265::HevcDecoderConfigurationRecord;
 use tracing::debug;
 
 use super::NativeError;
@@ -130,23 +129,29 @@ fn interval_distance(point: u32, start: u32, end: u32) -> u32 {
 }
 
 /// The parameter sets of a keyframe.
-enum ParameterSets {
-    H264 { sps: Bytes, pps: Bytes },
-    Hevc { vps: Bytes, sps: Bytes, pps: Bytes },
+enum ParameterSets<'a> {
+    H264 {
+        sps: &'a [u8],
+        pps: &'a [u8],
+    },
+    Hevc {
+        vps: &'a [u8],
+        sps: &'a [u8],
+        pps: &'a [u8],
+    },
 }
 
 /// What a decoder must be told before the frames that change it.
 #[derive(PartialEq, Eq)]
 struct VideoFormat {
     codec: VideoCodec,
-    width: u64,
-    height: u64,
+    size: Resolution,
     profile: u8,
-    tier: bool,
+    high_tier: bool,
     level: u8,
     chroma_format: u8,
-    bit_depth_luma_minus8: u8,
-    bit_depth_chroma_minus8: u8,
+    bit_depth_luma: u8,
+    bit_depth_chroma: u8,
 }
 
 /// Maps source times to tag times.
@@ -209,7 +214,7 @@ impl Muxer {
         frame: VideoFrame,
         out: &mut Vec<FlvData>,
     ) -> Result<(), NativeError> {
-        let nalus = annex_b_nalus(&frame.data);
+        let nalus: Vec<&[u8]> = nal_units(&frame.data).collect();
         let parameter_sets = frame
             .keyframe
             .then(|| ParameterSets::find(frame.codec, &nalus))
@@ -640,24 +645,24 @@ impl Muxer {
     }
 }
 
-impl ParameterSets {
+impl<'a> ParameterSets<'a> {
     /// The parameter sets in an access unit, if it has a complete set.
-    fn find(codec: VideoCodec, nalus: &[&[u8]]) -> Option<Self> {
+    fn find(codec: VideoCodec, nalus: &[&'a [u8]]) -> Option<Self> {
         let find = |kind| {
             nalus
                 .iter()
+                .copied()
                 .find(|nalu| nal_type(codec, nalu) == Some(kind))
-                .map(|nalu| Bytes::copy_from_slice(nalu))
         };
         Some(match codec {
             VideoCodec::H264 => Self::H264 {
-                sps: find(AvcNal::SPS as u8)?,
-                pps: find(AvcNal::PPS as u8)?,
+                sps: find(h264::NalUnitType::SPS.0)?,
+                pps: find(h264::NalUnitType::PPS.0)?,
             },
             VideoCodec::Hevc => Self::Hevc {
-                vps: find(HevcNal::VpsNut as u8)?,
-                sps: find(HevcNal::SpsNut as u8)?,
-                pps: find(HevcNal::PpsNut as u8)?,
+                vps: find(h265::NalUnitType::VPS.0)?,
+                sps: find(h265::NalUnitType::SPS.0)?,
+                pps: find(h265::NalUnitType::PPS.0)?,
             },
         })
     }
@@ -665,37 +670,29 @@ impl ParameterSets {
     fn format(&self) -> Result<VideoFormat, NativeError> {
         Ok(match self {
             Self::H264 { sps, .. } => {
-                let sps = h264::Sps::parse_with_emulation_prevention(io::Cursor::new(sps))
-                    .map_err(invalid)?;
-                // Without the extension: 4:2:0 at 8 bits.
-                let ext = sps.ext.as_ref();
+                let sps = h264::Sps::parse_partial(sps).map_err(invalid)?.value;
                 VideoFormat {
                     codec: VideoCodec::H264,
-                    width: sps.width(),
-                    height: sps.height(),
+                    size: sps.geometry().coded,
                     profile: sps.profile_idc,
-                    tier: false,
+                    high_tier: false,
                     level: sps.level_idc,
-                    chroma_format: ext.map_or(1, |ext| ext.chroma_format_idc),
-                    bit_depth_luma_minus8: ext.map_or(0, |ext| ext.bit_depth_luma_minus8),
-                    bit_depth_chroma_minus8: ext.map_or(0, |ext| ext.bit_depth_chroma_minus8),
+                    chroma_format: sps.chroma_format_idc(),
+                    bit_depth_luma: sps.bit_depth_luma(),
+                    bit_depth_chroma: sps.bit_depth_chroma(),
                 }
             }
             Self::Hevc { sps, .. } => {
-                let sps = h265::SpsNALUnit::parse(io::Cursor::new(sps))
-                    .map_err(invalid)?
-                    .rbsp;
-                let general = &sps.profile_tier_level.general_profile;
+                let sps = h265::Sps::parse_partial(sps).map_err(invalid)?.value;
                 VideoFormat {
                     codec: VideoCodec::Hevc,
-                    width: sps.cropped_width(),
-                    height: sps.cropped_height(),
-                    profile: general.profile_idc,
-                    tier: general.tier_flag,
-                    level: general.level_idc.unwrap_or_default(),
+                    size: sps.geometry().coded,
+                    profile: sps.profile_tier_level.profile_idc,
+                    high_tier: sps.profile_tier_level.tier_flag,
+                    level: sps.profile_tier_level.level_idc,
                     chroma_format: sps.chroma_format_idc,
-                    bit_depth_luma_minus8: sps.bit_depth_luma_minus8,
-                    bit_depth_chroma_minus8: sps.bit_depth_chroma_minus8,
+                    bit_depth_luma: sps.bit_depth_luma(),
+                    bit_depth_chroma: sps.bit_depth_chroma(),
                 }
             }
         })
@@ -712,8 +709,8 @@ impl ParameterSets {
                 ));
                 body.put_u8(AvcPacketType::SeqHdr as u8);
                 body.put_bytes(0, 3);
-                AVCDecoderConfigurationRecord::from_parameter_sets(sps.clone(), pps.clone())
-                    .and_then(|record| record.build(&mut body))
+                AvcDecoderConfigurationRecord::from_parameter_sets(sps, pps)
+                    .and_then(|record| record.write(&mut body))
                     .map_err(invalid)?;
             }
             Self::Hevc { vps, sps, pps } => {
@@ -722,13 +719,9 @@ impl ParameterSets {
                     EnhancedPacketType::SEQUENCE_START,
                 ));
                 body.put_slice(&VideoFourCC::Hvc1.as_bytes());
-                HEVCDecoderConfigurationRecord::from_parameter_sets(
-                    vps.clone(),
-                    sps.clone(),
-                    pps.clone(),
-                )
-                .and_then(|record| record.mux(&mut body))
-                .map_err(invalid)?;
+                HevcDecoderConfigurationRecord::from_parameter_sets(vps, sps, pps)
+                    .and_then(|record| record.write(&mut body))
+                    .map_err(invalid)?;
             }
         }
         Ok(body)
@@ -767,8 +760,8 @@ fn coded_frame(
     let composition_time = composition_time.clamp(-(1 << 23), (1 << 23) - 1);
     body.put_slice(&composition_time.to_be_bytes()[1..]);
     let delimiter = match codec {
-        VideoCodec::H264 => AvcNal::AccessUnitDelimiter as u8,
-        VideoCodec::Hevc => HevcNal::AudNut as u8,
+        VideoCodec::H264 => h264::NalUnitType::ACCESS_UNIT_DELIMITER.0,
+        VideoCodec::Hevc => h265::NalUnitType::ACCESS_UNIT_DELIMITER.0,
     };
     for nalu in nalus {
         if nal_type(codec, nalu) == Some(delimiter) {
@@ -780,7 +773,7 @@ fn coded_frame(
     body
 }
 
-fn invalid(error: io::Error) -> NativeError {
+fn invalid(error: h26x::Error) -> NativeError {
     NativeError::Protocol(format!("video parameter sets: {error}"))
 }
 
@@ -805,49 +798,17 @@ fn audio_tag(time: u32, packet_type: u8, payload: &[u8]) -> FlvData {
 }
 
 fn nal_type(codec: VideoCodec, nalu: &[u8]) -> Option<u8> {
-    let first = *nalu.first()?;
-    Some(match codec {
-        VideoCodec::H264 => first & 0x1f,
-        VideoCodec::Hevc => first >> 1 & 0x3f,
-    })
-}
-
-/// The NAL units of an Annex B access unit, between 3- or 4-byte start
-/// codes, without trailing zero bytes.
-fn annex_b_nalus(data: &[u8]) -> Vec<&[u8]> {
-    let mut nalus = Vec::new();
-    let mut start = None;
-    let mut at = 0;
-    while at + 3 <= data.len() {
-        if data[at..at + 3] == [0, 0, 1] {
-            if let Some(start) = start {
-                nalus.push(&data[start..at]);
-            }
-            at += 3;
-            start = Some(at);
-        } else {
-            at += 1;
-        }
+    match codec {
+        VideoCodec::H264 => h264::NalUnitType::of(nalu).map(|kind| kind.0),
+        VideoCodec::Hevc => h265::NalUnitType::of(nalu).map(|kind| kind.0),
     }
-    if let Some(start) = start {
-        nalus.push(&data[start..]);
-    }
-    for nalu in &mut nalus {
-        while let [rest @ .., 0] = nalu {
-            *nalu = rest;
-        }
-    }
-    nalus.retain(|nalu| !nalu.is_empty());
-    nalus
 }
 
 #[cfg(test)]
 pub(super) mod tests {
-    use ::flv::avc::AvcPacket;
-    use ::flv::hevc::HevcPacket;
-    use ::flv::tag::SequenceHeader;
-    use ::flv::video::{EnhancedPacket, VideoTagBody};
+    use ::flv::tag::{CodecKind, SequenceHeader};
     use aac::AdtsHeader;
+    use bytes::Bytes;
 
     use super::*;
 
@@ -916,8 +877,33 @@ pub(super) mod tests {
         }
     }
 
-    fn video_body(data: &FlvData) -> VideoTagBody {
-        tag(data).decode_video().unwrap().body
+    /// The decoder configuration record of a video sequence header.
+    fn video_record(data: &FlvData) -> &[u8] {
+        match tag(data).sequence_header() {
+            Some(SequenceHeader::Video { configuration, .. }) => configuration,
+            other => panic!("not a video sequence header: {other:?}"),
+        }
+    }
+
+    /// The composition time and the NAL units of a coded frame.
+    fn coded_video(data: &FlvData) -> (Option<i32>, &[u8]) {
+        let tag = tag(data);
+        let class = tag.classification();
+        assert!(class.media, "not a coded frame: {data:?}");
+        let header = match class.codec {
+            Some(CodecKind::Avc) => 5,
+            Some(CodecKind::Hevc) => 8,
+            other => panic!("unexpected codec {other:?}"),
+        };
+        (tag.video_composition_time_ms(), &tag.data()[header..])
+    }
+
+    fn hevc_record(vps: &[u8], sps: &[u8], pps: &[u8]) -> Vec<u8> {
+        let mut record = Vec::new();
+        HevcDecoderConfigurationRecord::from_parameter_sets(vps, sps, pps)
+            .and_then(|config| config.write(&mut record))
+            .unwrap();
+        record
     }
 
     #[test]
@@ -968,24 +954,13 @@ pub(super) mod tests {
         let times: Vec<u32> = out[1..].iter().map(|data| tag(data).timestamp_ms).collect();
         assert_eq!(times, [0, 0, 10, 10, 42, 84, 84]);
 
-        let VideoTagBody::Enhanced(EnhancedPacket::Hevc(HevcPacket::SequenceStart(record))) =
-            video_body(&out[1])
-        else {
-            panic!("not an HEVC sequence start: {:?}", out[1]);
-        };
-        let arrays: Vec<&[u8]> = record
-            .arrays
-            .iter()
-            .map(|array| &array.nalus[0][..])
-            .collect();
-        assert_eq!(arrays, [VPS, SPS, PPS]);
+        assert_eq!(video_record(&out[1]), hevc_record(VPS, SPS, PPS));
+        let config = tag(&out[1]).video_config().unwrap();
+        assert_eq!(config.geometry.unwrap().coded, Resolution::new(540, 900));
         assert!(tag(&out[2]).is_key_frame_nalu());
         assert_eq!(
-            video_body(&out[2]),
-            VideoTagBody::Enhanced(EnhancedPacket::Hevc(HevcPacket::Nalu {
-                composition_time: Some(85),
-                data: length_prefixed(&[VPS, SPS, PPS, sei, idr]),
-            }))
+            coded_video(&out[2]),
+            (Some(85), &length_prefixed(&[VPS, SPS, PPS, sei, idr])[..])
         );
 
         let Some(SequenceHeader::Audio { configuration, .. }) = tag(&out[3]).sequence_header()
@@ -996,22 +971,19 @@ pub(super) mod tests {
         assert_eq!(tag(&out[4]).data()[2..], [2; 550]);
 
         assert_eq!(
-            video_body(&out[5]),
-            VideoTagBody::Enhanced(EnhancedPacket::Hevc(HevcPacket::Nalu {
-                composition_time: Some(128),
-                data: length_prefixed(&[trail]),
-            }))
+            coded_video(&out[5]),
+            (Some(128), &length_prefixed(&[trail])[..])
         );
-        let VideoTagBody::Avc(AvcPacket::SequenceHeader(record)) = video_body(&out[6]) else {
-            panic!("not an AVC sequence header: {:?}", out[6]);
-        };
-        assert_eq!((&record.sps[0][..], &record.pps[0][..]), (AVC_SPS, AVC_PPS));
+        let mut avc_record = Vec::new();
+        AvcDecoderConfigurationRecord::from_parameter_sets(AVC_SPS, AVC_PPS)
+            .and_then(|config| config.write(&mut avc_record))
+            .unwrap();
+        assert_eq!(video_record(&out[6]), avc_record);
+        let config = tag(&out[6]).video_config().unwrap();
+        assert_eq!(config.geometry.unwrap().coded, Resolution::new(360, 600));
         assert_eq!(
-            video_body(&out[7]),
-            VideoTagBody::Avc(AvcPacket::Nalu {
-                composition_time: 0,
-                data: length_prefixed(&[AVC_SPS, AVC_PPS, avc_idr]),
-            })
+            coded_video(&out[7]),
+            (Some(0), &length_prefixed(&[AVC_SPS, AVC_PPS, avc_idr])[..])
         );
     }
 
@@ -1053,24 +1025,16 @@ pub(super) mod tests {
 
         let (mut headers, mut frames) = (Vec::new(), Vec::new());
         for data in &out[1..] {
-            match video_body(data) {
-                VideoTagBody::Enhanced(EnhancedPacket::Hevc(HevcPacket::SequenceStart(record))) => {
-                    assert!(record.arrays.iter().all(|array| !array.array_completeness));
-                    headers.push(
-                        record
-                            .arrays
-                            .into_iter()
-                            .map(|array| array.nalus[0].clone())
-                            .collect::<Vec<_>>(),
-                    );
-                }
-                VideoTagBody::Enhanced(EnhancedPacket::Hevc(HevcPacket::Nalu { data, .. })) => {
-                    frames.push(data)
-                }
-                other => panic!("unexpected {other:?}"),
+            if tag(data).is_video_sequence_header() {
+                headers.push(video_record(data));
+            } else {
+                frames.push(coded_video(data).1);
             }
         }
-        assert_eq!(headers, [keyframes[0], keyframes[4]]);
+        assert_eq!(
+            headers,
+            [keyframes[0], keyframes[4]].map(|[vps, sps, pps]| hevc_record(vps, sps, pps))
+        );
         assert_eq!(
             frames,
             keyframes.map(|sets| length_prefixed(&[&sets[..], &[idr]].concat()))

@@ -1,21 +1,23 @@
-//! Adds some helpful utilities for working with bits and bytes.
+//! Readers and writers for the headers of media streams.
 //!
-//! ## License
+//! [`BitReader`] and [`BitWriter`] handle bit fields, optionally with the
+//! emulation prevention of NAL units. [`ByteReader`] handles fields that start
+//! on byte boundaries. All of them work on bytes in memory.
 //!
-//! This project is licensed under the [MIT](https://github.com/hua0512/rust-srec/blob/main/LICENSE-MIT) or [Apache-2.0](https://github.com/hua0512/rust-srec/blob/main/LICENSE-APACHE) license.
-//! You can choose between one of them if you use this work.
-//!
-//! `SPDX-License-Identifier: MIT OR Apache-2.0`
+//! The parsers of the codec crates share [`Error`], and [`Partial`] for headers
+//! that are damaged after the part a caller needs.
 #![cfg_attr(all(coverage_nightly, test), feature(coverage_attribute))]
-// #![deny(missing_docs)]
+#![deny(missing_docs)]
 #![deny(unsafe_code)]
 
-mod bit_read;
-mod bit_write;
-mod bytes_cursor;
-pub mod nal_emulation_prevention;
-pub mod range_check;
+mod bit_reader;
+mod bit_writer;
+mod byte_reader;
+mod error;
+mod partial;
 
-pub use bit_read::BitReader;
-pub use bit_write::BitWriter;
-pub use bytes_cursor::{BytesCursor, BytesCursorExt};
+pub use bit_reader::BitReader;
+pub use bit_writer::BitWriter;
+pub use byte_reader::ByteReader;
+pub use error::{Error, Result};
+pub use partial::Partial;

@@ -1,6 +1,6 @@
 [package]
 name = "mp4"
-version = "0.2.1"
+version = "0.3.0"
 edition.workspace = true
 rust-version.workspace = true
 description = "Minimal MP4/fMP4 helpers: ISOBMFF init parsing, fragment validation, track merging"
@@ -19,10 +19,9 @@ cipher = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 media-types = { path = "../media-types" }
-
+aac = { path = "../aac" }
 av1 = { path = "../av1" }
-h264 = { path = "../h264" }
-h265 = { path = "../h265" }
+codecs = { path = "../codecs" }
 
 [dev-dependencies]
 criterion = { workspace = true }

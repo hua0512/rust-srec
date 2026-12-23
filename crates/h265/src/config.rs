@@ -1,551 +1,226 @@
-use std::io::{
-    Read, Write, {self},
-};
+use bytes_util::{BitReader, BitWriter, ByteReader, Partial, Result};
+use h26x::{NalArray, check_record_version};
 
-use byteorder::{BigEndian, ReadBytesExt, WriteBytesExt};
-use bytes::Bytes;
-use bytes_util::nal_emulation_prevention::EmulationPreventionIo;
-use bytes_util::{BitReader, BitWriter};
+use crate::{NalUnitType, ProfileTierLevel, Sps};
 
-use crate::{
-    ConstantFrameRate, NALUnitType, NumTemporalLayers, ParallelismType, ProfileCompatibilityFlags,
-};
-
-/// HEVC Decoder Configuration Record.
-///
-/// ISO/IEC 14496-15 - 8.3.2.1
-#[derive(Debug, Clone, PartialEq)]
-pub struct HEVCDecoderConfigurationRecord {
-    /// Matches the [`general_profile_space`](crate::Profile::profile_space) field as defined in ISO/IEC 23008-2.
-    pub general_profile_space: u8,
-    /// Matches the [`general_tier_flag`](crate::Profile::tier_flag) field as defined in ISO/IEC 23008-2.
-    pub general_tier_flag: bool,
-    /// Matches the [`general_profile_idc`](crate::Profile::profile_idc) field as defined in ISO/IEC 23008-2.
-    pub general_profile_idc: u8,
-    /// Matches the [`general_profile_compatibility_flag`](crate::Profile::profile_compatibility_flag) field as defined in ISO/IEC 23008-2.
-    pub general_profile_compatibility_flags: ProfileCompatibilityFlags,
-    /// This is stored as a 48-bit (6 bytes) unsigned integer.
-    /// Therefore only the first 48 bits of this value are used.
-    pub general_constraint_indicator_flags: u64,
-    /// Matches the [`general_level_idc`](crate::Profile::level_idc) field as defined in ISO/IEC 23008-2.
-    pub general_level_idc: u8,
-    /// Matches the [`min_spatial_segmentation_idc`](crate::BitStreamRestriction::min_spatial_segmentation_idc) field as defined in ISO/IEC 23008-2.
+/// `HEVCDecoderConfigurationRecord` (ISO/IEC 14496-15:2024 8.3.2.1): the payload
+/// of an `hvcC` box, which FLV sequence headers carry too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HevcDecoderConfigurationRecord<'a> {
+    /// What the SPSs say about the whole stream.
+    pub profile_tier_level: ProfileTierLevel,
+    /// `min_spatial_segmentation_idc`, or 0 when it is unknown.
     pub min_spatial_segmentation_idc: u16,
-    /// See [`ParallelismType`] for more info.
-    pub parallelism_type: ParallelismType,
-    /// Matches the [`chroma_format_idc`](crate::SpsRbsp::chroma_format_idc) field as defined in ISO/IEC 23008-2.
+    /// `parallelismType`: 1 when slices allow parallel decoding, 2 for tiles, 3
+    /// for wavefronts and 0 for a mix or when it is unknown.
+    pub parallelism_type: u8,
+    /// `chroma_format_idc`: 0 for monochrome, then 4:2:0, 4:2:2 and 4:4:4.
     pub chroma_format_idc: u8,
-    /// Matches the [`bit_depth_luma_minus8`](crate::SpsRbsp::bit_depth_luma_minus8) field as defined in ISO/IEC 23008-2.
+    /// `bit_depth_luma_minus8`
     pub bit_depth_luma_minus8: u8,
-    /// Matches the [`bit_depth_chroma_minus8`](crate::SpsRbsp::bit_depth_chroma_minus8) field as defined in ISO/IEC 23008-2.
+    /// `bit_depth_chroma_minus8`
     pub bit_depth_chroma_minus8: u8,
-    /// Gives the average frame rate in units of frames/(256 seconds), for the stream to
-    /// which this configuration record applies.
-    ///
-    /// Value 0 indicates an unspecified average frame rate.
+    /// `avgFrameRate` in frames per 256 seconds, or 0 when it is unknown.
     pub avg_frame_rate: u16,
-    /// See [`ConstantFrameRate`] for more info.
-    pub constant_frame_rate: ConstantFrameRate,
-    /// This is the count of tepmoral layers or sub-layers as defined in ISO/IEC 23008-2.
-    pub num_temporal_layers: NumTemporalLayers,
-    /// Equal to `true` indicates that all SPSs that are activated when the stream to which
-    /// this configuration record applies is decoded have
-    /// [`sps_temporal_id_nesting_flag`](crate::SpsRbsp::sps_temporal_id_nesting_flag) as defined in
-    /// ISO/IEC 23008-2 equal to `true` and temporal sub-layer up-switching to any higher temporal layer
-    /// can be performed at any sample.
-    ///
-    /// Value `false` indicates that the conditions above are not or may not be met.
+    /// `constantFrameRate`: 1 for a constant frame rate, 2 when each temporal
+    /// layer has one and 0 when neither is known.
+    pub constant_frame_rate: u8,
+    /// `numTemporalLayers`, or 0 when it is unknown.
+    pub num_temporal_layers: u8,
+    /// `temporalIdNested`: whether all SPSs have the
+    /// `sps_temporal_id_nesting_flag`.
     pub temporal_id_nested: bool,
-    /// This value plus 1 indicates the length in bytes of the `NALUnitLength` field in an
-    /// HEVC video sample in the stream to which this configuration record applies.
-    ///
-    /// For example, a size of one byte is indicated with a value of 0.
-    /// The value of this field is one of 0, 1, or 3
-    /// corresponding to a length encoded with 1, 2, or 4 bytes, respectively.
+    /// `lengthSizeMinusOne`: the size of the length before each NAL unit in a
+    /// sample, which is 1, 2 or 4 bytes.
     pub length_size_minus_one: u8,
-    /// [`NaluArray`]s in that are part of this configuration record.
-    pub arrays: Vec<NaluArray>,
+    /// Parameter sets and SEI messages.
+    pub arrays: Vec<NalArray<'a>>,
 }
 
-/// Nalu Array Structure
-///
-/// ISO/IEC 14496-15 - 8.3.2.1
-#[derive(Debug, Clone, PartialEq)]
-pub struct NaluArray {
-    /// When equal to `true` indicates that all NAL units of the given type are in the
-    /// following array and none are in the stream; when equal to `false` indicates that additional NAL units
-    /// of the indicated type may be in the stream; the default and permitted values are constrained by
-    /// the sample entry name.
-    pub array_completeness: bool,
-    /// Indicates the type of the NAL units in the following array (which shall be all of
-    /// that type); it takes a value as defined in ISO/IEC 23008-2; it is restricted to take one of the
-    /// values indicating a VPS, SPS, PPS, prefix SEI, or suffix SEI NAL unit.
-    pub nal_unit_type: NALUnitType,
-    /// The raw byte stream of NAL units.
-    ///
-    /// You might want to use [`SpsNALUnit::parse`](crate::SpsNALUnit::parse)
-    /// to parse an SPS NAL unit.
-    pub nalus: Vec<Bytes>,
-}
+impl<'a> HevcDecoderConfigurationRecord<'a> {
+    /// Bytes before `numOfArrays`.
+    const HEADER_SIZE: usize = 22;
 
-impl HEVCDecoderConfigurationRecord {
-    /// Returns the first SPS NAL unit as a zero-copy `Bytes` slice.
-    ///
-    /// This is a lightweight helper for callers that only need the SPS payload
-    /// (e.g. to derive resolution) and want to avoid allocating vectors for all
-    /// VPS/SPS/PPS entries.
-    pub fn first_sps_nalu_bytes(data: &Bytes) -> io::Result<Bytes> {
-        // Fixed header up through `num_of_arrays`.
-        // See `demux()` for the field layout; `num_of_arrays` is the 23rd byte.
-        if data.len() < 23 {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "HEVC decoder configuration record is too short",
-            ));
-        }
-
-        let configuration_version = data[0];
-        if configuration_version != 1 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "invalid configuration version",
-            ));
-        }
-
-        let num_of_arrays = data[22] as usize;
-        let mut offset = 23;
-
-        for _ in 0..num_of_arrays {
-            if offset + 3 > data.len() {
-                return Err(io::Error::new(
-                    io::ErrorKind::UnexpectedEof,
-                    "truncated HEVC NALU array header",
-                ));
-            }
-
-            let array_header = data[offset];
-            offset += 1;
-
-            let nal_unit_type = array_header & 0b0011_1111;
-            let num_nalus = u16::from_be_bytes([data[offset], data[offset + 1]]) as usize;
-            offset += 2;
-
-            for _ in 0..num_nalus {
-                if offset + 2 > data.len() {
-                    return Err(io::Error::new(
-                        io::ErrorKind::UnexpectedEof,
-                        "truncated HEVC NAL unit length field",
-                    ));
-                }
-
-                let nal_unit_length = u16::from_be_bytes([data[offset], data[offset + 1]]) as usize;
-                offset += 2;
-
-                if offset + nal_unit_length > data.len() {
-                    return Err(io::Error::new(
-                        io::ErrorKind::UnexpectedEof,
-                        "truncated HEVC NAL unit payload",
-                    ));
-                }
-
-                let nalu = data.slice(offset..offset + nal_unit_length);
-                offset += nal_unit_length;
-
-                // SPS NAL unit type is 33.
-                if nal_unit_type == 33 {
-                    return Ok(nalu);
-                }
-            }
-        }
-
-        Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "no SPS entries in HEVC decoder configuration record",
-        ))
+    /// Reads a record.
+    pub fn parse(record: &'a [u8]) -> Result<Self> {
+        Self::parse_partial(record)?.complete()
     }
 
-    /// Builds the record for a stream from its parameter sets, each a NAL unit
-    /// without a start code. NAL units are 4-byte length-prefixed.
-    ///
-    /// Profile, tier, level and their flags are copied from the SPS's general
-    /// `profile_tier_level` as raw bits, because [`SpsNALUnit::parse`] keeps
-    /// neither the reserved constraint bits nor the compatibility flags it
-    /// does not interpret. Chroma format, bit depths and temporal layering
-    /// come from the parsed SPS. Fields the parameter sets do not determine
-    /// without parsing the VUI and PPS (spatial segmentation, parallelism,
-    /// frame rate) read as unknown.
-    ///
-    /// [`SpsNALUnit::parse`]: crate::SpsNALUnit::parse
-    pub fn from_parameter_sets(vps: Bytes, sps: Bytes, pps: Bytes) -> io::Result<Self> {
-        let parsed = crate::SpsNALUnit::parse(io::Cursor::new(&sps))?.rbsp;
+    /// Reads a record like [`parse`](Self::parse). An error in the arrays keeps
+    /// what comes before it.
+    pub fn parse_partial(record: &'a [u8]) -> Result<Partial<Self>> {
+        let mut reader = ByteReader::new(record);
+        let mut header = BitReader::new(reader.take(Self::HEADER_SIZE)?);
+        check_record_version(header.u8(8)?)?;
+        let config = Self::read_header(&mut header)?;
+        Ok(Partial::read(config, |config| {
+            NalArray::read_all(&mut reader, 6, |_| false, &mut config.arrays)
+        }))
+    }
 
-        // After the 2-byte NAL header: one byte of VPS id, sub-layer count and
-        // nesting flag, then the general profile, tier and level.
-        let mut general = EmulationPreventionIo::new(sps.get(2..).unwrap_or_default());
-        general.read_u8()?;
-        let profile = general.read_u8()?;
-        let compatibility = general.read_u32::<BigEndian>()?;
-        let constraints = general.read_u48::<BigEndian>()?;
-        let level = general.read_u8()?;
+    /// Reads everything between the version and the arrays.
+    fn read_header(reader: &mut BitReader) -> Result<Self> {
+        /// Reads a field after its reserved bits.
+        fn field(reader: &mut BitReader, reserved: u32, bits: u32) -> Result<u8> {
+            reader.skip(reserved)?;
+            reader.u8(bits)
+        }
+        Ok(Self {
+            profile_tier_level: ProfileTierLevel::read(reader)?,
+            min_spatial_segmentation_idc: reader.u16(16)? & 0xfff,
+            parallelism_type: field(reader, 6, 2)?,
+            chroma_format_idc: field(reader, 6, 2)?,
+            bit_depth_luma_minus8: field(reader, 5, 3)?,
+            bit_depth_chroma_minus8: field(reader, 5, 3)?,
+            avg_frame_rate: reader.u16(16)?,
+            constant_frame_rate: reader.u8(2)?,
+            num_temporal_layers: reader.u8(3)?,
+            temporal_id_nested: reader.flag()?,
+            length_size_minus_one: reader.u8(2)?,
+            arrays: Vec::new(),
+        })
+    }
 
-        let array = |nal_unit_type, nalu| NaluArray {
+    /// Describes a stream that has these parameter sets, each a NAL unit without
+    /// a start code, and 4-byte NAL unit lengths.
+    ///
+    /// The arrays are marked as incomplete, so the stream may also have
+    /// parameter sets in-band. The spatial segmentation, parallelism and frame
+    /// rate read as unknown.
+    pub fn from_parameter_sets(vps: &'a [u8], sps: &'a [u8], pps: &'a [u8]) -> Result<Self> {
+        let parsed = Sps::parse_partial(sps)?.value;
+        let array = |nal_unit_type: NalUnitType, nal| NalArray {
             array_completeness: false,
-            nal_unit_type,
-            nalus: vec![nalu],
+            nal_unit_type: nal_unit_type.0,
+            nal_units: vec![nal],
         };
         Ok(Self {
-            general_profile_space: profile >> 6,
-            general_tier_flag: profile & 0x20 != 0,
-            general_profile_idc: profile & 0x1f,
-            general_profile_compatibility_flags: ProfileCompatibilityFlags::from_bits_retain(
-                compatibility,
-            ),
-            general_constraint_indicator_flags: constraints,
-            general_level_idc: level,
+            profile_tier_level: parsed.profile_tier_level,
             min_spatial_segmentation_idc: 0,
-            parallelism_type: ParallelismType::MixedOrUnknown,
+            parallelism_type: 0,
             chroma_format_idc: parsed.chroma_format_idc,
             bit_depth_luma_minus8: parsed.bit_depth_luma_minus8,
             bit_depth_chroma_minus8: parsed.bit_depth_chroma_minus8,
             avg_frame_rate: 0,
-            constant_frame_rate: ConstantFrameRate::Unknown,
-            num_temporal_layers: NumTemporalLayers::from(parsed.sps_max_sub_layers_minus1 + 1),
+            constant_frame_rate: 0,
+            num_temporal_layers: parsed.sps_max_sub_layers_minus1 + 1,
             temporal_id_nested: parsed.sps_temporal_id_nesting_flag,
             length_size_minus_one: 3,
             arrays: vec![
-                array(NALUnitType::VpsNut, vps),
-                array(NALUnitType::SpsNut, sps),
-                array(NALUnitType::PpsNut, pps),
+                array(NalUnitType::VPS, vps),
+                array(NalUnitType::SPS, sps),
+                array(NalUnitType::PPS, pps),
             ],
         })
     }
 
-    /// Demuxes an [`HEVCDecoderConfigurationRecord`] from a byte stream.
-    ///
-    /// Returns a demuxed [`HEVCDecoderConfigurationRecord`].
-    pub fn demux(data: impl io::Read) -> io::Result<Self> {
-        let mut bit_reader = BitReader::new(data);
-
-        // This demuxer only supports version 1
-        let configuration_version = bit_reader.read_u8()?;
-        if configuration_version != 1 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "invalid configuration version",
-            ));
+    /// Appends the record. On an error, `out` has part of it.
+    pub fn write(&self, out: &mut Vec<u8>) -> Result<()> {
+        let mut writer = BitWriter::new(out);
+        // configurationVersion
+        writer.bits(1, 8);
+        self.profile_tier_level.write(&mut writer);
+        // Each field after its reserved bits, which are set.
+        for (reserved, field, bits) in [
+            (4, self.min_spatial_segmentation_idc, 12),
+            (6, self.parallelism_type.into(), 2),
+            (6, self.chroma_format_idc.into(), 2),
+            // Three bits hold every depth but 16.
+            (5, self.bit_depth_luma_minus8.into(), 3),
+            (5, self.bit_depth_chroma_minus8.into(), 3),
+            (0, self.avg_frame_rate, 16),
+            (0, self.constant_frame_rate.into(), 2),
+            (0, self.num_temporal_layers.into(), 3),
+            (0, self.temporal_id_nested.into(), 1),
+            (0, self.length_size_minus_one.into(), 2),
+        ] {
+            writer.bits(u32::MAX, reserved);
+            writer.bits(field.into(), bits);
         }
-
-        let general_profile_space = bit_reader.read_bits(2)? as u8;
-        let general_tier_flag = bit_reader.read_bit()?;
-        let general_profile_idc = bit_reader.read_bits(5)? as u8;
-        let general_profile_compatibility_flags =
-            ProfileCompatibilityFlags::from_bits_retain(bit_reader.read_u32::<BigEndian>()?);
-        let general_constraint_indicator_flags = bit_reader.read_u48::<BigEndian>()?;
-        let general_level_idc = bit_reader.read_u8()?;
-
-        bit_reader.read_bits(4)?; // reserved_4bits
-        let min_spatial_segmentation_idc = bit_reader.read_bits(12)? as u16;
-
-        bit_reader.read_bits(6)?; // reserved_6bits
-        let parallelism_type = bit_reader.read_bits(2)? as u8;
-
-        bit_reader.read_bits(6)?; // reserved_6bits
-        let chroma_format_idc = bit_reader.read_bits(2)? as u8;
-
-        bit_reader.read_bits(5)?; // reserved_5bits
-        let bit_depth_luma_minus8 = bit_reader.read_bits(3)? as u8;
-
-        bit_reader.read_bits(5)?; // reserved_5bits
-        let bit_depth_chroma_minus8 = bit_reader.read_bits(3)? as u8;
-
-        let avg_frame_rate = bit_reader.read_u16::<BigEndian>()?;
-        let constant_frame_rate = bit_reader.read_bits(2)? as u8;
-        let num_temporal_layers = bit_reader.read_bits(3)? as u8;
-        let temporal_id_nested = bit_reader.read_bit()?;
-        let length_size_minus_one = bit_reader.read_bits(2)? as u8;
-
-        if length_size_minus_one == 2 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "length_size_minus_one must be 0, 1, or 3",
-            ));
-        }
-
-        let num_of_arrays = bit_reader.read_u8()?;
-
-        let mut arrays = Vec::with_capacity(num_of_arrays as usize);
-
-        for _ in 0..num_of_arrays {
-            let array_completeness = bit_reader.read_bit()?;
-            bit_reader.read_bits(1)?; // reserved
-
-            let nal_unit_type = bit_reader.read_bits(6)? as u8;
-            let nal_unit_type = NALUnitType::from(nal_unit_type);
-            if nal_unit_type != NALUnitType::VpsNut
-                && nal_unit_type != NALUnitType::SpsNut
-                && nal_unit_type != NALUnitType::PpsNut
-                && nal_unit_type != NALUnitType::PrefixSeiNut
-                && nal_unit_type != NALUnitType::SuffixSeiNut
-            {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "invalid nal_unit_type",
-                ));
-            }
-
-            let num_nalus = bit_reader.read_u16::<BigEndian>()?;
-            let mut nalus = Vec::with_capacity(num_nalus as usize);
-            for _ in 0..num_nalus {
-                let nal_unit_length = bit_reader.read_u16::<BigEndian>()?;
-                let mut data = vec![0; nal_unit_length as usize];
-                bit_reader.read_exact(&mut data)?;
-                nalus.push(data.into());
-            }
-
-            arrays.push(NaluArray {
-                array_completeness,
-                nal_unit_type,
-                nalus,
-            });
-        }
-
-        Ok(HEVCDecoderConfigurationRecord {
-            general_profile_space,
-            general_tier_flag,
-            general_profile_idc,
-            general_profile_compatibility_flags,
-            general_constraint_indicator_flags,
-            general_level_idc,
-            min_spatial_segmentation_idc,
-            parallelism_type: ParallelismType::from(parallelism_type),
-            chroma_format_idc,
-            bit_depth_luma_minus8,
-            bit_depth_chroma_minus8,
-            avg_frame_rate,
-            constant_frame_rate: ConstantFrameRate::from(constant_frame_rate),
-            num_temporal_layers: NumTemporalLayers::from(num_temporal_layers),
-            temporal_id_nested,
-            length_size_minus_one,
-            arrays,
-        })
+        NalArray::write_all(&self.arrays, |_| false, out)
     }
 
-    /// Returns the total byte size of the [`HEVCDecoderConfigurationRecord`].
-    pub fn size(&self) -> u64 {
-        1 // configuration_version
-        + 1 // general_profile_space, general_tier_flag, general_profile_idc
-        + 4 // general_profile_compatibility_flags
-        + 6 // general_constraint_indicator_flags
-        + 1 // general_level_idc
-        + 2 // reserved_4bits, min_spatial_segmentation_idc
-        + 1 // reserved_6bits, parallelism_type
-        + 1 // reserved_6bits, chroma_format_idc
-        + 1 // reserved_5bits, bit_depth_luma_minus8
-        + 1 // reserved_5bits, bit_depth_chroma_minus8
-        + 2 // avg_frame_rate
-        + 1 // constant_frame_rate, num_temporal_layers, temporal_id_nested, length_size_minus_one
-        + 1 // num_of_arrays
-        + self.arrays.iter().map(|array| {
-            1 // array_completeness, reserved, nal_unit_type
-            + 2 // num_nalus
-            + array.nalus.iter().map(|nalu| {
-                2 // nal_unit_length
-                + nalu.len() as u64 // nal_unit
-            }).sum::<u64>()
-        }).sum::<u64>()
-    }
-
-    /// Muxes the [`HEVCDecoderConfigurationRecord`] into a byte stream.
-    ///
-    /// Returns a muxed byte stream.
-    pub fn mux<T: io::Write>(&self, writer: &mut T) -> io::Result<()> {
-        let mut bit_writer = BitWriter::new(writer);
-
-        // This muxer only supports version 1
-        bit_writer.write_u8(1)?; // configuration_version
-        bit_writer.write_bits(self.general_profile_space as u64, 2)?;
-        bit_writer.write_bit(self.general_tier_flag)?;
-        bit_writer.write_bits(self.general_profile_idc as u64, 5)?;
-        bit_writer.write_u32::<BigEndian>(self.general_profile_compatibility_flags.bits())?;
-        bit_writer.write_u48::<BigEndian>(self.general_constraint_indicator_flags)?;
-        bit_writer.write_u8(self.general_level_idc)?;
-
-        bit_writer.write_bits(0b1111, 4)?; // reserved_4bits
-        bit_writer.write_bits(self.min_spatial_segmentation_idc as u64, 12)?;
-
-        bit_writer.write_bits(0b111111, 6)?; // reserved_6bits
-        bit_writer.write_bits(self.parallelism_type as u64, 2)?;
-
-        bit_writer.write_bits(0b111111, 6)?; // reserved_6bits
-        bit_writer.write_bits(self.chroma_format_idc as u64, 2)?;
-
-        bit_writer.write_bits(0b11111, 5)?; // reserved_5bits
-        bit_writer.write_bits(self.bit_depth_luma_minus8 as u64, 3)?;
-
-        bit_writer.write_bits(0b11111, 5)?; // reserved_5bits
-        bit_writer.write_bits(self.bit_depth_chroma_minus8 as u64, 3)?;
-
-        bit_writer.write_u16::<BigEndian>(self.avg_frame_rate)?;
-        bit_writer.write_bits(self.constant_frame_rate as u64, 2)?;
-
-        let num_temporal_layers: u8 = (&self.num_temporal_layers).into();
-        bit_writer.write_bits(num_temporal_layers as u64, 3)?;
-        bit_writer.write_bit(self.temporal_id_nested)?;
-        bit_writer.write_bits(self.length_size_minus_one as u64, 2)?;
-
-        bit_writer.write_u8(self.arrays.len() as u8)?;
-        for array in &self.arrays {
-            bit_writer.write_bit(array.array_completeness)?;
-            bit_writer.write_bits(0b0, 1)?; // reserved
-            bit_writer.write_bits(array.nal_unit_type as u64, 6)?;
-
-            bit_writer.write_u16::<BigEndian>(array.nalus.len() as u16)?;
-
-            for nalu in &array.nalus {
-                bit_writer.write_u16::<BigEndian>(nalu.len() as u16)?;
-                bit_writer.write_all(nalu)?;
-            }
-        }
-
-        bit_writer.finish()?;
-
-        Ok(())
+    /// The first unit of a type, if the record has one.
+    pub fn first_unit(&self, nal_unit_type: NalUnitType) -> Option<&'a [u8]> {
+        NalArray::first_unit(&self.arrays, nal_unit_type.0)
     }
 }
 
 #[cfg(test)]
 #[cfg_attr(all(test, coverage_nightly), coverage(off))]
 mod tests {
-    use std::io;
+    use super::*;
 
-    use bytes::Bytes;
-
-    use crate::{
-        ConstantFrameRate, HEVCDecoderConfigurationRecord, NALUnitType, NumTemporalLayers,
-        ParallelismType, ProfileCompatibilityFlags,
-    };
-
-    #[test]
-    fn test_config_demux() {
-        // h265 config
-        let data = Bytes::from(b"\x01\x01@\0\0\0\x90\0\0\0\0\0\x99\xf0\0\xfc\xfd\xf8\xf8\0\0\x0f\x03 \0\x01\0\x18@\x01\x0c\x01\xff\xff\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\x95@\x90!\0\x01\0=B\x01\x01\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\xa0\x01@ \x05\xa1e\x95R\x90\x84d_\xf8\xc0Z\x80\x80\x80\x82\0\0\x03\0\x02\0\0\x03\x01 \xc0\x0b\xbc\xa2\0\x02bX\0\x011-\x08\"\0\x01\0\x07D\x01\xc0\x93|\x0c\xc9".to_vec());
-
-        let config = HEVCDecoderConfigurationRecord::demux(&mut io::Cursor::new(data)).unwrap();
-
-        assert_eq!(config.general_profile_space, 0);
-        assert!(!config.general_tier_flag);
-        assert_eq!(config.general_profile_idc, 1);
-        assert_eq!(
-            config.general_profile_compatibility_flags,
-            ProfileCompatibilityFlags::MainProfile
-        );
-        assert_eq!(
-            config.general_constraint_indicator_flags,
-            (1 << 47) | (1 << 44)
-        ); // 1. bit and 4. bit
-        assert_eq!(config.general_level_idc, 153);
-        assert_eq!(config.min_spatial_segmentation_idc, 0);
-        assert_eq!(config.parallelism_type, ParallelismType::MixedOrUnknown);
-        assert_eq!(config.chroma_format_idc, 1);
-        assert_eq!(config.bit_depth_luma_minus8, 0);
-        assert_eq!(config.bit_depth_chroma_minus8, 0);
-        assert_eq!(config.avg_frame_rate, 0);
-        assert_eq!(config.constant_frame_rate, ConstantFrameRate::Unknown);
-        assert_eq!(config.num_temporal_layers, NumTemporalLayers::NotScalable);
-        assert!(config.temporal_id_nested);
-        assert_eq!(config.length_size_minus_one, 3);
-        assert_eq!(config.arrays.len(), 3);
-
-        let vps = &config.arrays[0];
-        assert!(!vps.array_completeness);
-        assert_eq!(vps.nal_unit_type, NALUnitType::VpsNut);
-        assert_eq!(vps.nalus.len(), 1);
-
-        let sps = &config.arrays[1];
-        assert!(!sps.array_completeness);
-        assert_eq!(sps.nal_unit_type, NALUnitType::SpsNut);
-        assert_eq!(sps.nalus.len(), 1);
-
-        let pps = &config.arrays[2];
-        assert!(!pps.array_completeness);
-        assert_eq!(pps.nal_unit_type, NALUnitType::PpsNut);
-        assert_eq!(pps.nalus.len(), 1);
-    }
+    /// x265 Main at 1366x768.
+    const SPS: &[u8] = b"\x42\x01\x01\x01\x60\x00\x00\x03\x00\x90\x00\x00\x03\x00\x00\x03\x00\x78\
+        \xa0\x02\xac\x80\x30\x1d\x79\x65\x66\x92\x4c\xaf\x0e\x68\x08\x00\x00\x03\x00\x08\x00\x00\
+        \x03\x00\xc8\x40";
+    const VPS: &[u8] = b"\x40\x01\x0c\x01";
+    const PPS: &[u8] = b"\x44\x01\xc1\x72\xb4\x62\x40";
+    /// What the record has before its arrays, for the SPS above.
+    const HEADER: &[u8] =
+        b"\x01\x01\x60\x00\x00\x00\x90\x00\x00\x00\x00\x00\x78\xf0\x00\xfc\xfd\xf8\xf8\x00\x00\x0f";
 
     #[test]
-    fn test_config_mux() {
-        let data = Bytes::from(b"\x01\x01@\0\0\0\x90\0\0\0\0\0\x99\xf0\0\xfc\xfd\xf8\xf8\0\0\x0f\x03 \0\x01\0\x18@\x01\x0c\x01\xff\xff\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\x95@\x90!\0\x01\0=B\x01\x01\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\xa0\x01@ \x05\xa1e\x95R\x90\x84d_\xf8\xc0Z\x80\x80\x80\x82\0\0\x03\0\x02\0\0\x03\x01 \xc0\x0b\xbc\xa2\0\x02bX\0\x011-\x08\"\0\x01\0\x07D\x01\xc0\x93|\x0c\xc9".to_vec());
-
-        let config =
-            HEVCDecoderConfigurationRecord::demux(&mut io::Cursor::new(data.clone())).unwrap();
-
-        assert_eq!(config.size(), data.len() as u64);
-
-        let mut buf = Vec::new();
-        config.mux(&mut buf).unwrap();
-
-        assert_eq!(buf, data.to_vec());
-    }
-
-    #[test]
-    fn test_first_sps_nalu_bytes_matches_demux() {
-        let data = Bytes::from(b"\x01\x01@\0\0\0\x90\0\0\0\0\0\x99\xf0\0\xfc\xfd\xf8\xf8\0\0\x0f\x03 \0\x01\0\x18@\x01\x0c\x01\xff\xff\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\x95@\x90!\0\x01\0=B\x01\x01\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\xa0\x01@ \x05\xa1e\x95R\x90\x84d_\xf8\xc0Z\x80\x80\x80\x82\0\0\x03\0\x02\0\0\x03\x01 \xc0\x0b\xbc\xa2\0\x02bX\0\x011-\x08\"\0\x01\0\x07D\x01\xc0\x93|\x0c\xc9".to_vec());
-
-        let sps_fast = HEVCDecoderConfigurationRecord::first_sps_nalu_bytes(&data).unwrap();
-        let parsed =
-            HEVCDecoderConfigurationRecord::demux(&mut io::Cursor::new(data.clone())).unwrap();
-
-        let sps_array = parsed
-            .arrays
-            .iter()
-            .find(|a| a.nal_unit_type == NALUnitType::SpsNut)
-            .unwrap();
-        assert!(!sps_array.nalus.is_empty());
-        assert_eq!(sps_fast, sps_array.nalus[0]);
-    }
-
-    #[test]
-    fn builds_the_record_ffmpeg_writes_from_parameter_sets() {
-        // The parameter sets of a live HEVC Main stream, and the hvcC FFmpeg
-        // 9.0 writes for it. The SPS's flags contain emulation prevention
-        // bytes.
-        let vps: &[u8] = b"\x40\x01\x0c\x01\xff\xff\x01\x60\x00\x00\x03\x00\xb0\x00\x00\x03\x00\x00\x03\x00\x5a\x17\x02\x40";
-        let sps: &[u8] = b"\x42\x01\x01\x01\x60\x00\x00\x03\x00\xb0\x00\x00\x03\x00\x00\x03\x00\x5a\xa0\x04\x42\x00\xe4\x77\x3e\x20\x5e\xe4\x59\x14\xbf\xf2\xe7\xf1\x3f\xa9\xa8\x08\x08\x08\x04";
-        let pps: &[u8] = b"\x44\x01\xc0\x72\xf0\x53\x24";
-        let ffmpeg = [
-            &b"\x01\x01\x60\x00\x00\x00\xb0\x00\x00\x00\x00\x00\x5a\xf0\x00\xfc\xfd\xf8\xf8\x00\x00\x0f\x03"[..],
-            b"\x20\x00\x01\x00\x18",
-            vps,
-            b"\x21\x00\x01\x00\x29",
-            sps,
-            b"\x22\x00\x01\x00\x07",
-            pps,
+    fn record_from_parameter_sets_describes_the_sps() {
+        let record = HevcDecoderConfigurationRecord::from_parameter_sets(VPS, SPS, PPS).unwrap();
+        let mut out = Vec::new();
+        record.write(&mut out).unwrap();
+        let expected = [
+            HEADER,
+            &[3, 32, 0, 1, 0, 4],
+            VPS,
+            &[33, 0, 1, 0, SPS.len() as u8],
+            SPS,
+            &[34, 0, 1, 0, 7],
+            PPS,
         ]
         .concat();
-
-        let record = HEVCDecoderConfigurationRecord::from_parameter_sets(
-            Bytes::from_static(vps),
-            Bytes::from_static(sps),
-            Bytes::from_static(pps),
-        )
-        .unwrap();
-        let mut muxed = Vec::new();
-        record.mux(&mut muxed).unwrap();
-
-        assert_eq!(muxed, ffmpeg);
+        assert_eq!(out, expected);
+        assert_eq!(HevcDecoderConfigurationRecord::parse(&out), Ok(record));
     }
 
     #[test]
-    fn test_first_sps_nalu_bytes_too_short() {
-        let data = Bytes::from_static(b"\x01\x00\x00\x00");
-        let err = HEVCDecoderConfigurationRecord::first_sps_nalu_bytes(&data).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::UnexpectedEof);
+    fn reserved_values_and_unknown_arrays_are_kept() {
+        // Every field set, constantFrameRate 3, then arrays with an unspecified
+        // NAL unit type, with no units, and with SEI before the SPS.
+        let record = [
+            &[1][..],
+            &[0xff; 14],
+            &[0xff; 7],
+            &[4, 0x3f, 0, 1, 0, 3, 0x42, 1, 1],
+            &[0x21, 0, 0],
+            &[0x27, 0, 1, 0, 2, 0x4e, 1],
+            &[0xa1, 0, 2, 0, 3, 0x42, 1, 2, 0, 3, 0x42, 1, 3],
+        ]
+        .concat();
+        let parsed = HevcDecoderConfigurationRecord::parse(&record).unwrap();
+        assert_eq!(
+            (parsed.constant_frame_rate, parsed.parallelism_type),
+            (3, 3)
+        );
+        assert_eq!(
+            parsed.first_unit(NalUnitType::SPS),
+            Some(&b"\x42\x01\x02"[..])
+        );
+        assert!(parsed.arrays[3].array_completeness);
+        let mut out = Vec::new();
+        parsed.write(&mut out).unwrap();
+        assert_eq!(out, record);
     }
 
     #[test]
-    fn test_first_sps_nalu_bytes_invalid_version() {
-        let data = Bytes::from(vec![2u8; 23]);
-        let err = HEVCDecoderConfigurationRecord::first_sps_nalu_bytes(&data).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+    fn damaged_arrays_keep_what_comes_before_the_damage() {
+        let arrays = [&[2, 33, 0, 3, 0, 44][..], SPS, &[0, 9, 0x42]].concat();
+        let record = [HEADER, &arrays].concat();
+        let partial = HevcDecoderConfigurationRecord::parse_partial(&record).unwrap();
+        assert_eq!(partial.error, Some(crate::Error::UnexpectedEnd));
+        assert_eq!(partial.value.profile_tier_level.level_idc, 120);
+        assert_eq!(partial.value.first_unit(NalUnitType::SPS), Some(SPS));
+
+        assert!(HevcDecoderConfigurationRecord::parse_partial(&record[..21]).is_err());
+        let mut unknown_version = record;
+        unknown_version[0] = 2;
+        assert!(HevcDecoderConfigurationRecord::parse_partial(&unknown_version).is_err());
     }
 }

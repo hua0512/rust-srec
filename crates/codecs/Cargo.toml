@@ -1,0 +1,25 @@
+[package]
+name = "codecs"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Reads the decoder configuration record of any supported video codec"
+
+[lints]
+workspace = true
+
+[dependencies]
+av1 = { path = "../av1" }
+bytes-util = { path = "../bytes-util" }
+h264 = { path = "../h264" }
+h265 = { path = "../h265" }
+h266 = { path = "../h266" }
+media-types = { path = "../media-types" }
+
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "headers"
+harness = false

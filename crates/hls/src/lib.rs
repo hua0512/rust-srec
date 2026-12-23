@@ -17,6 +17,6 @@ pub use playlist::{
     Start, VariantStream, is_master_playlist, parse_master_playlist, parse_media_playlist,
     parse_playlist,
 };
-pub use profile::{SegmentType, StreamProfile, StreamProfileOptions};
+pub use profile::{SegmentType, StreamProfileOptions};
 pub use segment::HlsData;
 pub use ts::{ProgramInfo, StreamEntry, TsAnalysis, TsSegmentData, TsStreamInfo};

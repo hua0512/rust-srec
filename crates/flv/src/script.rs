@@ -58,7 +58,6 @@ use std::{fmt, io};
 
 use amf0::{Amf0Decoder, Amf0Marker, Amf0Value};
 use bytes::Bytes;
-use bytes_util::BytesCursorExt;
 use tracing::warn;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -89,8 +88,10 @@ impl ScriptData {
     }
 
     pub fn demux(reader: &mut io::Cursor<Bytes>) -> io::Result<Self> {
-        let buf = reader.extract_remaining();
-        let mut amf0_reader = Amf0Decoder::new(&buf);
+        let data = reader.get_ref().clone();
+        let start = data.len().min(reader.position() as usize);
+        reader.set_position(data.len() as u64);
+        let mut amf0_reader = Amf0Decoder::new(&data[start..]);
 
         let name = match amf0_reader.decode_with_type(Amf0Marker::String) {
             Ok(Amf0Value::String(name)) => name,

@@ -770,7 +770,8 @@ fn ends_with_end_of_stream(items: &[HlsData]) -> bool {
 fn assert_two_track_stream(items: &[HlsData]) {
     let init = inits(items)[0];
     let info = mp4::isobmff::parse_init_segment(init);
-    assert!(info.has_h264 && info.has_aac, "{info:?}");
+    assert_eq!(info.video_codec, Some(mp4::VideoCodec::H264));
+    assert_eq!(info.audio_codec, Some("AAC"));
     let check = IndependentFragmentCheck::from_init(init).expect("parsable two-track init");
     let first = media(items)[0];
     assert!(
@@ -1122,7 +1123,7 @@ async fn audio_only_selection_passes_one_normalized_track_through() {
     assert!(error.is_none(), "{error:?}");
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
     let info = mp4::isobmff::parse_init_segment(inits(&items)[0]);
-    assert!(info.has_aac && !info.has_h264);
+    assert_eq!((info.video_codec, info.audio_codec), (None, Some("AAC")));
     let segments = media(&items);
     assert_eq!(segments.len(), 3);
     for segment in segments {
@@ -2507,14 +2508,14 @@ async fn an_audio_only_period_between_video_periods_is_recorded_in_order() {
             panic!("an epoch without its init");
         };
         let info = mp4::isobmff::parse_init_segment(&init.data);
-        assert!(info.has_aac);
+        assert_eq!(info.audio_codec, Some("AAC"));
         let mut fragments_seen = Vec::new();
         for item in &epoch[1..] {
             let HlsData::M4sData(M4sData::Segment(segment)) = item else {
                 panic!("an init inside an epoch");
             };
             for (_, track, time) in fragments(&segment.data) {
-                let timescale = if info.has_h264 && track == 1 {
+                let timescale = if info.video_codec.is_some() && track == 1 {
                     VIDEO_TIMESCALE
                 } else {
                     AUDIO_TIMESCALE
@@ -2522,7 +2523,7 @@ async fn an_audio_only_period_between_video_periods_is_recorded_in_order() {
                 fragments_seen.push((track, time as f64 / timescale as f64));
             }
         }
-        (info.has_h264, fragments_seen)
+        (info.video_codec.is_some(), fragments_seen)
     };
     let (first_video, first) = content(&epochs[0]);
     let (gap_video, gap) = content(&epochs[1]);
@@ -2599,7 +2600,7 @@ async fn audio_appearing_after_a_video_only_start_is_not_recorded() {
     assert_eq!(count_track(&items, 1), 4, "{}", describe(&items));
     assert!(inits(&items).iter().all(|init| {
         let info = mp4::isobmff::parse_init_segment(init);
-        info.has_h264 && !info.has_aac
+        info.video_codec.is_some() && info.audio_codec.is_none()
     }));
     assert_eq!(origin.hits("a/init.mp4"), 0);
     assert_eq!(origin.hits("p1/a/1.m4s"), 0);

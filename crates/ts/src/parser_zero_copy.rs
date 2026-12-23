@@ -1023,7 +1023,7 @@ impl TsParser {
     where
         F: FnMut(PatRef) -> Result<()>,
     {
-        // H.222.0 2.4.4.5: future PATs do not change the current PID routing.
+        // H.222.0 2.4.4.6: future PATs do not change the current PID routing.
         if !pat.current_next_indicator {
             return Ok(());
         }

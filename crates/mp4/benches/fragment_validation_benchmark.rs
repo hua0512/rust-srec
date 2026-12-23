@@ -1,7 +1,5 @@
 use std::hint::black_box;
 
-use av1::ObuType;
-use av1::obu_stream::write_obu;
 use bytes::Bytes;
 use criterion::{Criterion, criterion_group, criterion_main};
 use mp4::fragment::{
@@ -98,10 +96,15 @@ fn make_media_segment_for_track_samples(track_id: u32, samples: &[Vec<u8>]) -> B
     Bytes::from(out)
 }
 
+/// A sample of one `OBU_FRAME` unit with a two-byte size.
 fn build_av1_frame_sample(payload_len: usize, seed: u8) -> Vec<u8> {
-    let mut sample = Vec::new();
-    let payload = vec![seed; payload_len];
-    write_obu(&mut sample, ObuType::Frame, None, &payload).unwrap();
+    assert!(payload_len < 1 << 14);
+    let mut sample = vec![
+        6 << 3 | 2,
+        payload_len as u8 | 0x80,
+        (payload_len >> 7) as u8,
+    ];
+    sample.resize(sample.len() + payload_len, seed);
     sample
 }
 

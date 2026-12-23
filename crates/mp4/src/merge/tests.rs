@@ -189,7 +189,8 @@ fn merged_init_describes_both_tracks() {
             include_resolution: true,
         },
     );
-    assert!(info.has_h264 && info.has_aac);
+    assert_eq!(info.video_codec, Some(crate::VideoCodec::H264));
+    assert_eq!(info.audio_codec, Some("AAC"));
     assert_eq!(info.video_resolution, Some(crate::Resolution::new(64, 64)));
     // Sample descriptions (codec configuration included) are copied verbatim.
     let (video_init, _) = video_fixture();

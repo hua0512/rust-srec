@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "aac"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "bytes-util",
 ]
@@ -414,13 +414,10 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "av1"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
- "byteorder",
- "bytes",
  "bytes-util",
- "insta",
- "thiserror 2.0.21",
+ "media-types",
 ]
 
 [[package]]
@@ -685,9 +682,9 @@ dependencies = [
 
 [[package]]
 name = "bytes-util"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
- "bytes",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -956,6 +953,19 @@ name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
+
+[[package]]
+name = "codecs"
+version = "0.1.0"
+dependencies = [
+ "av1",
+ "bytes-util",
+ "criterion",
+ "h264",
+ "h265",
+ "h266",
+ "media-types",
+]
 
 [[package]]
 name = "colorchoice"
@@ -1958,9 +1968,8 @@ dependencies = [
 
 [[package]]
 name = "expgolomb"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
- "bytes",
  "bytes-util",
 ]
 
@@ -2049,14 +2058,14 @@ dependencies = [
 
 [[package]]
 name = "flv"
-version = "0.1.5"
+version = "0.2.0"
 dependencies = [
  "aac",
  "amf0",
  "av1",
  "byteorder",
  "bytes",
- "bytes-util",
+ "codecs",
  "futures",
  "h264",
  "h265",
@@ -2070,7 +2079,7 @@ dependencies = [
 
 [[package]]
 name = "flv-fix"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "amf0",
  "byteorder",
@@ -2641,25 +2650,42 @@ dependencies = [
 
 [[package]]
 name = "h264"
-version = "0.1.3"
+version = "0.2.0"
 dependencies = [
- "byteorder",
- "bytes",
  "bytes-util",
  "expgolomb",
- "insta",
+ "h26x",
+ "media-types",
 ]
 
 [[package]]
 name = "h265"
-version = "0.1.3"
+version = "0.2.0"
 dependencies = [
- "bitflags 2.13.2",
- "byteorder",
- "bytes",
  "bytes-util",
  "expgolomb",
- "insta",
+ "h26x",
+ "media-types",
+]
+
+[[package]]
+name = "h266"
+version = "0.1.0"
+dependencies = [
+ "bytes-util",
+ "expgolomb",
+ "h26x",
+ "media-types",
+]
+
+[[package]]
+name = "h26x"
+version = "0.1.0"
+dependencies = [
+ "bytes-util",
+ "expgolomb",
+ "media-types",
+ "memchr",
 ]
 
 [[package]]
@@ -2749,7 +2775,7 @@ dependencies = [
 
 [[package]]
 name = "hls"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "bytes",
  "jiff 1.1.1",
@@ -3144,18 +3170,6 @@ dependencies = [
  "fuzzy-matcher",
  "unicode-segmentation",
  "unicode-width 0.2.3",
-]
-
-[[package]]
-name = "insta"
-version = "1.49.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b67d3d2e287e4b86c10b3f3b641033d1f89b74bdb39d05f34952e2b9a6fe21cd"
-dependencies = [
- "console",
- "once_cell",
- "similar",
- "tempfile",
 ]
 
 [[package]]
@@ -3952,15 +3966,15 @@ dependencies = [
 
 [[package]]
 name = "mp4"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
+ "aac",
  "aes",
  "av1",
  "bytes",
  "cipher",
+ "codecs",
  "criterion",
- "h264",
- "h265",
  "media-types",
  "thiserror 2.0.21",
  "tracing",
@@ -4903,6 +4917,7 @@ dependencies = [
  "futures",
  "h264",
  "h265",
+ "h26x",
  "hls",
  "jiff 1.1.1",
  "libsm",
@@ -6356,12 +6371,6 @@ name = "simdutf8"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
-
-[[package]]
-name = "similar"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
 
 [[package]]
 name = "simple_asn1"
@@ -8155,12 +8164,14 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "ts"
-version = "0.1.6"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "criterion",
  "h264",
  "h265",
+ "h266",
+ "h26x",
  "media-types",
  "memchr",
  "thiserror 2.0.21",
