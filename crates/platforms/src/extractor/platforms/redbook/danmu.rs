@@ -164,6 +164,10 @@ impl RwpGuestPool {
         }
         queue.push_back(guest);
     }
+    #[cfg(test)]
+    fn idle_count(&self, proxy: &ProxyTarget) -> usize {
+        self.idle.lock().get(proxy).map_or(0, VecDeque::len)
+    }
 }
 
 static GLOBAL_RWP_GUEST_POOL: LazyLock<Arc<RwpGuestPool>> =
@@ -2653,7 +2657,8 @@ mod tests {
         );
     }
 
-    /// Live integration check against an active RedBook room.
+    /// Live integration check against an active RedBook room, including
+    /// dropping once and reconnecting with the pooled guest session.
     /// Run with:
     ///   REDBOOK_LIVE_ROOM_ID=<room_id> cargo test -p platforms-parser redbook::danmu::tests::test_real_connection -- --ignored --nocapture
     #[tokio::test]
@@ -2670,20 +2675,60 @@ mod tests {
         let room_id = std::env::var("REDBOOK_LIVE_ROOM_ID")
             .expect("set REDBOOK_LIVE_ROOM_ID to a live RedBook room id");
         let provider = WebSocketDanmuProvider::new(RedBookDanmu, default_client());
-        let mut items = provider
-            .connect(&room_id, ConnectionConfig::default())
-            .await
-            .expect("connect");
+        let config = ConnectionConfig::default();
 
+        // First connection activates a fresh guest and receives live messages.
+        let mut items = provider
+            .connect(&room_id, config.clone())
+            .await
+            .expect("initial connect");
         let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
-        let mut received = 0usize;
+        let mut first_received = 0usize;
         while let Ok(Some(item)) = tokio::time::timeout_at(deadline, items.recv()).await {
-            println!("{item:?}");
-            received += 1;
-            if received >= 10 {
-                break;
+            println!("[conn1] {item:?}");
+            if matches!(item, DanmuItem::Message(_)) {
+                first_received += 1;
+                if first_received >= 3 {
+                    break;
+                }
             }
         }
-        assert!(received > 0, "expected at least one danmu item");
+        assert!(first_received > 0, "expected live items before disconnect");
+
+        // Drop the connection and wait briefly for the spawned task to return
+        // the guest to the idle pool.
+        drop(items);
+        let checkin_deadline = tokio::time::Instant::now() + Duration::from_secs(3);
+        while global_rwp_guest_pool().idle_count(&ProxyTarget::Direct) == 0 {
+            assert!(
+                tokio::time::Instant::now() < checkin_deadline,
+                "expected dropped connection to return its guest to the pool"
+            );
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+
+        // Second connection checks out the pooled guest (zero HTTP auth calls)
+        // and verifies live chat resumes.
+        let mut items = provider.connect(&room_id, config).await.expect("reconnect");
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
+        let mut second_received = 0usize;
+        while let Ok(Some(item)) = tokio::time::timeout_at(deadline, items.recv()).await {
+            println!("[conn2] {item:?}");
+            if matches!(item, DanmuItem::Message(_)) {
+                second_received += 1;
+                if second_received >= 3 {
+                    break;
+                }
+            }
+        }
+        assert_eq!(
+            global_rwp_guest_pool().idle_count(&ProxyTarget::Direct),
+            0,
+            "second connection should have checked out the pooled guest"
+        );
+        assert!(
+            second_received > 0,
+            "expected live items to resume after reconnecting with pooled guest"
+        );
     }
 }
