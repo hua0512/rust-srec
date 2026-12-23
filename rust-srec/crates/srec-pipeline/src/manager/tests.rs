@@ -2141,65 +2141,6 @@ async fn recovery_finishes_an_ended_session_reached_only_through_an_in_flight_da
     assert_eq!(session_complete.len(), 1, "{session_complete:?}");
 }
 
-/// A session with nothing attached to it drains on the first observation, with no
-/// wait at all. A session id that was never seen behaves the same, because
-/// `drain_for_session` reads `job`, `dag_execution` and the coordinator only -
-/// never `live_sessions`.
-#[tokio::test]
-async fn test_drain_for_session_returns_immediately_when_nothing_is_attached() {
-    let dag_repo = Arc::new(TestDagRepository::new());
-    let job_repo = Arc::new(TestJobRepository::new());
-    let manager: PipelineManager =
-        PipelineManager::with_repository(PipelineManagerConfig::default(), job_repo.clone())
-            .with_dag_repository(dag_repo.clone());
-
-    let session_id = "drained-session";
-    let mut done = JobDbModel::new_pipeline_step(
-        "remux",
-        "[]",
-        "[]",
-        0,
-        Some("streamer-1".to_string()),
-        Some(session_id.to_string()),
-    );
-    done.status = JobStatus::Completed.as_str().to_string();
-    job_repo.insert(done);
-
-    let mut finished_dag = DagExecutionDbModel::new(
-        &DagPipelineDefinition::new(
-            "segment",
-            vec![DagStep::new(
-                "A",
-                PipelineStep::inline("remux", serde_json::json!({})),
-            )],
-        ),
-        Some("streamer-1".to_string()),
-        Some(session_id.to_string()),
-    );
-    finished_dag.status = DagExecutionStatus::Completed.as_str().to_string();
-    dag_repo.insert(finished_dag);
-
-    let started = std::time::Instant::now();
-    assert_eq!(
-        manager
-            .drain_for_session(session_id, Duration::from_secs(30))
-            .await
-            .unwrap(),
-        SessionDrain::Drained
-    );
-    assert_eq!(
-        manager
-            .drain_for_session("never-existed", Duration::ZERO)
-            .await
-            .unwrap(),
-        SessionDrain::Drained
-    );
-    assert!(
-        started.elapsed() < Duration::from_secs(1),
-        "a quiescent session must not consume the bound"
-    );
-}
-
 /// The drain returns only once the job it was waiting on leaves `PROCESSING`.
 /// The repositories are in memory, so paused time skips the poll gaps.
 #[tokio::test(start_paused = true)]

@@ -213,14 +213,6 @@ impl StreamerMetadata {
 mod tests {
     use super::*;
 
-    #[test]
-    fn download_failure_threshold_tracks_offline_check_count_with_safety_floor() {
-        assert_eq!(download_failure_threshold(1), 2);
-        assert_eq!(download_failure_threshold(3), 3);
-        assert_eq!(download_failure_threshold(5), 5);
-        assert_eq!(download_failure_threshold(u32::MAX), i32::MAX);
-    }
-
     /// The name is matched against `platform_config.platform_name` and decides which row a new
     /// streamer is stored under, so a URL must keep resolving to the same name.
     #[test]

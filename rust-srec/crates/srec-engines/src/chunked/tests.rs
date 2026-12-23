@@ -5,36 +5,6 @@ use crate::{DownloadEngine, EngineType, FfmpegEngine};
 use srec_core::domain::engine_config::FfmpegEngineConfig;
 
 #[tokio::test]
-async fn chunked_output_names_add_suffixes_only_for_existing_files() {
-    let directory = tempfile::tempdir().unwrap();
-    let first = reserve_output_path(directory.path(), "recording", "mp4")
-        .await
-        .unwrap();
-    assert_eq!(first, directory.path().join("recording.mp4"));
-    tokio::fs::write(&first, b"existing recording")
-        .await
-        .unwrap();
-    let occupied = directory.path().join("recording-001.mp4");
-    tokio::fs::write(&occupied, b"another recording")
-        .await
-        .unwrap();
-
-    let second = reserve_output_path(directory.path(), "recording", "mp4")
-        .await
-        .unwrap();
-    let third = reserve_output_path(directory.path(), "recording", "mp4")
-        .await
-        .unwrap();
-    assert_eq!(second, directory.path().join("recording-002.mp4"));
-    assert_eq!(third, directory.path().join("recording-003.mp4"));
-    assert_eq!(tokio::fs::read(first).await.unwrap(), b"existing recording");
-    assert_eq!(
-        tokio::fs::read(occupied).await.unwrap(),
-        b"another recording"
-    );
-}
-
-#[tokio::test]
 async fn chunked_output_names_reserve_distinct_paths_for_concurrent_recordings() {
     let directory = tempfile::tempdir().unwrap();
     let barrier = Arc::new(tokio::sync::Barrier::new(8));

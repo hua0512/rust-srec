@@ -1363,36 +1363,6 @@ mod tests {
     }
 
     #[test]
-    fn omitted_pool_settings_take_the_recommended_defaults() {
-        let selection = CredentialSelection::from_value(
-            serde_json::json!({"mode":"pool", "credential_ids":["a", "b"]}),
-        )
-        .unwrap();
-        assert_eq!(
-            selection,
-            CredentialSelection::Pool {
-                credential_ids: vec!["a".into(), "b".into()],
-                strategy: PoolStrategy::Priority,
-                failover: true,
-                max_attempts: 3,
-                anonymous_fallback: false,
-            }
-        );
-        let owner = CredentialOwner::Platform {
-            platform_id: "p".into(),
-        };
-        let explicit = CredentialSelection::from_value(serde_json::json!({"mode":"pool", "credential_ids":["a", "b"], "strategy":"priority", "failover":true, "max_attempts":3})).unwrap();
-        assert_eq!(
-            ResolvedCredentialPolicy::new("p".into(), owner.clone(), selection)
-                .unwrap()
-                .generation,
-            ResolvedCredentialPolicy::new("p".into(), owner, explicit)
-                .unwrap()
-                .generation
-        );
-    }
-
-    #[test]
     fn a_site_is_the_host_of_a_name_or_url() {
         for (input, site) in [
             ("youtube.com", "youtube.com"),

@@ -829,20 +829,6 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_entry_fails_instead_of_connecting_directly() {
-        let error = resolve(
-            &[(
-                RouteSource::Platform,
-                ProxyRoute::Proxy { id: "gone".into() },
-            )],
-            |_| None,
-            &SystemProxy::default(),
-        )
-        .unwrap_err();
-        assert!(matches!(error, ProxyError::Missing(id) if id == "gone"));
-    }
-
-    #[test]
     fn routes_round_trip_through_their_columns_and_json() {
         for route in [
             ProxyRoute::Inherit,

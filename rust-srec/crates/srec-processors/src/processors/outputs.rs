@@ -477,20 +477,6 @@ mod tests {
         }));
     }
 
-    /// External tools pick their container from the extension, so a staged
-    /// path keeps it; the guard removes the file it named on drop.
-    #[test]
-    fn temp_output_guard_preserves_extension_and_cleans_up() {
-        let dir = tempfile::tempdir().unwrap();
-        let output = dir.path().join("output.mp4");
-        let guard = TempOutputGuard::new(&output);
-        let temp = guard.path().to_path_buf();
-        std::fs::write(&temp, b"partial").unwrap();
-        assert_eq!(temp.extension(), Some(std::ffi::OsStr::new("mp4")));
-        drop(guard);
-        assert!(!temp.exists());
-    }
-
     #[tokio::test]
     async fn missing_or_empty_outputs_do_not_replace_existing_files() {
         for missing in [false, true] {

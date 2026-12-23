@@ -131,6 +131,10 @@ mod tests {
                 DownloadFailureKind::Network,
             ),
             (
+                DownloadError::source_exhausted("x"),
+                DownloadFailureKind::SourceUnavailable,
+            ),
+            (
                 DownloadError::http_status(StatusCode::TOO_MANY_REQUESTS, "https://cdn", "fetch"),
                 DownloadFailureKind::RateLimited,
             ),

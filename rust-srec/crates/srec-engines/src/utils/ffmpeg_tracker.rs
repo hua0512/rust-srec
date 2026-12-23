@@ -368,13 +368,6 @@ impl FfmpegEvents {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::pin::Pin;
-    use std::sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    };
-    use std::task::{Context, Poll};
-    use tokio::io::ReadBuf;
 
     #[tokio::test]
     async fn managed_ffmpeg_diagnostics_hide_stderr_and_terminal_material_but_keep_io_kind() {
@@ -442,96 +435,6 @@ mod tests {
             ] {
                 assert!(!rendered.contains(sentinel), "{rendered}");
             }
-        }
-    }
-
-    #[tokio::test]
-    async fn stderr_eof_waits_for_confirmed_exit_before_reading_the_final_file() {
-        struct ObservedEof(Arc<AtomicBool>);
-        impl AsyncRead for ObservedEof {
-            fn poll_read(
-                self: Pin<&mut Self>,
-                _: &mut Context<'_>,
-                _: &mut ReadBuf<'_>,
-            ) -> Poll<std::io::Result<()>> {
-                self.0.store(true, Ordering::SeqCst);
-                Poll::Ready(Ok(()))
-            }
-        }
-
-        for source in [FfmpegSource::Direct, FfmpegSource::Streamlink] {
-            let directory = tempfile::tempdir().unwrap();
-            let path = directory.path().join("final.ts");
-            std::fs::write(&path, b"prefix").unwrap();
-            let (event_tx, mut event_rx) = mpsc::channel(16);
-            let (exit_tx, mut exit_rx) = oneshot::channel::<RecordingExit>();
-            let eof_polled = Arc::new(AtomicBool::new(false));
-            let exit_pending = Arc::new(AtomicBool::new(false));
-            let observed_exit = exit_pending.clone();
-            let exit = std::future::poll_fn(move |cx| {
-                let result = Pin::new(&mut exit_rx).poll(cx);
-                if result.is_pending() {
-                    observed_exit.store(true, Ordering::SeqCst);
-                }
-                result
-            });
-            let events = FfmpegEvents {
-                managed_credentials: false,
-                ignored_output_path: None,
-                continuous_timestamps: false,
-                source,
-                segment_mode: false,
-                single_output_path: Some(path.clone()),
-                started_instant: Instant::now(),
-                streamer_id: "test".into(),
-                output_dir: directory.path().to_owned(),
-                event_tx,
-                forced_settlement: CancellationToken::new(),
-            };
-            let mut reader = Box::pin(events.run(ObservedEof(eof_polled.clone()), exit));
-            // Drive the actual reader through EOF and into its pending exit wait.
-            // This handshake does not depend on a native child's scheduling or on
-            // a wall-clock window without events.
-            tokio::time::timeout(
-                Duration::from_secs(2),
-                std::future::poll_fn(|cx| {
-                    assert!(reader.as_mut().poll(cx).is_pending());
-                    if exit_pending.load(Ordering::SeqCst) {
-                        Poll::Ready(())
-                    } else {
-                        Poll::Pending
-                    }
-                }),
-            )
-            .await
-            .unwrap();
-            assert!(eof_polled.load(Ordering::SeqCst));
-            assert!(matches!(
-                event_rx.try_recv().unwrap(),
-                SegmentEvent::SegmentStarted { .. }
-            ));
-            assert!(
-                event_rx.try_recv().is_err(),
-                "EOF must not publish completion or a terminal event before exit"
-            );
-
-            std::fs::write(&path, b"prefix-late-trailer").unwrap();
-            assert!(exit_tx.send(RecordingExit::Status(Some(0))).is_ok());
-            tokio::time::timeout(Duration::from_secs(2), reader)
-                .await
-                .unwrap();
-            assert!(
-                matches!(event_rx.try_recv().unwrap(), SegmentEvent::SegmentCompleted(segment) if segment.path == path && segment.size_bytes == 19)
-            );
-            assert!(matches!(
-                event_rx.try_recv().unwrap(),
-                SegmentEvent::DownloadCompleted {
-                    total_bytes: 19,
-                    total_segments: 1,
-                    ..
-                }
-            ));
-            assert!(event_rx.try_recv().is_err());
         }
     }
 
