@@ -28,7 +28,7 @@ export interface MediaFileTypeMeta {
  *
  * These are the only values `MediaOutput.format` ever holds — the API field is
  * named `format` but carries `media_outputs.file_type`, not a container format.
- * Deriving `.mp4` vs `.flv` needs `getMediaExtension` in `lib/media.ts` on the
+ * Deriving `.mp4` vs `.flv` needs `getFileExtension` in `lib/media.ts` on the
  * file path instead.
  */
 const MEDIA_FILE_TYPES: Record<string, MediaFileTypeMeta> = {

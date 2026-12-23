@@ -84,7 +84,7 @@ import {
   getDirectDownloadFileDownloadUrl,
   getDirectDownloadFileUrl,
 } from '@/lib/url';
-import { resolvePlayerMediaType } from '@/lib/media';
+import { playerMediaTypeForFile } from '@/lib/media';
 import { isLocalDesktopBackend } from '@/desktop/desktop-auth';
 import { openDesktopExternalUrl } from '@/desktop/desktop-settings';
 import { isDesktopBuild } from '@/utils/desktop';
@@ -724,10 +724,7 @@ function DownloadsPage() {
                 <PlayerCard
                   url={playingUrl}
                   title={playingFile.file.filename}
-                  mediaType={resolvePlayerMediaType(
-                    undefined,
-                    playingFile.file.filename,
-                  )}
+                  mediaType={playerMediaTypeForFile(playingFile.file.filename)}
                   isLive={false}
                 />
               </Suspense>
