@@ -39,3 +39,4 @@
 ## Web interface
 
 - Fixed the recording player dialog on **Sessions** opening too narrow, hiding its close button and clipping player controls in shorter browser windows. The dialog now opens at full player width with a visible close button and fits the video frame inside shorter windows.
+- Fixed recordings and downloads with `#` in their file name, usually from a stream title such as `Ranked #3`, having no play button in the web interface or the desktop app.

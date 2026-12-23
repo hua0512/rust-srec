@@ -1,7 +1,9 @@
 import {
   findDanmuOutput,
+  isExternallyPlayable,
   isPlayable,
   normalizePlayerMediaType,
+  playerMediaTypeForFile,
   resolvePlayerMediaType,
 } from '../media';
 
@@ -46,12 +48,6 @@ describe('player media type resolution', () => {
 });
 
 describe('isPlayable', () => {
-  it('accepts supported extensions and ignores query strings', () => {
-    expect(
-      isPlayable({ format: 'VIDEO', file_path: '/recordings/video.mp4?v=1' }),
-    ).toBe(true);
-  });
-
   it('rejects non-media outputs and misleading suffixes', () => {
     expect(
       isPlayable({ format: 'THUMBNAIL', file_path: '/recordings/image.mp4' }),
@@ -59,6 +55,20 @@ describe('isPlayable', () => {
     expect(
       isPlayable({ format: 'VIDEO', file_path: '/recordings/video.mp4.tmp' }),
     ).toBe(false);
+  });
+});
+
+describe('recorded files with # or ? in their name', () => {
+  it.each([
+    ['/rec/Alice/title #1.flv', 'flv'],
+    ['C:\\rec\\Alice\\v1.2 #3.ts', 'mpegts'],
+    ['/rec/#Alice/why? #2.MP4', 'mp4'],
+  ])('plays %s as %s', (file_path, mediaType) => {
+    const output = { format: 'VIDEO', file_path };
+
+    expect(playerMediaTypeForFile(file_path)).toBe(mediaType);
+    expect(isPlayable(output)).toBe(true);
+    expect(isExternallyPlayable(output)).toBe(true);
   });
 });
 

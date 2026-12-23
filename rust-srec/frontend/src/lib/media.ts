@@ -69,9 +69,9 @@ const MEDIA_TYPE_ALIASES: Readonly<Record<string, PlayerMediaType>> = {
   auto: 'auto',
 };
 
-function getMediaExtension(value: string): string | undefined {
-  const path = value.split(/[?#]/, 1)[0]?.replaceAll('\\', '/');
-  const fileName = path?.split('/').pop();
+/** Not for URLs: `#` and `?` are ordinary characters in a file name. */
+function getFileExtension(path: string): string | undefined {
+  const fileName = path.replaceAll('\\', '/').split('/').pop();
   if (!fileName) return undefined;
 
   const extensionIndex = fileName.lastIndexOf('.');
@@ -82,6 +82,10 @@ function getMediaExtension(value: string): string | undefined {
   return fileName.slice(extensionIndex + 1).toLowerCase();
 }
 
+function getUrlExtension(url: string): string | undefined {
+  return getFileExtension(url.split(/[?#]/, 1)[0] ?? '');
+}
+
 export function normalizePlayerMediaType(
   value: string | null | undefined,
 ): PlayerMediaType | undefined {
@@ -89,6 +93,12 @@ export function normalizePlayerMediaType(
   return MEDIA_TYPE_ALIASES[value.trim().toLowerCase().replace(/^\./, '')];
 }
 
+/** The player type of a recorded or downloaded file, from its path or name. */
+export function playerMediaTypeForFile(path: string): PlayerMediaType {
+  return normalizePlayerMediaType(getFileExtension(path)) ?? 'auto';
+}
+
+/** Sources are read as URLs; use `playerMediaTypeForFile` for a file path. */
 export function resolvePlayerMediaType(
   explicitType: string | null | undefined,
   ...sources: Array<string | null | undefined>
@@ -98,7 +108,7 @@ export function resolvePlayerMediaType(
 
   for (const source of sources) {
     if (!source) continue;
-    const extension = getMediaExtension(source);
+    const extension = getUrlExtension(source);
     const detectedType = normalizePlayerMediaType(extension);
     if (detectedType) return detectedType;
   }
@@ -115,7 +125,7 @@ export function isPlayable(output: {
     return false;
 
   // Whitelist supported extensions
-  const extension = getMediaExtension(output.file_path);
+  const extension = getFileExtension(output.file_path);
 
   return extension !== undefined && PLAYABLE_EXTENSIONS.has(extension);
 }
@@ -132,7 +142,7 @@ export function isExternallyPlayable(output: {
   if (format !== 'VIDEO' && format !== 'AUDIO') {
     return false;
   }
-  const extension = getMediaExtension(output.file_path);
+  const extension = getFileExtension(output.file_path);
   return extension !== undefined && EXTERNAL_PLAYABLE_EXTENSIONS.has(extension);
 }
 

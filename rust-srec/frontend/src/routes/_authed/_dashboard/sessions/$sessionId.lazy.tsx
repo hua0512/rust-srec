@@ -46,7 +46,7 @@ import {
   openRecordingInPlayer,
   revealItemInDir,
 } from '@/utils/tauri';
-import { findDanmuOutput, resolvePlayerMediaType } from '@/lib/media';
+import { findDanmuOutput, playerMediaTypeForFile } from '@/lib/media';
 import { resolvePlaybackTarget } from '@/lib/session-playback';
 import { errorMessage, isNotFoundError } from '@/lib/api-error';
 import type { MediaOutput } from '@/api/schemas/system';
@@ -624,8 +624,7 @@ function SessionDetailPage() {
                         playingOutput.file_path.split(/[/\\]/).pop() ??
                         playingOutput.file_path
                       }
-                      mediaType={resolvePlayerMediaType(
-                        undefined,
+                      mediaType={playerMediaTypeForFile(
                         playingOutput.file_path,
                       )}
                       isLive={false}
