@@ -36,15 +36,21 @@ fn encode(bytes: &[u8], alphabet: &[u8; 64]) -> String {
 }
 
 pub(super) fn sign(content: &str, a1: &str) -> String {
-    sign_with_parameters(
+    sign_with_timestamp(content, a1).0
+}
+
+pub(super) fn sign_with_timestamp(content: &str, a1: &str) -> (String, u64) {
+    let timestamp = jiff::Timestamp::now().as_millisecond().max(0) as u64;
+    let signature = sign_with_parameters(
         content,
         a1,
-        jiff::Timestamp::now().as_millisecond() as u64,
+        timestamp,
         rand::random(),
         rand::random_range(10..=50),
         rand::random_range(15..=50),
         rand::random_range(900..=1200),
-    )
+    );
+    (signature, timestamp)
 }
 
 fn sign_with_parameters(

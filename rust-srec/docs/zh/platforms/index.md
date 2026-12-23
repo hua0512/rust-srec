@@ -17,7 +17,7 @@ rust-srec 支持 14 个直播平台，可自动检测并录制直播流。
 | [AcFun](./others.md#acfun) | `live.acfun.cn/live/{room_id}` | FLV | ❌ |
 | [PandaTV](./others.md#pandatv) | `pandalive.co.kr/play/{id}` | HLS | ❌ |
 | [Picarto](./others.md#picarto) | `picarto.tv/{user}` | HLS/MP4 | ❌ |
-| [小红书](./others.md#小红书) | `xhslink.{com,cn}/{m,o,a,n}/{id}`、`xiaohongshu.com/livestream/{id}`、`rednote.com/livestream/{id}` | FLV/HLS | ❌ |
+| [小红书](./others.md#小红书) | `xhslink.{com,cn}/{m,o,a,n}/{id}`、`xiaohongshu.com/livestream/{id}`、`rednote.com/livestream/{id}` | FLV/HLS | ✅ |
 | [Twitcasting](./others.md#twitcasting) | `twitcasting.tv/{user}` | HLS | ✅ |
 | [微博](./others.md#微博) | `weibo.com/u/{uid}`, `m.weibo.cn/u/{uid}`, `weibo.com/l/wblive/p/show/{id}` | FLV/HLS | ❌ |
 
@@ -73,7 +73,7 @@ Bigo 没有这类批量查询接口。在 Bigo 平台上，同一个开关用于
 
 ### 弹幕关闭时结束录制 {#end-stream-on-danmu-stream-closed}
 
-在开启弹幕采集的同时启用 **弹幕关闭时结束录制**（`end_stream_on_danmu_stream_closed`）后，当平台通过弹幕通道发出明确的关播信号时，rust-srec 会将其判定为直播已结束并及时收尾录制，而不必等待媒体流停顿超时。目前支持 **哔哩哔哩**、**抖音**、**斗鱼**、**虎牙**、**Twitch**、**TikTok** 和 **Twitcasting**。
+在开启弹幕采集的同时启用 **弹幕关闭时结束录制**（`end_stream_on_danmu_stream_closed`）后，当平台通过弹幕通道发出明确的关播信号时，rust-srec 会将其判定为直播已结束并及时收尾录制，而不必等待媒体流停顿超时。目前支持 **哔哩哔哩**、**抖音**、**斗鱼**、**虎牙**、**Twitch**、**TikTok**、**小红书** 和 **Twitcasting**。
 
 ### 标题变化时分段 {#split-on-title-change}
 

@@ -168,6 +168,7 @@ const SPENT_LABELS: Record<string, MessageDescriptor> = {
   bilibili_gold: msg`Spent (CNY)`,
   douyin_diamond: msg({ message: 'Spent (diamonds)', context: 'Douyin' }),
   douyu_fin_cent: msg`Spent (fins)`,
+  redbook_coin: msg({ message: 'Spent (coins)', context: 'Redbook' }),
   tiktok_coin: msg`Spent (coins)`,
   bigo_diamond: msg({ message: 'Spent (diamonds)', context: 'Bigo' }),
   twitch_bit: msg`Spent (Bits)`,

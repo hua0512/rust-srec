@@ -261,6 +261,13 @@ impl fmt::Debug for BigoConfig {
     }
 }
 
+/// RedBook platform-specific configuration
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct RedBookConfig {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub end_stream_on_danmu_stream_closed: Option<bool>,
+}
+
 /// Streamlink *extractor* configuration.
 ///
 /// Distinct from `StreamlinkEngineConfig`, which configures the streamlink download engine.

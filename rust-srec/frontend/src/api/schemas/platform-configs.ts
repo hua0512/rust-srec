@@ -218,6 +218,7 @@ export const WeiboConfigSchema = z
 // Redbook platform-specific configuration
 export const RedBookConfigSchema = z
   .object({
+    end_stream_on_danmu_stream_closed: z.boolean().nullable().optional(),
     batch_detection: z.boolean().nullable().optional(),
   })
   .strict();

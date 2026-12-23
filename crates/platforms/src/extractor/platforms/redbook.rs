@@ -1,4 +1,5 @@
 mod builder;
+pub(crate) mod danmu;
 mod guest;
 mod metadata;
 mod models;

@@ -29,12 +29,13 @@ pub(super) const WEB_ACTIVATE_URL: &str =
 pub(super) const WEB_ORIGIN: &str = "https://www.xiaohongshu.com";
 pub(super) const WEB_REFERER: &str = "https://www.xiaohongshu.com/";
 const MAX_ROUTE_GUEST_SLOTS: usize = 64;
-const RISK_CONTROL_CODE: i64 = 300_012;
+pub(super) const RISK_CONTROL_CODE: i64 = 300_012;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct WebGuestCredentials {
     pub(super) a1: String,
     pub(super) web_session: String,
+    pub(super) user_id: Option<String>,
 }
 
 #[derive(Default)]
@@ -68,6 +69,7 @@ struct ActivateResponse {
 #[derive(Deserialize)]
 struct ActivateData {
     session: Option<String>,
+    user_id: Option<String>,
 }
 
 impl WebGuestPool {
@@ -103,7 +105,7 @@ impl WebGuestPool {
             return Ok(creds);
         }
 
-        let creds = activate_web_guest(client, proxy, rate_limiter, activate_url).await?;
+        let creds = activate_web_guest(client, proxy, rate_limiter, activate_url, None).await?;
         *slot.cached.lock() = Some(creds.clone());
         Ok(creds)
     }
@@ -149,16 +151,10 @@ pub(super) fn generate_web_id(a1: &str) -> String {
     hex
 }
 
-async fn activate_web_guest(
+fn build_activate_request(
     client: &Client,
-    proxy: &ProxyTarget,
-    rate_limiter: &RedBookRateLimiter,
     activate_url: &str,
-) -> Result<WebGuestCredentials, ExtractorError> {
-    rate_limiter
-        .acquire(proxy, RedBookEndpoint::WebGuestActivate)
-        .await?;
-
+) -> Result<(String, reqwest::RequestBuilder), ExtractorError> {
     let url =
         reqwest::Url::parse(activate_url).map_err(|e| ExtractorError::InvalidUrl(e.to_string()))?;
     let a1 = generate_a1();
@@ -187,22 +183,20 @@ async fn activate_web_guest(
         .map_err(|e| ExtractorError::ValidationError(format!("Invalid X-s header: {e}")))?;
     headers.insert("X-s", sig_header);
 
-    let response = client.post(url).headers(headers).body(body).send().await?;
-    rate_limiter.check_http_throttle(proxy, RedBookEndpoint::WebGuestActivate, &response)?;
-    let response = ExtractorError::check_response(response)?;
-    let parsed: ActivateResponse = response.json().await?;
-    if parsed.code == Some(RISK_CONTROL_CODE) {
-        return Err(rate_limiter.record_throttle(
-            proxy,
-            RedBookEndpoint::WebGuestActivate,
-            RISK_CONTROL_CODE.to_string(),
-            None,
-        ));
-    }
-    let session = parsed
-        .data
-        .and_then(|data| data.session)
-        .filter(|session| !session.is_empty());
+    Ok((a1, client.post(url).headers(headers).body(body)))
+}
+
+fn parse_activate_response(
+    parsed: ActivateResponse,
+    a1: String,
+) -> Result<WebGuestCredentials, ExtractorError> {
+    let (session, user_id) = match parsed.data {
+        Some(data) => (
+            data.session.filter(|s| !s.is_empty()),
+            data.user_id.filter(|u| !u.is_empty()),
+        ),
+        None => (None, None),
+    };
     if !parsed.success || parsed.code != Some(0) {
         return Err(ExtractorError::ValidationError(format!(
             "RedBook Web guest activation failed (code: {:?})",
@@ -214,9 +208,44 @@ async fn activate_web_guest(
             "RedBook Web guest activation returned no session".to_owned(),
         ));
     };
+    Ok(WebGuestCredentials {
+        a1,
+        web_session,
+        user_id,
+    })
+}
+
+pub(super) async fn activate_web_guest(
+    client: &Client,
+    proxy: &ProxyTarget,
+    rate_limiter: &RedBookRateLimiter,
+    activate_url: &str,
+    timeout: Option<std::time::Duration>,
+) -> Result<WebGuestCredentials, ExtractorError> {
+    rate_limiter
+        .acquire(proxy, RedBookEndpoint::WebGuestActivate)
+        .await?;
+
+    let (a1, mut request) = build_activate_request(client, activate_url)?;
+    if let Some(timeout) = timeout {
+        request = request.timeout(timeout);
+    }
+    let response = request.send().await?;
+    rate_limiter.check_http_throttle(proxy, RedBookEndpoint::WebGuestActivate, &response)?;
+    let response = ExtractorError::check_response(response)?;
+    let parsed: ActivateResponse = response.json().await?;
+    if parsed.code == Some(RISK_CONTROL_CODE) {
+        return Err(rate_limiter.record_throttle(
+            proxy,
+            RedBookEndpoint::WebGuestActivate,
+            RISK_CONTROL_CODE.to_string(),
+            None,
+        ));
+    }
+    let creds = parse_activate_response(parsed, a1)?;
 
     rate_limiter.record_success(proxy, RedBookEndpoint::WebGuestActivate);
-    Ok(WebGuestCredentials { a1, web_session })
+    Ok(creds)
 }
 
 #[cfg(test)]

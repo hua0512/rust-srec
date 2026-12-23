@@ -17,7 +17,7 @@ rust-srec supports 14 streaming platforms with automatic stream detection and re
 | [AcFun](./others.md#acfun) | `live.acfun.cn/live/{room_id}` | FLV | ❌ |
 | [PandaTV](./others.md#pandatv) | `pandalive.co.kr/play/{id}` | HLS | ❌ |
 | [Picarto](./others.md#picarto) | `picarto.tv/{user}` | HLS/MP4 | ❌ |
-| [Redbook](./others.md#redbook-小红书) | `xhslink.{com,cn}/{m,o,a,n}/{id}`, `xiaohongshu.com/livestream/{id}`, `rednote.com/livestream/{id}` | FLV/HLS | ❌ |
+| [Redbook](./others.md#redbook-小红书) | `xhslink.{com,cn}/{m,o,a,n}/{id}`, `xiaohongshu.com/livestream/{id}`, `rednote.com/livestream/{id}` | FLV/HLS | ✅ |
 | [Twitcasting](./others.md#twitcasting) | `twitcasting.tv/{user}` | HLS | ✅ |
 | [Weibo](./others.md#weibo) | `weibo.com/u/{uid}`, `m.weibo.cn/u/{uid}`, `weibo.com/l/wblive/p/show/{id}` | FLV/HLS | ❌ |
 
@@ -73,7 +73,7 @@ Batch detection for additional platforms is available in the [Premium](/premium)
 
 ### Ending recordings on danmu close {#end-stream-on-danmu-stream-closed}
 
-When **End stream on danmu stream closed** (`end_stream_on_danmu_stream_closed`) is enabled alongside danmu collection, rust-srec treats a platform's explicit stream-closed signal on the danmu channel as the end of the broadcast so recording wraps up promptly instead of waiting for stalled media timeouts. Supported on **Bilibili**, **Douyin**, **Douyu**, **Huya**, **Twitch**, **TikTok**, and **Twitcasting**.
+When **End stream on danmu stream closed** (`end_stream_on_danmu_stream_closed`) is enabled alongside danmu collection, rust-srec treats a platform's explicit stream-closed signal on the danmu channel as the end of the broadcast so recording wraps up promptly instead of waiting for stalled media timeouts. Supported on **Bilibili**, **Douyin**, **Douyu**, **Huya**, **Twitch**, **TikTok**, **Redbook**, and **Twitcasting**.
 
 ### Splitting recordings on title change {#split-on-title-change}
 
