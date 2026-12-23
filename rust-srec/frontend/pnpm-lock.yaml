@@ -239,14 +239,14 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
       '@tanstack/react-devtools':
-        specifier: ^0.10.15
-        version: 0.10.15(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(csstype@3.2.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.10.17
+        version: 0.10.17(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(csstype@3.2.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
-        specifier: ^5.108.7
-        version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^5.108.9
+        version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
       '@tanstack/react-query-devtools':
-        specifier: ^5.108.7
-        version: 5.108.7(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^5.108.9
+        version: 5.108.9(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)
       '@tanstack/react-router':
         specifier: 1.171.0
         version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -366,8 +366,8 @@ importers:
         specifier: ^6.13.0
         version: 6.13.0(@babel/core@7.29.20(supports-color@7.2.0))(@lingui/babel-plugin-lingui-macro@6.13.0(@babel/core@7.29.20(supports-color@7.2.0)))(rolldown@1.5.0)(supports-color@7.2.0)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
       '@tanstack/devtools-vite':
-        specifier: ^0.8.7
-        version: 0.8.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
+        specifier: ^0.8.8
+        version: 0.8.8(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
@@ -2088,8 +2088,8 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/devtools-bundler-core@0.1.4':
-    resolution: {integrity: sha512-NaDbpESGyGLV4XPbLsL1b7XeGnYovbnRjoTZ9LoAwllaaposdcrgtBsAcbdr0n4p+mltEVrUB6AFpvAmjj0VGQ==}
+  '@tanstack/devtools-bundler-core@0.1.5':
+    resolution: {integrity: sha512-a/Gru04UJk3Hsd9AXB1RY8ocv5MOqTcntdCMuDyb81B5g76J6LlJfOYkbrTN8OMM1c+Cifk54/KEz/Fr+jGdnw==}
     engines: {node: '>=18'}
 
   '@tanstack/devtools-client@0.0.8':
@@ -2104,14 +2104,14 @@ packages:
     resolution: {integrity: sha512-MiBx6Ybr65MFatCnk8IJzhGxd4hvsvEap4aT0gXOC274rV4hm0UPNHxznB5KGYtu84aXrIAsJEBElqzdPe+eeg==}
     engines: {node: '>=18'}
 
-  '@tanstack/devtools-vite@0.8.7':
-    resolution: {integrity: sha512-usKCkvLFmm/4JUIPRO7a+inv2pHeB0MtJ/P+CgWhiAeJQHq/Sx9XJSb1nvGELIg4VSDFsuPSQ2FqxQSZONV2kQ==}
+  '@tanstack/devtools-vite@0.8.8':
+    resolution: {integrity: sha512-6awOQOq8jogBG23dL6W2QFKONkPrTPGlrHatXKp3kQF7ZPxHDskxaKmKVvhKDicFAfLHYI63SWXQtCTcZhaAQA==}
     engines: {node: '>=18'}
     peerDependencies:
       vite: ^6.0.0 || ^7.0.0 || ^8.0.0
 
-  '@tanstack/devtools@0.17.0':
-    resolution: {integrity: sha512-k0ElL62mtlJQ9hY8eSEBH67rG8my0a3WBEoYLH+RaKygqGrkuhtBVEf0WkgxooVsTY9inmBDrjDRL0VY5kUoYw==}
+  '@tanstack/devtools@0.17.2':
+    resolution: {integrity: sha512-Ga64Q5aClZPe7GyhhfHFjs4y5jqB5AVW+1xY5IVwyx2dyY1QF9W8CjbRtNgRK7I2qeqNKPmN9TB1oSeFYX3SMw==}
     engines: {node: '>=18'}
 
   '@tanstack/history@1.162.5':
@@ -2122,14 +2122,14 @@ packages:
     resolution: {integrity: sha512-DIpUSOhPfQ7u/qfUi/Wgm0wBO56MyBYXGvnlI0NcauDRPqdBUlAZZjW2Dxm92m+k1UWVhKw8YJ4f47+75Aujyw==}
     engines: {node: '>=20'}
 
-  '@tanstack/query-core@5.108.7':
-    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
 
-  '@tanstack/query-devtools@5.108.7':
-    resolution: {integrity: sha512-DgiE1iKQII3hkONq63F44HsZr+QJ0O/TZSyECP55onl/t5KiiOqjJP7r0sJwBH9UKAOVbZf7ezp4DjIf/VgkKA==}
+  '@tanstack/query-devtools@5.108.9':
+    resolution: {integrity: sha512-cEFjN67tCiIZnEZF+DxtBJPzcgmbkoC4MTe841uyyTsEAbeY2XvPNc808oUETRsLXLrOCSOsVe5P5MyU/TXakA==}
 
-  '@tanstack/react-devtools@0.10.15':
-    resolution: {integrity: sha512-/PmIRlJfGDfkdgHIEUSw9Q8Eb+2o15MVhFzfujdbR9gj9DR/dDDctz7mWNp1bzy//WYaLFIisXC6SUGtcFPeZA==}
+  '@tanstack/react-devtools@0.10.17':
+    resolution: {integrity: sha512-rOyrMvzGxFvZda6RibQMAQ/1+Duifcvhhfg73rC+ZSB1z//NOAhDZ+qMq0xnul1fsFlzTpW7llFUNpnvxoxbsg==}
     engines: {node: '>=18'}
     peerDependencies:
       '@types/react': '>=16.8'
@@ -2137,18 +2137,18 @@ packages:
       react: '>=16.8'
       react-dom: '>=16.8'
 
-  '@tanstack/react-query-devtools@5.108.7':
-    resolution: {integrity: sha512-o4yU7DBNK0ep/lsuuNi6qIPZH/eGhCl6IDI1p5Cg7YUsGKQR/JQyUx78+l7L01pG53PuBdaR6HZczrOwkFfC6w==}
+  '@tanstack/react-query-devtools@5.108.9':
+    resolution: {integrity: sha512-beqxNtVyCv5BkairWsNS8moazD0KfgiVjehbviAeYjJq2xmDjP/8p2JEFfPI7kUXFk4c5JgmDYvyPzyDGF+8yg==}
     peerDependencies:
-      '@tanstack/react-query': ^5.108.7
+      '@tanstack/react-query': ^5.108.9
       '@types/react': ^18 || ^19
       react: ^18 || ^19
     peerDependenciesMeta:
       '@types/react':
         optional: true
 
-  '@tanstack/react-query@5.108.7':
-    resolution: {integrity: sha512-vM3UWn7Q+0GYWrYl3ijwJMr6M77tbZfxNZjnsgT2yYAbr3D5jL7JqfLS/yWCICeAc3TWLCIvshTxH0i3+vqL5A==}
+  '@tanstack/react-query@5.108.9':
+    resolution: {integrity: sha512-YXyY8FDAJhBCoHvvHjbNCHsjIOgUMNMMmzrV+SMGzkMrLtxFOgPP7C0bvtEOQhYFmNqWVQa07xf93IbaX8aiww==}
     peerDependencies:
       '@types/react': ^18 || ^19
       react: ^18 || ^19
@@ -5383,7 +5383,7 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)
 
-  '@tanstack/devtools-bundler-core@0.1.4(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
+  '@tanstack/devtools-bundler-core@0.1.5(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
     dependencies:
       '@tanstack/devtools-client': 0.0.8
       '@tanstack/devtools-event-bus': 0.4.3
@@ -5411,9 +5411,9 @@ snapshots:
 
   '@tanstack/devtools-event-client@0.5.1': {}
 
-  '@tanstack/devtools-vite@0.8.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))':
+  '@tanstack/devtools-vite@0.8.8(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0))':
     dependencies:
-      '@tanstack/devtools-bundler-core': 0.1.4(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+      '@tanstack/devtools-bundler-core': 0.1.5(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
       '@tanstack/devtools-client': 0.0.8
       '@tanstack/devtools-event-bus': 0.4.3
       chalk: 5.6.2
@@ -5424,7 +5424,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@tanstack/devtools@0.17.0(csstype@3.2.4)':
+  '@tanstack/devtools@0.17.2(csstype@3.2.4)':
     dependencies:
       '@neodrag/core': 3.0.0-next.11
       '@tanstack/devtools-client': 0.0.8
@@ -5442,24 +5442,24 @@ snapshots:
     dependencies:
       remove-accents: 0.5.0
 
-  '@tanstack/query-core@5.108.7': {}
+  '@tanstack/query-core@5.108.9': {}
 
-  '@tanstack/query-devtools@5.108.7':
+  '@tanstack/query-devtools@5.108.9':
     dependencies:
       '@kobalte/core': 0.13.15(solid-js@1.9.21)
       '@solid-primitives/keyed': 1.5.3(solid-js@1.9.21)
       '@solid-primitives/resize-observer': 2.2.2(solid-js@1.9.21)
       '@solid-primitives/storage': 1.3.11(solid-js@1.9.21)
       '@tanstack/match-sorter-utils': 9.2.6
-      '@tanstack/query-core': 5.108.7
+      '@tanstack/query-core': 5.108.9
       '@tanstack/solid-virtual': 3.14.0(solid-js@1.9.21)
       solid-js: 1.9.21
       solid-transition-group: 0.2.3(solid-js@1.9.21)
       superjson: 2.2.7
 
-  '@tanstack/react-devtools@0.10.15(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(csstype@3.2.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@tanstack/react-devtools@0.10.17(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(csstype@3.2.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@tanstack/devtools': 0.17.0(csstype@3.2.4)
+      '@tanstack/devtools': 0.17.2(csstype@3.2.4)
       '@types/react': 19.3.4
       '@types/react-dom': 19.3.0(@types/react@19.3.4)
       react: 19.3.1
@@ -5469,17 +5469,17 @@ snapshots:
       - csstype
       - utf-8-validate
 
-  '@tanstack/react-query-devtools@5.108.7(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query-devtools@5.108.9(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-devtools': 5.108.7
-      '@tanstack/react-query': 5.108.7(@types/react@19.3.4)(react@19.3.1)
+      '@tanstack/query-devtools': 5.108.9
+      '@tanstack/react-query': 5.108.9(@types/react@19.3.4)(react@19.3.1)
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
 
-  '@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1)':
+  '@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1)':
     dependencies:
-      '@tanstack/query-core': 5.108.7
+      '@tanstack/query-core': 5.108.9
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.4
