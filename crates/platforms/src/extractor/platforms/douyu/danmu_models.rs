@@ -2,9 +2,12 @@
 //!
 //! Defines message types and structures used in the Douyu danmu protocol.
 
-use rustc_hash::FxHashMap;
+use std::hash::{Hash, Hasher};
+use std::str::FromStr;
 
-use super::stt::{SttMap, stt_encode};
+use rustc_hash::{FxHashMap, FxHasher};
+
+use super::stt::{SttMap, stt_decode, stt_encode, stt_unescape};
 
 /// Message types used in the Douyu danmu protocol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,7 +24,7 @@ pub enum DouyuMessageType {
     KeepAlive,
     /// Chat message
     ChatMsg,
-    /// Gift message
+    /// Gift message, to one recipient (`dgb`) or to several at once (`bdgb`)
     Gift,
     /// User enter room
     UserEnter,
@@ -39,7 +42,7 @@ impl DouyuMessageType {
             "mrkl" => Self::Heartbeat,
             "keeplive" | "pingreq" => Self::KeepAlive,
             "chatmsg" => Self::ChatMsg,
-            "dgb" => Self::Gift,
+            "dgb" | "bdgb" => Self::Gift,
             "uenter" => Self::UserEnter,
             _ => Self::Unknown,
         }
@@ -172,16 +175,26 @@ pub struct DouyuGiftMessage {
     pub nickname: String,
     /// Sender's user ID
     pub uid: String,
-    /// Gift ID
-    pub gift_id: String,
+    /// Gift ID, zero for some backpack items
+    pub gift_id: u64,
+    /// Item ID when the gift came from the sender's backpack, which holds free
+    /// items such as fan glow sticks
+    pub backpack_id: Option<u64>,
     /// Gift name
     pub gift_name: String,
-    /// Gift count
-    pub gift_count: u32,
-    /// Room ID
-    pub room_id: String,
-    /// Gift hits/combo
-    pub hits: u32,
+    /// Gifts sent to each recipient at once
+    pub batch: u32,
+    /// Who received the gift: the host, or people on the seats of a voice room
+    pub recipients: Vec<DouyuGiftRecipient>,
+}
+
+/// One recipient of a gift. Each has a combo of their own.
+#[derive(Debug, Clone, Copy)]
+pub struct DouyuGiftRecipient {
+    /// Recipient's user ID
+    pub uid: u64,
+    /// Gifts received since the combo began, including this batch
+    pub combo_total: u32,
 }
 
 impl DouyuGiftMessage {
@@ -189,28 +202,58 @@ impl DouyuGiftMessage {
     pub fn from_map(map: &SttMap<'_>) -> Option<Self> {
         // Required fields
         let nickname = map.get("nn")?.to_string();
-        let gift_id = map.get("gfid")?.to_string();
+        let gift_name = map.get("gfn")?.to_string();
 
         // Optional fields with defaults
-        let uid = map.get("uid").map(|s| s.to_string()).unwrap_or_default();
-        let room_id = map.get("rid").map(|s| s.to_string()).unwrap_or_default();
-        let gift_name = map
-            .get("gfname")
-            .map(|s| s.to_string())
-            .unwrap_or_else(|| "Gift".to_string());
-        let gift_count = map.get("gfcnt").and_then(|s| s.parse().ok()).unwrap_or(1);
-        let hits = map.get("hits").and_then(|s| s.parse().ok()).unwrap_or(0);
+        let batch = number(map, "gfcnt").unwrap_or(1);
+        let recipients = match map.get("rlist") {
+            // A list of maps, escaped once more than a plain value.
+            Some(list) => list
+                .split('/')
+                .filter(|recipient| !recipient.is_empty())
+                .map(|recipient| {
+                    let recipient = stt_unescape(recipient);
+                    let recipient = stt_decode(&recipient);
+                    let batches: u32 = number(&recipient, "bcnt").unwrap_or(1);
+                    DouyuGiftRecipient {
+                        uid: number(&recipient, "uid").unwrap_or_default(),
+                        combo_total: batches.saturating_mul(batch),
+                    }
+                })
+                .collect(),
+            None => vec![DouyuGiftRecipient {
+                uid: number(map, "receive_uid").unwrap_or_default(),
+                combo_total: number(map, "hits").unwrap_or(batch),
+            }],
+        };
 
         Some(Self {
             nickname,
-            uid,
-            gift_id,
+            uid: map.get("uid").map(|s| s.to_string()).unwrap_or_default(),
+            gift_id: number(map, "gfid").unwrap_or_default(),
+            backpack_id: number(map, "pid").filter(|id| *id != 0),
             gift_name,
-            gift_count,
-            room_id,
-            hits,
+            batch,
+            recipients,
         })
     }
+
+    /// Identifies the kind of combo a recipient is getting. Douyu gives combos
+    /// no ID, and starts a new one when the sender changes any of these.
+    pub fn combo_kind(&self, recipient: &DouyuGiftRecipient) -> i64 {
+        let mut hasher = FxHasher::default();
+        // The gift ID of a backpack item depends on the message type.
+        match self.backpack_id {
+            Some(item) => (true, item).hash(&mut hasher),
+            None => (false, self.gift_id).hash(&mut hasher),
+        }
+        (self.batch, recipient.uid).hash(&mut hasher);
+        hasher.finish().cast_signed()
+    }
+}
+
+fn number<T: FromStr>(map: &SttMap<'_>, key: &str) -> Option<T> {
+    map.get(key)?.parse().ok()
 }
 
 /// Parse the message type from an STT-decoded map.

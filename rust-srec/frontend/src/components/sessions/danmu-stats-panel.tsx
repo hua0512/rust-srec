@@ -167,6 +167,7 @@ function findHighlightChartPoint(
 const SPENT_LABELS: Record<string, MessageDescriptor> = {
   bilibili_gold: msg`Spent (CNY)`,
   douyin_diamond: msg({ message: 'Spent (diamonds)', context: 'Douyin' }),
+  douyu_fin_cent: msg`Spent (fins)`,
   tiktok_coin: msg`Spent (coins)`,
   bigo_diamond: msg({ message: 'Spent (diamonds)', context: 'Bigo' }),
   twitch_bit: msg`Spent (Bits)`,
@@ -175,8 +176,15 @@ const SPENT_LABELS: Record<string, MessageDescriptor> = {
 
 /** The amount to show under the `SPENT_LABELS` entry of the currency. */
 function spentAmount(spent: { coins: number; coin: string }): number {
-  // Bilibili sells 1000 gold for a yuan and shows viewers prices in yuan.
-  return spent.coin === 'bilibili_gold' ? spent.coins / 1000 : spent.coins;
+  switch (spent.coin) {
+    // Bilibili sells 1000 gold for a yuan and shows viewers prices in yuan.
+    case 'bilibili_gold':
+      return spent.coins / 1000;
+    case 'douyu_fin_cent':
+      return spent.coins / 100;
+    default:
+      return spent.coins;
+  }
 }
 
 interface RankPayload {

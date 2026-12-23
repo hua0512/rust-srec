@@ -11,7 +11,7 @@ https://www.douyu.com/{room_id}
 ## Features
 
 - ✅ FLV streams (including mixed PK streams)
-- ✅ Danmaku collection
+- ✅ Danmaku collection (chat and gifts)
 - ✅ Multiple quality options (via `rate` selection)
 - ✅ CDN selection support
 - ✅ Interactive game stream detection
@@ -29,6 +29,7 @@ Douyu batch detection is available in the [Premium](/premium) edition for projec
 - **Quality Control**: Use the `rate` setting to choose quality (0 for source/original).
 - **CDN Switching**: You can specify a preferred CDN in the configuration if you face buffering issues.
 - **Interactive Games**: You can choose to automatically skip "Interactive Games" recordings using `disable_interactive_game`.
+- **Danmaku**: Chat and gifts are recorded without an account. A gift combo is recorded as it grows, so one combo can appear as several gifts; add up their `giftcount` for the total. Bought gifts are saved with their [price](../guides/danmu.md#gift-prices) in fins (鱼翅). Gifts from a viewer's backpack, such as free fan glow sticks, have no price. Purchases of noble titles (贵族) and diamond fan memberships (钻石粉丝) are not recorded.
 
 </Callout>
 

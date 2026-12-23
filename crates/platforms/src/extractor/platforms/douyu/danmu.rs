@@ -4,14 +4,17 @@
 //! WebSocket provider with STT (Serialized Text Transport) protocol for message encoding/decoding.
 
 use bytes::Bytes;
+use reqwest::Client;
 use std::time::Duration;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
 use crate::danmaku::websocket::ws_headers_origin_referer_ua;
 use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
-use crate::danmaku::{DanmakuError, DanmuItem, DanmuMessage, Result};
-use crate::extractor::default::DEFAULT_UA;
+use crate::danmaku::{
+    Coin, DanmakuError, DanmuHistory, DanmuItem, DanmuMessage, GiftValue, Result,
+};
+use crate::extractor::default::{DEFAULT_UA, default_client};
 use crate::extractor::platforms::douyu::stt;
 use crate::extractor::utils::capture_group_1_owned;
 use tokio_tungstenite::tungstenite::http::HeaderMap;
@@ -21,6 +24,7 @@ use super::danmu_models::{
     DouyuChatMessage, DouyuGiftMessage, DouyuMessageType, create_join_group_message,
     create_login_message,
 };
+use super::gift_prices::GiftPrices;
 use super::stt::{SttMap, create_packet, parse_packets, stt_decode, stt_message_type};
 
 /// Douyu WebSocket server URL
@@ -33,8 +37,21 @@ const HEARTBEAT_INTERVAL_SECS: u64 = 45;
 const DEFAULT_GROUP_ID: i32 = -9999;
 
 /// Douyu Danmu Protocol Implementation
-#[derive(Clone)]
-pub(crate) struct DouyuDanmuProtocol;
+pub(crate) struct DouyuDanmuProtocol {
+    client: Client,
+    history: DanmuHistory,
+    gift_prices: GiftPrices,
+}
+
+impl Default for DouyuDanmuProtocol {
+    fn default() -> Self {
+        Self {
+            client: default_client(),
+            history: DanmuHistory::default(),
+            gift_prices: GiftPrices::default(),
+        }
+    }
+}
 
 impl DouyuDanmuProtocol {
     /// Parse chat messages from STT payload.
@@ -70,28 +87,43 @@ impl DouyuDanmuProtocol {
     }
 
     /// Parse gift messages from STT payload.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "retained for protocol variants and forward-compatible response handling"
-        )
-    )]
-    fn parse_gift_message(map: &SttMap<'_>) -> Option<DanmuMessage> {
+    ///
+    /// Each message of a combo repeats its running total, and Douyu leaves some
+    /// of them out. Recording what the total grew by counts those too.
+    async fn parse_gift_message(&self, map: &SttMap<'_>) -> Option<DanmuMessage> {
         let gift = DouyuGiftMessage::from_map(map)?;
+        let sender = gift.uid.parse().unwrap_or_default();
+        let count = gift
+            .recipients
+            .iter()
+            .map(|recipient| {
+                self.history.advance_restarting_combo(
+                    sender,
+                    gift.combo_kind(recipient),
+                    recipient.combo_total,
+                )
+            })
+            .fold(0, u32::saturating_add);
+        if count == 0 {
+            return None;
+        }
 
+        // Backpack items can be free, and Douyu does not say which are.
+        let price = match gift.backpack_id {
+            Some(_) => None,
+            None => self.gift_prices.price(&self.client, gift.gift_id).await,
+        };
         let danmu = DanmuMessage::gift(
-            &gift.gift_id,
-            &gift.uid,
-            &gift.nickname,
-            &gift.gift_name,
-            gift.gift_count,
-        )
-        .with_timestamp(jiff::Timestamp::now())
-        .with_metadata("room_id", serde_json::json!(gift.room_id))
-        .with_metadata("hits", serde_json::json!(gift.hits));
-
-        Some(danmu)
+            gift.gift_id.to_string(),
+            gift.uid,
+            gift.nickname,
+            gift.gift_name,
+            count,
+        );
+        Some(match price {
+            Some(price) => danmu.with_gift_value(GiftValue::new(price, Coin::DouyuFinCent)),
+            None => danmu,
+        })
     }
 }
 
@@ -115,11 +147,23 @@ impl DanmuProtocolFactory for DouyuDanmuProtocol {
     }
 
     fn create_protocol(&self) -> Self::Protocol {
-        self.clone()
+        Self {
+            client: self.client.clone(),
+            history: DanmuHistory::default(),
+            gift_prices: self.gift_prices.clone(),
+        }
     }
 }
 
 impl DanmuProtocol for DouyuDanmuProtocol {
+    fn use_http_client(&mut self, client: Client) {
+        self.client = client;
+    }
+
+    fn use_history(&mut self, history: DanmuHistory) {
+        self.history = history;
+    }
+
     async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
         Ok(DOUYU_WS_URL.to_string())
     }
@@ -169,8 +213,8 @@ impl DanmuProtocol for DouyuDanmuProtocol {
                 let mut items = Vec::new();
 
                 for payload in packets {
-                    // Only chat messages are decoded; every other type is
-                    // dispatched on its `type` field alone, so uenter, dgb,
+                    // Only chat and gifts are decoded; every other type is
+                    // dispatched on its `type` field alone, so uenter,
                     // ranklist and the like never build a map.
                     let msg_type = stt_message_type(&payload)
                         .map(DouyuMessageType::from_str)
@@ -183,11 +227,12 @@ impl DanmuProtocol for DouyuDanmuProtocol {
                                 items.push(DanmuItem::Message(danmu));
                             }
                         }
-                        // DouyuMessageType::Gift => {
-                        //     if let Some(danmu) = Self::parse_gift_message(&map) {
-                        //         items.push(DanmuItem::Message(danmu));
-                        //     }
-                        // }
+                        DouyuMessageType::Gift => {
+                            let map = stt_decode(&payload);
+                            if let Some(danmu) = self.parse_gift_message(&map).await {
+                                items.push(DanmuItem::Message(danmu));
+                            }
+                        }
                         DouyuMessageType::LoginRes => {
                             debug!("Douyu login response received");
                         }
@@ -229,6 +274,7 @@ impl DanmuProtocol for DouyuDanmuProtocol {
 
 #[cfg(test)]
 mod tests {
+    use super::super::gift_prices;
     use super::*;
 
     #[test]
@@ -246,21 +292,89 @@ mod tests {
         assert_eq!(danmu.content, "Hello World!");
     }
 
-    #[test]
-    fn test_parse_gift_message() {
-        use super::super::stt::stt_decode;
+    #[tokio::test]
+    async fn records_every_gift_of_a_combo_with_its_price() {
+        let mut protocol = DouyuDanmuProtocol::default();
+        for (gift_id, price) in [
+            (101, r#"{"price":600,"priceType":"YUCHI"}"#),
+            (102, r#"{"price":100,"priceType":"YUWAN"}"#),
+        ] {
+            let body = format!(
+                r#"{{"error":0,"data":{{"giftList":[{{"id":{gift_id},"priceInfo":{price}}}]}}}}"#
+            );
+            let price = gift_prices::parse(body.as_bytes()).unwrap();
+            protocol.gift_prices.insert(gift_id, price);
+        }
+        assert_eq!(
+            gift_prices::parse(br#"{"data":{},"error":0}"#).unwrap(),
+            None,
+            "a gift Douyu does not know"
+        );
+        let card = Some(GiftValue::new(600, Coin::DouyuFinCent));
 
-        let payload = "type@=dgb/rid@=123456/uid@=user123/nn@=GiftUser/gfid@=gift001/gfname@=Rocket/gfcnt@=5/hits@=10/";
-        let map = stt_decode(payload);
+        // (sender, gift and item ids, batch, recipient, combo total), new
+        // gifts, price of one
+        let cases = [
+            (("1", "gfid@=101", 1, 50, 1), 1, card),
+            (("1", "gfid@=101", 1, 50, 2), 1, card),
+            // Douyu left out the messages for 3 and 4.
+            (("1", "gfid@=101", 1, 50, 5), 3, card),
+            // Combos of another sender and to another recipient are separate.
+            (("2", "gfid@=101", 1, 50, 1), 1, card),
+            (("1", "gfid@=101", 1, 51, 3), 3, card),
+            (("1", "gfid@=101", 1, 50, 6), 1, card),
+            // The same gift again, as a new combo.
+            (("1", "gfid@=101", 1, 50, 1), 1, card),
+            (("1", "gfid@=101", 1, 50, 1), 1, card),
+            // Batches count as one combo per size.
+            (("1", "gfid@=101", 20, 50, 20), 20, card),
+            (("1", "gfid@=101", 20, 50, 40), 20, card),
+            // Bought with a currency that is free.
+            (("1", "gfid@=102", 1, 50, 1), 1, None),
+            // From the backpack, once with and once without a gift id.
+            (("1", "gfid@=101/pid@=7", 1, 50, 1), 1, None),
+            (("1", "gfid@=0/pid@=8", 1, 50, 1), 1, None),
+            (("1", "gfid@=0/pid@=9", 1, 50, 1), 1, None),
+        ]
+        .map(|((uid, ids, batch, recipient, total), count, value)| {
+            let fields =
+                format!("type@=dgb/{ids}/gfcnt@={batch}/receive_uid@={recipient}/hits@={total}");
+            (uid, fields, count, value)
+        });
+        // One message for several recipients, each with their number of batches.
+        let to_several = [
+            ("gfid@=101/pid@=0", 10, [(60, 1), (61, 1)], 20, card),
+            ("gfid@=101/pid@=0", 10, [(60, 2), (61, 3)], 30, card),
+            ("gfid@=7/pid@=7", 1, [(60, 1), (61, 1)], 2, None),
+        ]
+        .map(|(ids, batch, recipients, count, value)| {
+            let list: String = recipients
+                .iter()
+                .map(|(uid, batches)| {
+                    stt::stt_escape(&format!("uid@={uid}/nn@=a@Sb/bcnt@={batches}/")) + "/"
+                })
+                .collect();
+            let list = stt::stt_escape(&list);
+            let fields = format!("type@=bdgb/{ids}/gfcnt@={batch}/rlist@={list}");
+            ("3", fields, count, value)
+        });
 
-        let danmu = DouyuDanmuProtocol::parse_gift_message(&map).unwrap();
-
-        assert_eq!(danmu.user_id, "user123");
-        assert_eq!(danmu.username, "GiftUser");
-
-        let metadata = danmu.metadata.as_ref().unwrap();
-        assert_eq!(metadata.get("gift_name").unwrap(), "Rocket");
-        assert_eq!(metadata.get("gift_count").unwrap(), 5);
+        for (uid, fields, count, value) in cases.into_iter().chain(to_several) {
+            let payload = format!("{fields}/rid@=5/uid@={uid}/nn@=Ann/gfn@=Card/");
+            let (items, _) = protocol
+                .decode_message(&Message::Binary(create_packet(&payload)), "5")
+                .await
+                .unwrap()
+                .into_parts();
+            let [DanmuItem::Message(gift)] = items.as_slice() else {
+                panic!("{payload}: expected one gift");
+            };
+            let metadata = gift.metadata.as_ref().unwrap();
+            assert_eq!(metadata["gift_name"], "Card", "{payload}");
+            assert_eq!(metadata["gift_count"], count, "{payload}");
+            assert_eq!(gift.gift_value, value, "{payload}");
+            assert_eq!((&*gift.user_id, &*gift.username), (uid, "Ann"));
+        }
     }
 
     /// Real integration test - connects to an actual Douyu live room
@@ -277,7 +391,7 @@ mod tests {
             .try_init()
             .ok();
 
-        let provider = WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol);
+        let provider = WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol::default());
         let room_id = "178432";
 
         let mut items = provider

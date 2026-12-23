@@ -4,6 +4,7 @@ mod app_sign;
 mod builder;
 pub(crate) mod danmu;
 mod danmu_models;
+mod gift_prices;
 mod metadata;
 mod models;
 pub mod passport;
