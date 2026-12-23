@@ -23,6 +23,7 @@ pub enum RedBookEndpoint {
     ShortLinkResolve,
     H5RoomInfo,
     WebGuestActivate,
+    WebCelestialLt,
     WebRoomInfo,
     BatchSessionInit,
     BatchStatus,
@@ -32,7 +33,9 @@ impl RedBookEndpoint {
     pub const fn min_interval(self) -> Duration {
         match self {
             Self::ShortLinkResolve => Duration::from_millis(500),
-            Self::H5RoomInfo | Self::WebRoomInfo => Duration::from_millis(1000),
+            Self::H5RoomInfo | Self::WebRoomInfo | Self::WebCelestialLt => {
+                Duration::from_millis(1000)
+            }
             Self::WebGuestActivate => Duration::from_millis(3000),
             Self::BatchSessionInit => Duration::from_millis(2000),
             Self::BatchStatus => Duration::from_millis(1500),
@@ -42,7 +45,7 @@ impl RedBookEndpoint {
     const fn jitter_max_ms(self) -> u64 {
         match self {
             Self::ShortLinkResolve => 200,
-            Self::H5RoomInfo | Self::WebRoomInfo => 300,
+            Self::H5RoomInfo | Self::WebRoomInfo | Self::WebCelestialLt => 300,
             Self::WebGuestActivate | Self::BatchSessionInit | Self::BatchStatus => 500,
         }
     }
@@ -52,6 +55,7 @@ impl RedBookEndpoint {
             Self::ShortLinkResolve
             | Self::H5RoomInfo
             | Self::WebGuestActivate
+            | Self::WebCelestialLt
             | Self::WebRoomInfo => Duration::from_secs(15),
             Self::BatchSessionInit | Self::BatchStatus => Duration::from_secs(10),
         }
@@ -59,7 +63,7 @@ impl RedBookEndpoint {
 
     const fn base_cooldown(self) -> Duration {
         match self {
-            Self::WebGuestActivate => Duration::from_secs(60),
+            Self::WebGuestActivate | Self::WebCelestialLt => Duration::from_secs(60),
             Self::ShortLinkResolve
             | Self::H5RoomInfo
             | Self::WebRoomInfo

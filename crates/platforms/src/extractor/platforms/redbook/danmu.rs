@@ -18,14 +18,17 @@
 //! double-counted nor lost on out-of-order frames, missed ticks or reconnects.
 
 use std::collections::VecDeque;
-use std::time::{Duration, Instant};
+use std::sync::{Arc, LazyLock};
+use std::time::Duration;
 
 use base64::{Engine, engine::general_purpose::STANDARD as B64};
-use reqwest::Client;
+use parking_lot::Mutex;
 use reqwest::header::{ACCEPT, COOKIE, HeaderMap, HeaderValue, ORIGIN, REFERER, USER_AGENT};
-use rustc_hash::FxHashSet;
+use reqwest::{Client, StatusCode};
+use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tokio::time::Instant;
 use tokio_tungstenite::tungstenite::http::HeaderMap as WsHeaderMap;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
@@ -39,21 +42,33 @@ use crate::danmaku::{
     Coin, DanmakuError, DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage, GiftValue, Result,
 };
 use crate::extractor::default::DEFAULT_UA;
+use crate::proxy::ProxyTarget;
 
 use super::URL_REGEX;
 use super::guest::{self, WEB_ACTIVATE_URL, WEB_ORIGIN, WEB_REFERER};
 use super::metadata::{
     canonical_short_link_key, parse_normalized_url, parse_room_from_url, valid_room_id,
 };
-use super::rate_limit::global_short_link_cache;
+use super::rate_limit::{
+    RedBookEndpoint, RedBookRateLimiter, global_rate_limiter, global_short_link_cache,
+};
 use super::signing;
 
 const RWP_WS_URL: &str = "wss://apppush-rws.xiaohongshu.com/rwp";
+const EDITH_HOST: &str = "edith.xiaohongshu.com";
 const CELESTIAL_LT_URL: &str = "https://edith.xiaohongshu.com/api/sns/web/v1/celestial/lt";
 const HEARTBEAT_INTERVAL_SECS: u64 = 25;
 const AUTH_TIMEOUT: Duration = Duration::from_secs(15);
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(15);
-const THROTTLE_COOLDOWN: Duration = Duration::from_secs(15);
+// Must exceed `HEARTBEAT_INTERVAL_SECS` (25s) so a throttle ACK actually skips
+// at least two business heartbeats before probing again.
+const THROTTLE_COOLDOWN_BASE: Duration = Duration::from_secs(60);
+const THROTTLE_COOLDOWN_MAX: Duration = Duration::from_secs(300);
+const DEFAULT_LT_EXPIRED_SECS: u64 = 10_080;
+const MIN_LT_REFRESH_SECS: u64 = 60;
+const MAX_LT_REFRESH_SECS: u64 = 12 * 3600;
+const MAX_POOL_ROUTES: usize = 64;
+const MAX_IDLE_GUESTS_PER_ROUTE: usize = 32;
 const SERVER_MID_CAPACITY: usize = 2048;
 
 // RWP packet types (`t`).
@@ -92,12 +107,84 @@ const ERR_TICK_OUT: i64 = 3_100_002;
 
 const PING_FRAME: &str = r#"{"v":1,"t":0}"#;
 
-/// Guest RWP session credentials. Holds `a_lt`, so it deliberately does not
-/// implement `Debug`.
-struct RwpAuth {
+/// Guest RWP session credentials. Holds `a1`, `web_session`, and `a_lt`, so it
+/// deliberately does not implement `Debug`.
+struct RwpGuest {
+    a1: String,
+    web_session: String,
     user_id: String,
     device_id: String,
-    a_lt: String,
+    a_lt: Option<String>,
+    refresh_at: Instant,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GuestDisposition {
+    /// Return to the route's idle pool with its cached `a_lt` intact.
+    Keep,
+    /// Return to the route's idle pool with `a_lt` cleared so the next use
+    /// refreshes via `celestial/lt` without re-activating a guest.
+    RefreshToken,
+    /// Drop the guest completely (socket limit, kick-out, or rejected session).
+    Discard,
+}
+
+/// Per-route pool of idle RWP guest sessions.
+///
+/// Active connections check out a guest exclusively (never sharing one `uid`
+/// concurrently across rooms, which avoids gateway socket-limit `2000007` and
+/// kick-out errors) and return unpoisoned guests on disconnect so reconnects
+/// reuse `web_session`/`a_lt` instead of burning `login/activate`.
+#[derive(Default)]
+struct RwpGuestPool {
+    idle: Mutex<FxHashMap<ProxyTarget, VecDeque<RwpGuest>>>,
+}
+
+impl RwpGuestPool {
+    fn checkout(&self, proxy: &ProxyTarget) -> Option<RwpGuest> {
+        let mut idle = self.idle.lock();
+        let guest = idle.get_mut(proxy)?.pop_back();
+        if idle.get(proxy).is_some_and(VecDeque::is_empty) {
+            idle.remove(proxy);
+        }
+        guest
+    }
+
+    fn checkin(&self, proxy: ProxyTarget, guest: RwpGuest) {
+        let mut idle = self.idle.lock();
+        if !idle.contains_key(&proxy)
+            && idle.len() >= MAX_POOL_ROUTES
+            && let Some(evict) = idle.keys().next().cloned()
+        {
+            idle.remove(&evict);
+        }
+        let queue = idle.entry(proxy).or_default();
+        if queue.len() >= MAX_IDLE_GUESTS_PER_ROUTE {
+            queue.pop_front();
+        }
+        queue.push_back(guest);
+    }
+}
+
+static GLOBAL_RWP_GUEST_POOL: LazyLock<Arc<RwpGuestPool>> =
+    LazyLock::new(|| Arc::new(RwpGuestPool::default()));
+
+fn global_rwp_guest_pool() -> Arc<RwpGuestPool> {
+    Arc::clone(&GLOBAL_RWP_GUEST_POOL)
+}
+
+enum CelestialLtFailure {
+    RateLimited(DanmakuError),
+    AuthRejected(DanmakuError),
+    Transient(DanmakuError),
+}
+
+impl CelestialLtFailure {
+    fn into_error(self) -> DanmakuError {
+        match self {
+            Self::RateLimited(err) | Self::AuthRejected(err) | Self::Transient(err) => err,
+        }
+    }
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -160,6 +247,8 @@ struct CelestialLtResponse {
 struct CelestialLtData {
     #[serde(alias = "aLt")]
     a_lt: Option<String>,
+    #[serde(alias = "expiredTime")]
+    expired_time: Option<u64>,
 }
 
 /// RedBook chat.
@@ -168,33 +257,82 @@ pub(crate) struct RedBookDanmu;
 /// Task-owned RedBook RWP WebSocket protocol state.
 pub(crate) struct RedBookDanmuProtocol {
     client: Client,
+    proxy: ProxyTarget,
     history: DanmuHistory,
-    auth: Option<RwpAuth>,
+    guest_pool: Arc<RwpGuestPool>,
+    rate_limiter: Option<Arc<RedBookRateLimiter>>,
+    guest: Option<RwpGuest>,
+    guest_disposition: GuestDisposition,
+    guest_used_cached_token: bool,
     phase: RwpPhase,
     handshake_started_at: Option<Instant>,
     seen_server_mids: BoundedStringSet,
-    biz_heartbeat_cooldown_until: Option<Instant>,
+    /// `(cooldown_until, probe_sent)`: skips business heartbeats until
+    /// `cooldown_until`, then sends one probe heartbeat before clearing
+    /// `consecutive_throttles` on the following unthrottled tick.
+    heartbeat_cooldown: Option<(Instant, bool)>,
+    consecutive_throttles: u32,
     #[cfg(test)]
     activate_url_override: Option<String>,
     #[cfg(test)]
     celestial_lt_url_override: Option<String>,
 }
 
+impl Drop for RedBookDanmuProtocol {
+    fn drop(&mut self) {
+        self.release_guest();
+    }
+}
+
 impl RedBookDanmuProtocol {
     fn new(connection: ConnectionInputs) -> Self {
+        let proxy = connection
+            .proxy
+            .as_ref()
+            .map_or(ProxyTarget::Direct, |p| p.target_for_host(EDITH_HOST));
         Self {
             client: connection.client,
+            proxy,
             history: connection.history,
-            auth: None,
+            guest_pool: global_rwp_guest_pool(),
+            rate_limiter: None,
+            guest: None,
+            guest_disposition: GuestDisposition::Keep,
+            guest_used_cached_token: false,
             phase: RwpPhase::Disconnected,
             handshake_started_at: None,
             seen_server_mids: BoundedStringSet::new(SERVER_MID_CAPACITY),
-            biz_heartbeat_cooldown_until: None,
+            heartbeat_cooldown: None,
+            consecutive_throttles: 0,
             #[cfg(test)]
             activate_url_override: None,
             #[cfg(test)]
             celestial_lt_url_override: None,
         }
+    }
+
+    fn rate_limiter(&self) -> &RedBookRateLimiter {
+        self.rate_limiter
+            .as_deref()
+            .unwrap_or_else(|| global_rate_limiter())
+    }
+
+    fn release_guest(&mut self) {
+        let Some(mut guest) = self.guest.take() else {
+            return;
+        };
+        match self.guest_disposition {
+            GuestDisposition::Keep => {
+                self.guest_pool.checkin(self.proxy.clone(), guest);
+            }
+            GuestDisposition::RefreshToken => {
+                guest.a_lt = None;
+                self.guest_pool.checkin(self.proxy.clone(), guest);
+            }
+            GuestDisposition::Discard => {}
+        }
+        self.guest_disposition = GuestDisposition::Keep;
+        self.guest_used_cached_token = false;
     }
 
     fn gen_mid() -> String {
@@ -213,6 +351,10 @@ impl RedBookDanmuProtocol {
         matches!(code, ERR_THROTTLE_GLOBAL | ERR_THROTTLE_BIZ)
     }
 
+    fn is_discard_code(code: i64) -> bool {
+        matches!(code, ERR_SOCKET_LIMIT | ERR_CLOSE_KICK_OUT | ERR_TICK_OUT)
+    }
+
     fn is_reauth_code(code: i64) -> bool {
         matches!(
             code,
@@ -225,7 +367,27 @@ impl RedBookDanmuProtocol {
         )
     }
 
-    async fn fetch_rwp_auth(&self) -> Result<RwpAuth> {
+    fn mark_auth_failure(&mut self, code: i64) {
+        if Self::is_discard_code(code) {
+            self.guest_disposition = GuestDisposition::Discard;
+        } else if self.phase == RwpPhase::Joined || self.guest_used_cached_token {
+            self.guest_disposition = GuestDisposition::RefreshToken;
+        } else {
+            self.guest_disposition = GuestDisposition::Discard;
+        }
+    }
+
+    fn record_biz_throttle(&mut self) -> Duration {
+        let shift = self.consecutive_throttles.min(3);
+        self.consecutive_throttles = self.consecutive_throttles.saturating_add(1);
+        let delay = THROTTLE_COOLDOWN_BASE
+            .saturating_mul(1u32 << shift)
+            .min(THROTTLE_COOLDOWN_MAX);
+        self.heartbeat_cooldown = Some((Instant::now() + delay, false));
+        delay
+    }
+
+    async fn acquire_rwp_guest(&self) -> Result<(RwpGuest, bool)> {
         #[cfg(test)]
         let activate_url = self
             .activate_url_override
@@ -242,21 +404,77 @@ impl RedBookDanmuProtocol {
         #[cfg(not(test))]
         let lt_url = CELESTIAL_LT_URL;
 
-        let creds = guest::activate_web_guest_direct(&self.client, activate_url, AUTH_TIMEOUT)
-            .await
-            .map_err(|e| DanmakuError::connection(format!("RedBook guest activate: {e}")))?;
+        if let Some(mut leased) = self.guest_pool.checkout(&self.proxy) {
+            if leased.a_lt.is_some() && Instant::now() < leased.refresh_at {
+                return Ok((leased, true));
+            }
+            match self
+                .fetch_celestial_lt(lt_url, &leased.a1, &leased.web_session, &leased.device_id)
+                .await
+            {
+                Ok((a_lt, refresh_at)) => {
+                    leased.a_lt = Some(a_lt);
+                    leased.refresh_at = refresh_at;
+                    return Ok((leased, false));
+                }
+                Err(CelestialLtFailure::AuthRejected(_)) => {
+                    // Guest `web_session` expired; discard and activate a fresh guest below.
+                }
+                Err(
+                    err @ (CelestialLtFailure::RateLimited(_) | CelestialLtFailure::Transient(_)),
+                ) => {
+                    leased.a_lt = None;
+                    self.guest_pool.checkin(self.proxy.clone(), leased);
+                    return Err(err.into_error());
+                }
+            }
+        }
+
+        let creds = guest::activate_web_guest(
+            &self.client,
+            &self.proxy,
+            self.rate_limiter(),
+            activate_url,
+            Some(AUTH_TIMEOUT),
+        )
+        .await
+        .map_err(|e| DanmakuError::connection(format!("RedBook guest activate: {e}")))?;
         let user_id = creds.user_id.filter(|u| !u.is_empty()).ok_or_else(|| {
             DanmakuError::connection("RedBook Web guest activation returned no user_id")
         })?;
         let device_id = Uuid::new_v4().to_string();
-        let a_lt = self
+        match self
             .fetch_celestial_lt(lt_url, &creds.a1, &creds.web_session, &device_id)
-            .await?;
-        Ok(RwpAuth {
-            user_id,
-            device_id,
-            a_lt,
-        })
+            .await
+        {
+            Ok((a_lt, refresh_at)) => Ok((
+                RwpGuest {
+                    a1: creds.a1,
+                    web_session: creds.web_session,
+                    user_id,
+                    device_id,
+                    a_lt: Some(a_lt),
+                    refresh_at,
+                },
+                false,
+            )),
+            Err(err @ (CelestialLtFailure::RateLimited(_) | CelestialLtFailure::Transient(_))) => {
+                // Keep the newly activated guest so retries only call `celestial/lt`.
+                self.guest_pool.checkin(
+                    self.proxy.clone(),
+                    RwpGuest {
+                        a1: creds.a1,
+                        web_session: creds.web_session,
+                        user_id,
+                        device_id,
+                        a_lt: None,
+                        refresh_at: Instant::now(),
+                    },
+                );
+                Err(err.into_error())
+            }
+            Err(err @ CelestialLtFailure::AuthRejected(_)) => Err(err.into_error()),
+        }
     }
 
     async fn fetch_celestial_lt(
@@ -265,9 +483,22 @@ impl RedBookDanmuProtocol {
         a1: &str,
         web_session: &str,
         device_id: &str,
-    ) -> Result<String> {
-        let url = reqwest::Url::parse(lt_url)
-            .map_err(|e| DanmakuError::connection(format!("invalid celestial/lt URL: {e}")))?;
+    ) -> std::result::Result<(String, Instant), CelestialLtFailure> {
+        let rate_limiter = self.rate_limiter();
+        rate_limiter
+            .acquire(&self.proxy, RedBookEndpoint::WebCelestialLt)
+            .await
+            .map_err(|e| {
+                CelestialLtFailure::RateLimited(DanmakuError::connection(format!(
+                    "RedBook celestial/lt: {e}"
+                )))
+            })?;
+
+        let url = reqwest::Url::parse(lt_url).map_err(|e| {
+            CelestialLtFailure::Transient(DanmakuError::connection(format!(
+                "invalid celestial/lt URL: {e}"
+            )))
+        })?;
         let path = &url[url::Position::BeforePath..];
         let (xs, xt) = signing::sign_with_timestamp(path, a1);
 
@@ -279,25 +510,38 @@ impl RedBookDanmuProtocol {
         );
         headers.insert(ORIGIN, HeaderValue::from_static(WEB_ORIGIN));
         headers.insert(REFERER, HeaderValue::from_static(WEB_REFERER));
-        let mut cookie = HeaderValue::from_str(&format!("web_session={web_session}"))
-            .map_err(|e| DanmakuError::connection(format!("invalid guest cookie: {e}")))?;
+        let mut cookie =
+            HeaderValue::from_str(&format!("web_session={web_session}")).map_err(|e| {
+                CelestialLtFailure::AuthRejected(DanmakuError::connection(format!(
+                    "invalid guest cookie: {e}"
+                )))
+            })?;
         cookie.set_sensitive(true);
         headers.insert(COOKIE, cookie);
         // Omitting `c_device_id` makes the gateway reject with HTTP 503.
         headers.insert(
             "c_device_id",
-            HeaderValue::from_str(device_id)
-                .map_err(|e| DanmakuError::connection(format!("invalid device_id header: {e}")))?,
+            HeaderValue::from_str(device_id).map_err(|e| {
+                CelestialLtFailure::Transient(DanmakuError::connection(format!(
+                    "invalid device_id header: {e}"
+                )))
+            })?,
         );
         headers.insert(
             "X-s",
-            HeaderValue::from_str(&xs)
-                .map_err(|e| DanmakuError::connection(format!("invalid X-s header: {e}")))?,
+            HeaderValue::from_str(&xs).map_err(|e| {
+                CelestialLtFailure::Transient(DanmakuError::connection(format!(
+                    "invalid X-s header: {e}"
+                )))
+            })?,
         );
         headers.insert(
             "X-t",
-            HeaderValue::from_str(&xt.to_string())
-                .map_err(|e| DanmakuError::connection(format!("invalid X-t header: {e}")))?,
+            HeaderValue::from_str(&xt.to_string()).map_err(|e| {
+                CelestialLtFailure::Transient(DanmakuError::connection(format!(
+                    "invalid X-t header: {e}"
+                )))
+            })?,
         );
 
         let response = self
@@ -307,31 +551,76 @@ impl RedBookDanmuProtocol {
             .headers(headers)
             .send()
             .await
-            .map_err(|e| DanmakuError::connection(format!("RedBook celestial/lt request: {e}")))?;
+            .map_err(|e| {
+                CelestialLtFailure::Transient(DanmakuError::connection(format!(
+                    "RedBook celestial/lt request: {e}"
+                )))
+            })?;
+        rate_limiter
+            .check_http_throttle(&self.proxy, RedBookEndpoint::WebCelestialLt, &response)
+            .map_err(|e| {
+                CelestialLtFailure::RateLimited(DanmakuError::connection(format!(
+                    "RedBook celestial/lt: {e}"
+                )))
+            })?;
         let status = response.status();
         if !status.is_success() {
-            return Err(DanmakuError::connection(format!(
-                "RedBook celestial/lt HTTP {status}"
+            let err = DanmakuError::connection(format!("RedBook celestial/lt HTTP {status}"));
+            return Err(
+                if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
+                    CelestialLtFailure::AuthRejected(err)
+                } else {
+                    CelestialLtFailure::Transient(err)
+                },
+            );
+        }
+        let parsed: CelestialLtResponse = response.json().await.map_err(|e| {
+            CelestialLtFailure::Transient(DanmakuError::protocol(format!(
+                "RedBook celestial/lt JSON: {e}"
+            )))
+        })?;
+        if parsed.code == Some(guest::RISK_CONTROL_CODE) {
+            let err = rate_limiter.record_throttle(
+                &self.proxy,
+                RedBookEndpoint::WebCelestialLt,
+                guest::RISK_CONTROL_CODE.to_string(),
+                None,
+            );
+            return Err(CelestialLtFailure::RateLimited(DanmakuError::connection(
+                format!("RedBook celestial/lt: {err}"),
             )));
         }
-        let parsed: CelestialLtResponse = response
-            .json()
-            .await
-            .map_err(|e| DanmakuError::protocol(format!("RedBook celestial/lt JSON: {e}")))?;
-        let a_lt = parsed
-            .data
-            .and_then(|d| d.a_lt)
-            .filter(|token| !token.is_empty());
         if !parsed.success {
-            return Err(DanmakuError::connection(format!(
-                "RedBook celestial/lt failed (code: {:?})",
-                parsed.code
+            return Err(CelestialLtFailure::AuthRejected(DanmakuError::connection(
+                format!("RedBook celestial/lt failed (code: {:?})", parsed.code),
             )));
         }
-        a_lt.ok_or_else(|| DanmakuError::connection("RedBook celestial/lt returned no token"))
+        let (a_lt, expired_time) = match parsed.data {
+            Some(data) => (
+                data.a_lt.filter(|token| !token.is_empty()),
+                data.expired_time,
+            ),
+            None => (None, None),
+        };
+        let Some(a_lt) = a_lt else {
+            return Err(CelestialLtFailure::AuthRejected(DanmakuError::connection(
+                "RedBook celestial/lt returned no token",
+            )));
+        };
+        rate_limiter.record_success(&self.proxy, RedBookEndpoint::WebCelestialLt);
+        let ttl_secs = expired_time
+            .filter(|&secs| secs > 0)
+            .unwrap_or(DEFAULT_LT_EXPIRED_SECS);
+        let refresh_after =
+            Duration::from_secs((ttl_secs / 2).clamp(MIN_LT_REFRESH_SECS, MAX_LT_REFRESH_SECS));
+        Ok((a_lt, Instant::now() + refresh_after))
     }
 
-    fn build_login_frame(auth: &RwpAuth, mid: &str) -> Result<Message> {
+    fn build_login_frame(guest: &RwpGuest, mid: &str) -> Result<Message> {
+        let a_lt = guest
+            .a_lt
+            .as_deref()
+            .ok_or_else(|| DanmakuError::protocol("RedBook RWP token missing"))?;
         let fingerprint = jiff::Timestamp::now().as_millisecond().max(0).to_string();
         let packet = json!({
             "v": 1,
@@ -345,12 +634,12 @@ impl RedBookDanmuProtocol {
                         "appId": "xhs-pc",
                         "authInfo": {
                             "authType": "generic",
-                            "sid": auth.a_lt,
-                            "uid": auth.user_id,
+                            "sid": a_lt,
+                            "uid": guest.user_id,
                             "domain": "red",
                         },
                         "deviceInfo": {
-                            "deviceId": auth.device_id,
+                            "deviceId": guest.device_id,
                             "fingerprint": fingerprint,
                             "platform": "browser",
                             "os": "web",
@@ -589,10 +878,28 @@ impl RedBookDanmuProtocol {
             let kind = seg
                 .get("type")
                 .and_then(Value::as_str)
+                .map(str::trim)
                 .unwrap_or("")
                 .to_ascii_uppercase();
-            if kind == "TEXT" || seg.get("text").is_some() {
-                match seg.get("text") {
+            // Dispatch by explicit `type` first so segments with `"text": null`
+            // (common in Protobuf/Java JSON) are never misread as empty text.
+            let resolved = match kind.as_str() {
+                "TEXT" | "CAPSULE" | "IMAGE" => kind.as_str(),
+                "" => {
+                    if seg.get("text").is_some_and(|v| !v.is_null()) {
+                        "TEXT"
+                    } else if seg.get("capsule").is_some_and(|v| !v.is_null()) {
+                        "CAPSULE"
+                    } else if seg.get("image").is_some_and(|v| !v.is_null()) {
+                        "IMAGE"
+                    } else {
+                        ""
+                    }
+                }
+                _ => "",
+            };
+            match resolved {
+                "TEXT" => match seg.get("text") {
                     Some(Value::Object(obj)) => {
                         if let Some(text) = obj.get("text").and_then(Value::as_str) {
                             out.push_str(text);
@@ -600,19 +907,20 @@ impl RedBookDanmuProtocol {
                     }
                     Some(Value::String(text)) => out.push_str(text),
                     _ => {}
+                },
+                "CAPSULE" => {
+                    if let Some(text) = seg
+                        .pointer("/capsule/capsule_text")
+                        .and_then(Value::as_str)
+                        .filter(|s| !s.is_empty())
+                    {
+                        out.push('[');
+                        out.push_str(text);
+                        out.push(']');
+                    }
                 }
-            } else if kind == "CAPSULE" || seg.get("capsule").is_some() {
-                if let Some(text) = seg
-                    .pointer("/capsule/capsule_text")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                {
-                    out.push('[');
-                    out.push_str(text);
-                    out.push(']');
-                }
-            } else if kind == "IMAGE" || seg.get("image").is_some() {
-                out.push_str("[image]");
+                "IMAGE" => out.push_str("[image]"),
+                _ => {}
             }
         }
         out
@@ -775,6 +1083,7 @@ impl RedBookDanmuProtocol {
             match &self.phase {
                 RwpPhase::AwaitingLogin { mid: login_mid } if mid == login_mid => {
                     if code != 0 {
+                        self.mark_auth_failure(code);
                         return Err(DanmakuError::connection(format!(
                             "RedBook RWP login rejected (code {code})"
                         )));
@@ -798,19 +1107,24 @@ impl RedBookDanmuProtocol {
                         })]
                         .into());
                     }
+                    if Self::is_reauth_code(code) {
+                        self.mark_auth_failure(code);
+                    }
                     return Err(DanmakuError::connection(format!(
                         "RedBook RWP join room rejected (code {code})"
                     )));
                 }
                 _ => {
                     if Self::is_throttle_code(code) {
-                        self.biz_heartbeat_cooldown_until =
-                            Some(Instant::now() + THROTTLE_COOLDOWN);
+                        let delay = self.record_biz_throttle();
                         debug!(
                             room_id,
-                            code, "RedBook RWP throttled signal; pausing upstream heartbeats"
+                            code,
+                            cooldown_secs = delay.as_secs(),
+                            "RedBook RWP throttled signal; pausing upstream heartbeats"
                         );
                     } else if Self::is_reauth_code(code) {
+                        self.mark_auth_failure(code);
                         return Err(DanmakuError::connection(format!(
                             "RedBook RWP session rejected (code {code})"
                         )));
@@ -839,6 +1153,7 @@ impl RedBookDanmuProtocol {
                     return Err(DanmakuError::connection("RedBook RWP kicked out of room"));
                 }
                 SIG_KICK_OUT => {
+                    self.guest_disposition = GuestDisposition::Discard;
                     return Err(DanmakuError::connection("RedBook RWP session kicked out"));
                 }
                 _ => {}
@@ -875,14 +1190,17 @@ impl RedBookDanmuProtocol {
             ));
         }
         if Self::is_throttle_code(code) {
-            self.biz_heartbeat_cooldown_until = Some(Instant::now() + THROTTLE_COOLDOWN);
+            let delay = self.record_biz_throttle();
             debug!(
                 room_id,
-                code, "RedBook RWP throttled heartbeat; pausing upstream heartbeats"
+                code,
+                cooldown_secs = delay.as_secs(),
+                "RedBook RWP throttled heartbeat; pausing upstream heartbeats"
             );
             return Ok(DanmuProtocolOutput::default());
         }
         if Self::is_reauth_code(code) {
+            self.mark_auth_failure(code);
             return Err(DanmakuError::connection(format!(
                 "RedBook RWP session rejected (code {code})"
             )));
@@ -1026,10 +1344,15 @@ impl DanmuProtocol for RedBookDanmuProtocol {
                 "invalid RedBook room ID: {room_id}"
             )));
         }
+        self.release_guest();
         self.phase = RwpPhase::Disconnected;
         self.handshake_started_at = None;
-        self.biz_heartbeat_cooldown_until = None;
-        self.auth = Some(self.fetch_rwp_auth().await?);
+        self.heartbeat_cooldown = None;
+        self.consecutive_throttles = 0;
+        let (guest, used_cached_token) = self.acquire_rwp_guest().await?;
+        self.guest = Some(guest);
+        self.guest_disposition = GuestDisposition::Keep;
+        self.guest_used_cached_token = used_cached_token;
         Ok(RWP_WS_URL.to_owned())
     }
 
@@ -1038,12 +1361,12 @@ impl DanmuProtocol for RedBookDanmuProtocol {
     }
 
     async fn handshake_messages(&mut self, _room_id: &str) -> Result<Vec<Message>> {
-        let auth = self
-            .auth
+        let guest = self
+            .guest
             .as_ref()
             .ok_or_else(|| DanmakuError::protocol("RedBook RWP auth not initialized"))?;
         let mid = Self::gen_mid();
-        let login = Self::build_login_frame(auth, &mid)?;
+        let login = Self::build_login_frame(guest, &mid)?;
         self.phase = RwpPhase::AwaitingLogin { mid };
         self.handshake_started_at = Some(Instant::now());
         Ok(vec![login])
@@ -1081,11 +1404,20 @@ impl DanmuProtocol for RedBookDanmuProtocol {
                             }
                             return Ok(DanmuProtocolOutput::default());
                         }
-                        let cooling_down = self
-                            .biz_heartbeat_cooldown_until
-                            .is_some_and(|until| Instant::now() < until);
-                        if !cooling_down && let Some(auth) = &self.auth {
-                            let hb = Self::build_live_heartbeat_frame(room_id, &auth.user_id)?;
+                        let now = Instant::now();
+                        if let Some((until, probe_sent)) = &mut self.heartbeat_cooldown {
+                            if now < *until {
+                                return Ok(DanmuProtocolOutput::default());
+                            }
+                            if *probe_sent {
+                                self.heartbeat_cooldown = None;
+                                self.consecutive_throttles = 0;
+                            } else {
+                                *probe_sent = true;
+                            }
+                        }
+                        if let Some(guest) = &self.guest {
+                            let hb = Self::build_live_heartbeat_frame(room_id, &guest.user_id)?;
                             return Ok(DanmuProtocolOutput::outbound(vec![hb]));
                         }
                         Ok(DanmuProtocolOutput::default())
@@ -1187,10 +1519,14 @@ mod tests {
         ])
         .await;
 
+        let limiter = Arc::new(RedBookRateLimiter::new_unpaced());
+        let pool = Arc::new(RwpGuestPool::default());
         let mut protocol = RedBookDanmuProtocol::new(ConnectionInputs {
             cookies: Some("web_session=user_secret_cookie".to_owned()),
             ..ConnectionInputs::default()
         });
+        protocol.rate_limiter = Some(Arc::clone(&limiter));
+        protocol.guest_pool = Arc::clone(&pool);
         protocol.activate_url_override = Some(format!("{base}api/sns/web/v1/login/activate"));
         protocol.celestial_lt_url_override = Some(format!("{base}api/sns/web/v1/celestial/lt"));
 
@@ -1214,7 +1550,9 @@ mod tests {
             assert!(lt_req.contains("x-t: "), "{lt_req}");
         }
 
-        // Rejects missing user_id from activate and HTTP 503 from celestial/lt.
+        // Rejects missing user_id from activate and HTTP 503 from celestial/lt
+        // on a fresh pool (discarding the previously leased guest first).
+        protocol.guest_disposition = GuestDisposition::Discard;
         let (base_err, _) = serve_in_order(vec![
             Reply::json(
                 "200 OK",
@@ -1234,12 +1572,203 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn rate_limits_guest_auth_per_proxy_and_leases_guests_exclusively() {
+        use crate::danmaku::DanmuProxy;
+
+        // 1. Exclusive leasing + reconnect reuse + token-only refresh + kick discard.
+        let (base, received) = serve_in_order(vec![
+            // Conn A activates guest 1 + fetches a_lt 1.
+            Reply::json(
+                "200 OK",
+                r#"{"success":true,"code":0,"data":{"session":"0300g1","user_id":"uid_1"}}"#,
+            ),
+            Reply::json(
+                "200 OK",
+                r#"{"success":true,"code":0,"data":{"a_lt":"a1:lt_1","expired_time":10080}}"#,
+            ),
+            // Concurrent Conn B gets its own guest 2 + a_lt 2 (never shares uid_1).
+            Reply::json(
+                "200 OK",
+                r#"{"success":true,"code":0,"data":{"session":"0300g2","user_id":"uid_2"}}"#,
+            ),
+            Reply::json(
+                "200 OK",
+                r#"{"success":true,"code":0,"data":{"a_lt":"a1:lt_2","expired_time":10080}}"#,
+            ),
+            // After ERR_LOGIN_EXPIRED while Joined, next reconnect only calls celestial/lt.
+            Reply::json(
+                "200 OK",
+                r#"{"success":true,"code":0,"data":{"a_lt":"a1:lt_refreshed","expired_time":10080}}"#,
+            ),
+            // After SIG_KICK_OUT, guest is discarded and next connect re-activates guest 3.
+            Reply::json(
+                "200 OK",
+                r#"{"success":true,"code":0,"data":{"session":"0300g3","user_id":"uid_3"}}"#,
+            ),
+            Reply::json(
+                "200 OK",
+                r#"{"success":true,"code":0,"data":{"a_lt":"a1:lt_3","expired_time":10080}}"#,
+            ),
+        ])
+        .await;
+
+        let limiter = Arc::new(RedBookRateLimiter::new_unpaced());
+        let pool = Arc::new(RwpGuestPool::default());
+        let make_protocol = |proxy: Option<DanmuProxy>| {
+            let mut p = RedBookDanmuProtocol::new(ConnectionInputs {
+                proxy,
+                ..ConnectionInputs::default()
+            });
+            p.rate_limiter = Some(Arc::clone(&limiter));
+            p.guest_pool = Arc::clone(&pool);
+            p.activate_url_override = Some(format!("{base}api/sns/web/v1/login/activate"));
+            p.celestial_lt_url_override = Some(format!("{base}api/sns/web/v1/celestial/lt"));
+            p
+        };
+
+        let mut conn_a = make_protocol(None);
+        conn_a.websocket_url("570574639368374994").await.unwrap();
+        let mut conn_b = make_protocol(None);
+        conn_b.websocket_url("570574639368374995").await.unwrap();
+        assert_eq!(conn_a.guest.as_ref().unwrap().user_id, "uid_1");
+        assert_eq!(conn_b.guest.as_ref().unwrap().user_id, "uid_2");
+        assert_eq!(received.lock().unwrap().len(), 4);
+
+        // Normal disconnect returns guest 1 to the idle pool; next connect reuses it
+        // with zero HTTP requests.
+        drop(conn_a);
+        let mut conn_a_reconn = make_protocol(None);
+        conn_a_reconn
+            .websocket_url("570574639368374994")
+            .await
+            .unwrap();
+        assert_eq!(conn_a_reconn.guest.as_ref().unwrap().user_id, "uid_1");
+        assert_eq!(
+            conn_a_reconn.guest.as_ref().unwrap().a_lt.as_deref(),
+            Some("a1:lt_1")
+        );
+        assert_eq!(received.lock().unwrap().len(), 4);
+
+        // ERR_LOGIN_EXPIRED while Joined keeps web_session and refreshes only celestial/lt.
+        conn_a_reconn.phase = RwpPhase::Joined;
+        let expired_ack = json!({"v": 1, "t": PKT_DATA, "m": "hb", "b": {"a": {"c": ERR_LOGIN_EXPIRED, "m": "expired"}}});
+        assert!(
+            conn_a_reconn
+                .decode_message(
+                    &Message::Text(expired_ack.to_string().into()),
+                    "570574639368374994"
+                )
+                .await
+                .is_err()
+        );
+        drop(conn_a_reconn);
+
+        let mut conn_a_refreshed = make_protocol(None);
+        conn_a_refreshed
+            .websocket_url("570574639368374994")
+            .await
+            .unwrap();
+        assert_eq!(conn_a_refreshed.guest.as_ref().unwrap().user_id, "uid_1");
+        assert_eq!(
+            conn_a_refreshed.guest.as_ref().unwrap().a_lt.as_deref(),
+            Some("a1:lt_refreshed")
+        );
+        assert_eq!(received.lock().unwrap().len(), 5);
+
+        // SIG_KICK_OUT discards guest 1 so reconnect activates guest 3.
+        let kick = json!({"v": 1, "t": PKT_SIGNAL, "m": "k", "b": {"d": {"a": 0, "s": SIG_KICK_OUT, "b": {}}}});
+        assert!(
+            conn_a_refreshed
+                .decode_message(
+                    &Message::Text(kick.to_string().into()),
+                    "570574639368374994"
+                )
+                .await
+                .is_err()
+        );
+        drop(conn_a_refreshed);
+
+        let mut conn_a_fresh = make_protocol(None);
+        conn_a_fresh
+            .websocket_url("570574639368374994")
+            .await
+            .unwrap();
+        assert_eq!(conn_a_fresh.guest.as_ref().unwrap().user_id, "uid_3");
+        assert_eq!(received.lock().unwrap().len(), 7);
+        drop(conn_a_fresh);
+        drop(conn_b);
+
+        // 2. Shared rate limiter records 461/300012 cooldown per ProxyTarget and
+        // isolates explicit proxies (while honoring no_proxy bypass -> Direct).
+        let (base_rl, rl_reqs) = serve_in_order(vec![
+            Reply::json("461", r#"{"code":300012,"success":false,"msg":"risk"}"#),
+            Reply::json(
+                "200 OK",
+                r#"{"success":true,"code":0,"data":{"session":"0300px","user_id":"uid_px"}}"#,
+            ),
+            Reply::json("429 Too Many Requests", r#"{"code":-1,"success":false}"#),
+        ])
+        .await;
+
+        let rl_limiter = Arc::new(RedBookRateLimiter::new_unpaced());
+        let rl_pool = Arc::new(RwpGuestPool::default());
+        let make_rl = |proxy: Option<DanmuProxy>| {
+            let mut p = RedBookDanmuProtocol::new(ConnectionInputs {
+                proxy,
+                ..ConnectionInputs::default()
+            });
+            p.rate_limiter = Some(Arc::clone(&rl_limiter));
+            p.guest_pool = Arc::clone(&rl_pool);
+            p.activate_url_override = Some(format!("{base_rl}api/sns/web/v1/login/activate"));
+            p.celestial_lt_url_override = Some(format!("{base_rl}api/sns/web/v1/celestial/lt"));
+            p
+        };
+
+        // Direct route hits 461 on login/activate -> records cooldown.
+        let mut direct_1 = make_rl(None);
+        assert!(direct_1.websocket_url("570574639368374994").await.is_err());
+        assert_eq!(rl_reqs.lock().unwrap().len(), 1);
+
+        // Follow-up Direct connect (and a proxy bypassing xiaohongshu.com -> Direct)
+        // fails fast without sending another HTTP request.
+        let mut direct_2 = make_rl(Some(
+            DanmuProxy::parse("http://127.0.0.1:18080")
+                .unwrap()
+                .with_no_proxy(Some("xiaohongshu.com".to_owned())),
+        ));
+        assert_eq!(direct_2.proxy, ProxyTarget::Direct);
+        assert!(direct_2.websocket_url("570574639368374994").await.is_err());
+        assert_eq!(rl_reqs.lock().unwrap().len(), 1);
+
+        // Explicit proxy route is isolated from Direct's cooldown, activates guest,
+        // hits 429 on celestial/lt (recording cooldown on WebCelestialLt and keeping
+        // the newly activated guest), and then fails fast on retry without another HTTP call.
+        let explicit_proxy = DanmuProxy::parse("http://127.0.0.1:18080").unwrap();
+        let mut proxied_1 = make_rl(Some(explicit_proxy.clone()));
+        assert!(matches!(proxied_1.proxy, ProxyTarget::Explicit(_)));
+        assert!(proxied_1.websocket_url("570574639368374994").await.is_err());
+        assert_eq!(rl_reqs.lock().unwrap().len(), 3);
+
+        let mut proxied_2 = make_rl(Some(explicit_proxy));
+        assert!(proxied_2.websocket_url("570574639368374994").await.is_err());
+        assert_eq!(
+            rl_reqs.lock().unwrap().len(),
+            3,
+            "celestial/lt 429 cooldown must fail fast without re-activating or re-requesting"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn rwp_handshake_login_then_join_and_pong_sends_business_heartbeat() {
         let mut protocol = RedBookDanmuProtocol::new(ConnectionInputs::default());
-        protocol.auth = Some(RwpAuth {
+        protocol.guest_pool = Arc::new(RwpGuestPool::default());
+        protocol.guest = Some(RwpGuest {
+            a1: "a1_test".to_owned(),
+            web_session: "0300_test".to_owned(),
             user_id: "6700guestuid000000000001".to_owned(),
             device_id: "dev-uuid-1".to_owned(),
-            a_lt: "a1:lt_secret".to_owned(),
+            a_lt: Some("a1:lt_secret".to_owned()),
+            refresh_at: Instant::now() + Duration::from_secs(3600),
         });
 
         let handshake = protocol
@@ -1268,7 +1797,7 @@ mod tests {
             .unwrap()
             .into_parts();
         assert!(items.is_empty() && outbound.is_empty());
-        protocol.handshake_started_at = Some(Instant::now() - HANDSHAKE_TIMEOUT);
+        tokio::time::advance(HANDSHAKE_TIMEOUT).await;
         assert!(
             protocol
                 .decode_message(&Message::Text(PING_FRAME.into()), "570575616977964038")
@@ -1343,7 +1872,9 @@ mod tests {
         assert_eq!(inner["type"], "viewer_heart");
         assert_eq!(inner["profile"]["user_id"], "6700guestuid000000000001");
 
-        // Server throttle ACK pauses business heartbeats without dropping the socket.
+        // Server throttle ACK pauses business heartbeats across at least two 25s
+        // heartbeat intervals (60s base cooldown), escalates to 120s on a consecutive
+        // throttle, and resets after an unthrottled probe survives.
         let throttle_ack = json!({"v": 1, "t": PKT_DATA, "m": "hb1", "b": {"a": {"c": ERR_THROTTLE_GLOBAL, "m": "throttled"}}});
         let (_, outbound) = protocol
             .decode_message(
@@ -1354,12 +1885,64 @@ mod tests {
             .unwrap()
             .into_parts();
         assert!(outbound.is_empty());
+
+        for _ in 0..2 {
+            tokio::time::advance(Duration::from_secs(HEARTBEAT_INTERVAL_SECS)).await;
+            let (_, outbound) = protocol
+                .decode_message(&Message::Text(PING_FRAME.into()), "570575616977964038")
+                .await
+                .unwrap()
+                .into_parts();
+            assert!(
+                outbound.is_empty(),
+                "business heartbeat must stay paused through 25s and 50s ticks"
+            );
+        }
+
+        // At 75s (>= 60s), a probe heartbeat is sent.
+        tokio::time::advance(Duration::from_secs(HEARTBEAT_INTERVAL_SECS)).await;
         let (_, outbound) = protocol
             .decode_message(&Message::Text(PING_FRAME.into()), "570575616977964038")
             .await
             .unwrap()
             .into_parts();
-        assert!(outbound.is_empty(), "business heartbeat should cool down");
+        assert_eq!(outbound.len(), 1);
+
+        // Throttling the probe escalates cooldown to 120s.
+        let _ = protocol
+            .decode_message(
+                &Message::Text(throttle_ack.to_string().into()),
+                "570575616977964038",
+            )
+            .await
+            .unwrap();
+        tokio::time::advance(Duration::from_secs(100)).await;
+        let (_, outbound) = protocol
+            .decode_message(&Message::Text(PING_FRAME.into()), "570575616977964038")
+            .await
+            .unwrap()
+            .into_parts();
+        assert!(
+            outbound.is_empty(),
+            "escalated 120s cooldown must still hold at 100s"
+        );
+
+        // After 120s, probe resumes and an unthrottled follow-up tick clears backoff.
+        tokio::time::advance(Duration::from_secs(20)).await;
+        let (_, outbound) = protocol
+            .decode_message(&Message::Text(PING_FRAME.into()), "570575616977964038")
+            .await
+            .unwrap()
+            .into_parts();
+        assert_eq!(outbound.len(), 1);
+        tokio::time::advance(Duration::from_secs(HEARTBEAT_INTERVAL_SECS)).await;
+        let (_, outbound) = protocol
+            .decode_message(&Message::Text(PING_FRAME.into()), "570575616977964038")
+            .await
+            .unwrap()
+            .into_parts();
+        assert_eq!(outbound.len(), 1);
+        assert_eq!(protocol.consecutive_throttles, 0);
     }
 
     #[tokio::test]
@@ -1508,7 +2091,8 @@ mod tests {
         assert!(items.is_empty());
         assert_eq!(outbound.len(), 1);
 
-        // comment_v2 flattens TEXT + CAPSULE + IMAGE segments.
+        // comment_v2 flattens TEXT + CAPSULE + IMAGE segments, including segments
+        // that serialize explicit null sibling fields (`"text": null`).
         let v2_event = json!({
             "type": "comment_v2",
             "current_time": 1_796_725_351_000_i64,
@@ -1516,9 +2100,9 @@ mod tests {
                 "live_msg_id": "v2-msg-1",
                 "user_info": {"user_id": "u2", "nickname": "富文本"},
                 "comments": [
-                    {"type": "CAPSULE", "capsule": {"capsule_text": "榜一"}},
-                    {"type": "TEXT", "text": {"text": " 你好"}},
-                    {"type": "IMAGE", "image": {"icon": "https://example.invalid/e.png"}}
+                    {"type": "CAPSULE", "text": null, "capsule": {"capsule_text": "榜一"}},
+                    {"type": "TEXT", "text": {"text": " 你好"}, "capsule": null},
+                    {"type": "IMAGE", "text": null, "capsule": null, "image": {"icon": "https://example.invalid/e.png"}}
                 ],
                 "atmosphere": {"text_color": "#00CCFF"}
             }
@@ -1534,6 +2118,31 @@ mod tests {
         };
         assert_eq!(v2_msg.content, "[榜一] 你好[image]");
         assert_eq!(v2_msg.rgb_color(), Some(0x00CCFF));
+
+        // Image-only comment_v2 with `"text": null` must not be dropped.
+        let v2_image_only = json!({
+            "type": "comment_v2",
+            "current_time": 1_796_725_352_000_i64,
+            "data": {
+                "live_msg_id": "v2-img-only",
+                "user_info": {"user_id": "u3", "nickname": "表情党"},
+                "comments": [
+                    {"type": "IMAGE", "text": null, "image": {"icon": "https://example.invalid/sticker.png"}}
+                ]
+            }
+        });
+        let (items, _) = protocol
+            .decode_message(
+                &sync_frame("mid-2b", ACK_NONE, "R1", "m2b", &v2_image_only),
+                "R1",
+            )
+            .await
+            .unwrap()
+            .into_parts();
+        let [DanmuItem::Message(img_msg)] = items.as_slice() else {
+            panic!("expected image-only comment_v2 message");
+        };
+        assert_eq!(img_msg.content, "[image]");
 
         // Another room's push on the same connection is ignored.
         let (items, _) = protocol

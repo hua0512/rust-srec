@@ -301,6 +301,9 @@ pub(crate) struct ConnectionInputs {
     /// The client for every HTTP request of the protocol, so that they leave
     /// through the same proxy as the WebSocket.
     pub client: reqwest::Client,
+    /// Proxy route used by `client` and the WebSocket, for protocols that key
+    /// rate limiters or session caches by egress route.
+    pub proxy: Option<DanmuProxy>,
     /// The account's cookies, never blank. `None` connects as a guest.
     pub cookies: Option<String>,
     /// What the extractor returned for the stream page.
@@ -316,6 +319,7 @@ impl Default for ConnectionInputs {
     fn default() -> Self {
         Self {
             client: crate::extractor::create_client(None),
+            proxy: None,
             cookies: None,
             extras: HashMap::new(),
             history: DanmuHistory::default(),
@@ -624,6 +628,7 @@ impl<F: DanmuProtocolFactory> DanmuProvider for WebSocketDanmuProvider<F> {
             .filter(|cookies| !cookies.is_empty());
         let mut protocol = self.factory.create_protocol(ConnectionInputs {
             client,
+            proxy: proxy.clone(),
             cookies,
             extras: extras.unwrap_or_default(),
             history,

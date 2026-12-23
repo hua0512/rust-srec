@@ -90,6 +90,16 @@ impl DanmuProxy {
             .is_some_and(|list| no_proxy_matches(list, host))
     }
 
+    /// The proxy route `host` leaves through: `Direct` when `host` matches
+    /// `no_proxy`, or `Explicit` for this proxy endpoint.
+    pub(crate) fn target_for_host(&self, host: &str) -> crate::proxy::ProxyTarget {
+        if self.bypasses(host) {
+            crate::proxy::ProxyTarget::Direct
+        } else {
+            crate::proxy::ProxyTarget::Explicit(self.endpoint.clone())
+        }
+    }
+
     fn kind(&self) -> Kind {
         match self.url.scheme() {
             "http" => Kind::Http,

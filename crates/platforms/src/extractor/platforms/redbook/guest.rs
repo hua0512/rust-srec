@@ -29,7 +29,7 @@ pub(super) const WEB_ACTIVATE_URL: &str =
 pub(super) const WEB_ORIGIN: &str = "https://www.xiaohongshu.com";
 pub(super) const WEB_REFERER: &str = "https://www.xiaohongshu.com/";
 const MAX_ROUTE_GUEST_SLOTS: usize = 64;
-const RISK_CONTROL_CODE: i64 = 300_012;
+pub(super) const RISK_CONTROL_CODE: i64 = 300_012;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct WebGuestCredentials {
@@ -105,7 +105,7 @@ impl WebGuestPool {
             return Ok(creds);
         }
 
-        let creds = activate_web_guest(client, proxy, rate_limiter, activate_url).await?;
+        let creds = activate_web_guest(client, proxy, rate_limiter, activate_url, None).await?;
         *slot.cached.lock() = Some(creds.clone());
         Ok(creds)
     }
@@ -215,35 +215,21 @@ fn parse_activate_response(
     })
 }
 
-pub(super) async fn activate_web_guest_direct(
-    client: &Client,
-    activate_url: &str,
-    timeout: std::time::Duration,
-) -> Result<WebGuestCredentials, ExtractorError> {
-    let (a1, request) = build_activate_request(client, activate_url)?;
-    let response = request.timeout(timeout).send().await?;
-    let response = ExtractorError::check_response(response)?;
-    let parsed: ActivateResponse = response.json().await?;
-    if parsed.code == Some(RISK_CONTROL_CODE) {
-        return Err(ExtractorError::RateLimited {
-            code: Some(RISK_CONTROL_CODE.to_string()),
-            retry_after: None,
-        });
-    }
-    parse_activate_response(parsed, a1)
-}
-
-async fn activate_web_guest(
+pub(super) async fn activate_web_guest(
     client: &Client,
     proxy: &ProxyTarget,
     rate_limiter: &RedBookRateLimiter,
     activate_url: &str,
+    timeout: Option<std::time::Duration>,
 ) -> Result<WebGuestCredentials, ExtractorError> {
     rate_limiter
         .acquire(proxy, RedBookEndpoint::WebGuestActivate)
         .await?;
 
-    let (a1, request) = build_activate_request(client, activate_url)?;
+    let (a1, mut request) = build_activate_request(client, activate_url)?;
+    if let Some(timeout) = timeout {
+        request = request.timeout(timeout);
+    }
     let response = request.send().await?;
     rate_limiter.check_http_throttle(proxy, RedBookEndpoint::WebGuestActivate, &response)?;
     let response = ExtractorError::check_response(response)?;
