@@ -7,6 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 import { Form } from '@/components/ui/form';
 import { PlatformConfigFormSchema } from '@/api/schemas';
 import { queryKeys } from '@/api/query-keys';
@@ -14,6 +15,7 @@ import { PlatformSpecificTab } from '../../platform-specific-tab';
 import { newQueryClient, renderWithProviders } from '@/test/render';
 
 const PlatformFormSchema = PlatformConfigFormSchema.partial();
+type PlatformFormValues = z.infer<typeof PlatformFormSchema>;
 
 type Batch = boolean | null | undefined;
 
@@ -51,7 +53,7 @@ function renderHuyaFields(
   });
 
   function Harness() {
-    const form = useForm({
+    const form = useForm<PlatformFormValues>({
       defaultValues: platformValues(batch_detection),
       resolver: zodResolver(PlatformFormSchema),
     });

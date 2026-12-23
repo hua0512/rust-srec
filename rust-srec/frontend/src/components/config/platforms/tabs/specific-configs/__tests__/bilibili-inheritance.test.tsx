@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
+import type { z } from 'zod';
 import { Form } from '@/components/ui/form';
 import {
   PlatformConfigFormSchema,
@@ -30,6 +31,7 @@ vi.mock('@/components/config/shared-config-editor', () => ({
 }));
 
 const PlatformFormSchema = PlatformConfigFormSchema.partial();
+type PlatformFormValues = z.infer<typeof PlatformFormSchema>;
 
 type Quality = number | null | undefined;
 type Scope = 'platform' | 'template' | 'streamer';
@@ -106,7 +108,7 @@ function renderFields(scope: Scope, quality?: number | null) {
   let reset!: (next: Quality) => void;
 
   function PlatformHarness() {
-    const form = useForm({
+    const form = useForm<PlatformFormValues>({
       defaultValues: platformValues(quality),
       resolver: zodResolver(PlatformFormSchema),
     });
