@@ -2,15 +2,11 @@ import { useState } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import {
   createProxy,
-  getEffectiveRoute,
   getSystemProxy,
   listProxies,
 } from '@/server/functions/proxies';
 import type { ProxyRoute } from '@/api/schemas/proxies';
-import {
-  ProxyRoutePicker,
-  type ProxyRouteInherit,
-} from '../proxy-route-picker';
+import { ProxyRoutePicker } from '../proxy-route-picker';
 import {
   backendError,
   savedProxy,
@@ -38,22 +34,12 @@ beforeEach(() => {
 });
 
 /** The picker holding its own value, as a form field would. */
-function Harness({
-  initial,
-  inherit,
-  ffmpeg,
-}: {
-  initial?: ProxyRoute;
-  inherit?: ProxyRouteInherit;
-  ffmpeg?: boolean;
-}) {
+function Harness({ initial }: { initial?: ProxyRoute }) {
   const [value, setValue] = useState<ProxyRoute | undefined>(initial);
   return (
     <ProxyRoutePicker
       id="route"
       value={value}
-      inherit={inherit}
-      ffmpeg={ffmpeg}
       onChange={(route) => {
         onChange(route);
         setValue(route);
@@ -63,22 +49,6 @@ function Harness({
 }
 
 const trigger = () => screen.getByRole('combobox');
-
-it.each([
-  [
-    { kind: 'per-platform' } as const,
-    "Inherit — each streamer's platform setting",
-  ],
-  [{ kind: 'recording' } as const, "Follow the recording's proxy"],
-  [{ kind: 'unknown' } as const, 'Inherit'],
-])(
-  'labels Inherit for %o without asking the backend',
-  async (inherit, label) => {
-    renderWithProviders(<Harness inherit={inherit} />);
-    expect(trigger()).toHaveTextContent(label);
-    expect(getEffectiveRoute).not.toHaveBeenCalled();
-  },
-);
 
 it('adds a proxy from the picker and chooses it', async () => {
   vi.mocked(createProxy).mockResolvedValue(

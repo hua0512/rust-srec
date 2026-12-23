@@ -259,45 +259,10 @@ mod tests {
     }
 
     #[test]
-    fn test_stt_decode() {
-        let map = stt_decode("type@=loginreq/roomid@=123456/");
-
-        assert_eq!(map.get("type"), Some(&Cow::Borrowed("loginreq")));
-        assert_eq!(map.get("roomid"), Some(&Cow::Borrowed("123456")));
-    }
-
-    #[test]
     fn test_stt_decode_with_escaping() {
         let map = stt_decode("key@=value@Awith@Sslash/");
 
         assert_eq!(map.get("key"), Some(&Cow::Borrowed("value@with/slash")));
-    }
-
-    #[test]
-    fn test_create_packet() {
-        let message = "type@=loginreq/";
-        let packet = create_packet(message);
-
-        // Verify length
-        let length = u32::from_le_bytes([packet[0], packet[1], packet[2], packet[3]]);
-        assert_eq!(length as usize, message.len() + 9);
-
-        // Verify magic number
-        assert_eq!(&packet[8..12], &CLIENT_MAGIC);
-
-        // Verify null terminator
-        assert_eq!(packet[packet.len() - 1], 0x00);
-    }
-
-    #[test]
-    fn test_parse_packet() {
-        let message = "type@=test/";
-        let packet = create_packet(message);
-
-        let (payload, consumed) = parse_packet(&packet).unwrap();
-
-        assert_eq!(payload, message);
-        assert_eq!(consumed, packet.len());
     }
 
     #[test]

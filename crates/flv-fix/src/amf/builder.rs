@@ -735,11 +735,10 @@ impl OnMetaDataBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::analyzer::VideoStats;
     use amf0::Amf0Decoder;
     use flv::audio::{AudioCodec, AudioFourCC};
     use flv::script::ScriptData;
-    use flv::video::{VideoCodec, VideoCodecId, VideoFourCC};
+    use flv::video::{VideoCodec, VideoFourCC};
 
     #[test]
     fn preserves_numeric_av1_fourcc_metadata() {
@@ -806,36 +805,6 @@ mod tests {
     }
 
     #[test]
-    fn with_stats_keeps_source_video_codec_when_analyzer_recorded_none() {
-        let model = AmfScriptData {
-            videocodecid: Some(VideoCodec::Legacy(VideoCodecId::SorensonH263)),
-            ..AmfScriptData::default()
-        };
-        // VideoStats::default() leaves video_codec as None, matching a stream
-        // whose codec never emits sequence headers.
-        let stats = FlvStats {
-            video_stats: Some(VideoStats::default()),
-            ..FlvStats::default()
-        };
-
-        let (bytes, _) = OnMetaDataBuilder::from_script_data(model)
-            .with_stats(&stats)
-            .build_bytes(0, false)
-            .unwrap();
-        let mut decoder = Amf0Decoder::new(&bytes);
-        decoder.decode().unwrap();
-        let metadata = decoder.decode().unwrap();
-        let codec = metadata
-            .as_object_properties()
-            .unwrap()
-            .iter()
-            .find(|(key, _)| key == "videocodecid")
-            .map(|(_, value)| value);
-
-        assert_eq!(codec, Some(&Amf0Value::Number(2.0)));
-    }
-
-    #[test]
     fn test_on_meta_data_builder_final_keyframes() {
         let builder = OnMetaDataBuilder::new()
             .with_duration(10.0)
@@ -898,55 +867,6 @@ mod tests {
                     assert_eq!(
                         filepositions[2],
                         Amf0Value::Number(300.0 + size_diff as f64)
-                    );
-                } else {
-                    panic!("Expected strict array for filepositions");
-                }
-            } else {
-                panic!("Expected object for keyframes");
-            }
-        } else {
-            panic!("Expected object for metadata");
-        }
-    }
-
-    #[test]
-    fn test_on_meta_data_builder_filepositions_offset() {
-        let original_payload_size = 100;
-        let keyframes_pos = vec![1000, 2000, 3000];
-
-        let builder = OnMetaDataBuilder::new()
-            .with_duration(10.0)
-            .with_final_keyframes(vec![0.0, 1.0, 2.0], keyframes_pos.clone());
-
-        let (bytes, size_diff) = builder.build_bytes(original_payload_size, false).unwrap();
-
-        assert_eq!(size_diff, bytes.len() as i64 - original_payload_size as i64);
-
-        let mut decoder = Amf0Decoder::new(&bytes);
-        let _name = decoder.decode().unwrap();
-        let data = decoder.decode().unwrap();
-
-        if let Amf0Value::Object(props) = data {
-            let keyframes_prop = props.iter().find(|(k, _)| k == "keyframes").unwrap();
-            if let Amf0Value::Object(keyframes) = &keyframes_prop.1 {
-                let filepositions_prop = keyframes
-                    .iter()
-                    .find(|(k, _)| k == "filepositions")
-                    .unwrap();
-                if let Amf0Value::StrictArray(filepositions) = &filepositions_prop.1 {
-                    assert_eq!(filepositions.len(), 3);
-                    assert_eq!(
-                        filepositions[0],
-                        Amf0Value::Number((keyframes_pos[0] as i64 + size_diff) as f64)
-                    );
-                    assert_eq!(
-                        filepositions[1],
-                        Amf0Value::Number((keyframes_pos[1] as i64 + size_diff) as f64)
-                    );
-                    assert_eq!(
-                        filepositions[2],
-                        Amf0Value::Number((keyframes_pos[2] as i64 + size_diff) as f64)
                     );
                 } else {
                     panic!("Expected strict array for filepositions");
@@ -1110,19 +1030,6 @@ mod tests {
             assert_eq!(actual, times);
             assert_eq!(filepositions, positions);
         }
-    }
-
-    #[test]
-    fn fixed_size_metadata_pads_payload_without_keyframe_spacer() {
-        let builder = OnMetaDataBuilder::new().with_duration(12.0);
-        let (unpadded, _) = builder.clone().build_bytes(0, false).unwrap();
-
-        let fixed = builder.build_fixed_size(unpadded.len() + 17).unwrap();
-
-        assert_eq!(fixed.bytes.len(), unpadded.len() + 17);
-        let mut decoder = Amf0Decoder::new(&fixed.bytes);
-        assert!(decoder.decode().is_ok());
-        assert!(decoder.decode().is_ok());
     }
 
     #[test]

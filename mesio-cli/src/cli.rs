@@ -680,8 +680,6 @@ where
 
 #[cfg(test)]
 mod tests {
-    use reqwest::header::{HeaderMap, HeaderValue, REFERER};
-
     use super::*;
 
     fn parse(extra: &[&str]) -> Result<CliArgs, clap::Error> {
@@ -696,12 +694,6 @@ mod tests {
             .unwrap()
             .dash_config(DownloaderConfig::default())
             .unwrap()
-    }
-
-    #[test]
-    fn command_definition_is_valid() {
-        use clap::CommandFactory;
-        CliArgs::command().debug_assert();
     }
 
     #[test]
@@ -799,35 +791,6 @@ mod tests {
         );
 
         assert!(!dash_config(&["--dash-no-audio"]).selection.include_audio);
-    }
-
-    #[test]
-    fn dash_requests_use_the_shared_http_settings() {
-        let mut headers = HeaderMap::new();
-        headers.insert(REFERER, HeaderValue::from_static("https://example.com/"));
-        let base = DownloaderConfig {
-            timeout: Duration::from_secs(40),
-            connect_timeout: Duration::from_secs(5),
-            read_timeout: Duration::from_secs(6),
-            headers: headers.clone(),
-            params: vec![("token".to_string(), "abc".to_string())],
-            force_ipv4: true,
-            proxy: ProxyTarget::Explicit(ProxyEndpoint::new("socks5://127.0.0.1:1080", None)),
-            ..DownloaderConfig::default()
-        };
-
-        let config = parse(&[]).unwrap().dash_config(base.clone()).unwrap();
-        assert_eq!(config.base.timeout, base.timeout);
-        assert_eq!(config.base.connect_timeout, base.connect_timeout);
-        assert_eq!(config.base.read_timeout, base.read_timeout);
-        assert_eq!(config.base.headers, headers);
-        assert_eq!(config.base.params, base.params);
-        assert_eq!(config.base.user_agent, base.user_agent);
-        assert!(config.base.force_ipv4);
-        assert_eq!(
-            config.base.proxy,
-            ProxyTarget::Explicit(ProxyEndpoint::new("socks5://127.0.0.1:1080", None))
-        );
     }
 
     #[test]

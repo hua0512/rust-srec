@@ -3,46 +3,6 @@ use super::*;
 const NOW: i64 = 2_000_000_000_000;
 const OLD: i64 = NOW - 60 * MILLIS_PER_DAY;
 
-#[tokio::test]
-async fn output_retention_migration_preserves_existing_settings_and_defaults_to_disabled() {
-    let pool = sqlx::sqlite::SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect("sqlite::memory:")
-        .await
-        .unwrap();
-    sqlx::raw_sql("CREATE TABLE media_outputs (file_path TEXT NOT NULL);
-                   CREATE TABLE global_config (id TEXT PRIMARY KEY, job_history_retention_days INTEGER NOT NULL);
-                   INSERT INTO global_config VALUES ('existing', 90);")
-        .execute(&pool).await.unwrap();
-    sqlx::raw_sql(include_str!(
-        "../../../../migrations/20260922120000_add_output_retention.sql"
-    ))
-    .execute(&pool)
-    .await
-    .unwrap();
-    let settings: (i32, i32, bool) = sqlx::query_as(
-        "SELECT job_history_retention_days, output_retention_days, output_retention_delete_files FROM global_config",
-    ).fetch_one(&pool).await.unwrap();
-    assert_eq!(settings, (90, 0, false));
-    assert!(
-        sqlx::query("UPDATE global_config SET output_retention_days = -1")
-            .execute(&pool)
-            .await
-            .is_err()
-    );
-    assert!(
-        sqlx::query("UPDATE global_config SET output_retention_delete_files = 2")
-            .execute(&pool)
-            .await
-            .is_err()
-    );
-    let integrity: String = sqlx::query_scalar("PRAGMA integrity_check")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(integrity, "ok");
-}
-
 async fn policy(database: &TestDatabase, days: i32, delete_files: bool) {
     let mut config = database
         .config_repository

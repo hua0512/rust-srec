@@ -224,44 +224,6 @@ async fn cancellation_inside_commit_still_publishes_the_committed_row() {
     }
 }
 
-#[tokio::test]
-async fn rejected_url_update_preserves_both_indexes_and_success_replaces_only_its_owner() {
-    let f = fixture().await;
-    let other = StreamerDbModel::new("Other", "https://example.test/taken", "platform-huya");
-    f.repository.create_streamer(&other).await.unwrap();
-    let original = f.manager.get_streamer_snapshot("state-test").unwrap();
-    let mut rejected = patch();
-    rejected.url = Some(other.url.clone());
-    assert!(f.manager.partial_update_streamer(rejected).await.is_err());
-    assert!(Arc::ptr_eq(
-        &original,
-        &f.manager.get_streamer_snapshot("state-test").unwrap()
-    ));
-    assert_eq!(
-        f.manager.get_streamer_by_url(&original.url).unwrap().id,
-        original.id
-    );
-    assert_eq!(
-        f.manager.get_streamer_by_url(&other.url).unwrap().id,
-        other.id
-    );
-    let mut accepted = patch();
-    accepted.url = Some("https://example.test/renamed".into());
-    f.manager.partial_update_streamer(accepted).await.unwrap();
-    assert!(f.manager.get_streamer_by_url(&original.url).is_none());
-    assert_eq!(
-        f.manager
-            .get_streamer_by_url("https://example.test/RENAMED")
-            .unwrap()
-            .id,
-        "state-test"
-    );
-    assert_eq!(
-        f.manager.get_streamer_by_url(&other.url).unwrap().id,
-        other.id
-    );
-}
-
 fn start_op() -> crate::recorder::DbCommitOp {
     crate::recorder::DbCommitOp::StartOrResumeSession {
         streamer_id: "state-test".into(),

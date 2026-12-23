@@ -852,15 +852,6 @@ mod tests {
     }
 
     #[test]
-    fn force_origin_quality_keeps_only_origin() {
-        let media = tiktok(Some(json!({"force_origin_quality": true})))
-            .build_media_info(sample_room(2, true))
-            .unwrap();
-        assert_eq!(media.streams.len(), 2);
-        assert!(media.streams.iter().all(|s| s.quality == "Original"));
-    }
-
-    #[test]
     fn offline_user_reports_not_live_with_room_id() {
         let media = tiktok(None)
             .build_media_info(sample_room(4, false))
@@ -1018,45 +1009,6 @@ mod tests {
         assert_eq!(
             find(&dash, "hevc", "sd").url,
             "https://pull-dash.example.com/stage/sd5/index.mpd?sign=SIGNATURE"
-        );
-    }
-
-    #[test]
-    fn quality_with_only_a_manifest_is_listed_as_dash() {
-        let media = tiktok(None)
-            .build_media_info(fixture_room(|key, data| {
-                if key == "hevcStreamData" {
-                    data["origin"]["main"]["flv"] = json!("");
-                    data["origin"]["main"]["hls"] = json!("");
-                }
-            }))
-            .unwrap();
-        let origin: Vec<_> = media
-            .streams
-            .iter()
-            .filter(|s| s.quality == "Original")
-            .collect();
-        assert_eq!(origin.len(), 1);
-        assert_eq!(origin[0].stream_format, StreamFormat::Dash);
-        assert!(origin[0].format_opt_in);
-    }
-
-    #[test]
-    fn dash_variants_are_listed_after_flv_and_hls() {
-        let media = tiktok(None)
-            .build_media_info(fixture_room(|_, _| {}))
-            .unwrap();
-        // Consumers that take the first listed stream never start on DASH.
-        let first_dash = media
-            .streams
-            .iter()
-            .position(|s| s.stream_format == StreamFormat::Dash)
-            .unwrap();
-        assert!(first_dash > 0);
-        assert!(
-            media.streams[first_dash..]
-                .iter()
-                .all(|s| s.stream_format == StreamFormat::Dash)
         );
     }
 

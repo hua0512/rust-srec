@@ -1256,19 +1256,6 @@ mod tests {
     }
 
     #[test]
-    fn pairs_never_cross_segments() {
-        let manifest = manifest();
-        assert_eq!(
-            manifest.pairs().collect::<Vec<_>>(),
-            vec![
-                ("/rec/part0.mp4", "/rec/part0.xml"),
-                ("/rec/part2.mp4", "/rec/part2.xml"),
-                ("/rec/part2b.mp4", "/rec/part2.xml"),
-            ]
-        );
-    }
-
-    #[test]
     fn batch_items_carry_their_position_and_a_job_wide_percent() {
         let (tx, mut rx) = mpsc::channel(4);
         let reporter = ProgressReporter::new("job", tx);

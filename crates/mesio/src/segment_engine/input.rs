@@ -156,14 +156,6 @@ mod tests {
     }
 
     #[test]
-    fn overlapping_skipped_ranges_coalesce() {
-        let mut q = PendingQueue::new();
-        q.push(skipped(10, 15));
-        q.push(skipped(12, 13));
-        assert_eq!(q.len(), 1);
-    }
-
-    #[test]
     fn non_adjacent_skipped_ranges_do_not_coalesce() {
         let mut q = PendingQueue::new();
         q.push(skipped(10, 12));

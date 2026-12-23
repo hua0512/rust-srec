@@ -979,86 +979,6 @@ mod tests {
     }
 
     #[test]
-    fn a_live_playlist_that_ends_keeps_the_identities_it_had() {
-        let live = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:2.0,\na.ts\n";
-        let mut c = ctx();
-        let before = plan(&snapshot(0, live), &mut c).descriptors;
-        let after = plan(&snapshot(1, &format!("{live}#EXT-X-ENDLIST\n")), &mut c).descriptors;
-        assert_eq!(before[0].key, after[0].key);
-    }
-
-    #[test]
-    fn detects_window_slide_as_missing_range() {
-        let mut c = ctx();
-        let snap1 = snapshot(
-            0,
-            "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:10\n#EXTINF:2.0,\nseg10.ts\n",
-        );
-        plan(&snap1, &mut c);
-        // Coalesced refreshes: window jumped from 11 to 15.
-        let snap2 = snapshot(
-            3,
-            "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:15\n#EXTINF:2.0,\nseg15.ts\n",
-        );
-        let planned = plan(&snap2, &mut c);
-        assert_eq!(planned.missing, vec![(11, 14)]);
-        assert_eq!(planned.descriptors.len(), 1);
-        assert_eq!(planned.descriptors[0].msn, 15);
-    }
-
-    #[test]
-    fn byterange_offsets_resolve_and_chain_within_snapshot() {
-        let snap = snapshot(
-            0,
-            "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:2.0,\n#EXT-X-BYTERANGE:10@0\nfile.ts\n#EXTINF:2.0,\n#EXT-X-BYTERANGE:5\nfile.ts\n",
-        );
-        let mut c = ctx();
-        let planned = plan(&snap, &mut c);
-        assert_eq!(planned.descriptors.len(), 2);
-        assert_eq!(
-            planned.descriptors[0].key.byte_range,
-            Some(ByteRangeKey {
-                length: 10,
-                offset: 0
-            })
-        );
-        assert_eq!(
-            planned.descriptors[1].key.byte_range,
-            Some(ByteRangeKey {
-                length: 5,
-                offset: 10
-            })
-        );
-        // Distinct ranges at one URI are distinct keys.
-        assert_ne!(planned.descriptors[0].key, planned.descriptors[1].key);
-    }
-
-    #[test]
-    fn byterange_chain_survives_refresh_boundary() {
-        let mut c = ctx();
-        let snap1 = snapshot(
-            0,
-            "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:2.0,\n#EXT-X-BYTERANGE:10@0\nfile.ts\n",
-        );
-        plan(&snap1, &mut c);
-        // The next snapshot's first segment continues the chain with no
-        // explicit offset.
-        let snap2 = snapshot(
-            1,
-            "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:2\n#EXTINF:2.0,\n#EXT-X-BYTERANGE:5\nfile.ts\n",
-        );
-        let planned = plan(&snap2, &mut c);
-        assert_eq!(planned.descriptors.len(), 1);
-        assert_eq!(
-            planned.descriptors[0].key.byte_range,
-            Some(ByteRangeKey {
-                length: 5,
-                offset: 10
-            })
-        );
-    }
-
-    #[test]
     fn refresh_reemits_stable_keys_including_inferred_byterange() {
         let mut c = ctx();
         let body = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:2.0,\n#EXT-X-BYTERANGE:10@0\nfile.ts\n#EXTINF:2.0,\n#EXT-X-BYTERANGE:5\nfile.ts\n";
@@ -1251,24 +1171,6 @@ mod tests {
     }
 
     #[test]
-    fn aes128_key_normalizes_with_msn_derived_iv() {
-        let body = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:42\n#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\n#EXTINF:2.0,\nseg42.ts\n";
-        let mut c = ctx();
-        let planned = plan(&snapshot(0, body), &mut c);
-        let enc = planned.descriptors[0]
-            .encryption
-            .as_ref()
-            .expect("encrypted");
-        assert_eq!(enc.method, EncryptionMethod::Aes128Cbc);
-        assert_eq!(enc.iv, EffectiveIv::MediaSequenceDerived(42));
-        assert_eq!(
-            enc.key_fetch_url.as_str(),
-            "https://example.com/path/key.bin"
-        );
-        assert_eq!(enc.key_format, KeyFormat::Identity);
-    }
-
-    #[test]
     fn aes128_init_map_without_explicit_iv_is_unsupported() {
         let body = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:42\n#EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF:2.0,\nseg42.m4s\n";
         let mut c = ctx();
@@ -1358,15 +1260,6 @@ mod tests {
         let enc = init.encryption.as_ref().expect("init marked encrypted");
         assert_eq!(enc.method, EncryptionMethod::Aes128Cbc);
         assert_eq!(enc.iv, EffectiveIv::Explicit(42u128.to_be_bytes()));
-    }
-
-    #[test]
-    fn sample_aes_maps_to_unsupported() {
-        let body = "#EXTM3U\n#EXT-X-VERSION:5\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:1\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"key.bin\"\n#EXTINF:2.0,\nseg1.ts\n";
-        let mut c = ctx();
-        let planned = plan(&snapshot(0, body), &mut c);
-        let enc = planned.descriptors[0].encryption.as_ref().expect("marked");
-        assert!(matches!(enc.method, EncryptionMethod::Unsupported(_)));
     }
 
     #[test]

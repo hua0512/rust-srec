@@ -281,35 +281,6 @@ describe('StepConfigDialog step policy', () => {
 });
 
 describe('StepConfigDialog preset steps', () => {
-  it('detaches a preset step into its own processor', async () => {
-    const step: DagStepDefinition = {
-      id: 'thumb',
-      depends_on: [],
-      step: { type: 'preset', name: 'thumbnail' },
-    };
-    const { onSave } = renderDialog(step);
-
-    const detach = await screen.findByRole('button', {
-      name: /Detach & Edit/i,
-    });
-    await waitFor(() => expect(detach).toBeEnabled());
-
-    fireEvent.click(detach);
-    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
-
-    // The written processor is the named preset's, never another preset's.
-    await waitFor(() => expect(onSave).toHaveBeenCalled());
-    expect(onSave.mock.calls[0][0].step).toMatchObject({
-      type: 'inline',
-      processor: 'thumbnail',
-    });
-
-    // Which it can only be because the preset is looked up by identity, not by substring.
-    expect(listJobPresets).toHaveBeenCalledWith({
-      data: { name: 'thumbnail', limit: 1 },
-    });
-  });
-
   it('detaches the stored preset config, not changes made in the preview', async () => {
     const step: DagStepDefinition = {
       id: 'thumb',

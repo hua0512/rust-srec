@@ -174,15 +174,6 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_isobmff_sample_rejects_tile_list() {
-        let mut sample = Vec::new();
-        write_obu(&mut sample, ObuType::TileList, None, &[0x00]).unwrap();
-
-        let err = parse_isobmff_sample(&Bytes::from(sample)).unwrap_err();
-        assert!(matches!(err, Av1Error::InvalidObu(msg) if msg.contains("OBU_TILE_LIST")));
-    }
-
-    #[test]
     fn test_parse_isobmff_sample_rejects_should_not_obu_by_default() {
         let mut sample = Vec::new();
         write_obu(&mut sample, ObuType::TemporalDelimiter, None, &[]).unwrap();

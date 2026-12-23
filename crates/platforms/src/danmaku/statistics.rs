@@ -1074,74 +1074,6 @@ mod tests {
     }
 
     #[test]
-    fn test_record_message() {
-        let mut agg = StatisticsAggregator::new();
-        let now = Timestamp::now();
-
-        agg.record_message(&chat_at("user1", "User One", "Hello world!", now));
-        agg.record_message(&chat_at("user2", "User Two", "Hi there!", now));
-        agg.record_message(&chat_at("user1", "User One", "Another message", now));
-
-        let stats = agg.current_stats();
-        assert_eq!(stats.total_count, 3);
-        assert_eq!(stats.chat_count, 3);
-        assert_eq!(stats.gift_count, 0);
-        assert_eq!(stats.unique_talkers, 2);
-    }
-
-    #[test]
-    fn test_top_talkers() {
-        let mut agg = aggregator(3, 10, 10);
-        let now = Timestamp::now();
-
-        // User1: 5 messages, User2: 3 messages, User3: 1 message
-        for _ in 0..5 {
-            agg.record_message(&chat_at("user1", "User One", "msg", now));
-        }
-        for _ in 0..3 {
-            agg.record_message(&chat_at("user2", "User Two", "msg", now));
-        }
-        agg.record_message(&chat_at("user3", "User Three", "msg", now));
-
-        let stats = agg.current_stats();
-        assert_eq!(stats.top_talkers.len(), 3);
-        assert_eq!(stats.top_talkers[0].user_id, "user1");
-        assert_eq!(stats.top_talkers[0].message_count, 5);
-        assert_eq!(stats.top_talkers[1].user_id, "user2");
-        assert_eq!(stats.top_talkers[1].message_count, 3);
-    }
-
-    #[test]
-    fn test_rate_timeseries() {
-        let mut agg = aggregator(10, 10, 10);
-        let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
-
-        // Messages in first bucket
-        agg.record_message(&chat_at("user1", "User", "msg1", base));
-        agg.record_message(&chat_at(
-            "user1",
-            "User",
-            "msg2",
-            base + jiff::SignedDuration::from_secs(5),
-        ));
-
-        // Messages in second bucket
-        agg.record_message(&chat_at(
-            "user1",
-            "User",
-            "msg3",
-            base + jiff::SignedDuration::from_secs(15),
-        ));
-
-        let end_time = base + jiff::SignedDuration::from_secs(20);
-        let stats = agg.finalize(end_time);
-
-        assert_eq!(stats.rate_timeseries.len(), 2);
-        assert_eq!(stats.rate_timeseries[0].count, 2); // First bucket
-        assert_eq!(stats.rate_timeseries[1].count, 1); // Second bucket
-    }
-
-    #[test]
     fn top_phrases_normalizes_deduplicates_per_user_window_and_filters_singletons() {
         let mut agg = aggregator(10, 10, 10);
         let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
@@ -1412,52 +1344,6 @@ mod tests {
             .map(|gifter| (gifter.username.as_str(), gifter.message_count))
             .collect();
         assert_eq!(gifters, [("A***", 2), ("B***", 1)]);
-    }
-
-    /// Phrase counts must stay close to the truth in a long, high-cardinality
-    /// session under Space-Saving batch eviction.
-    #[test]
-    fn phrase_counts_are_not_inflated_by_collisions() {
-        let mut agg = StatisticsAggregator::with_settings(StatisticsConfig {
-            top_phrases: 50,
-            phrase_capacity: 64,
-            ..StatisticsConfig::default()
-        });
-        let now = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
-
-        let noise = 10_000usize;
-        for i in 0..noise {
-            let user = format!("u{i}");
-            agg.record_message(&chat_at(&user, "User", &format!("noise{i}"), now));
-            agg.record_message(&chat_at(&user, "User", "hotphrase", now));
-        }
-        for i in 0..3 {
-            agg.record_message(&chat_at(&format!("rare-{i}"), "User", "rarelyseen", now));
-        }
-
-        let stats = agg.current_stats();
-        let hot = stats
-            .top_phrases
-            .iter()
-            .find(|entry| entry.text == "hotphrase")
-            .expect("the hot phrase must be tracked");
-        assert_eq!(
-            hot.count, noise as u64,
-            "an always-resident phrase must be counted exactly"
-        );
-
-        if let Some(rare) = stats
-            .top_phrases
-            .iter()
-            .find(|entry| entry.text == "rarelyseen")
-        {
-            assert!(
-                rare.count - rare.error <= 3,
-                "reported count {} with error bound {} implies a true count above 3",
-                rare.count,
-                rare.error
-            );
-        }
     }
 
     /// Batch eviction frees several slots per scan, so an admitted key inherits

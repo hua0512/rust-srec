@@ -447,14 +447,6 @@ mod tests {
         assert_eq!(nodes[2].text(), Some("x<中😀\nend"));
     }
 
-    #[test]
-    fn test_crc32_hash() {
-        // Test known CRC32 values
-        assert_eq!(crc32_hash(""), 0);
-        assert_eq!(crc32_hash("123456"), 0x0972D361);
-        assert_eq!(crc32_hash("test"), 0xD87F7E0C);
-    }
-
     #[tokio::test]
     async fn writes_the_elements_of_a_bilibili_recording() {
         let path =

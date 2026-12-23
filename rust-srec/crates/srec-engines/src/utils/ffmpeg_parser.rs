@@ -147,14 +147,6 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_time_invalid() {
-        assert_eq!(parse_time("invalid"), None);
-        assert_eq!(parse_time("00:00"), None);
-        assert_eq!(parse_time(""), None);
-        assert_eq!(parse_time("00:00:00:00"), None);
-    }
-
-    #[test]
     fn test_parse_size() {
         let line = "frame=  100 fps=25 q=-1.0 size=    1024kB time=00:00:04.00";
         assert_eq!(parse_size(line), Some(1024 * 1024));

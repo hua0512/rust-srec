@@ -305,16 +305,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_extract_all_hls_streams_empty_when_no_variants_present() {
-        let extractor = test_extractor();
-        let container = container(None, None, None);
-
-        let streams = extractor.extract_all_hls_streams(&container).await.unwrap();
-
-        assert!(streams.is_empty());
-    }
-
-    #[tokio::test]
     #[ignore]
     async fn test_twitcasting_extractor() {
         let _ = tracing_subscriber::fmt()

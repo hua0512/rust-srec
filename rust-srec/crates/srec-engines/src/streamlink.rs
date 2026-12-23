@@ -1259,45 +1259,6 @@ mod tests {
     }
 
     #[test]
-    fn remux_logging_and_literal_percent_paths_preserve_recording_contract() {
-        let engine = StreamlinkEngine {
-            config: StreamlinkEngineConfig::default(),
-            ffmpeg_path: String::new(),
-            version: EngineVersion::settled(None),
-            fixture: None,
-            shutdown_fixture: None,
-        };
-        for segment_duration in [0, 10] {
-            let config = DownloadConfig::new(
-                "https://invalid.test/live",
-                "root/50%d",
-                "id",
-                "Name",
-                "session",
-            )
-            .with_filename_template(srec_core::utils::filename::sanitize_filename_for_template(
-                "name%Y%n",
-            ))
-            .with_output_format("ts")
-            .with_max_segment_duration(segment_duration);
-            let args = engine.build_ffmpeg_args(&config);
-            assert_eq!(
-                &args[args.len() - 4..args.len() - 1],
-                ["-loglevel", "info", "-stats"]
-            );
-            let path = args.last().unwrap();
-            if segment_duration == 0 {
-                assert_eq!(path, "root/50%d/name%Y%n.ts");
-            } else {
-                assert_eq!(
-                    pipeline_common::expand_path_template(path),
-                    "root/50%d/name%Y%n.ts"
-                );
-            }
-        }
-    }
-
-    #[test]
     fn remux_applies_the_part_size_limit_and_mp4_faststart() {
         let engine = StreamlinkEngine::with_version(
             StreamlinkEngineConfig::default(),

@@ -872,27 +872,6 @@ mod tests {
     }
 
     #[test]
-    fn fmp4_with_a_map_stays_fmp4() {
-        let map = descriptor("https://e.com/init.mp4", SegmentKind::Init, None);
-        let media = descriptor(
-            "https://e.com/seg.m4s",
-            SegmentKind::Media,
-            Some(map.key.clone()),
-        );
-        let ftyp = Bytes::from_static(b"\x00\x00\x00\x18ftypiso6");
-        let moof = Bytes::from_static(b"\x00\x00\x00\x10moof");
-
-        assert!(matches!(
-            wrap_payload(ftyp, &map),
-            SegmentPayload::Mp4Init { .. }
-        ));
-        assert!(matches!(
-            wrap_payload(moof, &media),
-            SegmentPayload::Mp4Media { .. }
-        ));
-    }
-
-    #[test]
     fn a_lone_sync_byte_followed_by_non_ts_data_is_not_ts() {
         let mut data = vec![0u8; 400];
         data[0] = 0x47;

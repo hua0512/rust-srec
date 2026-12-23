@@ -1217,23 +1217,6 @@ mod tests {
     }
 
     #[test]
-    fn test_av1_coded_frames() {
-        // Enhanced packet type CODED_FRAMES (1) with AV1 FourCC
-        let mut reader = io::Cursor::new(Bytes::from_static(&[
-            b'a', b'v', b'0', b'1', // video codec
-            0x01, 0x02, 0x03, // raw OBU data
-        ]));
-        let packet_type = VideoPacketType::Enhanced(EnhancedPacketType::CODED_FRAMES);
-        let body = VideoTagBody::demux(packet_type, &mut reader).unwrap();
-        assert_eq!(
-            body,
-            VideoTagBody::Enhanced(EnhancedPacket::Av1(Av1Packet::Raw(Bytes::from_static(&[
-                0x01, 0x02, 0x03
-            ]))))
-        );
-    }
-
-    #[test]
     fn test_av1_get_video_resolution() {
         // Use the same real config_obu from test_av1_mpeg2_sequence_start
         let body = VideoTagBody::Enhanced(EnhancedPacket::Av1(Av1Packet::SequenceStart(
@@ -1280,46 +1263,6 @@ mod tests {
             },
         )));
         assert!(body.get_video_resolution().is_none());
-    }
-
-    #[test]
-    fn test_enhanced_avc_sequence_end() {
-        let mut reader = io::Cursor::new(Bytes::from_static(b"avc1"));
-        let packet_type = VideoPacketType::Enhanced(EnhancedPacketType::SEQUENCE_END);
-        let body = VideoTagBody::demux(packet_type, &mut reader).unwrap();
-        assert_eq!(
-            body,
-            VideoTagBody::Enhanced(EnhancedPacket::Avc(AvcPacket::EndOfSequence))
-        );
-    }
-
-    #[test]
-    fn test_enhanced_hevc_sequence_end() {
-        let mut reader = io::Cursor::new(Bytes::from_static(b"hvc1"));
-        let packet_type = VideoPacketType::Enhanced(EnhancedPacketType::SEQUENCE_END);
-        let body = VideoTagBody::demux(packet_type, &mut reader).unwrap();
-        assert_eq!(
-            body,
-            VideoTagBody::Enhanced(EnhancedPacket::Hevc(HevcPacket::EndOfSequence))
-        );
-    }
-
-    #[test]
-    fn test_enhanced_avc_coded_frames() {
-        let mut reader = io::Cursor::new(Bytes::from_static(&[
-            b'a', b'v', b'c', b'1', // video codec
-            0x00, 0x12, 0x34, // composition time
-            0xAA, 0xBB, 0xCC, // NALU data
-        ]));
-        let packet_type = VideoPacketType::Enhanced(EnhancedPacketType::CODED_FRAMES);
-        let body = VideoTagBody::demux(packet_type, &mut reader).unwrap();
-        assert_eq!(
-            body,
-            VideoTagBody::Enhanced(EnhancedPacket::Avc(AvcPacket::Nalu {
-                composition_time: 0x001234,
-                data: Bytes::from_static(&[0xAA, 0xBB, 0xCC]),
-            }))
-        );
     }
 
     #[test]

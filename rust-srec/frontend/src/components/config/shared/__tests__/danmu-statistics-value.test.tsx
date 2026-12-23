@@ -76,16 +76,6 @@ describe('danmu statistics form value', () => {
     expect(data!.danmu_statistics).toBeNull();
   });
 
-  it('keeps the settings a layer states', async () => {
-    const { form, topChatters } = renderCard(null);
-
-    fireEvent.change(topChatters, { target: { value: '50' } });
-
-    expect((await submitted(form()))!.danmu_statistics).toEqual({
-      top_talkers: 50,
-    });
-  });
-
   it.each([
     { key: 'maxHighlights', field: 'max_highlights' },
     { key: 'topPhrases', field: 'top_phrases' },

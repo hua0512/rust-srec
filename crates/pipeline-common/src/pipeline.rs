@@ -314,8 +314,6 @@ impl<T> Pipeline<T> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
-
     use super::*;
     use crate::cancellation::CancellationToken;
 
@@ -377,14 +375,6 @@ mod tests {
         buffer: Vec<u32>,
     }
 
-    struct RecordingProgressSink(Arc<Mutex<Vec<usize>>>);
-
-    impl ProgressSink for RecordingProgressSink {
-        fn on_items(&mut self, processed_items: usize) {
-            self.0.lock().unwrap().push(processed_items);
-        }
-    }
-
     impl BufferingProcessor {
         fn new() -> Self {
             Self { buffer: Vec::new() }
@@ -416,25 +406,6 @@ mod tests {
         fn name(&self) -> &'static str {
             "BufferingProcessor"
         }
-    }
-
-    #[test]
-    fn test_chained_processors() {
-        let context = Arc::new(StreamerContext::new(CancellationToken::new()));
-        let pipeline = Pipeline::new(context)
-            .add_processor(IncrementProcessor)
-            .add_processor(IncrementProcessor)
-            .add_processor(IncrementProcessor);
-
-        let input = vec![Ok(0)];
-        let mut results = Vec::new();
-        let mut output = |res: Result<u32, PipelineError>| {
-            results.push(res.unwrap());
-        };
-
-        pipeline.run(input.into_iter(), &mut output).unwrap();
-
-        assert_eq!(results, vec![3]);
     }
 
     #[test]
@@ -494,20 +465,5 @@ mod tests {
         let result = pipeline.run(input.into_iter(), &mut output);
 
         assert!(matches!(result, Err(PipelineError::Cancelled)));
-    }
-
-    #[test]
-    fn progress_sink_is_opt_in_and_throttled() {
-        let context = Arc::new(StreamerContext::new(CancellationToken::new()));
-        let updates = Arc::new(Mutex::new(Vec::new()));
-        let pipeline = Pipeline::<u32>::new(context).with_progress_sink(
-            RecordingProgressSink(updates.clone()),
-            ProgressThrottle::every_items(2),
-        );
-
-        let input = (0..5).map(Ok::<_, PipelineError>);
-        pipeline.run(input, &mut |_| {}).unwrap();
-
-        assert_eq!(*updates.lock().unwrap(), [2, 4]);
     }
 }

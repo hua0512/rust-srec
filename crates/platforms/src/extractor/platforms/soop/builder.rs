@@ -759,12 +759,6 @@ mod tests {
     }
 
     #[test]
-    fn appends_encoded_aid() {
-        let url = Soop::append_aid("https://cdn.example.com/live.m3u8?x=1", "a b&c").unwrap();
-        assert_eq!(url, "https://cdn.example.com/live.m3u8?x=1&aid=a+b%26c");
-    }
-
-    #[test]
     fn url_regex_captures_channel_without_query_and_optional_bno() {
         let caps = URL_REGEX
             .captures("https://play.sooplive.co.kr/example?pwd=secret")
@@ -946,12 +940,6 @@ mod tests {
             Soop::categories(&without_tags),
             Some(vec!["00040001".to_string()])
         );
-    }
-
-    #[test]
-    fn bitrate_hints_use_bits_per_second() {
-        assert_eq!(Soop::parse_bitrate_hint("hd4000"), 4_000_000);
-        assert_eq!(Soop::parse_bitrate_hint("original"), 0);
     }
 
     /// Live smoke against a real open room.

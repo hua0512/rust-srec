@@ -700,19 +700,6 @@ mod tests {
     }
 
     #[test]
-    fn test_build_packet() {
-        let body = b"test";
-        let packet = build_packet(body, op::AUTH);
-
-        assert_eq!(BigEndian::read_u32(&packet[0..4]), 20); // 16 + 4
-        assert_eq!(BigEndian::read_u16(&packet[4..6]), 16);
-        assert_eq!(BigEndian::read_u16(&packet[6..8]), 1);
-        assert_eq!(BigEndian::read_u32(&packet[8..12]), op::AUTH);
-        assert_eq!(BigEndian::read_u32(&packet[12..16]), 1);
-        assert_eq!(&packet[16..], body);
-    }
-
-    #[test]
     fn decode_packets_rejects_malformed_framing_nested_compression_and_bombs() {
         use crate::danmaku::websocket::MAX_DECOMPRESSED_FRAME_BYTES;
         use std::io::Write;

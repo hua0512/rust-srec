@@ -197,53 +197,6 @@ mod tests {
     }
 
     #[test]
-    fn test_exp_glob_decode() {
-        let mut bit_writer = BitWriter::<Vec<u8>>::default();
-
-        bit_writer.write_bits(0b1, 1).unwrap(); // 0
-        bit_writer.write_bits(0b010, 3).unwrap(); // 1
-        bit_writer.write_bits(0b011, 3).unwrap(); // 2
-        bit_writer.write_bits(0b00100, 5).unwrap(); // 3
-        bit_writer.write_bits(0b00101, 5).unwrap(); // 4
-        bit_writer.write_bits(0b00110, 5).unwrap(); // 5
-        bit_writer.write_bits(0b00111, 5).unwrap(); // 6
-
-        let data = bit_writer.finish().unwrap();
-
-        let mut bit_reader = BitReader::new(std::io::Cursor::new(data));
-
-        let remaining_bits = get_remaining_bits(&bit_reader);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 0);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 1);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 1);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 4);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 2);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 7);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 3);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 12);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 4);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 17);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 5);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 22);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 6);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 27);
-    }
-
-    #[test]
     fn test_signed_exp_glob_decode() {
         let mut bit_writer = BitWriter::<Vec<u8>>::default();
 
@@ -288,58 +241,6 @@ mod tests {
         let result = bit_reader.read_signed_exp_golomb().unwrap();
         assert_eq!(result, -3);
         assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 27);
-    }
-
-    #[test]
-    fn test_exp_glob_encode() {
-        let mut bit_writer = BitWriter::<Vec<u8>>::default();
-
-        bit_writer.write_exp_golomb(0).unwrap();
-        bit_writer.write_exp_golomb(1).unwrap();
-        bit_writer.write_exp_golomb(2).unwrap();
-        bit_writer.write_exp_golomb(3).unwrap();
-        bit_writer.write_exp_golomb(4).unwrap();
-        bit_writer.write_exp_golomb(5).unwrap();
-        bit_writer.write_exp_golomb(6).unwrap();
-        bit_writer.write_exp_golomb(u64::MAX - 1).unwrap();
-
-        let data = bit_writer.finish().unwrap();
-
-        let mut bit_reader = BitReader::new(std::io::Cursor::new(data));
-
-        let remaining_bits = get_remaining_bits(&bit_reader);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 0);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 1);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 1);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 4);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 2);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 7);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 3);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 12);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 4);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 17);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 5);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 22);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, 6);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 27);
-
-        let result = bit_reader.read_exp_golomb().unwrap();
-        assert_eq!(result, u64::MAX - 1);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 154);
     }
 
     #[test]

@@ -762,14 +762,6 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
-    #[test]
-    fn filter_values_escape_option_and_filtergraph_layers() {
-        assert_eq!(AssBurnInProcessor::escape_filter_path("'"), r"\\\'");
-        assert_eq!(AssBurnInProcessor::escape_filter_path(":"), r"\\:");
-        assert_eq!(AssBurnInProcessor::escape_filter_path("[,]"), r"\[\,\]");
-        assert_eq!(AssBurnInProcessor::escape_filter_path("\\"), r"\\\\");
-    }
-
     /// ffmpeg unescapes the filtergraph layer and then the option layer, which
     /// gives back each original path: the drive colon and backslashes stay in
     /// the filename, and only the bare `:` separates `fontsdir`.

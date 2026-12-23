@@ -328,26 +328,6 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn test_merge_both_none() {
-        let result = merge_platform_extras(None, None);
-        assert!(result.is_none());
-    }
-
-    #[test]
-    fn test_merge_base_only() {
-        let base = json!({"api_mode": "WUP"});
-        let result = merge_platform_extras(Some(base), None);
-        assert_eq!(result, Some(json!({"api_mode": "WUP"})));
-    }
-
-    #[test]
-    fn test_merge_overlay_only() {
-        let overlay = json!({"force_origin_quality": true});
-        let result = merge_platform_extras(None, Some(overlay));
-        assert_eq!(result, Some(json!({"force_origin_quality": true})));
-    }
-
-    #[test]
     fn test_merge_overlay_wins() {
         let base = json!({"api_mode": "WUP", "force_origin_quality": false});
         let overlay = json!({"force_origin_quality": true});

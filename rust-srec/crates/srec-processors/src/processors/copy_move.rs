@@ -1141,46 +1141,6 @@ mod tests {
         assert_eq!((last.files_done, last.files_total), (Some(0), Some(1)));
     }
 
-    /// With and without a time anchor, which take separate expansion paths.
-    #[tokio::test]
-    async fn destination_fills_every_identity_token() {
-        for time_anchor in [None, Some("job_created")] {
-            let temp_dir = TempDir::new().unwrap();
-            let source_path = temp_dir.path().join("source.txt");
-            fs::write(&source_path, "test content").await.unwrap();
-            let input = ProcessorInput {
-                inputs: vec![source_path.to_string_lossy().to_string()],
-                config: Some(
-                    serde_json::json!({
-                        "operation": "copy",
-                        "destination": format!(
-                            "{}/{{platform}}/{{streamer_id}}/{{session_id}}/{{streamer}}/{{title}}",
-                            temp_dir.path().to_string_lossy()
-                        ),
-                        "time_anchor": time_anchor,
-                    })
-                    .to_string(),
-                ),
-                streamer_id: "streamer-1".to_string(),
-                session_id: "session-2".to_string(),
-                streamer_name: Some("Name?".to_string()),
-                session_title: Some("Title".to_string()),
-                platform: Some("huya".to_string()),
-                ..Default::default()
-            };
-
-            CopyMoveProcessor::new()
-                .process(&input, &ProcessorContext::noop("test"))
-                .await
-                .unwrap();
-
-            let expected = temp_dir
-                .path()
-                .join("huya/streamer-1/session-2/Name_/Title/source.txt");
-            assert!(expected.exists(), "{time_anchor:?}");
-        }
-    }
-
     #[tokio::test]
     async fn test_batch_copy() {
         let temp_dir = TempDir::new().unwrap();

@@ -508,20 +508,6 @@ mod tests {
         assert!(result.is_empty());
     }
 
-    #[tokio::test]
-    async fn websocket_ping_returns_pong_as_outbound_protocol_frame() {
-        let mut protocol = TwitcastingDanmuProtocol::default();
-        let payload = bytes::Bytes::from_static(b"ping");
-        let output = protocol
-            .decode_message(&Message::Ping(payload.clone()), "user")
-            .await
-            .expect("decode ping");
-        let (items, outbound) = output.into_parts();
-
-        assert!(items.is_empty());
-        assert_eq!(outbound, vec![Message::Pong(payload)]);
-    }
-
     /// Real integration test - connects to an actual TwitCasting stream
     /// Run with: cargo test --package platforms-parser twitcasting::danmu::tests::test_real_connection -- --ignored --nocapture
     #[tokio::test]

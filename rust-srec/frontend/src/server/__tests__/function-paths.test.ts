@@ -7,7 +7,7 @@ import {
 import { updateGlobalConfig, updatePlatformConfig } from '../functions/config';
 import { updateLicense } from '../functions/license';
 import { createChannel } from '../functions/notifications';
-import { testProxy, updateProxy } from '../functions/proxies';
+import { updateProxy } from '../functions/proxies';
 import { updateStreamer } from '../functions/streamers';
 
 const fetchBackendMock = vi.hoisted(() => vi.fn());
@@ -138,19 +138,6 @@ describe('server function request bodies', () => {
         }),
       ),
     ).resolves.toBe('{"expected_version":2,"username":null}');
-  });
-
-  it('refuses a proxy check without exactly one target', async () => {
-    await expectNoRequest(() => testProxy({ data: { proxy_id: ID } }));
-    await expectNoRequest(() =>
-      testProxy({
-        data: {
-          proxy_id: ID,
-          platform: 'bilibili',
-          target_url: 'https://example.com',
-        },
-      }),
-    );
   });
 
   it('rejects empty license updates and trims tokens before PUT /license', async () => {

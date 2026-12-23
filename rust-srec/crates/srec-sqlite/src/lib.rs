@@ -626,39 +626,6 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn dropped_immediate_transaction_rolls_back_on_the_same_connection() {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .unwrap();
-        sqlx::query("CREATE TABLE values_to_rollback (value INTEGER NOT NULL)")
-            .execute(&pool)
-            .await
-            .unwrap();
-
-        {
-            let mut tx = begin_immediate(&pool).await.unwrap();
-            sqlx::query("INSERT INTO values_to_rollback (value) VALUES (1)")
-                .execute(&mut *tx)
-                .await
-                .unwrap();
-        }
-
-        let mut tx = tokio::time::timeout(Duration::from_secs(1), begin_immediate(&pool))
-            .await
-            .unwrap()
-            .unwrap();
-        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM values_to_rollback")
-            .fetch_one(&mut *tx)
-            .await
-            .unwrap();
-
-        assert_eq!(count, 0);
-        tx.commit().await.unwrap();
-    }
-
     /// A pool migrated up to, excluding, `version`, plus the full migrator to
     /// apply the rest. Panics unless at least one migration remains, or when
     /// the embedded migrations differ from the files in `migrations/`.

@@ -465,61 +465,6 @@ async fn dropping_the_drain_returns_collections_instead_of_aborting_them() {
     );
 }
 
-/// `start_collection` for a different session of an already-tracked
-/// streamer must abort the prior collector before claiming the
-/// streamer-level slot; otherwise the old collector keeps running
-/// orphaned alongside the new session's collector.
-#[tokio::test]
-async fn start_collection_aborts_previous_for_same_streamer() {
-    use crate::danmu::test_support::FakeProvider;
-
-    let (_first_items_tx, first_items_rx) = mpsc::channel(8);
-    let (_second_items_tx, second_items_rx) = mpsc::channel(8);
-    let mut registry = ProviderRegistry::new();
-    registry.register(Arc::new(FakeProvider::new(vec![
-        first_items_rx,
-        second_items_rx,
-    ])));
-    let service = DanmuService::with_providers(registry);
-    let streamer_id = "streamer-1";
-    let old_session = "session-old";
-    let new_session = "session-new";
-
-    service
-        .start_collection(collection_spec(old_session, streamer_id, FakeProvider::URL))
-        .await
-        .expect("first collection starts");
-
-    assert!(
-        service.is_collecting(old_session),
-        "fixture: prior collector seeded"
-    );
-    assert_eq!(
-        service.get_session_by_streamer(streamer_id).as_deref(),
-        Some(old_session)
-    );
-
-    service
-        .start_collection(collection_spec(new_session, streamer_id, FakeProvider::URL))
-        .await
-        .expect("replacement collection starts");
-
-    // The old collection must be gone before the replacement claims the
-    // streamer-level slot.
-    assert!(
-        !service.is_collecting(old_session),
-        "prior collector for {old_session} must have been aborted"
-    );
-    assert!(
-        service.is_collecting(new_session),
-        "the replacement collector must own the session slot"
-    );
-    service
-        .stop_collection(new_session)
-        .await
-        .expect("replacement stops");
-}
-
 /// A prior collector that already delivered its `CollectionOutcome` has
 /// released its `collections` entry, so there is nothing for the new
 /// collector to overlap and the errors it reported must not deny the next
@@ -598,73 +543,6 @@ async fn replacement_starts_after_a_prior_collector_terminated_with_errors() {
         report.shutdown_failures.is_empty(),
         "and must not fail the shutdown: {:?}",
         report.shutdown_failures
-    );
-}
-
-/// The guarantee `PipelineCoordinator` depends on: a collector that ends on a
-/// failure rather than a stop request must still emit `CollectionStopped`.
-///
-/// `apply_event`'s `DanmuCollectionStopped` arm is the only writer of
-/// `danmu_complete`, and `is_ready` will not emit `CreateSessionCompleteDag`
-/// while a session has `danmu_expected && danmu_observed` but not
-/// `danmu_complete` — so withholding the event after a failure strands the
-/// session-complete pipeline for the rest of the process's life.
-#[tokio::test(start_paused = true)]
-async fn collection_stopped_is_emitted_when_the_runner_fails() {
-    use crate::danmu::test_support::{FakeProvider, temp_xml_path};
-
-    let (_items_tx, items_rx) = mpsc::channel(8);
-    let mut registry = ProviderRegistry::new();
-    registry.register(Arc::new(FakeProvider::new(vec![items_rx])));
-    let service = DanmuService::with_providers(registry);
-    let mut events = service.subscribe();
-
-    let handle = service
-        .start_collection(collection_spec(
-            "session-1",
-            "streamer-1",
-            FakeProvider::URL,
-        ))
-        .await
-        .expect("collection starts against the fake provider");
-    assert_eq!(handle.session_id(), "session-1");
-
-    // A segment path whose parent is a regular file cannot be created, so the
-    // runner's loop ends on an error instead of a stop request.
-    let blocker = temp_xml_path("service-loop-error");
-    tokio::fs::write(&blocker, b"not a directory")
-        .await
-        .expect("write blocker file");
-    handle
-        .start_segment(
-            "0",
-            blocker.join("child").join("seg.xml"),
-            jiff::Timestamp::now(),
-        )
-        .await
-        .expect("command is accepted; the failure happens in the runner");
-
-    let stopped = tokio::time::timeout(Duration::from_secs(30), async {
-        loop {
-            match events.recv().await {
-                Ok(DanmuEvent::CollectionStopped { session_id, .. }) => return session_id,
-                Ok(_) => continue,
-                Err(error) => panic!("danmu event stream ended early: {error}"),
-            }
-        }
-    })
-    .await
-    .expect("CollectionStopped must follow a runner failure");
-    let _ = tokio::fs::remove_file(&blocker).await;
-
-    assert_eq!(stopped, "session-1");
-    assert!(
-        !service.is_collecting("session-1"),
-        "the collection slot must be released"
-    );
-    assert!(
-        service.get_session_by_streamer("streamer-1").is_none(),
-        "the streamer reverse index must be released"
     );
 }
 

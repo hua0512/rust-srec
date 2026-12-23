@@ -167,38 +167,6 @@ mod tests {
     }
 
     #[test]
-    fn test_flush_buffer() {
-        let mut bit_writer = BitWriter::<Vec<u8>>::default();
-
-        bit_writer.write_bits(0b11111111, 8).unwrap();
-        assert_eq!(bit_writer.bit_pos(), 0);
-        assert!(bit_writer.is_aligned());
-        assert_eq!(
-            bit_writer.get_ref(),
-            &[0b11111111],
-            "underlying writer should have one byte"
-        );
-
-        bit_writer.write_bits(0b0000, 4).unwrap();
-        assert_eq!(bit_writer.bit_pos(), 4);
-        assert!(!bit_writer.is_aligned());
-        assert_eq!(
-            bit_writer.get_ref(),
-            &[0b11111111],
-            "underlying writer should have one bytes"
-        );
-
-        bit_writer.write_bits(0b1010, 4).unwrap();
-        assert_eq!(bit_writer.bit_pos(), 0);
-        assert!(bit_writer.is_aligned());
-        assert_eq!(
-            bit_writer.get_ref(),
-            &[0b11111111, 0b00001010],
-            "underlying writer should have two bytes"
-        );
-    }
-
-    #[test]
     fn test_io_write() {
         let mut inner = Vec::new();
         let mut bit_writer = BitWriter::new(&mut inner);

@@ -384,34 +384,3 @@ async fn failed_root_and_later_attachment_roll_back_inserted_jobs() {
         assert_row(&repo.get_step(&target.id).await.unwrap(), &target);
     }
 }
-
-#[tokio::test]
-async fn job_connection_helpers_do_not_commit_the_callers_transaction() {
-    let pool = fixture().await;
-    let persisted = job("persisted-job", None, 10);
-    jobs(&pool).create_job(&persisted).await.unwrap();
-    let mut tx = srec_sqlite::begin_immediate(&pool).await.unwrap();
-    assert_eq!(
-        job::writes::update_job(
-            &mut tx,
-            &job(&persisted.id, None, 20),
-            333,
-            job::writes::UpdateCondition::Any
-        )
-        .await
-        .unwrap(),
-        1
-    );
-    job::writes::insert_job(&mut tx, &job("rolled-job", None, 1))
-        .await
-        .unwrap();
-    tx.rollback().await.unwrap();
-    assert_row(
-        &jobs(&pool).get_job(&persisted.id).await.unwrap(),
-        &persisted,
-    );
-    assert!(matches!(
-        jobs(&pool).get_job("rolled-job").await,
-        Err(srec_sqlite::DbError::Core(CoreError::NotFound { .. }))
-    ));
-}

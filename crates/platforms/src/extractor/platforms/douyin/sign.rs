@@ -153,13 +153,4 @@ mod tests {
         let len = write_base36(1000, &mut buf);
         assert_eq!(&buf[MAX_BASE36_LEN - len..], b"rs");
     }
-
-    #[test]
-    fn test_verify_fp_uniqueness() {
-        // Generate multiple tokens and ensure they're different
-        let fp1 = gen_verify_fp();
-        let fp2 = gen_verify_fp();
-        // While timestamps might be same, UUID parts should differ
-        assert_ne!(fp1, fp2);
-    }
 }

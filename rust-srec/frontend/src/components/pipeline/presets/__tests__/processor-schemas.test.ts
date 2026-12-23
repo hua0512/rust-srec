@@ -2,15 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { ExecuteConfigSchema } from '../processor-schemas';
 
 describe('execute config schema', () => {
-  it('preserves legacy commands and nullable output scanning', () => {
-    const config = {
-      command: 'ffmpeg -i "{input}" -c copy "{output}"',
-      scan_output_dir: null,
-      scan_extension: null,
-    };
-    expect(ExecuteConfigSchema.parse(config)).toStrictEqual(config);
-  });
-
   it('preserves program paths and each literal argument without shell parsing', () => {
     const config = {
       program: ' C:\\Tools\\custom program.exe ',

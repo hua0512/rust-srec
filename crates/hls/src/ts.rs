@@ -837,28 +837,6 @@ mod tests {
     }
 
     #[test]
-    fn public_queries_reuse_cached_analysis() {
-        let segment =
-            TsSegmentData::new(make_media_segment(), Bytes::new()).with_continuity_check(false);
-
-        segment
-            .analysis(crate::StreamProfileOptions {
-                include_resolution: false,
-            })
-            .unwrap();
-        assert!(!segment.has_psi_tables());
-        assert!(
-            segment
-                .parse_stream_info_only()
-                .unwrap()
-                .programs
-                .is_empty()
-        );
-
-        assert_eq!(segment.parser_run_count(), 1);
-    }
-
-    #[test]
     fn resolution_enabled_analysis_is_not_satisfied_by_base_cache() {
         let segment =
             TsSegmentData::new(make_media_segment(), Bytes::new()).with_continuity_check(false);

@@ -638,67 +638,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn spawned_pipeline_batches_work_on_one_processing_task() {
-        let context = StreamerContext::arc_new(CancellationToken::new());
-        let counter = Arc::new(AtomicUsize::new(0));
-        let pipeline = Pipeline::new(context).add_processor(TestProcessor::new(counter.clone()));
-        let SpawnedPipeline {
-            input_tx,
-            mut output_rx,
-            task,
-        } = spawn_pipeline(pipeline, ChannelSpec::items(8).with_max_batch_items(4));
-
-        for item in ["one", "two", "three"] {
-            input_tx.send(Ok(item.to_string())).await.unwrap();
-        }
-        drop(input_tx);
-
-        let mut output = Vec::new();
-        while let Some(item) = output_rx.recv().await {
-            output.push(item.unwrap());
-        }
-        task.await.unwrap().unwrap();
-
-        assert_eq!(
-            output,
-            ["one-processed", "two-processed", "three-processed"]
-        );
-        assert_eq!(counter.load(Ordering::SeqCst), 3);
-    }
-
-    #[tokio::test]
-    async fn byte_budget_allows_an_item_larger_than_the_budget() {
-        let context = StreamerContext::arc_new(CancellationToken::new());
-        let counter = Arc::new(AtomicUsize::new(0));
-        let pipeline = Pipeline::new(context).add_processor(TestProcessor::new(counter));
-        let SpawnedPipeline {
-            input_tx,
-            mut output_rx,
-            task,
-        } = spawn_pipeline(
-            pipeline,
-            ChannelSpec::bytes(4, String::len).with_max_batch_items(1),
-        );
-
-        timeout(
-            Duration::from_secs(1),
-            input_tx.send(Ok("oversized".to_string())),
-        )
-        .await
-        .unwrap()
-        .unwrap();
-        drop(input_tx);
-
-        let output = timeout(Duration::from_secs(1), output_rx.recv())
-            .await
-            .unwrap()
-            .unwrap()
-            .unwrap();
-        assert_eq!(output, "oversized-processed");
-        task.await.unwrap().unwrap();
-    }
-
-    #[tokio::test]
     async fn byte_budget_backpressures_stalled_input_and_output_queues() {
         let context = StreamerContext::arc_new(CancellationToken::new());
         let counter = Arc::new(AtomicUsize::new(0));

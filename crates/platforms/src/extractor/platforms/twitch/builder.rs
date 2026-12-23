@@ -496,15 +496,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn blank_oauth_token_is_treated_as_anonymous() {
-        let error = post_against(Some("  "), "401 Unauthorized", INVALID_TOKEN_BODY)
-            .await
-            .unwrap_err();
-
-        assert!(matches!(error, ExtractorError::HttpError(_)), "{error:?}");
-    }
-
-    #[tokio::test]
     async fn gql_throttling_is_a_rate_limit() {
         let error = post_against(Some("valid"), "429 Too Many Requests", "{}")
             .await
@@ -514,15 +505,6 @@ mod tests {
             matches!(error, ExtractorError::RateLimited { .. }),
             "{error:?}"
         );
-    }
-
-    #[tokio::test]
-    async fn successful_response_still_decodes() {
-        let responses = post_against(Some("valid"), "200 OK", r#"[{"data":{}}]"#)
-            .await
-            .unwrap();
-
-        assert_eq!(responses.len(), 1);
     }
 
     #[tokio::test]

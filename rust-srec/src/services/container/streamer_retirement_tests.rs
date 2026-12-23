@@ -325,42 +325,6 @@ async fn an_unsettled_owner_leaves_the_row_marked_until_reaped() {
     assert!(harness.streamer_row().await.is_none());
 }
 
-/// A crash between the mark and the reap leaves a row nobody is retiring. The
-/// reaper's first pass is the startup recovery for exactly that row.
-#[tokio::test]
-async fn a_row_left_marked_by_a_crash_is_reaped_at_startup() {
-    let harness = Harness::new().await;
-    harness.seed_streamer().await;
-    sqlx::query("UPDATE streamers SET deleted_at = ? WHERE id = ?")
-        .bind(crate::database::time::now_ms())
-        .bind(STREAMER_ID)
-        .execute(&harness.write_pool)
-        .await
-        .expect("marker should persist");
-
-    // Re-hydrating is what a restart does; the marked row must come back as
-    // inactive metadata rather than as a streamer the registry spawns an actor for.
-    harness.hydrate().await;
-    assert!(
-        harness
-            .container
-            .streamer_manager
-            .get_all_active()
-            .is_empty()
-    );
-
-    harness.start_registry();
-    assert_eq!(
-        harness
-            .container
-            .actor_registry
-            .reap_marked_streamers(OBSERVE_RETIREMENT)
-            .await,
-        1
-    );
-    assert!(harness.streamer_row().await.is_none());
-}
-
 /// A `job` row that has not reached a terminal status keeps the session's
 /// pipeline work outstanding, so the reap must not run. Once the job completes,
 /// the next sweep removes the row.

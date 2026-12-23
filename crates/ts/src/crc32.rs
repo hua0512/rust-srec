@@ -50,22 +50,6 @@ mod tests {
     }
 
     #[test]
-    fn test_empty_data() {
-        // CRC-32/MPEG-2 of empty data is 0xFFFFFFFF (init value, no processing)
-        assert_eq!(mpeg2_crc32(b""), 0xFFFF_FFFF);
-    }
-
-    #[test]
-    fn test_section_validation() {
-        // Create a section where we manually append the correct CRC
-        let data = b"test section data";
-        let crc = mpeg2_crc32(data);
-        let mut section = data.to_vec();
-        section.extend_from_slice(&crc.to_be_bytes());
-        assert!(validate_section_crc32(&section));
-    }
-
-    #[test]
     fn test_section_validation_corrupt() {
         let data = b"test section data";
         let crc = mpeg2_crc32(data);

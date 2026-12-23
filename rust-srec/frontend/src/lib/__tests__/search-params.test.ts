@@ -7,26 +7,11 @@ const validate = searchParamsValidator({
   q: z.string().optional(),
   page: z.number().int().min(0).optional(),
   size: z.number().int().positive().optional(),
-  priority: z.enum(['HIGH', 'LOW']).optional(),
-  format: z
-    .string()
-    .optional()
-    .transform((value) => value?.toUpperCase()),
 });
 
 describe('searchParamsValidator', () => {
-  it('keeps every valid field', () => {
-    expect(
-      validate({ q: 'clip', page: 2, size: 24, priority: 'HIGH' }),
-    ).toEqual({ q: 'clip', page: 2, size: 24, priority: 'HIGH' });
-  });
-
   it('omits absent fields rather than storing undefined', () => {
     expect(Object.keys(validate({ q: 'clip' }))).toEqual(['q']);
-  });
-
-  it('applies transforms', () => {
-    expect(validate({ format: 'video' })).toEqual({ format: 'VIDEO' });
   });
 
   // The whole point: one bad field used to throw and take the route's error

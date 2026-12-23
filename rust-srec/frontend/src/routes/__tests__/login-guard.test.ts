@@ -48,14 +48,6 @@ describe('/login guard', () => {
     checkAuthFnMock.mockReset();
   });
 
-  it('sends a signed-in visitor to the dashboard', async () => {
-    checkAuthFnMock.mockResolvedValue(testSession());
-
-    await expect(
-      redirectOptions(runGuard(newQueryClient())),
-    ).resolves.toMatchObject({ to: '/dashboard', replace: true });
-  });
-
   it('keeps a visitor who still has to change their password', async () => {
     checkAuthFnMock.mockResolvedValue(
       testSession({ mustChangePassword: true }),

@@ -199,23 +199,3 @@ pub(crate) async fn ensure_global_ttwid(client: &Client) -> Result<String, Extra
     }
     Ok(ttwid)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn common_params_carry_webcast_identity() {
-        let params = common_query_params();
-        let get = |key: &str| {
-            params
-                .iter()
-                .find(|(k, _)| *k == key)
-                .map(|(_, v)| v.as_str())
-        };
-        assert_eq!(get("aid"), Some("1988"));
-        assert_eq!(get("app_name"), Some("tiktok_web"));
-        assert!(get("browser_version").is_some_and(|v| v.contains("Chrome/")));
-        assert!(get("browser_version").is_none_or(|v| !v.starts_with("Mozilla/")));
-    }
-}

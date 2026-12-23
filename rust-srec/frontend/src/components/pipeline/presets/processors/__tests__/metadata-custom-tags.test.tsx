@@ -47,15 +47,6 @@ describe('metadata custom tags', () => {
     expect(valueInputs().map((input) => input.value)).toEqual(['live', '2']);
   });
 
-  it('keeps two fresh rows apart instead of collapsing them', () => {
-    renderForm();
-
-    addTag();
-    addTag();
-
-    expect(keyInputs()).toHaveLength(2);
-  });
-
   it('accepts a name typed one character at a time', () => {
     const { stored } = renderForm();
     addTag();

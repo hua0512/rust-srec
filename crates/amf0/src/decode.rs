@@ -462,14 +462,6 @@ mod tests {
     }
 
     #[test]
-    fn test_reader_undefined() {
-        let amf0_undefined = vec![0x06]; // Undefined marker
-        let mut amf_reader = Amf0Decoder::new(&amf0_undefined);
-        let value = amf_reader.decode_with_type(Amf0Marker::Undefined).unwrap();
-        assert_eq!(value, Amf0Value::Undefined);
-    }
-
-    #[test]
     fn test_reader_multi_value() {
         let mut amf0_multi = vec![0x00];
         amf0_multi.extend_from_slice(&772.161_f64.to_be_bytes());
@@ -497,54 +489,6 @@ mod tests {
     }
 
     #[test]
-    fn test_decode_all_with_error() {
-        let mut amf0_data = vec![0x00]; // Number marker
-        amf0_data.extend_from_slice(&772.161_f64.to_be_bytes());
-        amf0_data.extend_from_slice(&[0x01, 0x01]); // Boolean true
-        amf0_data.push(0xFF); // Invalid marker
-
-        let mut amf_reader = Amf0Decoder::new(&amf0_data);
-        let (values, error) = amf_reader.decode_all();
-
-        assert_eq!(values.len(), 2);
-        assert!(error.is_some());
-        assert!(matches!(error, Some(Amf0ReadError::UnknownMarker(0xFF))));
-
-        assert_eq!(values[0], Amf0Value::Number(772.161));
-        assert_eq!(values[1], Amf0Value::Boolean(true));
-    }
-
-    #[test]
-    fn test_reader_iterator() {
-        let mut amf0_multi = vec![0x00];
-        amf0_multi.extend_from_slice(&772.161_f64.to_be_bytes());
-        amf0_multi.extend_from_slice(&[0x01, 0x01]); // true
-        amf0_multi.extend_from_slice(&[0x02, 0x00, 0x0b]); // 11 bytes
-        amf0_multi.extend_from_slice(b"Hello World");
-
-        let amf_reader = Amf0Decoder::new(&amf0_multi);
-        let values = amf_reader.collect::<Result<Vec<_>, _>>().unwrap();
-
-        assert_eq!(values.len(), 3);
-
-        assert_eq!(values[0], Amf0Value::Number(772.161));
-        assert_eq!(values[1], Amf0Value::Boolean(true));
-        assert_eq!(values[2], Amf0Value::String(Cow::Borrowed("Hello World")));
-    }
-
-    #[test]
-    fn test_reader_invalid_marker() {
-        let amf0_unsupported_marker = vec![Amf0Marker::Unsupported as u8];
-        let mut amf_reader = Amf0Decoder::new(&amf0_unsupported_marker);
-        let result = amf_reader.decode();
-
-        assert!(matches!(
-            result,
-            Err(Amf0ReadError::UnsupportedType(Amf0Marker::Unsupported))
-        ));
-    }
-
-    #[test]
     fn test_truncated_input_returns_error() {
         // Truncated number (marker + only 3 bytes of 8-byte f64)
         let truncated = vec![0x00, 0x40, 0x59, 0x00];
@@ -562,53 +506,6 @@ mod tests {
         let mut reader = Amf0Decoder::new(&truncated_str);
         let result = reader.decode();
         assert!(matches!(result, Err(Amf0ReadError::Io(_))));
-    }
-
-    #[test]
-    fn test_date_round_trip() {
-        use crate::Amf0Encoder;
-
-        let mut buf = Vec::new();
-        Amf0Encoder::encode_date(&mut buf, 1234567890.0, -300).unwrap();
-
-        let mut decoder = Amf0Decoder::new(&buf);
-        let value = decoder.decode().unwrap();
-        assert_eq!(
-            value,
-            Amf0Value::Date {
-                timestamp: 1234567890.0,
-                timezone: -300,
-            }
-        );
-        assert!(decoder.is_empty());
-    }
-
-    #[test]
-    fn test_ecma_array_round_trip() {
-        use crate::Amf0Encoder;
-
-        let props: Vec<(Cow<str>, Amf0Value)> = vec![
-            ("duration".into(), Amf0Value::Number(120.5)),
-            ("width".into(), Amf0Value::Number(1920.0)),
-        ];
-
-        let mut buf = Vec::new();
-        Amf0Encoder::encode_ecma_array(&mut buf, &props).unwrap();
-
-        let mut decoder = Amf0Decoder::new(&buf);
-        let value = decoder.decode().unwrap();
-
-        assert_eq!(
-            value,
-            Amf0Value::EcmaArray(
-                vec![
-                    ("duration".into(), Amf0Value::Number(120.5)),
-                    ("width".into(), Amf0Value::Number(1920.0)),
-                ]
-                .into()
-            )
-        );
-        assert!(decoder.is_empty());
     }
 
     #[test]

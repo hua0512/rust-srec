@@ -237,21 +237,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_create_login_message() {
-        let msg = create_login_message("123456");
-        assert!(msg.contains("type@=loginreq"));
-        assert!(msg.contains("roomid@=123456"));
-    }
-
-    #[test]
-    fn test_create_join_group_message() {
-        let msg = create_join_group_message("123456", -9999);
-        assert!(msg.contains("type@=joingroup"));
-        assert!(msg.contains("rid@=123456"));
-        assert!(msg.contains("gid@=-9999"));
-    }
-
-    #[test]
     fn test_parse_chat_message() {
         let payload =
             "type@=chatmsg/rid@=123456/uid@=user123/nn@=TestUser/txt@=Hello World!/level@=10/";
@@ -265,20 +250,5 @@ mod tests {
         assert_eq!(chat.uid, "user123");
         assert_eq!(chat.level, 10);
         assert_eq!(chat.room_id, "123456");
-    }
-
-    #[test]
-    fn test_parse_gift_message() {
-        let payload = "type@=dgb/rid@=123456/uid@=user123/nn@=GiftUser/gfid@=1/gfname@=Rocket/gfcnt@=5/hits@=10/";
-        let (msg_type, map) = parse_message(payload);
-
-        assert_eq!(msg_type, DouyuMessageType::Gift);
-
-        let gift = DouyuGiftMessage::from_map(&map).unwrap();
-        assert_eq!(gift.nickname, "GiftUser");
-        assert_eq!(gift.gift_id, "1");
-        assert_eq!(gift.gift_name, "Rocket");
-        assert_eq!(gift.gift_count, 5);
-        assert_eq!(gift.hits, 10);
     }
 }

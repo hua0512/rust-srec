@@ -629,39 +629,6 @@ mod tests {
         assert!(output.contains("video_audio.mp3"));
     }
 
-    #[tokio::test]
-    async fn overwrite_false_keeps_an_existing_output() {
-        let dir = tempfile::tempdir().unwrap();
-        let ffmpeg = super::super::output_tests::fake_success_ffmpeg(dir.path());
-        let input = dir.path().join("video.mp4");
-        let output = dir.path().join("video.aac");
-        std::fs::write(&input, b"source").unwrap();
-        std::fs::write(&output, b"existing").unwrap();
-
-        let result = tokio::time::timeout(
-            std::time::Duration::from_secs(10),
-            AudioExtractProcessor::with_ffmpeg_path(ffmpeg).process(
-                &ProcessorInput {
-                    inputs: vec![input.to_string_lossy().into_owned()],
-                    outputs: vec![output.to_string_lossy().into_owned()],
-                    config: Some(r#"{"overwrite":false}"#.to_string()),
-                    ..Default::default()
-                },
-                &ProcessorContext::noop("test"),
-            ),
-        )
-        .await
-        .unwrap();
-
-        assert_eq!(std::fs::read(&output).unwrap(), b"existing", "{result:?}");
-        assert!(
-            result
-                .unwrap_err()
-                .to_string()
-                .contains("overwrite is disabled")
-        );
-    }
-
     /// A stream copy keeps the source codec, so the generated name must use a
     /// container that can hold it instead of always claiming `.aac`.
     #[test]

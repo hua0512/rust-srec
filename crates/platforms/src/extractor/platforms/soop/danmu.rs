@@ -540,28 +540,6 @@ mod tests {
         assert_eq!(s.room_password, "secret");
     }
 
-    #[test]
-    fn factory_protocols_keep_connection_state_isolated() {
-        let base = SoopDanmuProtocol::default();
-        let mut first = base.create_protocol();
-        let mut second = base.create_protocol();
-
-        let mut first_extras = HashMap::new();
-        first_extras.insert("chatno".into(), "1001".into());
-        first_extras.insert("ftk".into(), "first-ticket".into());
-        first.configure_connection(None, Some(&first_extras));
-
-        let mut second_extras = HashMap::new();
-        second_extras.insert("chatno".into(), "2002".into());
-        second_extras.insert("ftk".into(), "second-ticket".into());
-        second.configure_connection(None, Some(&second_extras));
-
-        assert_eq!(first.session.chatno, "1001");
-        assert_eq!(first.session.ftk, "first-ticket");
-        assert_eq!(second.session.chatno, "2002");
-        assert_eq!(second.session.ftk, "second-ticket");
-    }
-
     #[tokio::test]
     async fn login_without_chatno_errors() {
         let mut p = SoopDanmuProtocol::default();

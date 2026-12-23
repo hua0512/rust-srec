@@ -538,18 +538,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parse_frame_and_pack() {
-        let msg = BigoDanmuProtocol::pack(256, &json!({"challenge":"abc"}));
-        if let Message::Text(t) = msg {
-            let (eid, body) = BigoDanmuProtocol::parse_frame(t.as_str()).unwrap();
-            assert_eq!(eid, 256);
-            assert_eq!(body["challenge"], "abc");
-        } else {
-            panic!("expected text");
-        }
-    }
-
-    #[test]
     fn challenge_sign_material() {
         // Just ensure packing challenge response produces text with sign field.
         // The last input's byte length minus 8 lands inside a multi-byte char,

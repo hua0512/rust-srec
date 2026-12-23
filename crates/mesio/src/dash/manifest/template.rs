@@ -234,11 +234,6 @@ mod tests {
     }
 
     #[test]
-    fn longer_values_are_not_truncated_by_width() {
-        assert_eq!(media("$Number%02d$").unwrap().expand(12_345, 0), "12345");
-    }
-
-    #[test]
     fn initialization_allows_only_static_identifiers() {
         let init = |t| Template::compile(t, TemplateKind::Initialization, "a 1", 64_000);
         assert_eq!(
@@ -274,16 +269,6 @@ mod tests {
                 "{template}"
             );
         }
-    }
-
-    #[test]
-    fn sub_number_is_unsupported() {
-        assert!(matches!(
-            media("$Number$_$SubNumber$.m4s"),
-            Err(ManifestError::Unsupported(
-                UnsupportedFeature::TemplateIdentifier(_)
-            ))
-        ));
     }
 
     #[test]

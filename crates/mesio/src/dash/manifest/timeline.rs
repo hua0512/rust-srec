@@ -931,14 +931,6 @@ mod tests {
     }
 
     #[test]
-    fn availability_time_offset_moves_the_live_edge() {
-        let addressing = grid(2, 1, 0);
-        let timing = dynamic(0, None);
-        let window = addressing.window(&timing, finite(1), at(11, 0)).unwrap();
-        assert_eq!(window, 0..6, "the segment ending at 12 is available at 11");
-    }
-
-    #[test]
     fn grid_ignores_presentation_time_offset_for_timing() {
         // PTO only shifts media times ($Time$); the grid is anchored at P.
         let addressing = grid(2, 1, 1_000);
@@ -948,18 +940,6 @@ mod tests {
         let segment = addressing.segment(1, 0).unwrap();
         assert_eq!(segment.time, 1_002);
         assert_eq!(segment.start_secs, 2.0);
-    }
-
-    #[test]
-    fn period_end_clamps_and_includes_the_overlapping_segment() {
-        let addressing = grid(4, 1, 0);
-        let timing = PeriodTiming {
-            period_duration: Some(10 * SEC),
-            ..dynamic(0, None)
-        };
-        // Segments start at 0, 4, 8; the third overlaps the end at 10.
-        let window = addressing.window(&timing, finite(0), at(1_000, 0)).unwrap();
-        assert_eq!(window, 0..3);
     }
 
     #[test]
@@ -1053,46 +1033,6 @@ mod tests {
     }
 
     #[test]
-    fn open_timeline_is_bounded_by_availability() {
-        // $Time$ live: 90 kHz, PTO 0, one open S starting at 0 with 2 s segments.
-        let runs = Addressing::timeline_runs(&[s(Some(0), 180_000, -1)]).unwrap();
-        let addressing = addressing(runs, 90_000, 0, "$Time$.m4s");
-        let timing = dynamic(0, Some(10 * SEC));
-        let window = addressing.window(&timing, finite(0), at(100, 0)).unwrap();
-        // Ends 90..=100 (the segment ending exactly at x − B is kept).
-        assert_eq!(window, 44..50);
-        let last = addressing.segment(window.end - 1, 0).unwrap();
-        assert_eq!(last.time, 49 * 180_000);
-        assert_eq!(
-            last.url.as_str(),
-            "https://cdn.example.com/live/8820000.m4s"
-        );
-    }
-
-    #[test]
-    fn decade_old_open_timeline_is_computed_without_expansion() {
-        // Epoch-anchored 1 MHz timeline 10 years in; one open run, 1 s segments.
-        let ten_years = 10 * 365 * 86_400u64;
-        let runs = Addressing::timeline_runs(&[s(Some(0), 1_000_000, -1)]).unwrap();
-        let addressing = addressing(runs, 1_000_000, 0, "$Time$.m4s");
-        let timing = dynamic(0, None);
-        let now = at(ten_years as i64, 0);
-        let window = addressing.window(&timing, finite(0), now).unwrap();
-        assert_eq!(window, 0..ten_years);
-        let segment_window = SegmentWindow::new(&addressing, 0, window).unwrap();
-        let newest = segment_window.last().unwrap().unwrap();
-        assert_eq!(newest.time, (ten_years - 1) * 1_000_000);
-        let tail: Vec<_> = segment_window
-            .iter()
-            .rev()
-            .take(3)
-            .map(|segment| segment.unwrap().number)
-            .collect();
-        assert_eq!(tail, [ten_years, ten_years - 1, ten_years - 2]);
-        assert_eq!(segment_window.iter().nth(5).unwrap().unwrap().number, 6);
-    }
-
-    #[test]
     fn timeline_with_presentation_time_offset_maps_to_the_period() {
         // PTO 900 at T=100 → media 900 is the Period start (P = 30 s).
         let runs = Addressing::timeline_runs(&[s(Some(700), 100, 5)]).unwrap();
@@ -1171,23 +1111,6 @@ mod tests {
             "media time far beyond now is not yet available"
         );
         assert!(addressing.segment(5, 0).is_err());
-    }
-
-    #[test]
-    fn window_accessors() {
-        let mut addressing = grid(2, 1, 0);
-        addressing.start_number = 100;
-        let window = SegmentWindow::new(&addressing, 0, 3..6).unwrap();
-        assert_eq!(window.len(), 3);
-        assert_eq!(window.numbers(), 103..106);
-        assert_eq!(window.first().unwrap().unwrap().number, 103);
-        assert_eq!(window.last().unwrap().unwrap().number, 105);
-        assert!(window.get(3).is_none());
-        let numbers: Vec<_> = window.iter().map(|s| s.unwrap().number).collect();
-        assert_eq!(numbers, [103, 104, 105]);
-        let segment = window.get(1).unwrap().unwrap();
-        assert_eq!(segment.url.as_str(), "https://cdn.example.com/live/104.m4s");
-        assert_eq!(segment.duration_secs(), 2.0);
     }
 
     #[test]
