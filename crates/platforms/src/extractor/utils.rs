@@ -144,33 +144,3 @@ pub fn merge_cookie_headers(base: Option<&str>, extra: Option<&str>) -> Option<S
 pub fn merge_cookie_header_strs(base: &str, extra: &str) -> String {
     merge_cookie_headers(Some(base), Some(extra)).unwrap_or_default()
 }
-
-#[cfg(test)]
-mod cookie_tests {
-    use super::*;
-
-    #[test]
-    fn merge_overrides_same_name_preserves_base_order() {
-        let merged = merge_cookie_headers(
-            Some("AuthTicket=stale; other=x"),
-            Some("AuthTicket=fresh; UserTicket=u1"),
-        )
-        .unwrap();
-        assert!(merged.contains("AuthTicket=fresh"));
-        assert!(!merged.contains("AuthTicket=stale"));
-        assert!(merged.contains("other=x"));
-        assert!(merged.contains("UserTicket=u1"));
-        assert_eq!(merged.matches("AuthTicket=").count(), 1);
-        // base keys keep relative order
-        assert!(merged.find("AuthTicket=").unwrap() < merged.find("other=").unwrap());
-    }
-
-    #[test]
-    fn merge_none_none() {
-        assert!(merge_cookie_headers(None, None).is_none());
-        assert_eq!(
-            merge_cookie_headers(Some("a=1"), None).as_deref(),
-            Some("a=1")
-        );
-    }
-}

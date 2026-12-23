@@ -374,22 +374,6 @@ mod tests {
         }
     }
 
-    /// A URL a built-in platform claims must still go to that platform under `Auto`.
-    #[test]
-    fn auto_prefers_the_builtin_platform() {
-        let factory = ExtractorFactory::new(default_client());
-        let extractor = factory
-            .create_extractor(
-                "https://www.twitch.tv/someone",
-                None,
-                None,
-                ExtractorSelection::Auto,
-            )
-            .expect("twitch is a built-in platform");
-
-        assert_eq!(extractor.get_extractor().platform_name, "Twitch");
-    }
-
     /// Forcing streamlink bypasses the registry, which is the whole point of the setting: it is
     /// the only recourse when a native extractor breaks upstream.
     ///

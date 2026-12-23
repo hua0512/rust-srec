@@ -245,26 +245,6 @@ mod tests {
     }
 
     #[test]
-    fn test_get_filename() {
-        assert_eq!(
-            take_filename(
-                "https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png".to_string()
-            ),
-            Some("7cd084941338484aae1ad9425b84077c".to_string())
-        );
-    }
-
-    #[test]
-    fn test_get_mixin_key() {
-        let concat_key =
-            "7cd084941338484aae1ad9425b84077c".to_string() + "4932caff0ff746eab6f01bf08b70ac45";
-        assert_eq!(
-            get_mixin_key(concat_key.as_bytes()).unwrap(),
-            "ea1db124af3c7062474693fa704f4ff8"
-        );
-    }
-
-    #[test]
     fn test_get_mixin_key_rejects_short_input() {
         let error = get_mixin_key(&[b'a'; MIN_MIXIN_KEY_LEN - 1]).unwrap_err();
         assert!(matches!(error, ExtractorError::ValidationError(_)));

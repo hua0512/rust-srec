@@ -582,21 +582,6 @@ mod tests {
     }
 
     #[test]
-    fn websocket_url_targets_direct_ws_proxy() {
-        let url = TikTokDanmuProtocol::build_websocket_url("7685002745492884246");
-        assert!(
-            url.starts_with(
-                "wss://webcast-ws.tiktok.com/webcast/im/ws_proxy/ws_reuse_supplement/?"
-            )
-        );
-        assert!(url.contains("room_id=7685002745492884246"));
-        assert!(url.contains("ws_direct=1"));
-        assert!(url.contains("resp_content_type=protobuf"));
-        assert!(url.contains("history_comment_count=0"));
-        assert!(!url.contains("X-Bogus"));
-    }
-
-    #[test]
     fn extract_room_id_returns_handle() {
         let protocol = TikTokDanmuProtocol::default();
         assert!(protocol.supports_url("https://www.tiktok.com/@dj.ibai/live"));

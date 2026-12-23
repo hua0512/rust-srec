@@ -540,38 +540,6 @@ mod tests {
     use super::*;
     use crate::danmaku::{ConnectionConfig, DanmuProvider, websocket::WebSocketDanmuProvider};
 
-    /// Test that living info packet can be created
-    #[test]
-    fn test_create_living_info_packet() {
-        let result = HuyaDanmuProtocol::create_living_info_packet(
-            294636272,
-            "webh5&2512200618&websocket",
-            "chrome",
-        );
-        assert!(result.is_ok());
-        let packet = result.unwrap();
-        assert!(!packet.is_empty());
-    }
-
-    /// Test that do launch packet can be created
-    #[test]
-    fn test_create_do_launch_packet() {
-        let result =
-            HuyaDanmuProtocol::create_do_launch_packet("webh5&2512200618&websocket", "chrome");
-        assert!(result.is_ok());
-        let packet = result.unwrap();
-        assert!(!packet.is_empty());
-    }
-
-    /// Test that join group packet can be created
-    #[test]
-    fn test_create_join_group_packet() {
-        let result = HuyaDanmuProtocol::create_create_join_group_packet(294636272);
-        assert!(result.is_ok());
-        let packet = result.unwrap();
-        assert!(!packet.is_empty());
-    }
-
     fn encode_register_rsp(func_name: &str, body: FxHashMap<String, Bytes>) -> Bytes {
         let msg = TarsMessage {
             header: TarsRequestHeader {

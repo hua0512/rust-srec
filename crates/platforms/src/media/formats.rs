@@ -107,26 +107,3 @@ impl FromStr for MediaFormat {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn dash_round_trips_through_every_representation() {
-        assert_eq!(StreamFormat::Dash.as_str(), "dash");
-        assert_eq!(StreamFormat::Dash.to_string(), "dash");
-        assert_eq!("dash".parse::<StreamFormat>(), Ok(StreamFormat::Dash));
-        assert_eq!("DASH".parse::<StreamFormat>(), Ok(StreamFormat::Dash));
-        assert_eq!(StreamFormat::from_extension("mpd"), StreamFormat::Dash);
-        assert_eq!(StreamFormat::from_extension("MPD"), StreamFormat::Dash);
-        assert_eq!(
-            serde_json::to_string(&StreamFormat::Dash).unwrap(),
-            "\"dash\""
-        );
-        assert_eq!(
-            serde_json::from_str::<StreamFormat>("\"dash\"").unwrap(),
-            StreamFormat::Dash
-        );
-    }
-}

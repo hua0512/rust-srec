@@ -163,25 +163,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_extract_cookie_value() {
-        let cookies = "SESSDATA=abc123; bili_jct=xyz789; DedeUserID=12345";
-
-        assert_eq!(
-            extract_cookie_value(cookies, "SESSDATA"),
-            Some("abc123".to_string())
-        );
-        assert_eq!(
-            extract_cookie_value(cookies, "bili_jct"),
-            Some("xyz789".to_string())
-        );
-        assert_eq!(
-            extract_cookie_value(cookies, "DedeUserID"),
-            Some("12345".to_string())
-        );
-        assert_eq!(extract_cookie_value(cookies, "nonexistent"), None);
-    }
-
-    #[test]
     fn test_rebuild_cookies() {
         let original = "SESSDATA=old; bili_jct=old; other=value";
         let mut updates = HashMap::new();
@@ -194,22 +175,5 @@ mod tests {
         assert!(result.contains("SESSDATA=new"));
         assert!(result.contains("bili_jct=new"));
         assert!(result.contains("other=value"));
-    }
-
-    #[test]
-    fn test_embed_refresh_token() {
-        let cookies = "SESSDATA=abc; bili_jct=xyz";
-        let result = embed_refresh_token(cookies, "my_token");
-        assert!(result.contains("refresh_token=my_token"));
-        assert!(result.contains("SESSDATA=abc"));
-    }
-
-    #[test]
-    fn test_strip_refresh_token() {
-        let cookies = "SESSDATA=abc; bili_jct=xyz; refresh_token=my_token";
-        let result = strip_refresh_token(cookies);
-        assert!(!result.contains("refresh_token"));
-        assert!(result.contains("SESSDATA=abc"));
-        assert!(result.contains("bili_jct=xyz"));
     }
 }

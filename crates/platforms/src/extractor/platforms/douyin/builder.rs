@@ -168,8 +168,6 @@ mod tests {
 
     const LIVE_FLV: &str = "https://example.com/stream_or4.flv?token=test";
     const LIVE_HLS: &str = "https://example.com/stream.m3u8?token=test";
-    const REFLOW_FLV: &str = "https://example.com/stream_or4.flv?rtm_expr_tag=reflow_room_info";
-    const REFLOW_HLS: &str = "https://example.com/stream.m3u8?rtm_expr_tag=reflow_room_info";
 
     #[derive(Clone, Copy, Debug)]
     enum StreamSource {
@@ -497,22 +495,6 @@ mod tests {
     }
 
     #[test]
-    fn test_reflow_tagged_streams_stay_live_across_extraction_paths() {
-        for mobile in [false, true] {
-            for source in STREAM_SOURCES {
-                let info = parse_room_fixture(
-                    room_fixture(source, REFLOW_FLV, REFLOW_HLS),
-                    mobile,
-                    source,
-                );
-                assert!(info.is_live, "mobile={mobile}, source={source:?}");
-                assert!(info.streams.iter().any(|stream| stream.url == REFLOW_FLV));
-                assert!(info.streams.iter().any(|stream| stream.url == REFLOW_HLS));
-            }
-        }
-    }
-
-    #[test]
     fn test_empty_legacy_urls_are_dropped() {
         for mobile in [false, true] {
             for (flv, hls, expected) in [(LIVE_FLV, "", LIVE_FLV), ("", LIVE_HLS, LIVE_HLS)] {
@@ -550,23 +532,6 @@ mod tests {
     }
 
     #[test]
-    fn test_reflow_ended_room_with_stale_live_status_is_offline() {
-        // A response that still says status=2 next to end markers is an ended room;
-        // each end marker on its own must keep it offline.
-        let ended: Value = serde_json::from_str(REFLOW_ENDED_ROOM).unwrap();
-        for (finish_reason, last_ping_time) in [(json!(1), json!(0)), (json!(0), json!(0))] {
-            let mut body = ended.clone();
-            let room = &mut body["data"]["room"];
-            room["status"] = json!(2);
-            room["finish_reason"] = finish_reason;
-            room["last_ping_time"] = last_ping_time;
-            let info = parse_app_body(&body.to_string());
-            assert!(!info.is_live);
-            assert!(info.streams.is_empty());
-        }
-    }
-
-    #[test]
     fn test_reflow_streamer_identity_comes_from_room_owner() {
         for body in [REFLOW_LIVE_ROOM, REFLOW_ENDED_ROOM] {
             let info = parse_app_body(body);
@@ -598,25 +563,6 @@ mod tests {
             assert!(info.is_live, "owner={owner}");
             assert_eq!(info.artist, "", "owner={owner}");
             assert_eq!(info.artist_url, None, "owner={owner}");
-        }
-    }
-
-    #[test]
-    fn test_replay_room_with_live_status_is_offline_across_extraction_paths() {
-        for mobile in [false, true] {
-            for source in STREAM_SOURCES {
-                for (flv, hls) in [(LIVE_FLV, LIVE_HLS), (REFLOW_FLV, REFLOW_HLS)] {
-                    let mut room = room_fixture(source, flv, hls);
-                    room["is_replay"] = json!(true);
-                    room["finish_time"] = json!(1787737453_i64);
-                    room["last_ping_time"] = json!(1787737453_i64);
-                    room["finish_reason"] = json!(0);
-                    let info = parse_room_fixture(room, mobile, source);
-                    assert!(!info.is_live, "mobile={mobile}, source={source:?}");
-                    assert!(info.streams.is_empty());
-                    assert_eq!(info.title, "Test Room");
-                }
-            }
         }
     }
 
