@@ -4,7 +4,6 @@
 //! SVC_CHATMESG / gift SVCs. Binary frames with ESC+TAB header and FF-separated
 //! fields (see research notes in `soop` investigation).
 
-use std::collections::HashMap;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -13,7 +12,9 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
 use crate::danmaku::websocket::ws_headers_origin_ua;
-use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::websocket::{
+    ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, cookie_header,
+};
 use crate::danmaku::{
     Coin, DanmakuError, DanmuControlEvent, DanmuItem, DanmuMessage, GiftValue, Result,
 };
@@ -44,7 +45,7 @@ const SVC_GEM_ITEM_SEND: i32 = 120;
 const HEARTBEAT_INTERVAL_SECS: u64 = 60;
 const ORIGIN: &str = "https://play.sooplive.com";
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 struct ChatSession {
     chatno: String,
     ftk: String,
@@ -54,13 +55,37 @@ struct ChatSession {
     room_password: String,
 }
 
-#[derive(Clone, Default)]
+/// SOOP chat.
+pub(crate) struct SoopDanmu;
+
+/// Task-owned SOOP chat state.
 pub(crate) struct SoopDanmuProtocol {
-    session: ChatSession,
+    /// The account's cookies, if any.
     cookies: Option<String>,
+    session: ChatSession,
 }
 
 impl SoopDanmuProtocol {
+    fn new(connection: ConnectionInputs) -> Self {
+        let extra = |keys: &[&str]| {
+            keys.iter()
+                .find_map(|key| connection.extras.get(*key))
+                .cloned()
+                .unwrap_or_default()
+        };
+        Self {
+            cookies: connection.cookies,
+            session: ChatSession {
+                chatno: extra(&["chatno"]),
+                ftk: extra(&["ftk"]),
+                chdomain: extra(&["chdomain"]).to_ascii_lowercase(),
+                chpt: extra(&["chpt"]).parse().unwrap_or_default(),
+                bjid: extra(&["bjid", "channel_id"]),
+                room_password: extra(&["stream_password", "pwd"]),
+            },
+        }
+    }
+
     fn make_packet(svc: i32, fields: &[&str]) -> Bytes {
         let mut body = String::new();
         for field in fields {
@@ -264,8 +289,8 @@ impl SoopDanmuProtocol {
     }
 }
 
-impl DanmuProtocolFactory for SoopDanmuProtocol {
-    type Protocol = Self;
+impl DanmuProtocolFactory for SoopDanmu {
+    type Protocol = SoopDanmuProtocol;
 
     fn platform(&self) -> &str {
         "soop"
@@ -284,8 +309,8 @@ impl DanmuProtocolFactory for SoopDanmuProtocol {
         capture_group_1_owned(&URL_REGEX, url)
     }
 
-    fn create_protocol(&self) -> Self::Protocol {
-        Self::default()
+    fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol {
+        SoopDanmuProtocol::new(connection)
     }
 }
 
@@ -322,54 +347,8 @@ impl DanmuProtocol for SoopDanmuProtocol {
             header::HeaderName::from_static("sec-websocket-protocol"),
             HeaderValue::from_static("chat"),
         );
+        headers.extend(cookie_header(self.cookies.as_deref()));
         headers
-    }
-
-    fn send_cookie_header(&self) -> bool {
-        // Cookies only needed for login-gated rooms; open rooms work without.
-        self.cookies.is_some()
-    }
-
-    fn configure_connection(
-        &mut self,
-        cookies: Option<&str>,
-        extras: Option<&HashMap<String, String>>,
-    ) {
-        if let Some(cookies) = cookies.filter(|s| !s.is_empty()) {
-            self.cookies = Some(cookies.to_string());
-        }
-
-        let Some(extras) = extras else {
-            return;
-        };
-
-        let session = &mut self.session;
-        if let Some(v) = extras.get("chatno").filter(|s| !s.is_empty()) {
-            session.chatno = v.clone();
-        }
-        if let Some(v) = extras.get("ftk").filter(|s| !s.is_empty()) {
-            session.ftk = v.clone();
-        }
-        if let Some(v) = extras.get("chdomain").filter(|s| !s.is_empty()) {
-            session.chdomain = v.to_ascii_lowercase();
-        }
-        if let Some(v) = extras.get("chpt").and_then(|s| s.parse().ok()) {
-            session.chpt = v;
-        }
-        if let Some(v) = extras
-            .get("bjid")
-            .or_else(|| extras.get("channel_id"))
-            .filter(|s| !s.is_empty())
-        {
-            session.bjid = v.clone();
-        }
-        if let Some(v) = extras
-            .get("stream_password")
-            .or_else(|| extras.get("pwd"))
-            .filter(|s| !s.is_empty())
-        {
-            session.room_password = v.clone();
-        }
     }
 
     async fn handshake_messages(&mut self, _room_id: &str) -> Result<Vec<Message>> {
@@ -484,7 +463,16 @@ impl DanmuProtocol for SoopDanmuProtocol {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use super::*;
+
+    fn protocol_with(extras: HashMap<String, String>) -> SoopDanmuProtocol {
+        SoopDanmuProtocol::new(ConnectionInputs {
+            extras,
+            ..ConnectionInputs::default()
+        })
+    }
 
     #[test]
     fn packet_roundtrip_shape() {
@@ -521,8 +509,7 @@ mod tests {
     }
 
     #[test]
-    fn configure_reads_extras() {
-        let mut p = SoopDanmuProtocol::default();
+    fn reads_the_room_from_extras() {
         let mut extras = HashMap::new();
         extras.insert("chatno".into(), "7604".into());
         extras.insert("ftk".into(), "ticket".into());
@@ -530,8 +517,7 @@ mod tests {
         extras.insert("chpt".into(), "8040".into());
         extras.insert("bjid".into(), "example".into());
         extras.insert("stream_password".into(), "secret".into());
-        p.configure_connection(None, Some(&extras));
-        let s = p.session.clone();
+        let s = protocol_with(extras).session;
         assert_eq!(s.chatno, "7604");
         assert_eq!(s.ftk, "ticket");
         assert_eq!(s.chdomain, "chat-aa.sooplive.com");
@@ -542,7 +528,7 @@ mod tests {
 
     #[tokio::test]
     async fn login_without_chatno_errors() {
-        let mut p = SoopDanmuProtocol::default();
+        let mut p = SoopDanmuProtocol::new(ConnectionInputs::default());
         let login = SoopDanmuProtocol::make_packet(SVC_LOGIN, &["", "", "16"]);
         let err = p
             .decode_message(&Message::Binary(login), "bjid")
@@ -553,14 +539,13 @@ mod tests {
 
     #[tokio::test]
     async fn login_sends_join_with_chatno_not_bjid() {
-        let mut p = SoopDanmuProtocol::default();
         let mut extras = HashMap::new();
         extras.insert("chatno".into(), "7604".into());
         extras.insert("ftk".into(), "ticket".into());
         extras.insert("chdomain".into(), "chat-aa.sooplive.com".into());
         extras.insert("chpt".into(), "8040".into());
         extras.insert("bjid".into(), "example".into());
-        p.configure_connection(None, Some(&extras));
+        let mut p = protocol_with(extras);
 
         let login = SoopDanmuProtocol::make_packet(SVC_LOGIN, &["", "", "16"]);
         let output = p
@@ -582,7 +567,7 @@ mod tests {
 
     #[tokio::test]
     async fn setchname_emits_trimmed_title_change_and_ignores_blank_payloads() {
-        let mut p = SoopDanmuProtocol::default();
+        let mut p = SoopDanmuProtocol::new(ConnectionInputs::default());
 
         let title_pkt = SoopDanmuProtocol::make_packet(SVC_SETCHNAME, &["  New Broadcast Title  "]);
         let output = p

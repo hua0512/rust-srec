@@ -10,7 +10,9 @@ use axum::extract::ws::{CloseFrame, Message, WebSocket};
 use bytes::Bytes;
 use futures::{SinkExt, StreamExt};
 use parking_lot::Mutex;
-use platforms_parser::danmaku::{ConnectionConfig, DanmuItem, DanmuMessage, DanmuType};
+use platforms_parser::danmaku::{
+    ConnectionConfig, DanmuItem, DanmuMessage, DanmuRoom, DanmuType, ProviderRegistry,
+};
 use platforms_parser::media::MediaInfo;
 use serde::Serialize;
 use tokio::sync::{Semaphore, SemaphorePermit, broadcast};
@@ -18,7 +20,6 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
 use crate::danmu::DanmuTaps;
-use crate::danmu::room::{DanmuRoom, builtin_providers, resolve_room};
 use crate::danmu::runner::reconnect_delay;
 use crate::proxies::{ResolvedRoute, SystemProxy, danmu_proxy_for_route};
 
@@ -92,7 +93,12 @@ impl LiveDanmuTarget {
             .extras
             .as_ref()
             .map(|extras| extras.iter().map(|(k, v)| (k.clone(), v.clone())).collect());
-        match resolve_room(builtin_providers(), url, cookies, extras, None) {
+        let config = ConnectionConfig {
+            cookies,
+            extras,
+            ..ConnectionConfig::default()
+        };
+        match ProviderRegistry::builtin().resolve(url, config) {
             Ok(room) => Some(Self {
                 room,
                 playback_handle: None,
@@ -122,18 +128,9 @@ pub(crate) fn admit(target: &LiveDanmuTarget, taps: Arc<DanmuTaps>) -> Result<Ad
         Refusal::Unavailable
     })?;
     let permit = SOCKETS.try_acquire().map_err(|_| Refusal::TooManySockets)?;
-    Ok(Admitted {
-        room: DanmuRoom {
-            provider: target.room.provider.clone(),
-            room_id: target.room.room_id.clone(),
-            config: ConnectionConfig {
-                proxy,
-                ..target.room.config.clone()
-            },
-        },
-        taps,
-        permit,
-    })
+    let mut room = target.room.clone();
+    room.config.proxy = proxy;
+    Ok(Admitted { room, taps, permit })
 }
 
 /// Close a socket that was refused before it upgraded.
@@ -291,15 +288,11 @@ async fn forward(
         taps,
         permit: _permit,
     } = admitted;
-    let DanmuRoom {
-        provider,
-        room_id,
-        config,
-    } = room;
+    let room_id = &room.room_id;
     // Failed attempts since a connection last held.
     let mut attempt = 0u32;
     loop {
-        if let Some(mut tap) = taps.subscribe(provider.platform(), &room_id) {
+        if let Some(mut tap) = taps.subscribe(room.platform(), room_id) {
             debug!(%room_id, "live danmu: following the recording's connection");
             loop {
                 tokio::select! {
@@ -317,7 +310,7 @@ async fn forward(
         }
         let connected = tokio::select! {
             _ = cancel.cancelled() => return,
-            connected = provider.connect(&room_id, config.clone()) => connected,
+            connected = room.connect() => connected,
         };
         let cause = match connected {
             Ok(mut items) => {

@@ -181,6 +181,34 @@ pub struct PlaybackAccessTokenData {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct ViewerAccessResponse {
+    pub data: Option<ViewerAccessData>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ViewerAccessData {
+    pub user: Option<ViewerAccessUser>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ViewerAccessUser {
+    pub stream: Option<ViewerAccessStream>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ViewerAccessStream {
+    #[serde(rename = "self")]
+    pub viewer: Option<StreamViewer>,
+}
+
+/// The stream as seen by the account, or by a guest.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamViewer {
+    pub can_watch: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct PlaybackAccessToken {
     pub value: String,
     pub signature: String,

@@ -7,7 +7,6 @@
 //! 4. NORMAL_TEXT 2584: tag 1/2 chat, tag 6 gift
 //! 5. Ping 791 every ~10s
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -20,10 +19,12 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
 use crate::danmaku::websocket::ws_headers_origin_ua;
-use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::websocket::{
+    ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
+};
 use crate::danmaku::{Coin, DanmakuError, DanmuItem, DanmuMessage, GiftValue, Result};
 use crate::digest_to_hex;
-use crate::extractor::default::{DEFAULT_UA, default_client};
+use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::bigo::URL_REGEX;
 use crate::extractor::platforms::bigo::gift_prices::{self, GiftPrices};
 use crate::extractor::platforms::bigo::models::{WsLinkData, WsLinkResponse};
@@ -64,6 +65,9 @@ enum BigoConnectionPhase {
     Joined,
 }
 
+/// Bigo chat.
+pub(crate) struct BigoDanmu;
+
 /// Task-owned Bigo guest session and handshake state.
 pub(crate) struct BigoDanmuProtocol {
     client: Client,
@@ -73,19 +77,23 @@ pub(crate) struct BigoDanmuProtocol {
     gift_prices: Arc<GiftPrices>,
 }
 
-impl Default for BigoDanmuProtocol {
-    fn default() -> Self {
+impl BigoDanmuProtocol {
+    fn new(connection: ConnectionInputs) -> Self {
+        let extras = &connection.extras;
+        let room_password = extras
+            .get("stream_password")
+            .or_else(|| extras.get("password"))
+            .filter(|password| !password.is_empty())
+            .cloned();
         Self {
-            client: default_client(),
+            client: connection.client,
             session: None,
-            room_password: None,
+            room_password,
             phase: BigoConnectionPhase::default(),
             gift_prices: Arc::default(),
         }
     }
-}
 
-impl BigoDanmuProtocol {
     fn now_ms() -> u64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -337,8 +345,8 @@ impl BigoDanmuProtocol {
 // rand::RngExt is used in fetch_guest
 use rand::RngExt;
 
-impl DanmuProtocolFactory for BigoDanmuProtocol {
-    type Protocol = Self;
+impl DanmuProtocolFactory for BigoDanmu {
+    type Protocol = BigoDanmuProtocol;
 
     fn platform(&self) -> &str {
         "bigo"
@@ -358,39 +366,12 @@ impl DanmuProtocolFactory for BigoDanmuProtocol {
         capture_group_1_owned(&URL_REGEX, url)
     }
 
-    fn create_protocol(&self) -> Self::Protocol {
-        Self {
-            client: self.client.clone(),
-            session: None,
-            room_password: None,
-            phase: BigoConnectionPhase::default(),
-            gift_prices: Arc::default(),
-        }
+    fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol {
+        BigoDanmuProtocol::new(connection)
     }
 }
 
 impl DanmuProtocol for BigoDanmuProtocol {
-    fn use_http_client(&mut self, client: Client) {
-        self.client = client;
-    }
-
-    fn configure_connection(
-        &mut self,
-        _cookies: Option<&str>,
-        extras: Option<&HashMap<String, String>>,
-    ) {
-        if let Some(e) = extras {
-            let pwd = e
-                .get("stream_password")
-                .or_else(|| e.get("password"))
-                .cloned()
-                .filter(|s| !s.is_empty());
-            self.room_password = pwd;
-        }
-        self.session = None;
-        self.phase = BigoConnectionPhase::AwaitingChallenge;
-    }
-
     async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
         let (guest, prices) = tokio::join!(self.fetch_guest(), gift_prices::load(&self.client));
         let guest = guest?;
@@ -401,16 +382,11 @@ impl DanmuProtocol for BigoDanmuProtocol {
             "bigo guest session ready"
         );
         self.session = Some(guest);
-        self.phase = BigoConnectionPhase::AwaitingChallenge;
         Ok(WSS_URL.to_string())
     }
 
     fn headers(&self, _room_id: &str) -> HeaderMap {
         ws_headers_origin_ua("https://www.bigo.tv", DEFAULT_UA)
-    }
-
-    fn send_cookie_header(&self) -> bool {
-        false
     }
 
     async fn handshake_messages(&mut self, _room_id: &str) -> Result<Vec<Message>> {
@@ -570,7 +546,7 @@ mod tests {
         let prices = br#"{"code":0,"data":[{"typeid":1,"name":"Flower","vm_exchange_rate":200}]}"#;
         let protocol = BigoDanmuProtocol {
             gift_prices: Arc::new(gift_prices::parse(prices).unwrap()),
-            ..BigoDanmuProtocol::default()
+            ..BigoDanmuProtocol::new(ConnectionInputs::default())
         };
         let decode = |frame| protocol.normal_text_to_message(&frame, "7000");
 
@@ -612,54 +588,18 @@ mod tests {
         assert!(decode(gift("7000", "0")).is_none());
     }
 
-    #[test]
-    fn factory_protocol_state_is_connection_local() {
-        let base = BigoDanmuProtocol::default();
-        let mut first = base.create_protocol();
-        let mut second = base.create_protocol();
-
-        let first_extras = HashMap::from([("stream_password".to_string(), "first".to_string())]);
-        let second_extras = HashMap::from([("stream_password".to_string(), "second".to_string())]);
-        first.configure_connection(None, Some(&first_extras));
-        second.configure_connection(None, Some(&second_extras));
-
-        first.session = Some(GuestSession {
-            device_id: "device-first".to_string(),
-            user_id: "user-first".to_string(),
-            uid_token: "token-first".to_string(),
-        });
-        second.session = Some(GuestSession {
-            device_id: "device-second".to_string(),
-            user_id: "user-second".to_string(),
-            uid_token: "token-second".to_string(),
-        });
-        first.phase = BigoConnectionPhase::Joined;
-
-        assert_eq!(first.room_password.as_deref(), Some("first"));
-        assert_eq!(second.room_password.as_deref(), Some("second"));
-        assert_eq!(
-            first.session.as_ref().map(|s| s.user_id.as_str()),
-            Some("user-first")
-        );
-        assert_eq!(
-            second.session.as_ref().map(|s| s.user_id.as_str()),
-            Some("user-second")
-        );
-        assert_eq!(first.phase, BigoConnectionPhase::Joined);
-        assert_eq!(second.phase, BigoConnectionPhase::AwaitingChallenge);
-        assert!(base.session.is_none());
-        assert!(base.room_password.is_none());
-    }
-
     #[tokio::test]
-    async fn handshake_advances_state_and_returns_outbound_frames() {
+    async fn handshake_advances_state_and_enters_with_the_room_password() {
         let mut protocol = BigoDanmuProtocol {
             session: Some(GuestSession {
                 device_id: "device".to_string(),
                 user_id: "user".to_string(),
                 uid_token: "token".to_string(),
             }),
-            ..BigoDanmuProtocol::default()
+            ..BigoDanmuProtocol::new(ConnectionInputs {
+                extras: [("stream_password".to_string(), "hunter2".to_string())].into(),
+                ..ConnectionInputs::default()
+            })
         };
 
         let challenge = BigoDanmuProtocol::pack(EID_CHALLENGE, &json!({"challenge": "abcdefgh"}));
@@ -677,7 +617,10 @@ mod tests {
             .await
             .expect("login decode")
             .into_parts();
-        assert_eq!(login_outbound.len(), 1);
+        let [Message::Text(enter)] = login_outbound.as_slice() else {
+            panic!("expected the request to enter the room, got {login_outbound:?}");
+        };
+        assert!(enter.contains(r#""secretKey":"hunter2""#), "{enter}");
         assert_eq!(protocol.phase, BigoConnectionPhase::AwaitingEnter);
 
         let enter = BigoDanmuProtocol::pack(EID_ENTER_RES, &json!({"resCode": "200"}));
@@ -691,7 +634,7 @@ mod tests {
 
     #[tokio::test]
     async fn rejected_login_and_enter_are_connection_errors() {
-        let mut protocol = BigoDanmuProtocol::default();
+        let mut protocol = BigoDanmuProtocol::new(ConnectionInputs::default());
 
         let login = BigoDanmuProtocol::pack(EID_LOGIN_RES, &json!({"res": "403"}));
         let login_error = protocol
@@ -745,7 +688,7 @@ mod tests {
             .expect("room_id extras");
         println!("connecting danmu room_id={room_id}");
 
-        let provider = WebSocketDanmuProvider::with_factory(BigoDanmuProtocol::default());
+        let provider = WebSocketDanmuProvider::new(BigoDanmu, default_client());
         let mut items = provider
             .connect(&room_id, ConnectionConfig::default())
             .await

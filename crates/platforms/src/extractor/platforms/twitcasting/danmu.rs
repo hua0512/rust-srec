@@ -10,7 +10,6 @@
 //! [stream server API]: https://twitcasting.tv/streamserver.php
 //! [event pub/sub API]: https://twitcasting.tv/eventpubsuburl.php
 
-use std::collections::HashMap;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -21,9 +20,10 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::{debug, warn};
 
 use crate::danmaku::websocket::ws_headers_origin_referer;
-use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::websocket::{
+    ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, cookie_header,
+};
 use crate::danmaku::{DanmakuError, DanmuItem, DanmuMessage, Result};
-use crate::extractor::default::default_client;
 use tokio_tungstenite::tungstenite::http::HeaderMap;
 
 use super::URL_REGEX;
@@ -105,27 +105,33 @@ struct CommentUser {
     grade: Option<i32>,
 }
 
+/// TwitCasting chat.
+pub(crate) struct TwitcastingDanmu;
+
 /// TwitCasting Danmu Protocol Implementation
-#[derive(Clone)]
 pub(crate) struct TwitcastingDanmuProtocol {
     client: Client,
-    /// Optional cookies for authenticated sessions
+    /// The account's cookies, if any.
     cookies: Option<String>,
     /// Optional password for password-protected streams
     password: Option<String>,
 }
 
-impl Default for TwitcastingDanmuProtocol {
-    fn default() -> Self {
+impl TwitcastingDanmuProtocol {
+    fn new(connection: ConnectionInputs) -> Self {
+        let extras = &connection.extras;
+        let password = extras
+            .get("password")
+            .or_else(|| extras.get("stream_password"))
+            .filter(|password| !password.is_empty())
+            .cloned();
         Self {
-            client: default_client(),
-            cookies: None,
-            password: None,
+            client: connection.client,
+            cookies: connection.cookies,
+            password,
         }
     }
-}
 
-impl TwitcastingDanmuProtocol {
     /// Get the movie ID for a user from streamserver.php API.
     async fn get_movie_id(&self, user_id: &str) -> Result<String> {
         // Build query params like the builder does
@@ -146,7 +152,7 @@ impl TwitcastingDanmuProtocol {
             params.push(("word", hash));
         }
 
-        let mut request = self
+        let request = self
             .client
             .get(STREAM_SERVER_API)
             .query(&params)
@@ -154,17 +160,8 @@ impl TwitcastingDanmuProtocol {
                 "User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
             )
-            .header("Referer", "https://twitcasting.tv/");
-        if let Some(cookies) = self
-            .cookies
-            .as_deref()
-            .map(str::trim)
-            .filter(|c| !c.is_empty())
-            && let Ok(mut cookie_val) = reqwest::header::HeaderValue::from_str(cookies)
-        {
-            cookie_val.set_sensitive(true);
-            request = request.header(reqwest::header::COOKIE, cookie_val);
-        }
+            .header("Referer", "https://twitcasting.tv/")
+            .headers(cookie_header(self.cookies.as_deref()));
 
         let response = request
             .send()
@@ -195,7 +192,7 @@ impl TwitcastingDanmuProtocol {
         // Build form data with movie_id and optional password
         let password = self.password.as_deref().unwrap_or("");
 
-        let mut request = self
+        let request = self
             .client
             .post(EVENT_PUBSUB_URL)
             .header("Accept", "*/*")
@@ -206,17 +203,8 @@ impl TwitcastingDanmuProtocol {
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
             )
             .form(&[("movie_id", movie_id), ("password", password)])
+            .headers(cookie_header(self.cookies.as_deref()))
             .timeout(std::time::Duration::from_secs(5));
-        if let Some(cookies) = self
-            .cookies
-            .as_deref()
-            .map(str::trim)
-            .filter(|c| !c.is_empty())
-            && let Ok(mut cookie_val) = reqwest::header::HeaderValue::from_str(cookies)
-        {
-            cookie_val.set_sensitive(true);
-            request = request.header(reqwest::header::COOKIE, cookie_val);
-        }
 
         let response = request
             .send()
@@ -339,8 +327,8 @@ impl TwitcastingDanmuProtocol {
     }
 }
 
-impl DanmuProtocolFactory for TwitcastingDanmuProtocol {
-    type Protocol = Self;
+impl DanmuProtocolFactory for TwitcastingDanmu {
+    type Protocol = TwitcastingDanmuProtocol;
 
     fn platform(&self) -> &str {
         "twitcasting"
@@ -358,32 +346,12 @@ impl DanmuProtocolFactory for TwitcastingDanmuProtocol {
         capture_group_1_owned(&URL_REGEX, url)
     }
 
-    fn create_protocol(&self) -> Self::Protocol {
-        self.clone()
+    fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol {
+        TwitcastingDanmuProtocol::new(connection)
     }
 }
 
 impl DanmuProtocol for TwitcastingDanmuProtocol {
-    fn use_http_client(&mut self, client: Client) {
-        self.client = client;
-    }
-
-    fn configure_connection(
-        &mut self,
-        cookies: Option<&str>,
-        extras: Option<&HashMap<String, String>>,
-    ) {
-        if let Some(cookies) = cookies.map(str::trim).filter(|c| !c.is_empty()) {
-            self.cookies = Some(cookies.to_owned());
-        }
-        if let Some(password) = extras
-            .and_then(|map| map.get("password").or_else(|| map.get("stream_password")))
-            .filter(|p| !p.is_empty())
-        {
-            self.password = Some(password.clone());
-        }
-    }
-
     async fn websocket_url(&mut self, room_id: &str) -> Result<String> {
         // First get the movie ID from streamserver.php
         let movie_id = self.get_movie_id(room_id).await?;
@@ -400,7 +368,10 @@ impl DanmuProtocol for TwitcastingDanmuProtocol {
     }
 
     fn headers(&self, _room_id: &str) -> HeaderMap {
-        ws_headers_origin_referer("https://twitcasting.tv", "https://twitcasting.tv")
+        let mut headers =
+            ws_headers_origin_referer("https://twitcasting.tv", "https://twitcasting.tv");
+        headers.extend(cookie_header(self.cookies.as_deref()));
+        headers
     }
 
     async fn handshake_messages(&mut self, _room_id: &str) -> Result<Vec<Message>> {
@@ -515,13 +486,14 @@ mod tests {
     async fn test_real_connection() {
         use crate::danmaku::DanmuProvider;
         use crate::danmaku::websocket::WebSocketDanmuProvider;
+        use crate::extractor::default::default_client;
 
         tracing_subscriber::fmt()
             .with_max_level(tracing::Level::DEBUG)
             .try_init()
             .ok();
 
-        let provider = WebSocketDanmuProvider::with_factory(TwitcastingDanmuProtocol::default());
+        let provider = WebSocketDanmuProvider::new(TwitcastingDanmu, default_client());
         let user_id = "icchy8591";
 
         println!("Connecting to TwitCasting user: {}", user_id);

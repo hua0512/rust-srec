@@ -8,7 +8,6 @@
 //! payloads decode to a `Response` carrying `WebcastChatMessage`,
 //! `WebcastGiftMessage`, `WebcastControlMessage`, and similar messages.
 
-use std::collections::HashMap;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -21,19 +20,19 @@ use tracing::{debug, warn};
 use url::form_urlencoded;
 
 use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, MAX_DECOMPRESSED_FRAME_BYTES,
-    read_bounded,
+    ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
+    MAX_DECOMPRESSED_FRAME_BYTES, cookie_header, read_bounded,
 };
 use crate::danmaku::{
     Coin, DanmakuError, DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage, GiftValue, Result,
 };
-use crate::extractor::default::{DEFAULT_UA, default_client};
+use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::tiktok::tiktok_proto as proto;
 use crate::extractor::platforms::tiktok::utils::{
     TIKTOK_WEB_URL, WEBCAST_AID, WEBCAST_APP_NAME, ensure_global_ttwid,
 };
 use crate::extractor::platforms::tiktok::{TikTok, URL_REGEX};
-use crate::extractor::utils::{capture_group_1_owned, has_cookie};
+use crate::extractor::utils::{capture_group_1_owned, has_cookie, merge_cookie_headers};
 
 /// Global webcast WebSocket edge. Regional edges (`webcast-ws.eu.tiktok.com`,
 /// `webcast-ws.us.tiktok.com`) accept the same request; the global host works
@@ -55,32 +54,28 @@ const PAYLOAD_TYPE_CLOSE: &str = "close";
 const CONTROL_ACTION_STREAM_ENDED: i32 = 3;
 const CONTROL_ACTION_STREAM_SUSPENDED: i32 = 4;
 
+/// TikTok chat.
+pub(crate) struct TikTokDanmu;
+
 /// Task-owned TikTok webcast IM protocol state.
 pub(crate) struct TikTokDanmuProtocol {
     client: Client,
-    /// Cookies supplied by the caller (merged with the ttwid on the upgrade).
+    /// The account's cookies, if any. Once the WebSocket URL is known, always
+    /// with a `ttwid`.
     cookies: Option<String>,
-    /// `ttwid` used for this connection attempt.
-    ttwid: Option<String>,
     /// Numeric webcast room ID resolved for the current attempt.
     room_id: Option<String>,
     history: DanmuHistory,
 }
 
-impl Default for TikTokDanmuProtocol {
-    fn default() -> Self {
-        Self::with_client(default_client())
-    }
-}
-
 impl TikTokDanmuProtocol {
-    fn with_client(client: Client) -> Self {
+    fn new(connection: ConnectionInputs) -> Self {
+        let id = connection.extras.get("room_id").map(|id| id.trim());
         Self {
-            client,
-            cookies: None,
-            ttwid: None,
-            room_id: None,
-            history: DanmuHistory::default(),
+            client: connection.client,
+            cookies: connection.cookies,
+            room_id: id.filter(|id| Self::numeric_room_id(id)).map(str::to_owned),
+            history: connection.history,
         }
     }
 
@@ -371,8 +366,8 @@ impl TikTokDanmuProtocol {
     }
 }
 
-impl DanmuProtocolFactory for TikTokDanmuProtocol {
-    type Protocol = Self;
+impl DanmuProtocolFactory for TikTokDanmu {
+    type Protocol = TikTokDanmuProtocol;
 
     fn platform(&self) -> &str {
         "tiktok"
@@ -393,42 +388,15 @@ impl DanmuProtocolFactory for TikTokDanmuProtocol {
         capture_group_1_owned(&URL_REGEX, url).map(|handle| format!("@{handle}"))
     }
 
-    fn create_protocol(&self) -> Self::Protocol {
-        Self::with_client(self.client.clone())
+    fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol {
+        TikTokDanmuProtocol::new(connection)
     }
 }
 
 impl DanmuProtocol for TikTokDanmuProtocol {
-    fn use_history(&mut self, history: DanmuHistory) {
-        self.history = history;
-    }
-
-    fn use_http_client(&mut self, client: Client) {
-        self.client = client;
-    }
-
-    fn configure_connection(
-        &mut self,
-        cookies: Option<&str>,
-        extras: Option<&HashMap<String, String>>,
-    ) {
-        if let Some(c) = cookies.map(str::trim).filter(|c| !c.is_empty()) {
-            self.cookies = Some(c.to_string());
-        }
-        self.room_id = extras
-            .and_then(|map| map.get("room_id"))
-            .map(String::as_str)
-            .map(str::trim)
-            .filter(|id| Self::numeric_room_id(id))
-            .map(str::to_owned);
-        self.ttwid = None;
-    }
-
     async fn websocket_url(&mut self, room_id: &str) -> Result<String> {
-        let room_id = if let Some(preconfigured) =
-            self.room_id.clone().filter(|id| Self::numeric_room_id(id))
-        {
-            preconfigured
+        let room_id = if let Some(room_id) = self.room_id.clone() {
+            room_id
         } else if Self::numeric_room_id(room_id) {
             room_id.to_string()
         } else {
@@ -445,7 +413,8 @@ impl DanmuProtocol for TikTokDanmuProtocol {
             let ttwid = ensure_global_ttwid(&self.client)
                 .await
                 .map_err(|e| DanmakuError::connection(format!("fetch TikTok ttwid: {e}")))?;
-            self.ttwid = Some(ttwid);
+            self.cookies =
+                merge_cookie_headers(Some(&format!("ttwid={ttwid}")), self.cookies.as_deref());
         }
         let url = Self::build_websocket_url(&room_id);
         self.room_id = Some(room_id);
@@ -456,13 +425,7 @@ impl DanmuProtocol for TikTokDanmuProtocol {
         let mut headers = HeaderMap::with_capacity(3);
         headers.insert(header::ORIGIN, HeaderValue::from_static(TIKTOK_WEB_URL));
         headers.insert(header::USER_AGENT, HeaderValue::from_static(DEFAULT_UA));
-        // Caller cookies are merged over this by the connection runner, so a
-        // user-provided ttwid still wins.
-        if let Some(ttwid) = self.ttwid.as_deref()
-            && let Ok(value) = HeaderValue::from_str(&format!("ttwid={ttwid}"))
-        {
-            headers.insert(header::COOKIE, value);
-        }
+        headers.extend(cookie_header(self.cookies.as_deref()));
         headers
     }
 
@@ -583,10 +546,9 @@ mod tests {
 
     #[test]
     fn extract_room_id_returns_handle() {
-        let protocol = TikTokDanmuProtocol::default();
-        assert!(protocol.supports_url("https://www.tiktok.com/@dj.ibai/live"));
+        assert!(TikTokDanmu.supports_url("https://www.tiktok.com/@dj.ibai/live"));
         assert_eq!(
-            protocol.extract_room_id("https://www.tiktok.com/@dj.ibai/live"),
+            TikTokDanmu.extract_room_id("https://www.tiktok.com/@dj.ibai/live"),
             Some("@dj.ibai".to_string())
         );
         assert!(!TikTokDanmuProtocol::numeric_room_id("dj.ibai"));
@@ -620,7 +582,7 @@ mod tests {
 
     #[tokio::test]
     async fn decodes_gzip_chat_and_acks() {
-        let mut protocol = TikTokDanmuProtocol::default();
+        let mut protocol = TikTokDanmuProtocol::new(ConnectionInputs::default());
         let frame = response_frame(vec![chat_message(1, "hola ✈️")], true, true);
         let output = protocol
             .decode_message(&Message::Binary(Bytes::from(frame)), "x")
@@ -650,8 +612,10 @@ mod tests {
     #[tokio::test]
     async fn drops_messages_redelivered_after_a_reconnect() {
         let history = DanmuHistory::default();
-        let mut protocol = TikTokDanmuProtocol::default();
-        protocol.use_history(history.clone());
+        let mut protocol = TikTokDanmuProtocol::new(ConnectionInputs {
+            history: history.clone(),
+            ..ConnectionInputs::default()
+        });
         let first = response_frame(
             vec![chat_message(7, "one"), chat_message(8, "two")],
             false,
@@ -665,8 +629,10 @@ mod tests {
         assert_eq!(items.len(), 2);
         assert!(outbound.is_empty());
 
-        let mut protocol = TikTokDanmuProtocol::default();
-        protocol.use_history(history);
+        let mut protocol = TikTokDanmuProtocol::new(ConnectionInputs {
+            history,
+            ..ConnectionInputs::default()
+        });
         let again = response_frame(
             vec![chat_message(7, "one"), chat_message(9, "three")],
             false,
@@ -730,8 +696,10 @@ mod tests {
         let recorded = messages
             .chunks(5)
             .flat_map(|messages| {
-                let mut protocol = TikTokDanmuProtocol::default();
-                protocol.use_history(history.clone());
+                let mut protocol = TikTokDanmuProtocol::new(ConnectionInputs {
+                    history: history.clone(),
+                    ..ConnectionInputs::default()
+                });
                 protocol.parse_response_messages(messages)
             })
             .map(|item| {
@@ -780,7 +748,7 @@ mod tests {
 
     #[tokio::test]
     async fn close_frame_forces_reconnect() {
-        let mut protocol = TikTokDanmuProtocol::default();
+        let mut protocol = TikTokDanmuProtocol::new(ConnectionInputs::default());
         let frame = proto::PushFrame {
             payload_type: PAYLOAD_TYPE_CLOSE.to_string(),
             headers: vec![proto::PushHeader {
@@ -799,9 +767,11 @@ mod tests {
 
     #[tokio::test]
     async fn preconfigured_numeric_room_id_skips_room_scrape() {
-        let mut protocol = TikTokDanmuProtocol::default();
-        let extras = HashMap::from([("room_id".to_string(), "7388888888".to_string())]);
-        protocol.configure_connection(Some("ttwid=user_ttwid_123"), Some(&extras));
+        let mut protocol = TikTokDanmuProtocol::new(ConnectionInputs {
+            cookies: Some("ttwid=user_ttwid_123".to_string()),
+            extras: [("room_id".to_string(), "7388888888".to_string())].into(),
+            ..ConnectionInputs::default()
+        });
         let ws_url = protocol.websocket_url("@some_handle").await.unwrap();
         assert!(ws_url.contains("room_id=7388888888"), "{ws_url}");
     }
@@ -813,8 +783,9 @@ mod tests {
     async fn test_real_connection() {
         use crate::danmaku::websocket::WebSocketDanmuProvider;
         use crate::danmaku::{ConnectionConfig, DanmuProvider};
+        use crate::extractor::default::default_client;
 
-        let provider = WebSocketDanmuProvider::with_factory(TikTokDanmuProtocol::default());
+        let provider = WebSocketDanmuProvider::new(TikTokDanmu, default_client());
         let room = std::env::var("TIKTOK_LIVE_HANDLE").unwrap_or_else(|_| "dj.ibai".to_string());
         let mut items = provider
             .connect(&room, ConnectionConfig::default())

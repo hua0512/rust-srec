@@ -3,7 +3,6 @@
 //! Implements danmu collection for the Huya streaming platform using the generic
 //! WebSocket provider with TARS protocol for message encoding/decoding.
 
-use std::collections::HashMap;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -13,12 +12,15 @@ use tars_codec::{
     decode_response_zero_copy, decode_tars_struct, encode_tars_value, next_request_id,
     types::{TarsMessage, TarsRequestHeader, TarsValue},
 };
+use tokio_tungstenite::tungstenite::http::HeaderMap;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
-use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::websocket::{
+    ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, cookie_header,
+};
 use crate::danmaku::{DanmakuError, DanmuItem, DanmuMessage, Result};
-use crate::extractor::default::{DEFAULT_UA, default_client};
+use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::huya::web::PROFILE_INFO_REGEX;
 
 use super::URL_REGEX;
@@ -48,12 +50,14 @@ const HEARTBEAT: &[u8] = &[
     0x01, 0x7c, 0x82, 0x00, 0x0b, 0xb0, 0x1f, 0x9c, 0xac, 0x0b, 0x8c, 0x98, 0x0c, 0xa8, 0x0c, 0x20,
 ];
 
+/// Huya chat.
+pub(crate) struct HuyaDanmu;
+
 /// Huya Protocol Implementation
-#[derive(Clone)]
 pub(crate) struct HuyaDanmuProtocol {
     client: Client,
     base_url: std::borrow::Cow<'static, str>,
-    /// Optional cookies for authenticated sessions
+    /// The account's cookies, if any.
     cookies: Option<String>,
     /// Presenter UID resolved from extras, room HTML page, or `getLivingInfo`
     presenter_uid: Option<i64>,
@@ -61,19 +65,21 @@ pub(crate) struct HuyaDanmuProtocol {
     joined_group: bool,
 }
 
-impl Default for HuyaDanmuProtocol {
-    fn default() -> Self {
+impl HuyaDanmuProtocol {
+    fn new(connection: ConnectionInputs) -> Self {
         Self {
-            client: default_client(),
+            client: connection.client,
             base_url: std::borrow::Cow::Borrowed(HUYA_BASE_URL),
-            cookies: None,
-            presenter_uid: None,
+            cookies: connection.cookies,
+            presenter_uid: connection
+                .extras
+                .get("presenter_uid")
+                .and_then(|uid| uid.trim().parse().ok())
+                .filter(|&uid| uid > 0),
             joined_group: false,
         }
     }
-}
 
-impl HuyaDanmuProtocol {
     pub(crate) fn extract_presenter_uid_from_html(html: &str) -> Result<i64> {
         #[derive(serde::Deserialize)]
         struct ProfileUid {
@@ -100,22 +106,13 @@ impl HuyaDanmuProtocol {
 
     async fn resolve_vanity_presenter_uid(&self, slug: &str) -> Result<i64> {
         let url = format!("{}/{slug}", self.base_url.trim_end_matches('/'));
-        let mut request = self
+        let request = self
             .client
             .get(&url)
             .header(reqwest::header::USER_AGENT, DEFAULT_UA)
             .header(reqwest::header::ORIGIN, HUYA_BASE_URL)
-            .header(reqwest::header::REFERER, HUYA_BASE_URL);
-        if let Some(cookies) = self
-            .cookies
-            .as_deref()
-            .map(str::trim)
-            .filter(|c| !c.is_empty())
-            && let Ok(mut cookie_val) = reqwest::header::HeaderValue::from_str(cookies)
-        {
-            cookie_val.set_sensitive(true);
-            request = request.header(reqwest::header::COOKIE, cookie_val);
-        }
+            .header(reqwest::header::REFERER, HUYA_BASE_URL)
+            .headers(cookie_header(self.cookies.as_deref()));
         let response = request.send().await.map_err(|e| {
             DanmakuError::connection(format!("Failed to fetch Huya room page: {e}"))
         })?;
@@ -133,8 +130,8 @@ impl HuyaDanmuProtocol {
     }
 }
 
-impl DanmuProtocolFactory for HuyaDanmuProtocol {
-    type Protocol = Self;
+impl DanmuProtocolFactory for HuyaDanmu {
+    type Protocol = HuyaDanmuProtocol;
 
     fn platform(&self) -> &str {
         "huya"
@@ -152,39 +149,13 @@ impl DanmuProtocolFactory for HuyaDanmuProtocol {
         capture_group_1_owned(&URL_REGEX, url)
     }
 
-    fn create_protocol(&self) -> Self::Protocol {
-        Self {
-            client: self.client.clone(),
-            base_url: self.base_url.clone(),
-            cookies: None,
-            presenter_uid: None,
-            joined_group: false,
-        }
+    fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol {
+        HuyaDanmuProtocol::new(connection)
     }
 }
 
 impl DanmuProtocol for HuyaDanmuProtocol {
-    fn use_http_client(&mut self, client: Client) {
-        self.client = client;
-    }
-
-    fn configure_connection(
-        &mut self,
-        cookies: Option<&str>,
-        extras: Option<&HashMap<String, String>>,
-    ) {
-        if let Some(cookies) = cookies.map(str::trim).filter(|c| !c.is_empty()) {
-            self.cookies = Some(cookies.to_owned());
-        }
-        self.presenter_uid = extras
-            .and_then(|map| map.get("presenter_uid"))
-            .and_then(|v| v.trim().parse::<i64>().ok())
-            .filter(|&uid| uid > 0);
-        self.joined_group = false;
-    }
-
     async fn websocket_url(&mut self, room_id: &str) -> Result<String> {
-        self.joined_group = false;
         let trimmed = room_id.trim();
         let is_numeric = !trimmed.is_empty()
             && trimmed.bytes().all(|b| b.is_ascii_digit())
@@ -194,6 +165,10 @@ impl DanmuProtocol for HuyaDanmuProtocol {
             self.presenter_uid = Some(uid);
         }
         Ok(HUYA_WS_URL.to_string())
+    }
+
+    fn headers(&self, _room_id: &str) -> HeaderMap {
+        cookie_header(self.cookies.as_deref())
     }
 
     async fn handshake_messages(&mut self, room_id: &str) -> Result<Vec<Message>> {
@@ -594,10 +569,11 @@ mod tests {
     async fn configured_presenter_uid_and_get_living_info_discovery_join_correct_groups() {
         use crate::extractor::platforms::huya::tars::StreamSettingNotice;
 
-        // 1. Pre-supplied presenter_uid via configure_connection joins live:{uid} and chat:{uid}.
-        let mut proto = HuyaDanmuProtocol::default();
-        let extras = HashMap::from([("presenter_uid".to_string(), "1199511627776".to_string())]);
-        proto.configure_connection(Some("yyuid=7"), Some(&extras));
+        // 1. The extractor's presenter_uid joins live:{uid} and chat:{uid}.
+        let mut proto = HuyaDanmuProtocol::new(ConnectionInputs {
+            extras: [("presenter_uid".to_string(), "1199511627776".to_string())].into(),
+            ..ConnectionInputs::default()
+        });
 
         let launch_rsp = encode_register_rsp("doLaunch", FxHashMap::default());
         let (_, outbound) = proto
@@ -619,7 +595,7 @@ mod tests {
         assert!(dup_outbound.is_empty());
 
         // 2. Numeric room_id without presenter_uid queries getLivingInfo by room_id and extracts l_presenter_uid.
-        let mut proto_num = HuyaDanmuProtocol::default();
+        let mut proto_num = HuyaDanmuProtocol::new(ConnectionInputs::default());
         let hs = proto_num.handshake_messages("660000").await.unwrap();
         assert_eq!(hs.len(), 2);
 
@@ -663,7 +639,7 @@ mod tests {
 
         let mut proto = HuyaDanmuProtocol {
             base_url: std::borrow::Cow::Owned(base_origin),
-            ..Default::default()
+            ..HuyaDanmuProtocol::new(ConnectionInputs::default())
         };
         proto.websocket_url("baozou").await.unwrap();
         assert_eq!(proto.presenter_uid, Some(44556677));
@@ -674,6 +650,7 @@ mod tests {
     #[tokio::test]
     #[ignore] // Run with: cargo test --package platforms -- --ignored test_real_connection
     async fn test_real_connection() {
+        use crate::extractor::default::default_client;
         use std::time::Duration;
         use tokio::time::timeout;
 
@@ -684,7 +661,7 @@ mod tests {
         // Use a popular room that's likely to be live
         let room_id = "660000";
 
-        let provider = WebSocketDanmuProvider::with_factory(HuyaDanmuProtocol::default());
+        let provider = WebSocketDanmuProvider::new(HuyaDanmu, default_client());
 
         // Test connection with timeout
         let connect_result = timeout(
@@ -735,7 +712,7 @@ mod tests {
         use tokio_tungstenite::connect_async;
 
         let room_id = "660000";
-        let mut protocol = HuyaDanmuProtocol::default();
+        let mut protocol = HuyaDanmuProtocol::new(ConnectionInputs::default());
 
         // Connect directly to verify the flow
         let ws_url = protocol.websocket_url(room_id).await.unwrap();

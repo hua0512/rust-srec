@@ -7,7 +7,6 @@ mod checkpoint;
 pub mod events;
 mod lifecycle;
 mod outages;
-pub mod room;
 pub mod runner;
 pub mod service;
 mod statistics_session;

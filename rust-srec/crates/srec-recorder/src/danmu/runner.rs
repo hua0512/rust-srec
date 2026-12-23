@@ -17,8 +17,7 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
 
 use platforms_parser::danmaku::{
-    ConnectionConfig, DanmuControlEvent, DanmuItem, DanmuMessage, DanmuProvider, DanmuType,
-    XmlDanmuWriter,
+    DanmuControlEvent, DanmuItem, DanmuMessage, DanmuRoom, DanmuType, XmlDanmuWriter,
 };
 
 use crate::{Error, Result};
@@ -106,13 +105,10 @@ pub(crate) struct CollectionRunner {
     // Identity
     session_id: String,
     streamer_id: String,
-    room_id: String,
 
-    // Provider and connection
-    provider: Arc<dyn DanmuProvider>,
-    /// Retained so `reconnect` can open a new connection with the same cookies and
-    /// platform extras the initial `connect` used.
-    conn_config: ConnectionConfig,
+    /// Reconnects use it too, with the same cookies and platform extras unless
+    /// the recording switches accounts.
+    room: DanmuRoom,
 
     // Current segment writer
     current_writer: Option<(String, XmlDanmuWriter)>,
@@ -158,9 +154,7 @@ struct Outage {
 pub(crate) struct RunnerParams {
     pub session_id: String,
     pub streamer_id: String,
-    pub room_id: String,
-    pub provider: Arc<dyn DanmuProvider>,
-    pub conn_config: ConnectionConfig,
+    pub room: DanmuRoom,
     pub statistics: StatisticsSession,
     pub outages: Arc<DanmuOutages>,
     pub events: DanmuEventPublisher,
@@ -174,24 +168,20 @@ impl CollectionRunner {
         let RunnerParams {
             session_id,
             streamer_id,
-            room_id,
-            provider,
-            conn_config,
+            room,
             statistics,
             outages,
             events,
             tap,
         } = params;
 
-        let items = provider.connect(&room_id, conn_config.clone()).await?;
+        let items = room.connect().await?;
 
         Ok((
             Self {
                 session_id,
                 streamer_id,
-                room_id,
-                provider,
-                conn_config,
+                room,
                 current_writer: None,
                 last_started_segment: None,
                 message_buffer: Vec::with_capacity(config::MAX_BUFFER_SIZE),
@@ -451,7 +441,7 @@ impl CollectionRunner {
 
         warn!(
             session_id = %self.session_id,
-            room_id = %self.room_id,
+            room_id = %self.room.room_id,
             attempt = outage.attempts,
             downtime_secs = downtime.as_secs(),
             delay_ms = delay.as_millis() as u64,
@@ -477,7 +467,7 @@ impl CollectionRunner {
             .as_secs();
         info!(
             session_id = %self.session_id,
-            room_id = %self.room_id,
+            room_id = %self.room.room_id,
             attempts = outage.attempts,
             downtime_secs,
             "danmu: link recovered"
@@ -496,11 +486,7 @@ impl CollectionRunner {
     /// The aggregator and the open segment writer are untouched, so a reconnect
     /// leaves no seam in the XML or the statistics.
     async fn reconnect(&mut self) -> Link {
-        match self
-            .provider
-            .connect(&self.room_id, self.conn_config.clone())
-            .await
-        {
+        match self.room.connect().await {
             Ok(items) => {
                 self.connected_at = Instant::now();
                 Link::Up(items)
@@ -518,15 +504,16 @@ impl CollectionRunner {
     /// whether either differs from what is in use, i.e. whether the link must be
     /// reopened.
     fn replace_authentication(&mut self, authentication: DanmuAuthentication) -> bool {
-        if self.conn_config.cookies == authentication.cookies
-            && self.conn_config.extras == authentication.extras
-            && self.conn_config.proxy == authentication.proxy
+        let config = &mut self.room.config;
+        if config.cookies == authentication.cookies
+            && config.extras == authentication.extras
+            && config.proxy == authentication.proxy
         {
             return false;
         }
-        self.conn_config.cookies = authentication.cookies;
-        self.conn_config.extras = authentication.extras;
-        self.conn_config.proxy = authentication.proxy;
+        config.cookies = authentication.cookies;
+        config.extras = authentication.extras;
+        config.proxy = authentication.proxy;
         info!(
             session_id = %self.session_id,
             "danmu: reconnecting with the recording's current account"
@@ -632,8 +619,8 @@ impl CollectionRunner {
         // Start new segment with the provided start time and metadata comments
         let comments = vec![
             format!("Rust-Srec version: {}", env!("CARGO_PKG_VERSION")),
-            format!("Platform: {}", self.provider.platform()),
-            format!("Room ID: {}", self.room_id),
+            format!("Platform: {}", self.room.platform()),
+            format!("Room ID: {}", self.room.room_id),
             format!("Session ID: {}", self.session_id),
             format!("Segment ID: {}", segment_id),
             format!("Start Time: {}", start_time),
@@ -787,7 +774,7 @@ impl CollectionRunner {
         self.events.publish(DanmuEvent::Control {
             session_id: self.session_id.clone(),
             streamer_id: self.streamer_id.clone(),
-            platform: self.provider.platform().to_string(),
+            platform: self.room.platform().to_string(),
             control: control.clone(),
         });
 
@@ -830,6 +817,7 @@ impl CollectionRunner {
 mod tests {
     use super::*;
     use crate::danmu::test_support::{FakeProvider, temp_xml_path};
+    use platforms_parser::danmaku::ConnectionConfig;
     use srec_core::domain::DanmuStatisticsConfig;
 
     use super::super::lifecycle::CollectionStopReason;
@@ -846,9 +834,11 @@ mod tests {
         CollectionRunner::new(RunnerParams {
             session_id: "session-1".to_string(),
             streamer_id: "streamer-1".to_string(),
-            room_id: "room-1".to_string(),
-            provider,
-            conn_config: ConnectionConfig::default(),
+            room: DanmuRoom {
+                provider,
+                room_id: "room-1".to_string(),
+                config: ConnectionConfig::default(),
+            },
             statistics: StatisticsSession::load(
                 "session-1".to_string(),
                 None,

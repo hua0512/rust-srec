@@ -35,6 +35,7 @@
 - 修复了 Bigo 礼物在弹幕文件和礼物排行中显示为数字编号而不是名称，以及 PK 时送给对方主播的礼物也被算到当前主播名下的问题。参见 [Bigo](https://docs.srec.rs/zh/platforms/bigo#弹幕)。
 - 修复了 Twitcasting 服务器拒绝所有视频片段，导致 mesio 引擎无法录制、浏览器内也无法预览直播的问题。现在还能识别用户 ID 带有 `c:`、`g:` 等前缀的频道；从未开播的账号会显示为未开播，不再检测报错；开播时的加载画面也不会再录进文件。参见 [Twitcasting](https://docs.srec.rs/zh/platforms/others#twitcasting)。
 - 修复了 SOOP 将当前网络视为受欧盟 GDPR 管辖时（例如从德国访问），所有 SOOP 频道无论是否开播都被判定为地区限制的问题。受影响的主播会显示 **致命错误** 并停止监控，且不会自动恢复：升级后请在主播列表中按 **致命错误** 筛选，选中其中的 SOOP 主播并点击 **启用**。参见 [SOOP](https://docs.srec.rs/zh/platforms/soop)。
+- 修复了所选账号无权观看 Twitch 直播（例如订阅者专属直播）时，只会报出原因不明的错误的问题。主播现在会显示 **访问权限受限**，rust-srec 也会继续检测。参见 [Twitch](https://docs.srec.rs/zh/platforms/twitch)。
 - 修复了弹幕连接失去响应却没有断开时，后续弹幕漏录且没有任何提示的问题。除 SOOP 外，支持弹幕的平台现在都会在 1 至 3 分钟内发现这种情况并自动重连。
 
 ## Web 界面

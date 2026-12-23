@@ -397,7 +397,9 @@ pub async fn preview_pipeline(
         .ok()
         .map(|cfg| cfg.platform_name)
         .unwrap_or_else(|| streamer.platform_config_id.clone());
-    let danmu_unsupported = !crate::danmu::room::has_provider_for_url(&streamer.url);
+    let danmu_unsupported = platforms_parser::danmaku::ProviderRegistry::builtin()
+        .get_by_url(&streamer.url)
+        .is_none();
     let ctx = PreviewContext {
         streamer_id: streamer.id.clone(),
         session_id: session.id.clone(),

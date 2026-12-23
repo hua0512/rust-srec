@@ -5,11 +5,11 @@ use crate::extractor::hls_extractor::HlsExtractor;
 use crate::extractor::platform_extractor::{Extractor, PlatformExtractor};
 use crate::extractor::platforms::twitch::auth::resolve_oauth_token;
 use crate::extractor::platforms::twitch::models::{
-    PlaybackAccessToken, PlaybackAccessTokenResponse, TwitchResponse,
+    PlaybackAccessToken, PlaybackAccessTokenResponse, TwitchResponse, ViewerAccessResponse,
 };
 use crate::extractor::utils::{capture_group_1_or_invalid_url, extras_get_str};
-use crate::media::StreamInfo;
 use crate::media::media_info::MediaInfo;
+use crate::media::{StreamInfo, UnrecordableInfo, UnrecordableReason};
 use async_trait::async_trait;
 use rand::RngExt;
 use regex::Regex;
@@ -25,9 +25,17 @@ pub(super) const CLIENT_ID: &str = "kimne78kx3ncx6brgo4mv6wki5h1ko";
 /// The endpoint for every Twitch GraphQL query.
 pub(super) const GQL_URL: &str = "https://gql.twitch.tv/gql";
 
+/// Serves the playlists of live channels.
+const USHER_URL: &str = "https://usher.ttvnw.net";
+
+/// Whether Twitch lets the account (or a guest) watch a channel's stream.
+const VIEWER_ACCESS_QUERY: &str =
+    "query($login:String!){user(login:$login){stream{self{canWatch}}}}";
+
 pub struct Twitch {
     extractor: Extractor,
     gql_url: String,
+    usher_url: String,
     /// Account OAuth token sent only on GraphQL API requests (`post_gql`),
     /// never stored in `extractor.platform_headers` or forwarded to CDN edges.
     oauth_token: Option<String>,
@@ -40,6 +48,7 @@ impl std::fmt::Debug for Twitch {
         f.debug_struct("Twitch")
             .field("extractor", &self.extractor)
             .field("gql_url", &self.gql_url)
+            .field("usher_url", &self.usher_url)
             .field(
                 "oauth_token",
                 &self.oauth_token.as_ref().map(|_| "[redacted]"),
@@ -111,6 +120,7 @@ impl Twitch {
         Self {
             extractor,
             gql_url: GQL_URL.to_owned(),
+            usher_url: USHER_URL.to_owned(),
             oauth_token,
             supported_codecs,
         }
@@ -292,15 +302,28 @@ impl Twitch {
             .and_then(|s| s.parse().ok());
 
         let streams = if is_live {
-            self.get_streams(room_id).await?
+            self.get_streams(room_id).await
         } else {
-            None
+            Ok(None)
+        };
+        let refused = matches!(
+            &streams,
+            Err(ExtractorError::HttpError(error))
+                if error.status() == Some(reqwest::StatusCode::FORBIDDEN)
+        );
+        let (streams, unrecordable) = if refused && self.is_viewer_refused(room_id).await {
+            debug!("Twitch does not let this viewer watch the stream");
+            let info = UnrecordableInfo::new(UnrecordableReason::PermissionRestricted, None);
+            (Some(Vec::new()), Some(info))
+        } else {
+            (streams?, None)
         };
 
         let media_info = MediaInfo::builder(Self::BASE_URL, title, artist)
             .category_opt(category)
             .live_start_time_opt(live_start_time)
-            .artist_url(avatar_url);
+            .artist_url(avatar_url)
+            .unrecordable_opt(unrecordable);
         Ok(match streams {
             Some(streams) => media_info
                 .is_live(true)
@@ -356,6 +379,32 @@ impl Twitch {
         }
     }
 
+    /// Whether Twitch says that the account, or a guest, may not watch the live
+    /// stream, for example because it is for subscribers only.
+    ///
+    /// Usher refuses playlists for other reasons too, so its status alone does
+    /// not tell. A failed query counts as "not known to be refused".
+    async fn is_viewer_refused(&self, login: &str) -> bool {
+        let query = serde_json::json!({
+            "query": VIEWER_ACCESS_QUERY,
+            "variables": { "login": login },
+        });
+        match self
+            .post_gql::<ViewerAccessResponse>(query.to_string())
+            .await
+        {
+            Ok(responses) => responses
+                .into_iter()
+                .next()
+                .and_then(|response| response.data?.user?.stream?.viewer?.can_watch)
+                .is_some_and(|can_watch| !can_watch),
+            Err(error) => {
+                debug!(%error, "Could not ask Twitch who may watch the stream");
+                false
+            }
+        }
+    }
+
     /// The live variants, or `None` when the channel has no playable stream:
     /// no access token, or usher not yet (or no longer) serving a playlist,
     /// which lags the live status reported by GQL.
@@ -366,7 +415,8 @@ impl Twitch {
         };
 
         let m3u8_url = format!(
-            "https://usher.ttvnw.net/api/v2/channel/hls/{}.m3u8",
+            "{}/api/v2/channel/hls/{}.m3u8",
+            self.usher_url.trim_end_matches('/'),
             rid.to_ascii_lowercase()
         );
         let p = rand::rng().random_range(0..1_000_000u32).to_string();
@@ -424,9 +474,12 @@ mod tests {
     use tracing::Level;
 
     use crate::extractor::{
-        default::default_client, error::ExtractorError, platforms::twitch::builder::Twitch,
-        test_support::serve_once,
+        default::default_client,
+        error::ExtractorError,
+        platforms::twitch::builder::Twitch,
+        test_support::{serve_in_order, serve_once},
     };
+    use crate::media::UnrecordableReason;
 
     const INVALID_TOKEN_BODY: &str = r#"{"error":"Unauthorized","status":401,"message":"The \"Authorization\" token is invalid."}"#;
 
@@ -559,6 +612,67 @@ mod tests {
                 .any(|line| line.eq_ignore_ascii_case("authorization: OAuth extras_secret_tok")),
             "expected Authorization header on GQL request:\n{raw_http}"
         );
+    }
+
+    #[tokio::test]
+    async fn a_refused_playlist_is_restricted_only_if_twitch_says_so() {
+        const METADATA: &str = r#"[
+            {"data":{"userOrError":{"__typename":"User","id":"1","login":"abby_","displayName":"Abby","profileImageURL":"","stream":{"id":"2","type":"live","createdAt":null,"game":null,"__typename":"Stream"}}}},
+            {"data":{"user":{"__typename":"User","id":"1","profileImageURL":"","lastBroadcast":{"id":"2","title":"subs only","__typename":"Broadcast"},"stream":{"id":"2","type":"live","createdAt":null,"game":null,"__typename":"Stream"}}}}
+        ]"#;
+        const TOKEN: &str =
+            r#"{"data":{"streamPlaybackAccessToken":{"value":"{}","signature":"s"}}}"#;
+
+        for (access, restricted) in [
+            (
+                r#"{"data":{"user":{"stream":{"self":{"canWatch":false}}}}}"#,
+                true,
+            ),
+            (
+                r#"{"data":{"user":{"stream":{"self":{"canWatch":true}}}}}"#,
+                false,
+            ),
+            (
+                r#"{"errors":[{"message":"service error"}],"data":null}"#,
+                false,
+            ),
+        ] {
+            let (url, _) = serve_in_order(vec![
+                ("200 OK", METADATA),
+                ("200 OK", TOKEN),
+                ("403 Forbidden", "[]"),
+                ("200 OK", access),
+            ])
+            .await;
+            let mut twitch = Twitch::new(
+                "https://www.twitch.tv/abby_".to_string(),
+                default_client(),
+                None,
+                None,
+            );
+            twitch.gql_url = url.clone();
+            twitch.usher_url = url;
+            let result = tokio::time::timeout(
+                std::time::Duration::from_secs(10),
+                twitch.get_live_stream_info(),
+            )
+            .await
+            .expect("local requests timed out");
+            if restricted {
+                let media = result.unwrap();
+                assert!(media.is_live && media.streams.is_empty());
+                assert_eq!(media.title, "subs only");
+                assert_eq!(
+                    media.unrecordable.map(|info| info.reason),
+                    Some(UnrecordableReason::PermissionRestricted)
+                );
+            } else {
+                assert!(
+                    matches!(&result, Err(ExtractorError::HttpError(error)) if error.status() == Some(reqwest::StatusCode::FORBIDDEN)),
+                    "{access}: {result:?}"
+                );
+            }
+        }
     }
 
     #[tokio::test]

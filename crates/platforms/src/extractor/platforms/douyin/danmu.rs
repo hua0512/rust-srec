@@ -3,7 +3,6 @@
 //! Implements danmu collection for the Douyin streaming platform using the generic
 //! WebSocket provider with Protobuf protocol for message encoding/decoding.
 
-use std::collections::HashMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use bytes::Bytes;
@@ -12,19 +11,19 @@ use md5::{Digest, Md5};
 use prost::Message as ProstMessage;
 use rand::seq::IndexedRandom;
 use reqwest::Client;
-use tokio_tungstenite::tungstenite::http::{HeaderMap, HeaderValue, header};
+use tokio_tungstenite::tungstenite::http::HeaderMap;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::{debug, warn};
 use url::Url;
 
 use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, MAX_DECOMPRESSED_FRAME_BYTES,
-    read_bounded, ws_headers_origin_ua,
+    ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
+    MAX_DECOMPRESSED_FRAME_BYTES, cookie_header, read_bounded, ws_headers_origin_ua,
 };
 use crate::danmaku::{
     Coin, DanmakuError, DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage, GiftValue, Result,
 };
-use crate::extractor::default::{DEFAULT_UA, default_client};
+use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::douyin::apis::{LIVE_DOUYIN_URL, WEBCAST_IM_FETCH_URL};
 use crate::extractor::platforms::douyin::douyin_proto::webcast::{data, im as proto};
 use crate::extractor::platforms::douyin::generate_xbogus;
@@ -71,14 +70,15 @@ struct ImHandshake {
     heartbeat_interval: Option<Duration>,
 }
 
+/// Douyin chat.
+pub(crate) struct DouyinDanmu;
+
 /// Douyin Protocol Implementation.
-#[derive(Clone)]
 pub(crate) struct DouyinDanmuProtocol {
     client: Client,
-    /// Cookies supplied by the caller.
+    /// The account's cookies, if any. Once the WebSocket URL is known, always
+    /// with a `ttwid`.
     cookies: Option<String>,
-    /// Fresh `ttwid` fetched for the current attempt when `cookies` omits one.
-    ttwid: Option<String>,
     /// Numeric room ID supplied through connection extras (`id_str`), if any.
     room_id: Option<String>,
     /// Heartbeat interval for the current connection attempt.
@@ -88,21 +88,15 @@ pub(crate) struct DouyinDanmuProtocol {
     im_fetch_url: Option<String>,
 }
 
-impl Default for DouyinDanmuProtocol {
-    fn default() -> Self {
-        Self::with_client(default_client())
-    }
-}
-
 impl DouyinDanmuProtocol {
-    fn with_client(client: Client) -> Self {
+    fn new(connection: ConnectionInputs) -> Self {
+        let id = connection.extras.get("id_str").map(|id| id.trim());
         Self {
-            client,
-            cookies: None,
-            ttwid: None,
-            room_id: None,
+            client: connection.client,
+            cookies: connection.cookies,
+            room_id: id.filter(|id| Self::numeric_room_id(id)).map(str::to_owned),
             heartbeat_interval: Duration::from_secs(HEARTBEAT_INTERVAL_SECS),
-            history: DanmuHistory::default(),
+            history: connection.history,
             #[cfg(test)]
             im_fetch_url: None,
         }
@@ -172,18 +166,13 @@ impl DouyinDanmuProtocol {
         }
     }
 
-    async fn try_fetch_im_handshake(
-        &self,
-        room_id: &str,
-        user_id: &str,
-        cookie_header: Option<&str>,
-    ) -> Result<ImHandshake> {
+    async fn try_fetch_im_handshake(&self, room_id: &str, user_id: &str) -> Result<ImHandshake> {
         #[cfg(test)]
         let endpoint = self.im_fetch_url.as_deref().unwrap_or(WEBCAST_IM_FETCH_URL);
         #[cfg(not(test))]
         let endpoint = WEBCAST_IM_FETCH_URL;
 
-        let mut request = self
+        let request = self
             .client
             .get(endpoint)
             .timeout(IM_FETCH_TIMEOUT)
@@ -193,6 +182,7 @@ impl DouyinDanmuProtocol {
                 reqwest::header::ACCEPT,
                 "application/protobuffer, application/octet-stream, */*",
             )
+            .headers(cookie_header(self.cookies.as_deref()))
             .query(&[
                 ("aid", "6383"),
                 ("app_name", "douyin_web"),
@@ -216,14 +206,6 @@ impl DouyinDanmuProtocol {
                 ("last_rtt", "0"),
                 ("version_code", VERSION_CODE),
             ]);
-
-        if let Some(cookies) = cookie_header
-            && !cookies.is_empty()
-            && let Ok(mut value) = reqwest::header::HeaderValue::from_str(cookies)
-        {
-            value.set_sensitive(true);
-            request = request.header(reqwest::header::COOKIE, value);
-        }
 
         let response = request
             .send()
@@ -277,16 +259,8 @@ impl DouyinDanmuProtocol {
 
     /// Best-effort Web `/webcast/im/fetch/` handshake returning room-assigned
     /// `push_server`, `cursor`, `internal_ext`, and heartbeat cadence.
-    async fn fetch_im_handshake(
-        &self,
-        room_id: &str,
-        user_id: &str,
-        cookie_header: Option<&str>,
-    ) -> Option<ImHandshake> {
-        match self
-            .try_fetch_im_handshake(room_id, user_id, cookie_header)
-            .await
-        {
+    async fn fetch_im_handshake(&self, room_id: &str, user_id: &str) -> Option<ImHandshake> {
+        match self.try_fetch_im_handshake(room_id, user_id).await {
             Ok(handshake) => Some(handshake),
             Err(error) => {
                 debug!(%error, "Douyin im/fetch handshake failed; falling back to default hosts");
@@ -570,8 +544,8 @@ impl DouyinDanmuProtocol {
     }
 }
 
-impl DanmuProtocolFactory for DouyinDanmuProtocol {
-    type Protocol = Self;
+impl DanmuProtocolFactory for DouyinDanmu {
+    type Protocol = DouyinDanmuProtocol;
 
     fn platform(&self) -> &str {
         "douyin"
@@ -589,70 +563,29 @@ impl DanmuProtocolFactory for DouyinDanmuProtocol {
         capture_group_1_owned(&URL_REGEX, url)
     }
 
-    fn create_protocol(&self) -> Self::Protocol {
-        #[allow(unused_mut)]
-        let mut proto = Self::with_client(self.client.clone());
-        #[cfg(test)]
-        {
-            proto.im_fetch_url = self.im_fetch_url.clone();
-        }
-        proto
+    fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol {
+        DouyinDanmuProtocol::new(connection)
     }
 }
 
 impl DanmuProtocol for DouyinDanmuProtocol {
-    fn use_http_client(&mut self, client: Client) {
-        self.client = client;
-    }
-
-    fn use_history(&mut self, history: DanmuHistory) {
-        self.history = history;
-    }
-
-    fn configure_connection(
-        &mut self,
-        cookies: Option<&str>,
-        extras: Option<&HashMap<String, String>>,
-    ) {
-        if let Some(c) = cookies.map(str::trim).filter(|c| !c.is_empty()) {
-            self.cookies = Some(c.to_string());
-        }
-        self.room_id = extras
-            .and_then(|map| map.get("id_str"))
-            .map(String::as_str)
-            .map(str::trim)
-            .filter(|id| Self::numeric_room_id(id))
-            .map(str::to_owned);
-        self.ttwid = None;
-        self.heartbeat_interval = Duration::from_secs(HEARTBEAT_INTERVAL_SECS);
-    }
-
     async fn websocket_url(&mut self, room_id: &str) -> Result<String> {
         let effective_room_id = self.room_id.as_deref().unwrap_or(room_id);
         self.heartbeat_interval = Duration::from_secs(HEARTBEAT_INTERVAL_SECS);
-        self.ttwid = None;
-
-        let fetched_ttwid_cookie = if self
+        if !self
             .cookies
             .as_deref()
             .is_some_and(|c| has_cookie(c, "ttwid"))
         {
-            None
-        } else {
             let ttwid = GlobalTtwidManager::ensure_global_ttwid(&self.client)
                 .await
                 .map_err(|e| DanmakuError::connection(format!("fetch Douyin ttwid: {e}")))?;
-            let cookie = format!("ttwid={ttwid}");
-            self.ttwid = Some(ttwid);
-            Some(cookie)
-        };
+            self.cookies =
+                merge_cookie_headers(Some(&format!("ttwid={ttwid}")), self.cookies.as_deref());
+        }
 
-        let active_cookies =
-            merge_cookie_headers(fetched_ttwid_cookie.as_deref(), self.cookies.as_deref());
         let user_id = Self::generate_user_unique_id();
-        let handshake = self
-            .fetch_im_handshake(effective_room_id, &user_id, active_cookies.as_deref())
-            .await;
+        let handshake = self.fetch_im_handshake(effective_room_id, &user_id).await;
         if let Some(interval) = handshake.as_ref().and_then(|h| h.heartbeat_interval) {
             self.heartbeat_interval = interval;
         }
@@ -662,14 +595,7 @@ impl DanmuProtocol for DouyinDanmuProtocol {
 
     fn headers(&self, _room_id: &str) -> HeaderMap {
         let mut headers = ws_headers_origin_ua(LIVE_DOUYIN_URL, DEFAULT_UA);
-        // Caller cookies are merged over this by the connection runner, so a
-        // user-provided ttwid still wins without duplicating the cookie.
-        if let Some(ttwid) = self.ttwid.as_deref()
-            && let Ok(mut value) = HeaderValue::from_str(&format!("ttwid={ttwid}"))
-        {
-            value.set_sensitive(true);
-            headers.insert(header::COOKIE, value);
-        }
+        headers.extend(cookie_header(self.cookies.as_deref()));
         headers
     }
 
@@ -732,6 +658,8 @@ mod tests {
 
     use crate::extractor::test_support::{Reply, serve_in_order};
 
+    use std::collections::HashMap;
+
     use super::*;
 
     /// Carries fields the schema leaves out (`common.room` and a malformed
@@ -767,7 +695,7 @@ mod tests {
             payload: gzip_bytes(&response.encode_to_vec()),
             ..Default::default()
         };
-        let (items, outbound) = DouyinDanmuProtocol::default()
+        let (items, outbound) = DouyinDanmuProtocol::new(ConnectionInputs::default())
             .decode_message(&Message::Binary(frame.encode_to_vec().into()), "room")
             .await
             .unwrap()
@@ -843,8 +771,10 @@ mod tests {
         let recorded = messages
             .chunks(4)
             .flat_map(|messages| {
-                let mut protocol = DouyinDanmuProtocol::default();
-                protocol.use_history(history.clone());
+                let mut protocol = DouyinDanmuProtocol::new(ConnectionInputs {
+                    history: history.clone(),
+                    ..ConnectionInputs::default()
+                });
                 protocol.parse_response_messages(messages)
             })
             .map(|item| {
@@ -879,7 +809,7 @@ mod tests {
 
     #[tokio::test]
     async fn handles_uncompressed_mislabeled_non_msg_and_close_frames() {
-        let mut protocol = DouyinDanmuProtocol::default();
+        let mut protocol = DouyinDanmuProtocol::new(ConnectionInputs::default());
         let response = proto::Response {
             messages: vec![proto::Message {
                 method: "WebcastChatMessage".into(),
@@ -975,9 +905,12 @@ mod tests {
         )])
         .await;
 
-        let mut protocol = DouyinDanmuProtocol::default().with_im_fetch_url(base);
-        let extras = HashMap::from([("id_str".to_string(), "7717367058983389971".to_string())]);
-        protocol.configure_connection(Some("ttwid=caller_ttwid; foo=bar"), Some(&extras));
+        let mut protocol = DouyinDanmuProtocol::new(ConnectionInputs {
+            cookies: Some("ttwid=caller_ttwid; foo=bar".to_string()),
+            extras: [("id_str".to_string(), "7717367058983389971".to_string())].into(),
+            ..ConnectionInputs::default()
+        })
+        .with_im_fetch_url(base);
 
         let ws_url =
             tokio::time::timeout(Duration::from_secs(5), protocol.websocket_url("cc520qaq"))
@@ -986,8 +919,10 @@ mod tests {
                 .unwrap();
 
         assert_eq!(protocol.heartbeat_interval(), Duration::from_secs(15));
-        // Caller already supplied ttwid, so headers() must not synthesize a duplicate Cookie.
-        assert!(protocol.headers("cc520qaq").get(header::COOKIE).is_none());
+        assert_eq!(
+            protocol.headers("cc520qaq")[reqwest::header::COOKIE],
+            "ttwid=caller_ttwid; foo=bar"
+        );
 
         let parsed = Url::parse(&ws_url).unwrap();
         assert_eq!(parsed.scheme(), "wss");
@@ -1031,8 +966,11 @@ mod tests {
         ])
         .await;
 
-        let mut protocol = DouyinDanmuProtocol::default().with_im_fetch_url(base);
-        protocol.configure_connection(Some("ttwid=caller_ttwid"), None);
+        let mut protocol = DouyinDanmuProtocol::new(ConnectionInputs {
+            cookies: Some("ttwid=caller_ttwid".to_string()),
+            ..ConnectionInputs::default()
+        })
+        .with_im_fetch_url(base);
 
         for case in ["untrusted_push_server_and_negative_hb", "json_fallback"] {
             let ws_url = tokio::time::timeout(
@@ -1079,6 +1017,7 @@ mod tests {
     #[tokio::test]
     #[ignore] // Requires network access and a live room
     async fn test_real_connection() {
+        use crate::extractor::default::default_client;
         use futures::{SinkExt, StreamExt};
         use tokio_tungstenite::connect_async;
         use tokio_tungstenite::tungstenite::client::IntoClientRequest;
@@ -1110,7 +1049,7 @@ mod tests {
             std::env::var("DOUYIN_ROOM_ID").unwrap_or_else(|_| "7592278867031231283".to_string())
         };
 
-        let mut protocol = DouyinDanmuProtocol::default();
+        let mut protocol = DouyinDanmuProtocol::new(ConnectionInputs::default());
         let ws_url = protocol
             .websocket_url(&room_id)
             .await

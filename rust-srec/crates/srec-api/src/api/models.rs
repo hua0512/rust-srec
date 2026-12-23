@@ -549,7 +549,9 @@ pub struct PlatformConfigResponse {
 
 impl From<crate::database::models::PlatformConfigDbModel> for PlatformConfigResponse {
     fn from(config: crate::database::models::PlatformConfigDbModel) -> Self {
-        let danmu_supported = crate::danmu::room::has_provider_for_platform(&config.platform_name);
+        let danmu_supported = platforms_parser::danmaku::ProviderRegistry::builtin()
+            .get_by_platform(&config.platform_name)
+            .is_some();
         PlatformConfigResponse {
             id: config.id,
             name: config.platform_name,

@@ -29,7 +29,6 @@ use crate::danmaku::event::DanmuItem;
 use crate::danmaku::provider::DanmuProvider;
 use crate::danmaku::proxy::{self, BoxedTransport, DanmuProxy};
 use crate::danmaku::{ConnectionConfig, DanmuHistory};
-use crate::extractor::utils::merge_cookie_headers;
 
 const MAX_ACTIVE_CONNECTIONS: usize = 1024;
 const WS_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -129,6 +128,21 @@ pub(crate) fn ws_headers_origin_referer_ua(
     headers.insert(header::ORIGIN, HeaderValue::from_static(origin));
     headers.insert(header::REFERER, HeaderValue::from_static(referer));
     headers.insert(header::USER_AGENT, HeaderValue::from_static(user_agent));
+    headers
+}
+
+/// The `Cookie` header with `cookies`, for an HTTP request or a WebSocket
+/// upgrade. Empty without cookies.
+pub(crate) fn cookie_header(cookies: Option<&str>) -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    match cookies.map(HeaderValue::from_str) {
+        Some(Ok(mut value)) => {
+            value.set_sensitive(true);
+            headers.insert(header::COOKIE, value);
+        }
+        Some(Err(error)) => warn!(%error, "Failed to build Cookie header; skipping"),
+        None => {}
+    }
     headers
 }
 
@@ -279,11 +293,41 @@ async fn open_websocket(
     Ok(socket)
 }
 
-/// Creates isolated protocol state for WebSocket danmaku connections.
+/// What a protocol gets to open one connection with.
 ///
-/// Factories are shared by the provider and must not reuse connection state. Each call to
-/// [`create_protocol`](Self::create_protocol) must return a fresh protocol instance that can
-/// be moved into one connection task.
+/// It holds the account's cookies, so it deliberately does not implement
+/// `Debug`.
+pub(crate) struct ConnectionInputs {
+    /// The client for every HTTP request of the protocol, so that they leave
+    /// through the same proxy as the WebSocket.
+    pub client: reqwest::Client,
+    /// The account's cookies, never blank. `None` connects as a guest.
+    pub cookies: Option<String>,
+    /// What the extractor returned for the stream page.
+    pub extras: HashMap<String, String>,
+    /// What earlier connections of the same recording received, for platforms
+    /// that send recent messages again after a reconnect.
+    pub history: DanmuHistory,
+}
+
+#[cfg(test)]
+impl Default for ConnectionInputs {
+    /// A direct connection as a guest.
+    fn default() -> Self {
+        Self {
+            client: crate::extractor::create_client(None),
+            cookies: None,
+            extras: HashMap::new(),
+            history: DanmuHistory::default(),
+        }
+    }
+}
+
+/// Describes a platform's chat and creates the protocol of each connection.
+///
+/// One factory serves every room and account, so it holds only what
+/// connections may share. The state of a connection belongs in its
+/// [`Protocol`](Self::Protocol).
 pub(crate) trait DanmuProtocolFactory: Send + Sync + 'static {
     /// Task-owned protocol created by this factory.
     type Protocol: DanmuProtocol;
@@ -301,8 +345,8 @@ pub(crate) trait DanmuProtocolFactory: Send + Sync + 'static {
     /// Extracts the room identifier from `url`, for when no extra carries it.
     fn extract_room_id(&self, url: &str) -> Option<String>;
 
-    /// Creates fresh state for one connection.
-    fn create_protocol(&self) -> Self::Protocol;
+    /// Creates the protocol of one connection.
+    fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol;
 }
 
 /// Output produced while decoding one WebSocket frame.
@@ -358,52 +402,12 @@ pub(crate) trait DanmuProtocol: Send + 'static {
     fn websocket_url(&mut self, room_id: &str) -> impl Future<Output = Result<String>> + Send;
 
     /// Returns custom headers for the WebSocket upgrade.
+    ///
+    /// Nothing else is sent, so a platform whose chat uses the account must
+    /// include its cookies with [`cookie_header`]. Without them the connection
+    /// works, but as a guest.
     fn headers(&self, _room_id: &str) -> HeaderMap {
         HeaderMap::new()
-    }
-
-    /// Cookies the platform needs even without an account. The connection's own
-    /// cookies are merged over them.
-    fn cookies(&self) -> Option<String> {
-        None
-    }
-
-    /// Whether to send the `Cookie` header during the WebSocket upgrade.
-    ///
-    /// Platforms whose chat ignores cookies return `false`, so the account's are
-    /// not sent for nothing.
-    fn send_cookie_header(&self) -> bool {
-        true
-    }
-
-    /// Normalize/adjust cookies before sending them.
-    ///
-    /// This is useful for platforms that require specific cookie keys to exist
-    /// or need to alias cookie names.
-    fn normalize_cookies(&self, cookies: &str) -> String {
-        cookies.to_string()
-    }
-
-    /// Hands the protocol the client for its HTTP requests when the connection
-    /// goes through a proxy. Protocols that make requests before connecting
-    /// must send them with this client, so they leave through the same proxy
-    /// as the WebSocket.
-    fn use_http_client(&mut self, _client: reqwest::Client) {}
-
-    /// Hands the protocol what earlier connections of the same recording
-    /// received, for platforms that send recent messages again after a
-    /// reconnect.
-    fn use_history(&mut self, _history: DanmuHistory) {}
-
-    /// Configure protocol state based on connection inputs.
-    ///
-    /// This is useful for passing derived session information (e.g. uid) into
-    /// handshake/auth messages.
-    fn configure_connection(
-        &mut self,
-        _cookies: Option<&str>,
-        _extras: Option<&HashMap<String, String>>,
-    ) {
     }
 
     /// Generates handshake messages to send after the WebSocket upgrade.
@@ -455,57 +459,19 @@ pub(crate) trait DanmuProtocol: Send + 'static {
     ) -> impl Future<Output = Result<DanmuProtocolOutput>> + Send;
 }
 
-/// The upgrade headers for `room_id`, with the `Cookie` header `protocol` wants.
-fn upgrade_headers<P: DanmuProtocol>(
-    protocol: &P,
-    room_id: &str,
-    cookies: Option<&str>,
-) -> HeaderMap {
-    let mut headers = protocol.headers(room_id);
-    if !protocol.send_cookie_header() {
-        headers.remove(header::COOKIE);
-        return headers;
-    }
-    let Some(cookies) = cookies.map(str::trim).filter(|cookies| !cookies.is_empty()) else {
-        return headers;
-    };
-    let merged = headers
-        .get(header::COOKIE)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|existing| merge_cookie_headers(Some(existing), Some(cookies)))
-        .unwrap_or_else(|| cookies.to_string());
-    match HeaderValue::from_str(&protocol.normalize_cookies(&merged)) {
-        Ok(value) => {
-            headers.insert(header::COOKIE, value);
-        }
-        Err(error) => warn!(%error, "Failed to build Cookie header; skipping"),
-    }
-    headers
-}
-
 /// Connects to `room_id` and sends the protocol's handshake.
 async fn open_connection<P: DanmuProtocol>(
     protocol: &mut P,
     room_id: &str,
-    config: &ConnectionConfig,
-    http_client: Option<reqwest::Client>,
+    proxy: Option<&DanmuProxy>,
 ) -> Result<DanmuSocket> {
-    if let Some(client) = http_client {
-        protocol.use_http_client(client);
-    }
-    protocol.use_history(config.history.clone());
-    let cookies = merge_cookie_headers(protocol.cookies().as_deref(), config.cookies.as_deref())
-        .map(|cookies| protocol.normalize_cookies(&cookies));
-    protocol.configure_connection(cookies.as_deref(), config.extras.as_ref());
-
     let url = protocol.websocket_url(room_id).await?;
     info!(
-        proxied = config.proxy.is_some(),
+        proxied = proxy.is_some(),
         "Connecting to WebSocket: {}",
         crate::proxy::redacted_url(&url)
     );
-    let headers = upgrade_headers(protocol, room_id, cookies.as_deref());
-    let mut socket = open_websocket(&url, &headers, config.proxy.as_ref()).await?;
+    let mut socket = open_websocket(&url, &protocol.headers(room_id), proxy).await?;
     info!("Connected to WebSocket for room {room_id}");
     for message in protocol.handshake_messages(room_id).await? {
         socket.send(message).await.map_err(socket_error)?;
@@ -592,14 +558,18 @@ async fn relay<P: DanmuProtocol, S: AsyncRead + AsyncWrite + Unpin>(
 /// WebSocket danmaku provider backed by a shared protocol factory.
 pub(crate) struct WebSocketDanmuProvider<F> {
     factory: F,
+    /// For the HTTP requests of connections without a proxy.
+    client: reqwest::Client,
     connection_semaphore: Arc<Semaphore>,
 }
 
 impl<F: DanmuProtocolFactory> WebSocketDanmuProvider<F> {
-    /// Creates a provider that uses `factory` for every connection.
-    pub(crate) fn with_factory(factory: F) -> Self {
+    /// Creates a provider that uses `factory` for every connection, and
+    /// `client` for those without a proxy.
+    pub(crate) fn new(factory: F, client: reqwest::Client) -> Self {
         Self {
             factory,
+            client,
             connection_semaphore: Arc::new(Semaphore::new(MAX_ACTIVE_CONNECTIONS)),
         }
     }
@@ -639,12 +609,25 @@ impl<F: DanmuProtocolFactory> DanmuProvider for WebSocketDanmuProvider<F> {
                     "Too many active connections (max {MAX_ACTIVE_CONNECTIONS})"
                 ))
             })?;
-        let http_client = config
-            .proxy
-            .as_ref()
-            .map(DanmuProxy::http_client)
-            .transpose()?;
-        let mut protocol = self.factory.create_protocol();
+        let ConnectionConfig {
+            cookies,
+            extras,
+            proxy,
+            history,
+        } = config;
+        let client = match &proxy {
+            Some(proxy) => proxy.http_client()?,
+            None => self.client.clone(),
+        };
+        let cookies = cookies
+            .map(|cookies| cookies.trim().to_owned())
+            .filter(|cookies| !cookies.is_empty());
+        let mut protocol = self.factory.create_protocol(ConnectionInputs {
+            client,
+            cookies,
+            extras: extras.unwrap_or_default(),
+            history,
+        });
         let platform = self.platform().to_string();
         let room_id = room_id.to_string();
         let (items_tx, items) = mpsc::channel(100);
@@ -652,7 +635,7 @@ impl<F: DanmuProtocolFactory> DanmuProvider for WebSocketDanmuProvider<F> {
         tokio::spawn(async move {
             let _permit = permit;
             let connection = async {
-                let socket = open_connection(&mut protocol, &room_id, &config, http_client).await?;
+                let socket = open_connection(&mut protocol, &room_id, proxy.as_ref()).await?;
                 relay(protocol, socket, &room_id, &items_tx).await
             };
             // Dropping `connection` stops it wherever it is waiting, even
@@ -674,20 +657,26 @@ impl<F: DanmuProtocolFactory> DanmuProvider for WebSocketDanmuProvider<F> {
 mod tests {
     use super::*;
     use crate::danmaku::DanmuMessage;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use crate::extractor::create_client;
+    use std::sync::atomic::Ordering;
     use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
     use tokio::net::{TcpListener, TcpStream};
 
-    /// Connects to `url` and turns each text frame into a chat message.
+    /// Asks for the WebSocket URL at `lookup_url` and turns each text frame
+    /// into a chat message.
     struct TextFactory {
-        url: String,
-        given_client: Arc<AtomicBool>,
+        lookup_url: String,
     }
 
     struct TextProtocol {
-        url: String,
-        given_client: Arc<AtomicBool>,
-        history: DanmuHistory,
+        lookup_url: String,
+        connection: ConnectionInputs,
+    }
+
+    /// A provider that connects to `ws://127.0.0.1:{port}/room`.
+    fn text_provider(port: u16) -> WebSocketDanmuProvider<TextFactory> {
+        let lookup_url = format!("ws://127.0.0.1:{port}/room");
+        WebSocketDanmuProvider::new(TextFactory { lookup_url }, create_client(None))
     }
 
     impl DanmuProtocolFactory for TextFactory {
@@ -709,26 +698,26 @@ mod tests {
             None
         }
 
-        fn create_protocol(&self) -> TextProtocol {
+        fn create_protocol(&self, connection: ConnectionInputs) -> TextProtocol {
             TextProtocol {
-                url: self.url.clone(),
-                given_client: self.given_client.clone(),
-                history: DanmuHistory::default(),
+                lookup_url: self.lookup_url.clone(),
+                connection,
             }
         }
     }
 
     impl DanmuProtocol for TextProtocol {
-        fn use_http_client(&mut self, _client: reqwest::Client) {
-            self.given_client.store(true, Ordering::SeqCst);
-        }
-
-        fn use_history(&mut self, history: DanmuHistory) {
-            self.history = history;
-        }
-
         async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
-            Ok(self.url.clone())
+            if self.lookup_url.starts_with("ws://") {
+                return Ok(self.lookup_url.clone());
+            }
+            let failed = |error: reqwest::Error| DanmakuError::connection(error.to_string());
+            let answer = self.connection.client.get(&self.lookup_url).send().await;
+            answer.map_err(failed)?.text().await.map_err(failed)
+        }
+
+        fn headers(&self, _room_id: &str) -> HeaderMap {
+            cookie_header(self.connection.cookies.as_deref())
         }
 
         async fn decode_message(
@@ -740,7 +729,7 @@ mod tests {
                 return Ok(DanmuProtocolOutput::default());
             };
             if let Ok(id) = text.parse()
-                && !self.history.insert_message(id)
+                && !self.connection.history.insert_message(id)
             {
                 return Ok(DanmuProtocolOutput::default());
             }
@@ -754,12 +743,24 @@ mod tests {
         TcpListener::bind("127.0.0.1:0").await.unwrap()
     }
 
-    async fn serve_one(listener: TcpListener) {
+    /// Returns the `Cookie` header of the upgrade request.
+    async fn serve_one(listener: TcpListener) -> Option<String> {
+        use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
+
         let (stream, _) = listener.accept().await.unwrap();
-        let mut socket = tokio_tungstenite::accept_async(stream).await.unwrap();
+        let mut cookies = None;
+        let read_cookies = |request: &Request, response: Response| {
+            let header = request.headers().get(header::COOKIE);
+            cookies = header.map(|value| value.to_str().unwrap().to_owned());
+            Ok(response)
+        };
+        let mut socket = tokio_tungstenite::accept_hdr_async(stream, read_cookies)
+            .await
+            .unwrap();
         socket.send(Message::text("hello")).await.unwrap();
         // Hold the socket open until the client goes away.
         while socket.next().await.is_some_and(|frame| frame.is_ok()) {}
+        cookies
     }
 
     /// Waits until no connection of `provider` holds a slot.
@@ -772,53 +773,61 @@ mod tests {
             .unwrap();
     }
 
-    /// An HTTP proxy that forwards one tunnel and reports its CONNECT line.
-    async fn forwarding_proxy() -> (u16, tokio::sync::oneshot::Receiver<String>) {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let port = listener.local_addr().unwrap().port();
-        let (seen, request) = tokio::sync::oneshot::channel();
-        tokio::spawn(async move {
+    /// An HTTP proxy that answers one plain request with `page`, then forwards
+    /// one tunnel, and returns both request lines.
+    async fn forwarding_proxy(listener: TcpListener, page: String) -> [String; 2] {
+        async fn accept(listener: &TcpListener) -> (String, TcpStream) {
             let (client, _) = listener.accept().await.unwrap();
             let mut client = tokio::io::BufReader::new(client);
-            let mut connect = String::new();
-            client.read_line(&mut connect).await.unwrap();
-            loop {
-                let mut line = String::new();
-                client.read_line(&mut line).await.unwrap();
-                if line == "\r\n" {
-                    break;
-                }
+            let mut request = String::new();
+            client.read_line(&mut request).await.unwrap();
+            let mut header = String::new();
+            while header != "\r\n" {
+                header.clear();
+                client.read_line(&mut header).await.unwrap();
             }
-            let target = connect.split_whitespace().nth(1).unwrap().to_owned();
-            seen.send(connect).unwrap();
-            let mut upstream = TcpStream::connect(target).await.unwrap();
-            let mut client = client.into_inner();
-            client
-                .write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")
-                .await
-                .unwrap();
-            let _copied = tokio::io::copy_bidirectional(&mut client, &mut upstream).await;
-        });
-        (port, request)
+            (request, client.into_inner())
+        }
+
+        let (plain, mut client) = accept(&listener).await;
+        let length = page.len();
+        let answer = format!(
+            "HTTP/1.1 200 OK\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{page}"
+        );
+        client.write_all(answer.as_bytes()).await.unwrap();
+        drop(client);
+
+        let (connect, mut client) = accept(&listener).await;
+        let target = connect.split_whitespace().nth(1).unwrap();
+        let mut upstream = TcpStream::connect(target).await.unwrap();
+        client
+            .write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")
+            .await
+            .unwrap();
+        let _copied = tokio::io::copy_bidirectional(&mut client, &mut upstream).await;
+        [plain, connect]
     }
 
+    /// The protocol's own requests must use the proxy too: `rooms.invalid`
+    /// only exists there.
     #[tokio::test]
-    async fn a_proxied_connection_runs_inside_the_tunnel() {
+    async fn a_proxied_connection_runs_inside_the_tunnel_with_the_accounts_cookies() {
         let server = websocket_server().await;
         let server_port = server.local_addr().unwrap().port();
-        tokio::spawn(serve_one(server));
-        let (proxy_port, connect) = forwarding_proxy().await;
-        let given_client = Arc::new(AtomicBool::new(false));
-        let provider = WebSocketDanmuProvider::with_factory(TextFactory {
-            url: format!("ws://127.0.0.1:{server_port}/room"),
-            given_client: given_client.clone(),
-        });
-        let proxy = DanmuProxy::parse(&format!("http://127.0.0.1:{proxy_port}")).unwrap();
-        let mut items = provider
+        let served = tokio::spawn(serve_one(server));
+        let proxy = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let proxy_url = format!("http://{}", proxy.local_addr().unwrap());
+        let websocket_url = format!("ws://127.0.0.1:{server_port}/room");
+        let proxied = tokio::spawn(forwarding_proxy(proxy, websocket_url));
+        let factory = TextFactory {
+            lookup_url: "http://rooms.invalid/room".to_owned(),
+        };
+        let mut items = WebSocketDanmuProvider::new(factory, create_client(None))
             .connect(
                 "room",
                 ConnectionConfig {
-                    proxy: Some(proxy),
+                    cookies: Some(" session=1; user=2 ".to_owned()),
+                    proxy: Some(DanmuProxy::parse(&proxy_url).unwrap()),
                     ..ConnectionConfig::default()
                 },
             )
@@ -829,11 +838,16 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(matches!(item, DanmuItem::Message(message) if message.content == "hello"));
+
+        drop(items);
+        assert_eq!(served.await.unwrap().as_deref(), Some("session=1; user=2"));
         assert_eq!(
-            connect.await.unwrap(),
-            format!("CONNECT 127.0.0.1:{server_port} HTTP/1.1\r\n")
+            proxied.await.unwrap(),
+            [
+                "GET http://rooms.invalid/room HTTP/1.1\r\n".to_owned(),
+                format!("CONNECT 127.0.0.1:{server_port} HTTP/1.1\r\n"),
+            ]
         );
-        assert!(given_client.load(Ordering::SeqCst));
     }
 
     #[tokio::test]
@@ -845,10 +859,7 @@ mod tests {
             let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
             closed.local_addr().unwrap().port()
         };
-        let provider = WebSocketDanmuProvider::with_factory(TextFactory {
-            url: format!("ws://127.0.0.1:{server_port}/room"),
-            given_client: Arc::default(),
-        });
+        let provider = text_provider(server_port);
         let proxy = DanmuProxy::parse(&format!("socks5h://127.0.0.1:{proxy_port}")).unwrap();
         let config = ConnectionConfig {
             proxy: Some(proxy),
@@ -861,16 +872,6 @@ mod tests {
         assert!(closed.is_none());
         let direct = tokio::time::timeout(Duration::from_millis(100), server.accept()).await;
         assert!(direct.is_err(), "the server was reached directly");
-    }
-
-    #[test]
-    fn test_merge_cookie_headers_ignores_empty_parts() {
-        let base = "a=1; ; b=2; invalid";
-        let extra = "b=3; c=4; =nope; d=";
-        assert_eq!(
-            merge_cookie_headers(Some(base), Some(extra)).as_deref(),
-            Some("a=1; b=3; c=4")
-        );
     }
 
     #[tokio::test]
@@ -887,10 +888,7 @@ mod tests {
                 socket.close(None).await.unwrap();
             }
         });
-        let provider = WebSocketDanmuProvider::with_factory(TextFactory {
-            url: format!("ws://127.0.0.1:{port}/room"),
-            given_client: Arc::default(),
-        });
+        let provider = text_provider(port);
 
         let config = ConnectionConfig::default();
         let mut received = Vec::new();
@@ -923,10 +921,7 @@ mod tests {
             }
         });
 
-        let provider = WebSocketDanmuProvider::with_factory(TextFactory {
-            url: format!("ws://127.0.0.1:{port}/room"),
-            given_client: Arc::default(),
-        });
+        let provider = text_provider(port);
 
         let mut items = provider
             .connect("room", ConnectionConfig::default())
@@ -950,10 +945,7 @@ mod tests {
         for answers_upgrade in [false, true] {
             let listener = websocket_server().await;
             let port = listener.local_addr().unwrap().port();
-            let provider = WebSocketDanmuProvider::with_factory(TextFactory {
-                url: format!("ws://127.0.0.1:{port}/room"),
-                given_client: Arc::default(),
-            });
+            let provider = text_provider(port);
             let mut items = provider
                 .connect("room", ConnectionConfig::default())
                 .await

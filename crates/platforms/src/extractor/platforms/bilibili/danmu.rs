@@ -6,7 +6,6 @@
 mod command;
 mod packet;
 
-use std::collections::HashMap;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -18,15 +17,17 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
 use crate::danmaku::websocket::ws_headers_origin_referer_ua;
-use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::websocket::{
+    ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
+};
 use crate::danmaku::{DanmakuError, DanmuItem, Result};
-use crate::extractor::default::{DEFAULT_UA, default_client};
+use crate::extractor::default::DEFAULT_UA;
 
 use super::URL_REGEX;
 use super::cookie_utils::{extract_cookie_value, strip_refresh_token};
 use super::utils::generate_fake_buvid3;
 use super::wbi::{encode_wbi, get_wbi_keys};
-use crate::extractor::utils::capture_group_1_owned;
+use crate::extractor::utils::{capture_group_1_owned, merge_cookie_headers};
 use packet::{DecodedPacket, HEARTBEAT, build_packet, decode_packets, op};
 
 /// Default WebSocket URL
@@ -62,66 +63,28 @@ struct AuthData {
     buvid: String,
 }
 
+/// Bilibili chat.
+pub(crate) struct BilibiliDanmu;
+
 /// Bilibili Danmu Protocol Implementation
-#[derive(Clone)]
 pub(crate) struct BilibiliDanmuProtocol {
     client: Client,
-    uid: Option<u64>,
-    connection_cookies: Option<String>,
+    /// The account's cookies, if any, and always a `buvid3`.
+    cookies: String,
     /// Cached `(requested_room_id, real_room_id, token)` resolved in `websocket_url`
     /// and consumed by `handshake_messages` to avoid duplicate HTTP + WBI calls.
     resolved_session: Option<(String, u64, String)>,
 }
 
-impl Default for BilibiliDanmuProtocol {
-    fn default() -> Self {
+impl BilibiliDanmuProtocol {
+    fn new(connection: ConnectionInputs) -> Self {
+        let guest = format!("buvid3={}", generate_fake_buvid3());
         Self {
-            client: default_client(),
-            uid: None,
-            connection_cookies: None,
+            client: connection.client,
+            cookies: merge_cookie_headers(Some(&guest), connection.cookies.as_deref())
+                .unwrap_or(guest),
             resolved_session: None,
         }
-    }
-}
-
-impl BilibiliDanmuProtocol {
-    fn build_cookie_header(user_cookies: Option<&str>, fallback_buvid3: &str) -> String {
-        let mut buvid3_value: Option<String> = None;
-        let mut other_parts: Vec<String> = Vec::new();
-
-        if let Some(user_cookies) = user_cookies {
-            for part in user_cookies.split(';') {
-                let part = part.trim();
-                if part.is_empty() {
-                    continue;
-                }
-
-                let mut kv = part.splitn(2, '=');
-                let name = kv.next().unwrap_or("").trim();
-                let value = kv.next().map(str::trim);
-
-                if name.eq_ignore_ascii_case("buvid3") {
-                    if buvid3_value.is_none() && matches!(value, Some(v) if !v.is_empty()) {
-                        buvid3_value = value.map(ToString::to_string);
-                    }
-                    continue;
-                }
-
-                other_parts.push(part.to_string());
-            }
-        }
-
-        let buvid3_value = buvid3_value.unwrap_or_else(|| fallback_buvid3.to_string());
-
-        if other_parts.is_empty() {
-            format!("buvid3={}", buvid3_value)
-        } else {
-            format!("buvid3={}; {}", buvid3_value, other_parts.join("; "))
-        }
-    }
-
-    fn http_cookie_header(&self) -> Option<String> {
-        self.connection_cookies.as_deref().map(strip_refresh_token)
     }
 
     /// Get real room ID from short ID.
@@ -179,17 +142,12 @@ impl BilibiliDanmuProtocol {
 
         debug!("getDanmuInfo URL: {}", url);
 
-        // Make request
-        let mut req = self
+        let response = self
             .client
             .get(&url)
             .header(reqwest::header::USER_AGENT, DEFAULT_UA)
-            .header(reqwest::header::REFERER, "https://live.bilibili.com");
-        if let Some(cookie_header) = self.http_cookie_header() {
-            req = req.header(reqwest::header::COOKIE, cookie_header);
-        }
-
-        let response = req
+            .header(reqwest::header::REFERER, "https://live.bilibili.com")
+            .header(reqwest::header::COOKIE, strip_refresh_token(&self.cookies))
             .timeout(Duration::from_secs(10))
             .send()
             .await
@@ -243,24 +201,13 @@ impl BilibiliDanmuProtocol {
 
     /// Build authentication packet.
     fn build_auth_packet(&self, room_id: u64, token: &str) -> Bytes {
-        // If `uid` is set to a non-zero user mid, the token must be obtained with
-        // matching authenticated cookies (otherwise the server may reset the connection).
-        let uid = if self.uid.is_some()
-            && self
-                .connection_cookies
-                .as_deref()
-                .and_then(|c| extract_cookie_value(c, "SESSDATA"))
-                .is_some()
-        {
-            self.uid.unwrap_or(0)
-        } else {
-            0
-        };
-        let buvid = self
-            .connection_cookies
-            .as_deref()
-            .and_then(|cookies| extract_cookie_value(cookies, "buvid3"))
-            .unwrap_or_else(generate_fake_buvid3);
+        // A non-zero `uid` needs a token obtained with the cookies of a signed-in
+        // account, otherwise the server may reset the connection.
+        let uid = extract_cookie_value(&self.cookies, "SESSDATA")
+            .and_then(|_| extract_cookie_value(&self.cookies, "DedeUserID"))
+            .and_then(|uid| uid.parse().ok())
+            .unwrap_or(0);
+        let buvid = extract_cookie_value(&self.cookies, "buvid3").unwrap_or_default();
         let auth_data = AuthData {
             uid,
             roomid: room_id,
@@ -293,8 +240,8 @@ impl BilibiliDanmuProtocol {
     }
 }
 
-impl DanmuProtocolFactory for BilibiliDanmuProtocol {
-    type Protocol = Self;
+impl DanmuProtocolFactory for BilibiliDanmu {
+    type Protocol = BilibiliDanmuProtocol;
 
     fn platform(&self) -> &str {
         "bilibili"
@@ -312,21 +259,12 @@ impl DanmuProtocolFactory for BilibiliDanmuProtocol {
         capture_group_1_owned(&URL_REGEX, url)
     }
 
-    fn create_protocol(&self) -> Self::Protocol {
-        Self {
-            client: self.client.clone(),
-            uid: None,
-            connection_cookies: None,
-            resolved_session: None,
-        }
+    fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol {
+        BilibiliDanmuProtocol::new(connection)
     }
 }
 
 impl DanmuProtocol for BilibiliDanmuProtocol {
-    fn use_http_client(&mut self, client: Client) {
-        self.client = client;
-    }
-
     async fn websocket_url(&mut self, room_id: &str) -> Result<String> {
         let real_room_id = self.get_real_room_id(room_id).await?;
         let (ws_url, token) = self.get_danmu_info(real_room_id).await?;
@@ -341,32 +279,6 @@ impl DanmuProtocol for BilibiliDanmuProtocol {
             "https://live.bilibili.com",
             DEFAULT_UA,
         )
-    }
-
-    fn cookies(&self) -> Option<String> {
-        let fallback_buvid3 = generate_fake_buvid3();
-        Some(Self::build_cookie_header(None, &fallback_buvid3))
-    }
-
-    fn send_cookie_header(&self) -> bool {
-        false
-    }
-
-    fn normalize_cookies(&self, cookies: &str) -> String {
-        let fallback_buvid3 = generate_fake_buvid3();
-        Self::build_cookie_header(Some(cookies), &fallback_buvid3)
-    }
-
-    fn configure_connection(
-        &mut self,
-        cookies: Option<&str>,
-        _extras: Option<&HashMap<String, String>>,
-    ) {
-        self.uid = cookies
-            .and_then(|cookies| extract_cookie_value(cookies, "DedeUserID"))
-            .and_then(|v| v.parse::<u64>().ok());
-        self.connection_cookies = cookies.map(ToString::to_string);
-        self.resolved_session = None;
     }
 
     async fn handshake_messages(&mut self, room_id: &str) -> Result<Vec<Message>> {
@@ -535,7 +447,7 @@ mod tests {
         encoder.write_all(&notification).unwrap();
         let mut compressed = build_packet(&encoder.finish().unwrap(), op::NOTIFICATION);
         BigEndian::write_u16(&mut compressed[6..8], ver::ZLIB);
-        let mut protocol = BilibiliDanmuProtocol::default();
+        let mut protocol = BilibiliDanmuProtocol::new(ConnectionInputs::default());
         for frame in [notification, compressed] {
             let output = protocol
                 .decode_message(&Message::Binary(frame.into()), "1")
@@ -634,7 +546,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_send_gift_v2_malformed_payloads_do_not_drop_following_notifications() {
-        let mut protocol = BilibiliDanmuProtocol::default();
+        let mut protocol = BilibiliDanmuProtocol::new(ConnectionInputs::default());
         for data in [
             serde_json::json!({}),
             serde_json::json!({"pb": null}),
@@ -752,34 +664,27 @@ mod tests {
 
     #[test]
     fn test_auth_packet_uses_identity_from_cookies() {
-        let mut protocol = BilibiliDanmuProtocol::default();
-        protocol.configure_connection(Some("buvid3=B3; DedeUserID=42; SESSDATA=abc"), None);
+        let auth = |cookies: Option<&str>| -> Value {
+            let protocol = BilibiliDanmuProtocol::new(ConnectionInputs {
+                cookies: cookies.map(str::to_owned),
+                ..ConnectionInputs::default()
+            });
+            let packet = protocol.build_auth_packet(123, "token");
+            serde_json::from_slice(&packet[16..]).unwrap()
+        };
 
-        let packet = protocol.build_auth_packet(123, "token");
-        let json: serde_json::Value = serde_json::from_slice(&packet[16..]).unwrap();
-        assert_eq!(json.get("uid").and_then(|v| v.as_u64()), Some(42));
-        assert_eq!(json.get("roomid").and_then(|v| v.as_u64()), Some(123));
-        assert_eq!(json["buvid"], "B3");
-    }
+        let account = auth(Some("buvid3=B3; DedeUserID=42; SESSDATA=abc"));
+        assert_eq!(account["uid"], 42);
+        assert_eq!(account["roomid"], 123);
+        assert_eq!(account["buvid"], "B3");
 
-    #[test]
-    fn test_cookie_buvid3_uses_provided_value() {
-        let cookies = "SESSDATA=abc; buvid3=provided; bili_jct=xyz";
-        let merged = BilibiliDanmuProtocol::build_cookie_header(Some(cookies), "fallback");
-        assert!(merged.contains("buvid3=provided"));
-        assert!(!merged.contains("buvid3=fallback"));
-        assert!(!merged.contains("buvid3=provided; buvid3="));
-        assert!(merged.contains("SESSDATA=abc"));
-        assert!(merged.contains("bili_jct=xyz"));
-    }
-
-    #[test]
-    fn test_cookie_adds_fallback_buvid3_when_missing() {
-        let cookies = "SESSDATA=abc; bili_jct=xyz";
-        let merged = BilibiliDanmuProtocol::build_cookie_header(Some(cookies), "fallback");
-        assert!(merged.starts_with("buvid3=fallback; "));
-        assert!(merged.contains("SESSDATA=abc"));
-        assert!(merged.contains("bili_jct=xyz"));
+        // Without a session the account cannot be named, and without a buvid3
+        // the server drops most messages.
+        for cookies in [None, Some("DedeUserID=42; buvid3=")] {
+            let guest = auth(cookies);
+            assert_eq!(guest["uid"], 0);
+            assert_ne!(guest["buvid"], "");
+        }
     }
 
     #[test]
@@ -1008,13 +913,14 @@ mod tests {
     async fn test_real_connection() {
         use crate::danmaku::DanmuProvider;
         use crate::danmaku::websocket::WebSocketDanmuProvider;
+        use crate::extractor::default::default_client;
 
         tracing_subscriber::fmt()
             .with_max_level(tracing::Level::DEBUG)
             .try_init()
             .ok();
 
-        let provider = WebSocketDanmuProvider::with_factory(BilibiliDanmuProtocol::default());
+        let provider = WebSocketDanmuProvider::new(BilibiliDanmu, default_client());
         let room_id = "1721766859";
 
         println!("Connecting to Bilibili room: {}", room_id);

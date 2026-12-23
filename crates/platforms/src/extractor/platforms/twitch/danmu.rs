@@ -10,7 +10,9 @@ use rustc_hash::FxHashMap;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
-use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::websocket::{
+    ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
+};
 use crate::danmaku::{Coin, DanmuItem, DanmuMessage, GiftValue, Result};
 
 use super::URL_REGEX;
@@ -23,8 +25,10 @@ const TWITCH_WS_URL: &str = "wss://irc-ws.chat.twitch.tv:443";
 /// channel is otherwise silent. Its answers to these show the connection works.
 const HEARTBEAT_INTERVAL_SECS: u64 = 60;
 
+/// Twitch chat.
+pub(crate) struct TwitchDanmu;
+
 /// Twitch Danmu Protocol Implementation using WebSocket IRC
-#[derive(Clone)]
 pub(crate) struct TwitchDanmuProtocol;
 
 impl TwitchDanmuProtocol {
@@ -144,8 +148,8 @@ impl TwitchDanmuProtocol {
     }
 }
 
-impl DanmuProtocolFactory for TwitchDanmuProtocol {
-    type Protocol = Self;
+impl DanmuProtocolFactory for TwitchDanmu {
+    type Protocol = TwitchDanmuProtocol;
 
     fn platform(&self) -> &str {
         "twitch"
@@ -163,18 +167,14 @@ impl DanmuProtocolFactory for TwitchDanmuProtocol {
         capture_group_1(&URL_REGEX, url).map(str::to_lowercase)
     }
 
-    fn create_protocol(&self) -> Self::Protocol {
-        self.clone()
+    fn create_protocol(&self, _connection: ConnectionInputs) -> Self::Protocol {
+        TwitchDanmuProtocol
     }
 }
 
 impl DanmuProtocol for TwitchDanmuProtocol {
     async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
         Ok(TWITCH_WS_URL.to_string())
-    }
-
-    fn send_cookie_header(&self) -> bool {
-        false
     }
 
     async fn handshake_messages(&mut self, room_id: &str) -> Result<Vec<Message>> {
@@ -337,13 +337,14 @@ mod tests {
     async fn test_real_connection() {
         use crate::danmaku::DanmuProvider;
         use crate::danmaku::websocket::WebSocketDanmuProvider;
+        use crate::extractor::default::default_client;
 
         tracing_subscriber::fmt()
             .with_max_level(tracing::Level::DEBUG)
             .try_init()
             .ok();
 
-        let provider = WebSocketDanmuProvider::with_factory(TwitchDanmuProtocol);
+        let provider = WebSocketDanmuProvider::new(TwitchDanmu, default_client());
         let channel = "dota2ti";
         println!("Connecting to Twitch channel: {}", channel);
         let mut items = provider

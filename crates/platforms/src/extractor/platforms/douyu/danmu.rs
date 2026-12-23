@@ -10,11 +10,13 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
 use crate::danmaku::websocket::ws_headers_origin_referer_ua;
-use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::websocket::{
+    ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
+};
 use crate::danmaku::{
     Coin, DanmakuError, DanmuHistory, DanmuItem, DanmuMessage, GiftValue, Result,
 };
-use crate::extractor::default::{DEFAULT_UA, default_client};
+use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::douyu::stt;
 use crate::extractor::utils::capture_group_1_owned;
 use tokio_tungstenite::tungstenite::http::HeaderMap;
@@ -36,6 +38,13 @@ const HEARTBEAT_INTERVAL_SECS: u64 = 45;
 /// Default group ID for joining the main danmu group
 const DEFAULT_GROUP_ID: i32 = -9999;
 
+/// Douyu chat.
+#[derive(Default)]
+pub(crate) struct DouyuDanmu {
+    /// Gift prices looked up by every connection.
+    gift_prices: GiftPrices,
+}
+
 /// Douyu Danmu Protocol Implementation
 pub(crate) struct DouyuDanmuProtocol {
     client: Client,
@@ -43,17 +52,15 @@ pub(crate) struct DouyuDanmuProtocol {
     gift_prices: GiftPrices,
 }
 
-impl Default for DouyuDanmuProtocol {
-    fn default() -> Self {
+impl DouyuDanmuProtocol {
+    fn new(connection: ConnectionInputs, gift_prices: GiftPrices) -> Self {
         Self {
-            client: default_client(),
-            history: DanmuHistory::default(),
-            gift_prices: GiftPrices::default(),
+            client: connection.client,
+            history: connection.history,
+            gift_prices,
         }
     }
-}
 
-impl DouyuDanmuProtocol {
     /// Parse chat messages from STT payload.
     fn parse_chat_message(map: &SttMap<'_>) -> Option<DanmuMessage> {
         let chat = DouyuChatMessage::from_map(map)?;
@@ -127,8 +134,8 @@ impl DouyuDanmuProtocol {
     }
 }
 
-impl DanmuProtocolFactory for DouyuDanmuProtocol {
-    type Protocol = Self;
+impl DanmuProtocolFactory for DouyuDanmu {
+    type Protocol = DouyuDanmuProtocol;
 
     fn platform(&self) -> &str {
         "douyu"
@@ -146,34 +153,18 @@ impl DanmuProtocolFactory for DouyuDanmuProtocol {
         capture_group_1_owned(&URL_REGEX, url)
     }
 
-    fn create_protocol(&self) -> Self::Protocol {
-        Self {
-            client: self.client.clone(),
-            history: DanmuHistory::default(),
-            gift_prices: self.gift_prices.clone(),
-        }
+    fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol {
+        DouyuDanmuProtocol::new(connection, self.gift_prices.clone())
     }
 }
 
 impl DanmuProtocol for DouyuDanmuProtocol {
-    fn use_http_client(&mut self, client: Client) {
-        self.client = client;
-    }
-
-    fn use_history(&mut self, history: DanmuHistory) {
-        self.history = history;
-    }
-
     async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
         Ok(DOUYU_WS_URL.to_string())
     }
 
     fn headers(&self, _room_id: &str) -> HeaderMap {
         ws_headers_origin_referer_ua("https://www.douyu.com", "https://www.douyu.com", DEFAULT_UA)
-    }
-
-    fn send_cookie_header(&self) -> bool {
-        false
     }
 
     async fn handshake_messages(&mut self, room_id: &str) -> Result<Vec<Message>> {
@@ -294,7 +285,8 @@ mod tests {
 
     #[tokio::test]
     async fn records_every_gift_of_a_combo_with_its_price() {
-        let mut protocol = DouyuDanmuProtocol::default();
+        let mut protocol =
+            DouyuDanmuProtocol::new(ConnectionInputs::default(), GiftPrices::default());
         for (gift_id, price) in [
             (101, r#"{"price":600,"priceType":"YUCHI"}"#),
             (102, r#"{"price":100,"priceType":"YUWAN"}"#),
@@ -385,13 +377,14 @@ mod tests {
     async fn test_real_connection() {
         use crate::danmaku::websocket::WebSocketDanmuProvider;
         use crate::danmaku::{ConnectionConfig, DanmuProvider};
+        use crate::extractor::default::default_client;
 
         tracing_subscriber::fmt()
             .with_max_level(tracing::Level::DEBUG)
             .try_init()
             .ok();
 
-        let provider = WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol::default());
+        let provider = WebSocketDanmuProvider::new(DouyuDanmu::default(), default_client());
         let room_id = "178432";
 
         let mut items = provider

@@ -144,3 +144,18 @@ pub fn merge_cookie_headers(base: Option<&str>, extra: Option<&str>) -> Option<S
 pub fn merge_cookie_header_strs(base: &str, extra: &str) -> String {
     merge_cookie_headers(Some(base), Some(extra)).unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_merge_cookie_headers_ignores_empty_parts() {
+        let base = "a=1; ; b=2; invalid";
+        let extra = "b=3; c=4; =nope; d=";
+        assert_eq!(
+            merge_cookie_headers(Some(base), Some(extra)).as_deref(),
+            Some("a=1; b=3; c=4")
+        );
+    }
+}

@@ -11,7 +11,7 @@ use tokio::sync::broadcast;
 /// Messages a slow viewer may fall behind by before it skips ahead.
 const TAP_CAPACITY: usize = 256;
 
-/// Provider platform and room id, as `resolve_room` returns them.
+/// Platform and room id of a `DanmuRoom`.
 type RoomKey = (String, String);
 
 /// The rooms recordings are collecting, each with a channel of its chat and

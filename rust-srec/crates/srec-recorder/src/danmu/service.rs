@@ -25,7 +25,7 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
 
 use crate::{Error, Result};
-use platforms_parser::danmaku::{ConnectionConfig, DanmuStatistics, ProviderRegistry};
+use platforms_parser::danmaku::{ConnectionConfig, DanmuRoom, DanmuStatistics, ProviderRegistry};
 use srec_core::utils::failure_samples::FailureSamples;
 use srec_core::utils::task_supervisor::DrainedTasks;
 
@@ -447,11 +447,15 @@ impl DanmuService {
             }
         }
 
-        let super::room::DanmuRoom {
-            provider,
-            room_id,
-            config: connection_config,
-        } = super::room::resolve_room(&self.providers, &streamer_url, cookies, extras, proxy)?;
+        let room = self.providers.resolve(
+            &streamer_url,
+            ConnectionConfig {
+                cookies,
+                extras,
+                proxy,
+                ..ConnectionConfig::default()
+            },
+        )?;
 
         // Create command channel
         let (command_tx, command_rx) = mpsc::channel(32);
@@ -486,14 +490,12 @@ impl DanmuService {
         self.sessions_by_streamer
             .insert(streamer_id.clone(), session_id.clone());
 
-        let tap = self.taps.register(provider.platform(), &room_id);
+        let tap = self.taps.register(room.platform(), &room.room_id);
         let collection = collection_task(CollectionTaskContext {
             session_id: session_id.clone(),
             streamer_id: streamer_id.clone(),
             tap,
-            room_id,
-            provider: Arc::clone(&provider),
-            conn_config: connection_config,
+            room,
             statistics,
             outages: self.outages.clone(),
             command_rx,
@@ -983,9 +985,7 @@ struct CollectionTaskContext {
     streamer_id: String,
     /// The room claim for live viewers.
     tap: TapRegistration,
-    room_id: String,
-    provider: Arc<dyn platforms_parser::danmaku::DanmuProvider>,
-    conn_config: ConnectionConfig,
+    room: DanmuRoom,
     statistics: StatisticsSession,
     outages: Arc<DanmuOutages>,
     command_rx: mpsc::Receiver<CollectionCommand>,
@@ -1040,9 +1040,7 @@ async fn collection_task(ctx: CollectionTaskContext) -> CollectionTaskReport {
         session_id,
         streamer_id,
         tap,
-        room_id,
-        provider,
-        conn_config,
+        room,
         statistics,
         outages,
         command_rx,
@@ -1068,9 +1066,7 @@ async fn collection_task(ctx: CollectionTaskContext) -> CollectionTaskReport {
             CollectionRunner::new(RunnerParams {
                 session_id: session_id.clone(),
                 streamer_id: streamer_id.clone(),
-                room_id,
-                provider,
-                conn_config,
+                room,
                 statistics,
                 outages,
                 events: events.clone(),
