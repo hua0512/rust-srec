@@ -40,7 +40,7 @@ Use **Danmu Statistics** to choose ranking lengths, highlight count, activity in
 
 Clicking a highlight marker on the activity timeline or a card under **Highlights** on the session page jumps the player directly to that moment with a short lead-in. Disabling the summary still records chat files, but stops computing and saving the summary containing viewer names. Estimated counts are marked with `≈`. Gifts appear only for platforms that report them.
 
-**Top Gifters** ranks viewers by what they spent, in the platform's own currency, or in yuan on Bilibili, where super chats and guard purchases count too. Viewers who sent only free gifts come last. Where the platform gives no [gift prices](#gift-prices), as on Douyu, the ranking is by the number of gifts.
+**Top Gifters** ranks viewers by what they spent, in the platform's own currency, or in yuan on Bilibili, where super chats and guard purchases count too. Viewers who sent only free gifts come last. When none of the gifts have a [price](#gift-prices), the ranking is by the number of gifts.
 
 ## Understand live and interrupted sessions
 
@@ -72,9 +72,10 @@ With `price`, **Minimum Gift Price (CNY)** in **Chat to subtitles** works for gi
 | `bilibili_gold` (金瓜子) | `1` | Bilibili's rate, 1000 per yuan |
 | `bilibili_silver` (银瓜子) | `0` | Free, earned by watching |
 | `douyin_diamond` (抖币) | `100` | Douyin's rate, 10 per yuan |
+| `douyu_fin_cent` (0.01 鱼翅) | `10` | Douyu's rate, 1 fin (鱼翅) per yuan |
 | `tiktok_coin` | `75` | Estimate, about US$0.01 each |
 | `bigo_diamond` | `140` | Estimate, about US$0.02 each |
 | `twitch_bit` | `100` | Estimate, US$1.40 for 100 |
 | `soop_balloon` (별풍선) | `550` | Estimate, ₩110 each |
 
-The estimates do not follow exchange rates or discounts, so the same gift has the same `price` in every recording. Use `coins` when you need the exact amount. Douyu gifts, and SOOP gifts other than balloons, are saved without a price.
+The estimates do not follow exchange rates or discounts, so the same gift has the same `price` in every recording. Use `coins` when you need the exact amount. Gifts from a Douyu viewer's backpack, such as free fan glow sticks, and SOOP gifts other than balloons are saved without a price.

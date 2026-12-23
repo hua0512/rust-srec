@@ -47,7 +47,7 @@ impl ProviderRegistry {
         let mut registry = Self::new();
         registry.add(HuyaDanmuProtocol::default());
         registry.add(BilibiliDanmuProtocol::default());
-        registry.add(DouyuDanmuProtocol);
+        registry.add(DouyuDanmuProtocol::default());
         registry.add(DouyinDanmuProtocol::default());
         registry.add(TwitchDanmuProtocol);
         registry.add(TwitcastingDanmuProtocol::default());

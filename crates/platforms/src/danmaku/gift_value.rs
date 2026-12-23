@@ -12,6 +12,8 @@ pub enum Coin {
     BilibiliSilver,
     /// 抖币, also called diamonds.
     DouyinDiamond,
+    /// A hundredth of a 鱼翅 (fin). Some gifts cost less than one fin.
+    DouyuFinCent,
     TiktokCoin,
     BigoDiamond,
     TwitchBit,
@@ -26,6 +28,7 @@ impl Coin {
             Self::BilibiliGold => "bilibili_gold",
             Self::BilibiliSilver => "bilibili_silver",
             Self::DouyinDiamond => "douyin_diamond",
+            Self::DouyuFinCent => "douyu_fin_cent",
             Self::TiktokCoin => "tiktok_coin",
             Self::BigoDiamond => "bigo_diamond",
             Self::TwitchBit => "twitch_bit",
@@ -35,7 +38,7 @@ impl Coin {
 
     /// Price of one coin in thousandths of a yuan.
     ///
-    /// Bilibili and Douyin sell their coins at these rates. The others are sold
+    /// Bilibili, Douyin and Douyu sell their coins at these rates. The others are sold
     /// in other currencies, at prices that depend on the country, the shop and
     /// the amount; their rates are estimates. They are constants so that a gift
     /// has the same price in every recording.
@@ -44,6 +47,7 @@ impl Coin {
             Self::BilibiliGold => 1,
             Self::BilibiliSilver => 0,
             Self::DouyinDiamond => 100,
+            Self::DouyuFinCent => 10,
             // About US$0.0104 on the website.
             Self::TiktokCoin => 75,
             // About US$0.02.

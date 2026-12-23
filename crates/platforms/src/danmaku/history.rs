@@ -53,23 +53,37 @@ impl DanmuHistory {
     /// Records a gift combo's running total and returns how many gifts are new.
     pub(crate) fn advance_combo(&self, sender: i64, id: i64, total: u32) -> u32 {
         let mut received = self.0.lock();
-        let Received {
-            combos,
-            combo_order,
-            ..
-        } = &mut *received;
-        let key = (sender, id);
-        let recorded = combos.entry(key).or_insert_with(|| {
-            combo_order.push_back(key);
-            0
-        });
+        let recorded = received.combo_total((sender, id));
         let added = total.saturating_sub(*recorded);
         *recorded += added;
-        if combo_order.len() > COMBO_CAPACITY
-            && let Some(oldest) = combo_order.pop_front()
-        {
-            combos.remove(&oldest);
-        }
         added
+    }
+
+    /// Like [`advance_combo`](Self::advance_combo), for combos without an ID of
+    /// their own: `id` stands for all combos of one kind, and a total that did
+    /// not grow is the start of the next one.
+    pub(crate) fn advance_restarting_combo(&self, sender: i64, id: i64, total: u32) -> u32 {
+        let mut received = self.0.lock();
+        let recorded = received.combo_total((sender, id));
+        let previous = std::mem::replace(recorded, total);
+        total
+            .checked_sub(previous)
+            .filter(|added| *added > 0)
+            .unwrap_or(total)
+    }
+}
+
+impl Received {
+    /// The recorded total of a combo, zero for a new one.
+    fn combo_total(&mut self, key: ComboKey) -> &mut u32 {
+        if !self.combos.contains_key(&key) {
+            self.combo_order.push_back(key);
+            if self.combo_order.len() > COMBO_CAPACITY
+                && let Some(oldest) = self.combo_order.pop_front()
+            {
+                self.combos.remove(&oldest);
+            }
+        }
+        self.combos.entry(key).or_default()
     }
 }
