@@ -166,7 +166,7 @@ async function openCookieSession(
 // Use an encrypted cookie session (an Iron seal over Start's cookie helpers) in
 // SSR deployments, but fall back to localStorage for pure-client builds (e.g.
 // Tauri desktop).
-export async function useAppSession(): Promise<SessionLike<SessionData>> {
+export async function getAppSession(): Promise<SessionLike<SessionData>> {
   // Desktop SPA builds never have a server runtime. Always use localStorage.
   if (isDesktopBuild()) {
     if (!isBrowserRuntime()) {
@@ -179,7 +179,7 @@ export async function useAppSession(): Promise<SessionLike<SessionData>> {
 
   // Web/SSR build: session is server-only.
   if (isBrowserRuntime()) {
-    throw new Error('useAppSession is server-only outside desktop builds');
+    throw new Error('getAppSession is server-only outside desktop builds');
   }
 
   const [

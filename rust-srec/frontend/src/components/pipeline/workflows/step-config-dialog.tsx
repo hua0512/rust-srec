@@ -35,8 +35,9 @@ import {
 } from './delete-warning';
 import { usePresetByName, useReferencedPresets } from './preset-lookup';
 import { PresetLookupStatus } from './preset-lookup-status';
-import { getStepIdError, getStepName } from './step-operations';
+import { getStepIdError, getStepName, runsAfter } from './step-operations';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DialogForm } from '@/components/shared/dialog-form';
 import { Input as UiInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -497,15 +498,11 @@ function StepConfigDialogBody({
                     </div>
                     <div className={cn(cardSurfaceVariants(), 'p-6')}>
                       <Form {...presetForm}>
-                        <form
+                        <DialogForm
                           className="contents"
-                          onSubmit={(event) => {
-                            // Read-only preview: its fields can still be reached with Tab,
-                            // and Enter in a lone text field would submit the form that
-                            // embeds the workflow editor.
-                            event.preventDefault();
-                            event.stopPropagation();
-                          }}
+                          // Read-only preview: its fields can still be reached with Tab, and
+                          // Enter in a lone text field would submit it.
+                          onSubmit={(event) => event.preventDefault()}
                         >
                           {presetProcessorDef && (
                             <Suspense fallback={PROCESSOR_FORM_FALLBACK}>
@@ -514,7 +511,7 @@ function StepConfigDialogBody({
                               />
                             </Suspense>
                           )}
-                        </form>
+                        </DialogForm>
                       </Form>
                     </div>
                   </div>
@@ -559,23 +556,17 @@ function StepConfigDialogBody({
               <div className="p-6">
                 {processorDef ? (
                   <Form {...form}>
-                    <form
-                      onSubmit={(event) => {
-                        // The dialog renders through a portal, yet in the React tree it still
-                        // sits inside whatever form embeds the workflow editor. Without this,
-                        // saving a step here would also submit that surrounding form.
-                        event.stopPropagation();
-                        void form.handleSubmit(
-                          handleSubmit,
-                          handleInvalidSubmit,
-                        )(event);
-                      }}
+                    <DialogForm
+                      onSubmit={form.handleSubmit(
+                        handleSubmit,
+                        handleInvalidSubmit,
+                      )}
                       className="contents"
                     >
                       <Suspense fallback={PROCESSOR_FORM_FALLBACK}>
                         <processorDef.component control={form.control} />
                       </Suspense>
-                    </form>
+                    </DialogForm>
                   </Form>
                 ) : (
                   <div className="flex items-center justify-center text-muted-foreground p-6">
@@ -667,6 +658,12 @@ function StepConfigDialogBody({
                             .map((otherStep) => {
                               const otherId = otherStep.id;
                               const isDep = dependsOn.includes(otherId);
+                              // The two would wait for each other. A link that already does so
+                              // can still be taken off.
+                              const isBlocked =
+                                !isDep &&
+                                dagStep !== null &&
+                                runsAfter(allSteps, otherId, dagStep.id);
 
                               return (
                                 <div
@@ -680,6 +677,7 @@ function StepConfigDialogBody({
                                   <Checkbox
                                     id={`dep-${otherId}`}
                                     checked={isDep}
+                                    disabled={isBlocked}
                                     onCheckedChange={(checked) => {
                                       if (checked) {
                                         setDependsOn([...dependsOn, otherId]);
@@ -694,10 +692,20 @@ function StepConfigDialogBody({
                                   />
                                   <label
                                     htmlFor={`dep-${otherId}`}
-                                    className="flex-1 cursor-pointer flex items-center justify-between"
+                                    className={cn(
+                                      'flex-1 flex items-center justify-between',
+                                      isBlocked
+                                        ? 'cursor-not-allowed'
+                                        : 'cursor-pointer',
+                                    )}
                                   >
                                     <span className="font-mono text-xs font-semibold">
                                       {otherId}
+                                      {isBlocked && (
+                                        <span className="ml-2 font-sans font-normal text-muted-foreground">
+                                          <Trans>Runs after this step</Trans>
+                                        </span>
+                                      )}
                                     </span>
                                     <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
                                       {getStepName(otherStep.step)}

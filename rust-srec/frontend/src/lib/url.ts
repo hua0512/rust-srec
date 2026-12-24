@@ -117,6 +117,26 @@ export function getMediaUrl(
 }
 
 /**
+ * `url` without the session token, when it points at this app's backend, so
+ * that two URLs differing only in a renewed token compare equal. In any other
+ * URL a `token` parameter belongs to the address and is kept.
+ */
+export function withoutSessionToken(url: string): string {
+  const apiBaseUrl = getBaseUrl();
+  const toBackend =
+    /^\/(?!\/)/.test(url) ||
+    (/^https?:/.test(apiBaseUrl) &&
+      url.startsWith(`${new URL(apiBaseUrl).origin}/`));
+  const queryStart = url.indexOf('?');
+  if (!toBackend || queryStart === -1) return url;
+  const params = url
+    .slice(queryStart + 1)
+    .split('&')
+    .filter((param) => !param.startsWith('token='));
+  return `${url.slice(0, queryStart)}?${params.join('&')}`;
+}
+
+/**
  * Build the URL that saves a media output to disk.
  *
  * Same-origin an anchor's `download` attribute is enough, so the plain media URL

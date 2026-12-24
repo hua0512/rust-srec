@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DagStepDefinition, PipelineStep } from '@/api/schemas';
 import {
+  appendStep,
+  arrangeLinearChain,
   createStepId,
   getStepName,
   removeStep,
@@ -25,16 +27,16 @@ export interface WorkflowStepsController {
   /** Step currently open in the configuration dialog. */
   editingStep: DagStepDefinition | null;
   editingIndex: number;
-  editStep: (index: number) => void;
   editStepById: (id: string) => void;
   closeEditor: () => void;
   saveEditedStep: (step: DagStepDefinition) => void;
   replaceStepById: (id: string) => void;
-  replaceStepAt: (index: number) => void;
   selectStep: (step: PipelineStep) => void;
-  removeStepAt: (index: number) => void;
   removeStepById: (id: string) => void;
-  reorder: (steps: DagStepDefinition[]) => void;
+  /** Runs the steps one after the other in this order; branching steps stay as they are. */
+  reorder: (ids: readonly string[]) => void;
+  /** Stores the steps an editor worked out itself. */
+  updateSteps: (steps: DagStepDefinition[]) => void;
 }
 
 /**
@@ -57,12 +59,13 @@ export function useWorkflowSteps({
 
   const addStep = useCallback(
     (step: PipelineStep) => {
-      const newStep: DagStepDefinition = {
-        id: createStepId(step, steps),
-        step,
-        depends_on: steps.length > 0 ? [steps[steps.length - 1].id] : [],
-      };
-      onChange([...steps, newStep]);
+      onChange(
+        appendStep(steps, {
+          id: createStepId(step, steps),
+          step,
+          depends_on: [],
+        }),
+      );
     },
     [onChange, steps],
   );
@@ -96,32 +99,17 @@ export function useWorkflowSteps({
     setLibraryOpen(true);
   }, []);
 
-  const replaceStepAt = useCallback(
-    (index: number) => {
-      const step = steps[index];
-      if (step) replaceStepById(step.id);
-    },
-    [replaceStepById, steps],
-  );
-
-  const updateStepAt = useCallback(
-    (index: number, step: DagStepDefinition) => {
-      onChange(updateStep(steps, index, step));
-    },
-    [onChange, steps],
-  );
-
-  const removeStepAt = useCallback(
-    (index: number) => {
-      const step = steps[index];
-      if (step) onChange(removeStep(steps, step.id));
-    },
-    [onChange, steps],
-  );
-
   const removeStepById = useCallback(
     (id: string) => {
       onChange(removeStep(steps, id));
+    },
+    [onChange, steps],
+  );
+
+  const reorder = useCallback(
+    (ids: readonly string[]) => {
+      const next = arrangeLinearChain(steps, ids);
+      if (next !== steps) onChange(next);
     },
     [onChange, steps],
   );
@@ -145,10 +133,10 @@ export function useWorkflowSteps({
   const saveEditedStep = useCallback(
     (step: DagStepDefinition) => {
       if (editingIndex === null) return;
-      updateStepAt(editingIndex, step);
+      onChange(updateStep(steps, editingIndex, step));
       setEditingIndex(null);
     },
-    [editingIndex, updateStepAt],
+    [editingIndex, onChange, steps],
   );
 
   return {
@@ -159,15 +147,13 @@ export function useWorkflowSteps({
     setLibraryOpen: handleLibraryOpenChange,
     editingStep: editingIndex !== null ? (steps[editingIndex] ?? null) : null,
     editingIndex: editingIndex ?? -1,
-    editStep: setEditingIndex,
     editStepById,
     closeEditor,
     saveEditedStep,
     replaceStepById,
-    replaceStepAt,
     selectStep,
-    removeStepAt,
     removeStepById,
-    reorder: onChange,
+    reorder,
+    updateSteps: onChange,
   };
 }

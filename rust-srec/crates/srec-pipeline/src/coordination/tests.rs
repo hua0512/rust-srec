@@ -566,7 +566,7 @@ fn pipeline_coordinator_session_complete_waits_for_just_triggered_paired() {
     }
 
     // `PairedDagStarted` clears `pending_paired_starts`, but
-    // `pending_paired_dags` becomes 1, so session-complete still
+    // the DAG now counts as running, so session-complete still
     // waits.
     coord.apply_event(PipelineCoordinationEvent::PairedDagStarted {
         session_id: session_id.to_string(),
@@ -577,11 +577,65 @@ fn pipeline_coordinator_session_complete_waits_for_just_triggered_paired() {
     // Paired DAG finishes -> all gates clear -> session-complete fires.
     let commands = coord.apply_event(PipelineCoordinationEvent::PairedDagCompleted {
         session_id: session_id.to_string(),
+        segment_index: 0,
+        outputs: vec![PathBuf::from("/seg0_burnin.mp4")],
     });
-    assert!(matches!(
-        commands.as_slice(),
-        [PipelineCommand::CreateSessionCompleteDag { .. }]
+    let [PipelineCommand::CreateSessionCompleteDag { outputs, .. }] = commands.as_slice() else {
+        panic!("expected only the session-complete command: {commands:?}")
+    };
+    let segments = outputs.manifest_segments();
+    assert_eq!(segments.len(), 1);
+    assert_eq!(segments[0].video, ["/seg0.mp4"]);
+    assert_eq!(segments[0].danmu, ["/seg0.xml"]);
+    assert_eq!(segments[0].paired, ["/seg0_burnin.mp4"]);
+}
+
+/// Retrying a paired DAG makes one segment finish twice, and the retry is not
+/// announced as a start.
+#[test]
+fn a_paired_dag_that_finishes_twice_does_not_end_the_wait_for_another() {
+    let coord = PipelineCoordinator::new();
+    let (session_id, streamer_id) = ("session1", "streamer1");
+    coord.apply_event(configure_event(
+        session_id,
+        streamer_id,
+        false,
+        None,
+        Some(non_empty_pipeline("paired")),
+        Some(empty_session_pipeline()),
     ));
+    for segment_index in [0, 1] {
+        coord.apply_event(PipelineCoordinationEvent::VideoSegmentCompleted {
+            session_id: session_id.to_string(),
+            streamer_id: streamer_id.to_string(),
+            segment_index,
+            path: PathBuf::from(format!("/seg{segment_index}.mp4")),
+        });
+        coord.apply_event(PipelineCoordinationEvent::PairedDagStarted {
+            session_id: session_id.to_string(),
+            streamer_id: streamer_id.to_string(),
+            segment_index,
+        });
+    }
+    coord.apply_event(end_event(session_id, streamer_id));
+    coord.apply_event(persisted_event(session_id));
+
+    let failed = |segment_index| PipelineCoordinationEvent::PairedDagFailed {
+        session_id: session_id.to_string(),
+        segment_index,
+    };
+    let completed = |segment_index| PipelineCoordinationEvent::PairedDagCompleted {
+        session_id: session_id.to_string(),
+        segment_index,
+        outputs: vec![PathBuf::from(format!("/seg{segment_index}_burnin.mp4"))],
+    };
+    assert!(coord.apply_event(failed(0)).is_empty());
+    assert!(coord.apply_event(completed(0)).is_empty());
+    let commands = coord.apply_event(completed(1));
+    let [PipelineCommand::CreateSessionCompleteDag { outputs, .. }] = commands.as_slice() else {
+        panic!("expected only the session-complete command: {commands:?}")
+    };
+    assert_eq!(outputs.paired_outputs.len(), 2);
 }
 
 #[test]

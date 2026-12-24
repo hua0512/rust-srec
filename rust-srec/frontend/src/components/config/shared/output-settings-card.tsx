@@ -1,10 +1,10 @@
 import {
   FormControl,
   FormDescription,
-  FormField,
   FormItem,
   FormMessage,
 } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -53,7 +53,7 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
       contentClassName="space-y-6"
     >
       <div className="grid grid-cols-1 @md:grid-cols-2 gap-6">
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(basePath, 'output_folder')}
           render={({ field }) => (
@@ -65,7 +65,6 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
                 <DesktopPathInput
                   {...field}
                   value={field.value ?? ''}
-                  onChange={field.onChange}
                   placeholder="/app/output"
                   className={CONFIG_INPUT}
                   pickerMode="directory"
@@ -81,7 +80,7 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
           )}
         />
 
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(basePath, 'output_filename_template')}
           render={({ field }) => (
@@ -93,7 +92,6 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
                 <Input
                   {...field}
                   value={field.value ?? ''}
-                  onChange={field.onChange}
                   placeholder="{streamer}-%Y%m%d-%H%M%S-{title}"
                   className={CONFIG_INPUT}
                 />
@@ -108,7 +106,7 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(basePath, 'output_file_format')}
           render={({ field }) => (
@@ -118,7 +116,7 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
               </ConfigFieldLabel>
               <Select
                 onValueChange={(val) =>
-                  field.onChange(val === 'default' ? undefined : val)
+                  field.onChange(val === 'default' ? null : val)
                 }
                 value={field.value || 'default'}
               >
@@ -145,7 +143,7 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
           )}
         />
 
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(basePath, 'download_engine')}
           render={({ field }) => (
@@ -155,7 +153,7 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
               </ConfigFieldLabel>
               <Select
                 onValueChange={(val) =>
-                  field.onChange(val === 'default' ? undefined : val)
+                  field.onChange(val === 'default' ? null : val)
                 }
                 value={field.value || 'default'}
               >
@@ -185,7 +183,7 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
           )}
         />
 
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(basePath, 'extractor')}
           render={({ field }) => (
@@ -195,7 +193,7 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
               </ConfigFieldLabel>
               <Select
                 onValueChange={(val) =>
-                  field.onChange(val === 'default' ? undefined : val)
+                  field.onChange(val === 'default' ? null : val)
                 }
                 value={field.value || 'default'}
               >

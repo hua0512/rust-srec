@@ -17,6 +17,31 @@ const NORMAL = msg({ message: 'Normal', context: 'priority' });
 const HIGH = msg({ message: 'High', context: 'priority' });
 const CRITICAL = msg({ message: 'Critical', context: 'priority' });
 
+const LEVELS: Record<string, number> = {
+  low: PRIORITY_LOW,
+  normal: PRIORITY_NORMAL,
+  high: PRIORITY_HIGH,
+  critical: PRIORITY_CRITICAL,
+};
+
+/**
+ * The level the backend applies to a channel's stored `min_priority`, as one of
+ * the `PRIORITY_OPTIONS` values. The API also accepts level names and any
+ * number of a level's band, and treats a missing or unreadable value as Normal.
+ */
+export function storedMinPriority(stored: unknown): number {
+  if (typeof stored !== 'number' && typeof stored !== 'string') {
+    return PRIORITY_NORMAL;
+  }
+  const text = String(stored).trim().toLowerCase();
+  if (!/^\d+$/.test(text)) return LEVELS[text] ?? PRIORITY_NORMAL;
+  const value = Number(text);
+  if (value <= 3) return PRIORITY_LOW;
+  if (value <= 6) return PRIORITY_NORMAL;
+  if (value <= 9) return PRIORITY_HIGH;
+  return PRIORITY_CRITICAL;
+}
+
 /** Resolve with `i18n._`; a plain string here would render untranslated. */
 export function priorityLabel(value: number): MessageDescriptor {
   if (value <= 3) return LOW;

@@ -131,7 +131,7 @@ impl std::fmt::Display for PresetChange {
     }
 }
 
-/// What kind of configuration owns a pipeline that names a step.
+/// What kind of configuration names a pipeline step or download engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StepUserKind {
@@ -168,7 +168,7 @@ impl StepUserKind {
     }
 }
 
-/// A stored pipeline owner that names a step definition.
+/// A stored configuration that names a step definition or download engine.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct StepUser {
     pub kind: StepUserKind,

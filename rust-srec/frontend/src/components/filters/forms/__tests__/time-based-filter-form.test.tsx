@@ -65,4 +65,21 @@ describe('time based filter form', () => {
     expect(values().end_time).toBe('22:00:00');
     expect(hour(21)).toHaveAttribute('aria-pressed', 'true');
   });
+
+  // The backend records up to but not including the end time.
+  it.each([
+    ['19:00:00', '23:00:00', [19, 20, 21, 22]],
+    ['21:30:00', '23:30:00', [21, 22, 23]],
+    ['22:00:00', '02:00:00', [0, 1, 22, 23]],
+    ['22:00:00', '01:30:00', [0, 1, 22, 23]],
+    ['20:00:00', '00:00:00', [20, 21, 22, 23]],
+    ['00:00:00', '23:59:59', Array.from({ length: 24 }, (_, hour) => hour)],
+  ])('highlights only the recorded hours of %s to %s', (start, end, hours) => {
+    renderForm({ start_time: start, end_time: end });
+
+    const highlighted = Array.from({ length: 24 }, (_, value) => value).filter(
+      (value) => hour(value).getAttribute('aria-pressed') === 'true',
+    );
+    expect(highlighted).toEqual(hours);
+  });
 });

@@ -30,6 +30,9 @@ fn distinctive<T: Serialize + DeserializeOwned>(seed: &T, generation: i64) -> T 
                 json!(format!("projection-ref-template-{}", generation % 2 + 1))
             }
             "streamer_id" => json!(format!("projection-ref-streamer-{}", generation % 2 + 1)),
+            "download_engine" | "default_download_engine" => {
+                json!(format!("projection-ref-engine-{}", generation % 2 + 1))
+            }
             "created_at" | "updated_at" | "last_login_at" | "last_live_time" | "disabled_until" => {
                 let at = 1_700_000_000_000 + integer;
                 if field.is_string() {
@@ -106,6 +109,9 @@ async fn complete_row_projections_match_repository_and_import_modes() {
             sqlx::query("INSERT INTO streamers(id,name,url,platform_config_id,state) VALUES (?,?,?,'platform-huya','NOT_LIVE')")
                 .bind(format!("projection-ref-streamer-{number}")).bind(format!("reference-streamer-{number}"))
                 .bind(format!("https://example.com/reference-{number}")).execute(&pool).await.unwrap();
+            sqlx::query("INSERT INTO engine_configuration(id,name,engine_type,config) VALUES (?,?,'MESIO','{}')")
+                .bind(format!("projection-ref-engine-{number}")).bind(format!("reference-engine-{number}"))
+                .execute(&pool).await.unwrap();
         }
         let config_repo = SqlxConfigRepository::new(pool.clone(), pool.clone());
         let streamer_repo = SqlxStreamerRepository::new(pool.clone(), pool.clone());

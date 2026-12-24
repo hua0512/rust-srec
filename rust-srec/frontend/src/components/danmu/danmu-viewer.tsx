@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { formatDuration } from '@/lib/format';
 import { formatDate } from '@/lib/datetime';
+import { usePinnedSessionUrl } from '@/hooks/use-pinned-session-url';
 import { ListPanelEmpty } from '@/components/shared/list-panel';
 import { Card } from '@/components/ui/card';
 import {
@@ -67,8 +68,9 @@ const COMMENT_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
   second: '2-digit',
 };
 
-export function DanmuViewer({ url, title }: DanmuViewerProps) {
+export function DanmuViewer({ url: currentUrl, title }: DanmuViewerProps) {
   const { i18n } = useLingui();
+  const url = usePinnedSessionUrl(currentUrl);
   // Keyed by the file it was parsed from, so switching files shows the new
   // one loading instead of the old one's comments.
   const [parsed, setParsed] = useState<{

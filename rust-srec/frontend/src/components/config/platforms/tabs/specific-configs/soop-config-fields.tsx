@@ -1,10 +1,6 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-} from '@/components/ui/form';
+import { FormControl, FormDescription, FormItem } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import { Input } from '@/components/ui/input';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
@@ -38,7 +34,7 @@ export function SoopConfigFields<TFieldValues extends FieldValues>({
           <Trans>Protection Settings</Trans>
         </ConfigSectionHeading>
 
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(fieldName, 'stream_password')}
           render={({ field }) => (
@@ -52,11 +48,6 @@ export function SoopConfigFields<TFieldValues extends FieldValues>({
                   autoComplete="new-password"
                   {...field}
                   value={field.value ?? ''}
-                  onChange={(e) =>
-                    field.onChange(
-                      e.target.value || (inherited ? null : undefined),
-                    )
-                  }
                   className="bg-background/50 h-10 rounded-xl border-border/50 focus:bg-background transition-all font-mono text-xs shadow-sm"
                   placeholder={i18n._(msg`Password...`)}
                 />

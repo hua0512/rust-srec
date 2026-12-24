@@ -9,9 +9,11 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use srec_core::domain::processor::{
-    FileKind, Produces, SkipReason, Stage, Tool, expand_placeholders_at,
+    FileKind, PartVideo, Produces, SkipReason, Stage, Tool, expand_placeholders_at,
 };
 use srec_sqlite::models::job::{DagPipelineDefinition, PipelineStep};
+
+use crate::manifest::{ManifestScope, ManifestSegment, PipelineInputManifest};
 
 use super::PipelineManager;
 use super::lint::{self, StepProcessor, ValidationIssue, ValidationIssueCode};
@@ -208,6 +210,12 @@ impl FilePool {
 
     fn get(&self, id: usize) -> &SimFile {
         &self.files[id]
+    }
+
+    /// A path unique to `id` that keeps the file's name, for the manifest.
+    fn path(&self, id: usize) -> String {
+        let file = &self.files[id];
+        format!("/{id}/{}.{}", file.stem, file.ext)
     }
 
     fn mark_removed(&mut self, id: usize) {
@@ -438,6 +446,19 @@ fn step_removes_local(processor: &str, config: &serde_json::Value) -> bool {
     }
 }
 
+/// For a netdisk uploader, whether it uploads a file again that the remote
+/// already holds; `None` for every other processor.
+fn netdisk_replaces_files(processor: &str, config: &serde_json::Value) -> Option<bool> {
+    let policy = config_str(config, "policy");
+    match canonical_processor(processor) {
+        "baidupcs" => Some(policy == Some("overwrite")),
+        "aliyunpan" => Some(matches!(policy, Some("overwrite" | "auto_rename"))),
+        // It skips a file of the same name and size under every policy.
+        "clouddrive2" => Some(false),
+        _ => None,
+    }
+}
+
 fn topo_order(steps: &[ResolvedPreviewStep]) -> Vec<usize> {
     let index: HashMap<&str, usize> = steps
         .iter()
@@ -487,6 +508,10 @@ impl StagePreview {
 struct Simulator<'a> {
     pool: FilePool,
     uploads: BTreeMap<String, usize>,
+    /// Files each netdisk destination holds already.
+    netdisk_copies: HashSet<(String, usize)>,
+    /// Set for the session stage, where it decides which videos `merge` joins.
+    manifest: Option<PipelineInputManifest>,
     ctx: &'a PreviewContext,
 }
 
@@ -528,6 +553,8 @@ impl<'a> Simulator<'a> {
         Self {
             pool: FilePool::default(),
             uploads: BTreeMap::new(),
+            netdisk_copies: HashSet::new(),
+            manifest: None,
             ctx,
         }
     }
@@ -694,11 +721,7 @@ impl<'a> Simulator<'a> {
                 }
             }
             "merge" => {
-                let video_ids: Vec<usize> = accepted
-                    .iter()
-                    .copied()
-                    .filter(|&fid| self.pool.get(fid).kind == FileKind::Video)
-                    .collect();
+                let video_ids = self.joined_videos(accepted);
                 if video_ids.len() == 1 {
                     acc.record_skip(SkipReason::SingleInput, None, 1);
                     produced.push(video_ids[0]);
@@ -792,17 +815,30 @@ impl<'a> Simulator<'a> {
             "rclone" | "rship" | "baidupcs" | "aliyunpan" | "clouddrive2"
                 if !accepted.is_empty() =>
             {
-                acc.run_count += accepted.len();
                 let dest = step_destination(proc_name, &step.config, self.ctx)
                     .unwrap_or_else(|| proc_name.to_owned());
-                *self.uploads.entry(dest.clone()).or_insert(0) += accepted.len();
+                let mut sent = accepted.to_vec();
+                if let Some(replaces) = netdisk_replaces_files(proc_name, &step.config) {
+                    // The remote skips a file it already holds, and the source of
+                    // a skipped file is never removed.
+                    sent.retain(|&fid| {
+                        let new = self.netdisk_copies.insert((dest.clone(), fid));
+                        if !new && !replaces {
+                            acc.record_skip(SkipReason::UnchangedOnRemote, None, 1);
+                            produced.push(fid);
+                        }
+                        new || replaces
+                    });
+                }
+                acc.run_count += sent.len();
+                *self.uploads.entry(dest.clone()).or_insert(0) += sent.len();
                 acc.destination = Some(dest);
                 if step_removes_local(proc_name, &step.config) {
-                    for &fid in accepted {
+                    for &fid in &sent {
                         self.pool.mark_removed(fid);
                     }
                 } else {
-                    produced.extend_from_slice(accepted);
+                    produced.extend(sent);
                 }
             }
             "copy_move" if !accepted.is_empty() => {
@@ -822,10 +858,22 @@ impl<'a> Simulator<'a> {
                     produced.push(self.pool.insert_external(src.stem, src.kind, src.ext));
                 }
             }
-            "delete" if !accepted.is_empty() => {
-                acc.run_count += accepted.len();
+            "delete" => {
+                let keeps_paired =
+                    config_bool(&step.config, "include_paired_outputs") != Some(true);
+                let paired: HashSet<&str> = self
+                    .manifest
+                    .iter()
+                    .filter(|_| keeps_paired)
+                    .flat_map(PipelineInputManifest::paired_inputs)
+                    .collect();
                 for &fid in accepted {
-                    self.pool.mark_removed(fid);
+                    if paired.contains(self.pool.path(fid).as_str()) {
+                        acc.record_skip(SkipReason::KeptPairedOutput, None, 1);
+                    } else {
+                        acc.run_count += 1;
+                        self.pool.mark_removed(fid);
+                    }
                 }
             }
             _ if !accepted.is_empty() => {
@@ -837,6 +885,41 @@ impl<'a> Simulator<'a> {
             _ => {}
         }
         produced
+    }
+
+    /// The videos of `accepted` a merge joins, in order.
+    fn joined_videos(&self, accepted: &[usize]) -> Vec<usize> {
+        let videos: Vec<usize> = accepted
+            .iter()
+            .copied()
+            .filter(|&fid| self.pool.get(fid).kind == FileKind::Video)
+            .collect();
+        let Some(manifest) = &self.manifest else {
+            return videos;
+        };
+        let ids: HashMap<String, usize> = videos
+            .iter()
+            .map(|&fid| (self.pool.path(fid), fid))
+            .collect();
+        manifest
+            .merge_parts(
+                videos.iter().map(|&fid| self.pool.path(fid)).collect(),
+                PartVideo::Paired,
+            )
+            .joined
+            .iter()
+            .filter_map(|path| ids.get(path).copied())
+            .collect()
+    }
+
+    /// The outputs in `outputs` that still exist.
+    fn live(&self, outputs: Option<&Vec<usize>>) -> Vec<usize> {
+        outputs
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|&fid| !self.pool.get(fid).removed)
+            .collect()
     }
 
     fn apply_ass_burnin(
@@ -994,6 +1077,10 @@ pub(crate) fn simulate_resolved(
 
     let mut stage_previews = Vec::with_capacity(3);
     let mut has_uncertain_steps = false;
+    // Whether any video side reached the end of Stage 1 with outputs. Stage 3 never starts without
+    // one, whatever Stage 2 does afterwards (matching `SessionPipelineState::has_video_output`).
+    let mut has_video_output = true;
+    let mut paired_outputs_by_video: HashMap<usize, Vec<usize>> = HashMap::new();
 
     for (stage, maybe_steps, issues, errors) in resolved_stages {
         let Some(steps) = maybe_steps.filter(|s| !s.is_empty()) else {
@@ -1048,6 +1135,10 @@ pub(crate) fn simulate_resolved(
                     let leaf_outputs = sim.run_invocation(&plan, &[fid], &mut accumulators);
                     final_outputs_by_root.insert(fid, leaf_outputs);
                 }
+                has_video_output = video_root_ids.is_empty()
+                    || video_root_ids
+                        .iter()
+                        .any(|vid| !sim.live(final_outputs_by_root.get(vid)).is_empty());
                 segment_roots.len()
             }
             Stage::Paired => {
@@ -1055,20 +1146,8 @@ pub(crate) fn simulate_resolved(
                 // live leaf outputs from Stage 1 (matching `SessionState::try_trigger_paired`).
                 let mut count = 0;
                 for &(vid, cid) in &paired_root_ids {
-                    let v_outs: Vec<usize> = final_outputs_by_root
-                        .get(&vid)
-                        .into_iter()
-                        .flatten()
-                        .copied()
-                        .filter(|&id| !sim.pool.get(id).removed)
-                        .collect();
-                    let c_outs: Vec<usize> = final_outputs_by_root
-                        .get(&cid)
-                        .into_iter()
-                        .flatten()
-                        .copied()
-                        .filter(|&id| !sim.pool.get(id).removed)
-                        .collect();
+                    let v_outs = sim.live(final_outputs_by_root.get(&vid));
+                    let c_outs = sim.live(final_outputs_by_root.get(&cid));
                     if v_outs.is_empty() || c_outs.is_empty() {
                         continue;
                     }
@@ -1079,32 +1158,52 @@ pub(crate) fn simulate_resolved(
                             pair_inputs.push(id);
                         }
                     }
-                    sim.run_invocation(&plan, &pair_inputs, &mut accumulators);
+                    let leaf_outputs = sim.run_invocation(&plan, &pair_inputs, &mut accumulators);
+                    paired_outputs_by_video.insert(vid, leaf_outputs);
                     count += 1;
                 }
                 count
             }
             Stage::Session => {
-                // Stage 3 receives Stage 1's live leaf outputs (matching `SessionOutputs`) and
-                // requires at least one live video output when the session had videos.
-                let has_video_output = video_root_ids.is_empty()
-                    || video_root_ids.iter().any(|vid| {
-                        final_outputs_by_root
-                            .get(vid)
-                            .into_iter()
-                            .flatten()
-                            .any(|&id| !sim.pool.get(id).removed)
-                    });
+                // Stage 3 receives what Stages 1 and 2 left of every part (matching
+                // `SessionOutputs` and `settle_paired_segments`).
                 let mut batch = Vec::new();
                 let mut seen = HashSet::new();
                 if has_video_output {
-                    for &root_id in &segment_roots {
-                        for &id in final_outputs_by_root.get(&root_id).into_iter().flatten() {
-                            if !sim.pool.get(id).removed && seen.insert(id) {
+                    for root_id in &segment_roots {
+                        for id in sim.live(final_outputs_by_root.get(root_id)) {
+                            if seen.insert(id) {
                                 batch.push(id);
                             }
                         }
                     }
+                    let mut segments = Vec::with_capacity(video_root_ids.len());
+                    for (vid, index) in video_root_ids.iter().zip(0..) {
+                        let own = sim.live(final_outputs_by_root.get(vid));
+                        let mut made = sim.live(paired_outputs_by_video.get(vid));
+                        made.retain(|&id| {
+                            let file = sim.pool.get(id);
+                            let copies_a_live_file = file.external
+                                && batch.iter().any(|&other| {
+                                    let other = sim.pool.get(other);
+                                    other.stem == file.stem && other.ext == file.ext
+                                });
+                            !copies_a_live_file && seen.insert(id)
+                        });
+                        segments.push(ManifestSegment {
+                            segment_index: index,
+                            video: own.iter().map(|&id| sim.pool.path(id)).collect(),
+                            danmu: Vec::new(),
+                            paired: made.iter().map(|&id| sim.pool.path(id)).collect(),
+                        });
+                        batch.extend(made);
+                    }
+                    sim.manifest = Some(PipelineInputManifest::new(
+                        ctx.session_id.as_str(),
+                        ctx.streamer_id.as_str(),
+                        ManifestScope::Session,
+                        segments,
+                    ));
                 }
                 if batch.is_empty() {
                     0
@@ -1367,6 +1466,58 @@ mod tests {
     }
 
     #[test]
+    fn a_netdisk_upload_keeps_files_that_an_earlier_one_sent_there() {
+        let upload =
+            |id: &str, config: serde_json::Value, depends_on: &[&str]| ResolvedPreviewStep {
+                id: id.to_owned(),
+                processor: "baidupcs".to_owned(),
+                preset_name: None,
+                config,
+                depends_on: depends_on.iter().map(|&dep| dep.to_owned()).collect(),
+                info: RCLONE,
+            };
+        let second_upload = |second: serde_json::Value| {
+            let steps = vec![
+                upload("first", json!({ "destination_root": "/rec" }), &[]),
+                upload("second", second, &["first"]),
+            ];
+            let result = simulate_resolved(
+                [
+                    (Stage::Segment, None, vec![], vec![]),
+                    (Stage::Paired, None, vec![], vec![]),
+                    (Stage::Session, Some(steps), vec![], vec![]),
+                ],
+                &sample_session(2),
+                &sample_ctx(false),
+                vec![],
+            );
+            let removed: usize = result.removed_local.iter().map(|files| files.count).sum();
+            (result.stages[2].steps[1].skip_count, removed)
+        };
+
+        assert_eq!(
+            second_upload(
+                json!({ "destination_root": "/rec", "remove_source_after_upload": true })
+            ),
+            (4, 0)
+        );
+        assert_eq!(
+            second_upload(json!({
+                "destination_root": "/rec",
+                "remove_source_after_upload": true,
+                "policy": "overwrite",
+            })),
+            (0, 4)
+        );
+        assert_eq!(
+            second_upload(
+                json!({ "destination_root": "/old", "remove_source_after_upload": true })
+            ),
+            (0, 4)
+        );
+    }
+
+    #[test]
     fn simulates_three_stage_remux_burn_upload_and_delete_accurately() {
         let seg_steps = vec![
             ResolvedPreviewStep {
@@ -1445,8 +1596,8 @@ mod tests {
         // Stage 1: remux_clean deletes .flv -> produces .mp4; meta deletes .mp4 -> produces _meta.mp4;
         // thumb produces .jpg (both meta and thumb are leaves -> Stage 1 leaf outputs per video = [_meta.mp4, .jpg]).
         // Stage 2: receives ([_meta.mp4, .jpg], [.xml]) pairs -> danmu deletes .xml -> burn produces _burnin.mp4 and deletes .ass.
-        // Stage 3: receives Stage 1's live leaf outputs (3 _meta.mp4 + 3 .jpg = 6 files; .xml was deleted by Stage 2),
-        // uploads all 6 and deletes them, leaving only the 3 _burnin.mp4 files on disk.
+        // Stage 3: receives Stage 1's live leaf outputs (3 _meta.mp4 + 3 .jpg; .xml was deleted by Stage 2) and the
+        // 3 _burnin.mp4 from Stage 2, uploads all 9 and deletes the 6 that Stage 2 did not make.
         let result = simulate_resolved(
             [
                 (Stage::Segment, Some(seg_steps), vec![], vec![]),
@@ -1477,15 +1628,22 @@ mod tests {
         assert_eq!(result.stages[1].steps[1].run_count, 3);
         assert_eq!(result.stages[1].steps[1].skip_count, 0);
 
-        // Stage 3: receives Stage 1's surviving leaf outputs (3 _meta.mp4 + 3 .jpg = 6 files).
-        // The 3 _burnin.mp4 from Stage 2 are not passed to Stage 3 and remain in kept_local.
+        // Stage 3: Stage 1's surviving leaf outputs and Stage 2's burned videos.
         assert_eq!(result.stages[2].invocations, 1);
-        assert_eq!(result.stages[2].steps[0].run_count, 6);
+        assert_eq!(result.stages[2].steps[0].run_count, 9);
         assert_eq!(
             result.stages[2].steps[0].destination.as_deref(),
             Some("gdrive:/rec/StreamerA/2025-11")
         );
         assert_eq!(result.stages[2].steps[1].run_count, 6);
+        assert_eq!(
+            result.stages[2].steps[1].skips,
+            vec![StepSkipSummary {
+                reason: SkipReason::KeptPairedOutput,
+                detail: None,
+                count: 3,
+            }]
+        );
         assert_eq!(
             result.kept_local,
             vec![FileBucketSummary {
@@ -1498,9 +1656,77 @@ mod tests {
             result.uploaded,
             vec![UploadPreviewSummary {
                 destination: "gdrive:/rec/StreamerA/2025-11".to_owned(),
-                count: 6,
+                count: 9,
             }]
         );
+    }
+
+    #[test]
+    fn the_session_stage_gets_what_the_paired_stage_made_and_merges_each_part_once() {
+        let step =
+            |id: &str, processor: &str, config, depends_on: &[&str], info| ResolvedPreviewStep {
+                id: id.to_owned(),
+                processor: processor.to_owned(),
+                preset_name: None,
+                config,
+                depends_on: depends_on.iter().map(|id| (*id).to_owned()).collect(),
+                info,
+            };
+        let paired_steps = vec![
+            step("danmu", "danmaku_factory", json!({}), &[], DANMU),
+            step(
+                "burn",
+                "ass_burnin",
+                json!({ "passthrough_inputs": false }),
+                &["danmu"],
+                BURN,
+            ),
+        ];
+        let session_steps = vec![
+            step(
+                "merge",
+                "merge",
+                json!({ "remove_input_on_success": true }),
+                &[],
+                MERGE,
+            ),
+            step(
+                "upload",
+                "rclone",
+                json!({ "operation": "move", "destination_root": "gdrive:/rec" }),
+                &["merge"],
+                RCLONE,
+            ),
+        ];
+        // The third part has no chat, so it reaches the merge as recorded.
+        let mut session = sample_session(3);
+        session.pairs.truncate(2);
+        session.chats.truncate(2);
+
+        let result = simulate_resolved(
+            [
+                (Stage::Segment, None, vec![], vec![]),
+                (Stage::Paired, Some(paired_steps), vec![], vec![]),
+                (Stage::Session, Some(session_steps), vec![], vec![]),
+            ],
+            &session,
+            &sample_ctx(true),
+            vec![],
+        );
+
+        assert_eq!(result.stages[1].invocations, 2);
+        assert_eq!(result.stages[2].steps[0].run_count, 3);
+        // The merged video and both chat files.
+        assert_eq!(result.uploaded[0].count, 3);
+        let videos = |buckets: &[FileBucketSummary]| -> Vec<(String, usize)> {
+            buckets
+                .iter()
+                .filter(|bucket| bucket.kind == FileKind::Video)
+                .map(|bucket| (bucket.format.clone(), bucket.count))
+                .collect()
+        };
+        // The two recordings that were burned were not joined, so they stay.
+        assert_eq!(videos(&result.kept_local), [("flv".to_owned(), 2)]);
     }
 
     #[test]

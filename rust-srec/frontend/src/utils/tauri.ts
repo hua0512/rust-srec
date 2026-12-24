@@ -40,3 +40,18 @@ export async function openRecordingInPlayer(outputId: string): Promise<void> {
   const { invoke } = await import('@tauri-apps/api/core');
   await invoke('open_recording_in_player', { outputId });
 }
+
+/**
+ * Open an output file of a direct download, named by the download's ID and the
+ * file's position in it, in the system default media player.
+ */
+export async function openDirectDownloadInPlayer(
+  downloadId: string,
+  fileIndex: number,
+): Promise<void> {
+  if (!isDesktopBuild()) {
+    throw new Error('Only available in the desktop app.');
+  }
+  const { invoke } = await import('@tauri-apps/api/core');
+  await invoke('open_direct_download_in_player', { downloadId, fileIndex });
+}

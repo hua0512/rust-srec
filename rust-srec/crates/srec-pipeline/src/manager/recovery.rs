@@ -415,15 +415,21 @@ impl PipelineManager {
                     ));
                 }
                 Some(
-                    DagExecutionStatus::Completed
+                    status @ (DagExecutionStatus::Completed
                     | DagExecutionStatus::Failed
-                    | DagExecutionStatus::Cancelled,
+                    | DagExecutionStatus::Cancelled),
                 ) => {
+                    let outputs = if status == DagExecutionStatus::Completed {
+                        Some(self.recover_leaf_outputs(dag, complete).await)
+                    } else {
+                        None
+                    };
                     commands.extend(self.pipeline_coordinator.apply_event(
                         PipelineCoordinationEvent::RecoverPairedDagTriggered {
                             session_id: session_id.clone(),
                             streamer_id: streamer_id.clone(),
                             segment_index,
+                            outputs,
                         },
                     ));
                 }

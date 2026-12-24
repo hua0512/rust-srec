@@ -104,8 +104,8 @@ export function ThemeProvider({ children, serverMode }: ThemeProviderProps) {
   // State was initialized from the cookie-derived serverMode so hydration
   // matches the server markup. localStorage is the client authority: adopt it
   // now, and repair the cookie when the two stores diverged (themeMiddleware
-  // refreshes whatever cookie it sees on every request, so a stale cookie
-  // never heals by itself). Layout effect, declared BEFORE the applyToDOM
+  // renews whatever cookie it sees on every page load, so a stale cookie never
+  // heals by itself). Layout effect, declared BEFORE the applyToDOM
   // effect below: its setModeState commits before the browser paints, so a
   // stale cookie mode is never applied to <html> post-paint (the pre-paint
   // script already applied the stored mode). Mount-only: setMode keeps both

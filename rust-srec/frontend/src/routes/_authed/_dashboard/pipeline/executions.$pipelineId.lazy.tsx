@@ -36,7 +36,7 @@ import { STAT_GRID } from '@/lib/grid';
 import { cn } from '@/lib/utils';
 import { getProcessorDefinition } from '@/components/pipeline/presets/processors/registry';
 import { type DagStep } from '@/api/schemas';
-import { isNotFoundError } from '@/lib/api-error';
+import { isDagAlreadyTerminalError, isNotFoundError } from '@/lib/api-error';
 import {
   AmbientBackground,
   BackLink,
@@ -114,7 +114,18 @@ function PipelineExecutionPage() {
         queryKey: queryKeys.pipeline.stats(),
       });
     },
-    onError: () => toast.error(i18n._(msg`Failed to cancel pipeline`)),
+    onError: (error) => {
+      // A pipeline that finished between render and click is not a failure —
+      // refresh so the page shows its real status.
+      if (isDagAlreadyTerminalError(error)) {
+        toast.info(i18n._(msg`Pipeline is already completed or cancelled`));
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.pipeline.dags.detail(pipelineId),
+        });
+      } else {
+        toast.error(i18n._(msg`Failed to cancel pipeline`));
+      }
+    },
   });
 
   if (isLoading) {
@@ -133,9 +144,7 @@ function PipelineExecutionPage() {
     );
   }
 
-  // A failed query leaves `dag` undefined, so the error branch has to be
-  // reached before any check that only tests for missing data.
-  if (error || !dag) {
+  if (!dag) {
     return (
       <DetailLoadError
         title={<Trans>Error Loading Pipeline</Trans>}

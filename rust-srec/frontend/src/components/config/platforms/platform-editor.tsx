@@ -1,10 +1,13 @@
 import type { Stage } from '@/api/schemas';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useForm, useWatch, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Trans } from '@lingui/react/macro';
+import { msg } from '@lingui/core/macro';
+import { useLingui } from '@lingui/react';
 import { motion } from 'motion/react';
+import { toast } from 'sonner';
 import { Form } from '@/components/ui/form';
 import { useQuery } from '@tanstack/react-query';
 
@@ -39,6 +42,7 @@ import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import type { CredentialOwner } from '@/api/schemas/credential-profiles';
 import { enginesQueryOptions } from '@/api/engines';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
+import { useFormRecordSync } from '@/hooks/use-form-record-sync';
 import { useGoBack } from '@/hooks/use-go-back';
 
 const EditPlatformSchema = PlatformConfigFormSchema.partial();
@@ -124,27 +128,29 @@ export function PlatformEditor({
   isUpdating,
   pipelineStage,
 }: PlatformEditorProps) {
+  const { i18n } = useLingui();
   const goBack = useGoBack('/config/platforms');
   const { data: engines = [] } = useQuery(enginesQueryOptions);
 
+  const defaultValues = useMemo(
+    () => toPlatformFormValues(platform),
+    [platform],
+  );
   const form = useForm({
     resolver: zodResolver(EditPlatformSchema),
-    defaultValues: toPlatformFormValues(platform),
+    defaultValues,
   });
-  const { reset } = form;
-
-  // Reset form when platform data changes (e.g. after QR login re-fetch)
-  useEffect(() => {
-    reset(toPlatformFormValues(platform));
-  }, [platform, reset]);
+  useFormRecordSync(form, platform.id, defaultValues);
 
   const handleSubmit = (values: EditPlatformFormValues) => {
     onSubmit(values, (saved) => {
-      // Reset explicitly from the server response: a save that leaves the stored
-      // config unchanged keeps the same cached reference, so the effect above
-      // would not run and the form would stay dirty.
-      reset(toPlatformFormValues(saved));
+      form.reset(toPlatformFormValues(saved));
     });
+  };
+
+  // The invalid field can be on a tab that is not open.
+  const onInvalid = () => {
+    toast.error(i18n._(msg`Please fix validation errors`));
   };
 
   const Icon = getPlatformIcon(platform.name);
@@ -171,7 +177,7 @@ export function PlatformEditor({
   return (
     <Form {...form}>
       <UnsavedChangesGuard when={form.formState.isDirty && !isUpdating} />
-      <form onSubmit={form.handleSubmit(handleSubmit)}>
+      <form onSubmit={form.handleSubmit(handleSubmit, onInvalid)}>
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

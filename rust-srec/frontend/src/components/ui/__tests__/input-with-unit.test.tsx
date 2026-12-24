@@ -58,4 +58,28 @@ describe('InputWithUnit', () => {
     expect(input.value).toBe('1150');
     expect(screen.getByRole('combobox')).toHaveTextContent('ms');
   });
+
+  it.each([
+    ['size', 'MB', 1_048_576, '0.3', 314_573],
+    ['whole-seconds', 'Hours', 3600, '1.0003', 3601],
+  ] as const)(
+    'emits whole base units for %s',
+    (unitType, unit, initial, typed, expected) => {
+      const onChange = vi.fn();
+      renderWithProviders(
+        <InputWithUnit
+          unitType={unitType}
+          value={initial}
+          onChange={onChange}
+        />,
+      );
+      expect(screen.getByRole('combobox')).toHaveTextContent(unit);
+
+      fireEvent.change(screen.getByRole('spinbutton'), {
+        target: { value: typed },
+      });
+
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+    },
+  );
 });

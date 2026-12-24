@@ -2,8 +2,13 @@
 //!
 //! FFmpeg's `concat` demuxer takes its tracks from the first part, matches the
 //! tracks of the other parts to them by index, and describes the joined tracks
-//! with the first part's codec setup. A track that does not fit is dropped or
-//! garbled, and FFmpeg still exits successfully.
+//! with the first part's codec setup. It also reads every timestamp in the time
+//! base of the first part's track. A track that does not fit is dropped,
+//! garbled or played at the wrong speed, and FFmpeg still exits successfully.
+//!
+//! Track order and time bases belong to the container, so a stream copy into
+//! another file can change them. Codecs and their setup cannot be changed
+//! without re-encoding.
 
 use std::time::Duration;
 
@@ -37,8 +42,31 @@ struct Track {
     codec_name: Option<String>,
     profile: Option<String>,
     sample_rate: Option<String>,
+    time_base: Option<String>,
     /// Hash of the codec setup kept outside the packets, if there is one.
     extradata_hash: Option<String>,
+}
+
+/// How the parts of a recording can be joined by stream copy.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Fit {
+    /// As they are.
+    Direct,
+    /// Once these parts have the track order and time bases of the others.
+    Rewrapped(Vec<Rewrap>),
+    /// Not without re-encoding.
+    Misfit { index: usize, reason: String },
+}
+
+/// The MP4 copy of a part that fits the other parts.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Rewrap {
+    /// Position of the part.
+    pub index: usize,
+    /// Tracks of the part, in the order the copy needs them.
+    pub tracks: Vec<u32>,
+    /// Units per second of the video track. Audio tracks use their sample rate.
+    pub video_timescale: Option<u32>,
 }
 
 impl Part {
@@ -46,9 +74,34 @@ impl Part {
         self.format.format_name == "mpegts"
     }
 
+    fn is_mp4(&self) -> bool {
+        self.format.format_name.split(',').any(|name| name == "mp4")
+    }
+
     /// The audio and video tracks.
     fn media(&self) -> impl Iterator<Item = &Track> {
         self.tracks.iter().filter(|track| track.kind().is_some())
+    }
+
+    /// The track of this part that takes the place of `track` of `other`: the
+    /// one of the same kind with the same rank among its kind.
+    fn counterpart(&self, other: &Self, track: &Track) -> Option<&Track> {
+        let same_kind = |candidate: &&Track| candidate.kind() == track.kind();
+        let rank = other
+            .media()
+            .filter(same_kind)
+            .take_while(|candidate| candidate.index != track.index)
+            .count();
+        self.media().filter(same_kind).nth(rank)
+    }
+
+    /// Whether the tracks of `part` have the positions and time bases of the
+    /// tracks they continue.
+    fn has_layout_of(&self, part: &Self) -> bool {
+        part.media().all(|track| {
+            self.counterpart(part, track)
+                .is_some_and(|base| base.index == track.index && base.time_base == track.time_base)
+        })
     }
 
     fn hevc_setup(&self) -> Option<&str> {
@@ -69,6 +122,11 @@ impl Track {
         self.codec_name.as_deref().unwrap_or("unknown")
     }
 
+    /// Units per second, if the time base has whole ones.
+    fn timescale(&self) -> Option<u32> {
+        self.time_base.as_deref()?.strip_prefix("1/")?.parse().ok()
+    }
+
     /// Whether audio of the same codec needs another decoder setup. `ffprobe`
     /// may report one setup with different values, depending on whether it
     /// reached the audio, so an equal setup settles it.
@@ -84,8 +142,8 @@ impl Track {
     }
 }
 
-/// Why `part` cannot follow `first`, or `None` if its tracks fit. A part may
-/// lack tracks that the first part has.
+/// Why the content of `part` cannot follow that of `first`, or `None` if it
+/// can. A part may lack tracks that the first part has.
 fn mismatch(first: &Part, part: &Part) -> Option<String> {
     if first.is_mpegts() != part.is_mpegts() {
         // MPEG-TS packets carry the codec setup that other containers keep
@@ -94,15 +152,8 @@ fn mismatch(first: &Part, part: &Part) -> Option<String> {
     }
     part.media().find_map(|track| {
         let kind = track.kind()?;
-        let Some(base) = first
-            .media()
-            .find(|base| base.index == track.index && base.kind() == Some(kind))
-        else {
-            return Some(if first.media().any(|base| base.kind() == Some(kind)) {
-                "their tracks are in a different order".to_owned()
-            } else {
-                format!("the first part has no {kind}")
-            });
+        let Some(base) = first.counterpart(part, track) else {
+            return Some(format!("the first part has no matching {kind} track"));
         };
         if base.codec() != track.codec() {
             return Some(format!(
@@ -116,21 +167,71 @@ fn mismatch(first: &Part, part: &Part) -> Option<String> {
     })
 }
 
-/// Looks for a part of `videos` that FFmpeg cannot join to the first one by
-/// stream copy, and returns its index and the reason.
-pub(super) async fn find_mismatch(
+/// What it takes to give parts of matching content the same track order and
+/// time bases.
+fn align(parts: &[Part]) -> Fit {
+    let Some(first) = parts.first() else {
+        return Fit::Direct;
+    };
+    let Some(odd) = parts.iter().position(|part| !first.has_layout_of(part)) else {
+        return Fit::Direct;
+    };
+    // Only the MP4 muxer writes a requested time base, and the first part has
+    // every kind of track that the others have.
+    let tracks = first.media().count();
+    let Some(model) = parts
+        .iter()
+        .filter(|part| part.is_mp4() && part.media().count() == tracks)
+        .max_by_key(|model| {
+            parts
+                .iter()
+                .filter(|part| model.has_layout_of(part))
+                .count()
+        })
+    else {
+        return Fit::Misfit {
+            index: odd,
+            reason: "their tracks are timed differently or in a different order".to_owned(),
+        };
+    };
+    Fit::Rewrapped(
+        parts
+            .iter()
+            .enumerate()
+            .filter(|(_, part)| !model.has_layout_of(part))
+            .map(|(index, part)| Rewrap {
+                index,
+                tracks: model
+                    .media()
+                    .filter_map(|track| part.counterpart(model, track))
+                    .map(|track| track.index)
+                    .collect(),
+                video_timescale: model
+                    .media()
+                    .find(|track| track.kind() == Some("video"))
+                    .and_then(Track::timescale),
+            })
+            .collect(),
+    )
+}
+
+/// Checks whether FFmpeg can join `videos` by stream copy.
+pub(super) async fn check(
     ffmpeg_path: &str,
     ffprobe_path: &str,
     videos: &[String],
     cancel: &CancellationToken,
-) -> Result<Option<(usize, String)>, CaptureError> {
+) -> Result<Fit, CaptureError> {
     let mut parts: Vec<Part> = Vec::with_capacity(videos.len());
     for video in videos {
         let part = probe(ffprobe_path, video, cancel).await?;
         if let Some(first) = parts.first()
             && let Some(reason) = mismatch(first, &part)
         {
-            return Ok(Some((parts.len(), reason)));
+            return Ok(Fit::Misfit {
+                index: parts.len(),
+                reason,
+            });
         }
         parts.push(part);
     }
@@ -145,11 +246,14 @@ pub(super) async fn find_mismatch(
             if parts[index].hevc_setup().is_some()
                 && !repeats_hevc_parameter_sets(ffmpeg_path, video, cancel).await?
             {
-                return Ok(Some((index, "the HEVC video settings change".to_owned())));
+                return Ok(Fit::Misfit {
+                    index,
+                    reason: "the HEVC video settings change".to_owned(),
+                });
             }
         }
     }
-    Ok(None)
+    Ok(align(&parts))
 }
 
 async fn probe(
@@ -164,7 +268,7 @@ async fn probe(
         "-show_data_hash",
         "md5",
         "-show_entries",
-        "stream=index,codec_type,codec_name,profile,sample_rate,extradata_hash:format=format_name",
+        "stream=index,codec_type,codec_name,profile,sample_rate,time_base,extradata_hash:format=format_name",
         "-of",
         "json",
         "-i",
@@ -251,7 +355,7 @@ mod tests {
     }
 
     #[test]
-    fn only_tracks_that_the_first_part_describes_can_follow_it() {
+    fn only_content_that_the_first_part_describes_can_follow_it() {
         const H264: (&str, &str, &str, &str, &str) = ("video", "h264", "High", "", "v1");
         const HEVC: (&str, &str, &str, &str, &str) = ("video", "hevc", "Main", "", "v2");
         const LC: (&str, &str, &str, &str, &str) = ("audio", "aac", "LC", "44100", "stereo");
@@ -271,7 +375,8 @@ mod tests {
             (&[H264, HE_UNREAD], &[H264, HE], true),
             (&[H264], &[H264, LC], false),
             (&[LC], &[H264, LC], false),
-            (&[H264, LC], &[LC, H264], false),
+            (&[H264, LC], &[LC, H264], true),
+            (&[H264, LC], &[H264, LC, LC], false),
             (&[H264, LC], &[HEVC, LC], false),
             (&[H264, LC], &[H264, MP3], false),
             (&[H264, LC], &[H264, LC_48K], false),
@@ -281,6 +386,59 @@ mod tests {
             assert_eq!(reason.is_none(), fits, "{first:?} + {next:?}: {reason:?}");
         }
         assert!(mismatch(&part("flv", &[H264]), &part("mpegts", &[H264])).is_some());
+    }
+
+    #[test]
+    fn parts_with_another_track_layout_are_rewrapped_like_most_mp4_parts() {
+        const MP4: &str = "mov,mp4,m4a,3gp,3g2,mj2";
+        let part = |format_name: &str, tracks: &[(&str, &str)]| -> Part {
+            let tracks: Vec<_> = tracks
+                .iter()
+                .enumerate()
+                .map(|(index, (kind, time_base))| {
+                    serde_json::json!({
+                        "index": index, "codec_type": kind, "time_base": time_base,
+                    })
+                })
+                .collect();
+            serde_json::from_value(serde_json::json!({
+                "streams": tracks,
+                "format": { "format_name": format_name },
+            }))
+            .unwrap()
+        };
+        let flv = || part("flv", &[("video", "1/1000"), ("audio", "1/1000")]);
+        let flv_audio_first = || part("flv", &[("audio", "1/1000"), ("video", "1/1000")]);
+        let mp4 = |timescale| part(MP4, &[("video", timescale), ("audio", "1/44100")]);
+        let rewrap = |index, tracks: &[u32], video_timescale| Rewrap {
+            index,
+            tracks: tracks.to_vec(),
+            video_timescale,
+        };
+
+        assert_eq!(align(&[flv(), flv()]), Fit::Direct);
+        assert_eq!(
+            align(&[mp4("1/15360"), part(MP4, &[("video", "1/15360")])]),
+            Fit::Direct
+        );
+        assert_eq!(
+            align(&[flv(), mp4("1/15360"), flv_audio_first()]),
+            Fit::Rewrapped(vec![
+                rewrap(0, &[0, 1], Some(15360)),
+                rewrap(2, &[1, 0], Some(15360)),
+            ])
+        );
+        assert_eq!(
+            align(&[mp4("1/30000"), mp4("1/15360"), mp4("1/15360")]),
+            Fit::Rewrapped(vec![rewrap(0, &[0, 1], Some(15360))])
+        );
+        // An MP4 part without audio cannot show where the audio track belongs.
+        for parts in [
+            [flv(), part(MP4, &[("video", "1/15360")])],
+            [flv(), flv_audio_first()],
+        ] {
+            assert!(matches!(align(&parts), Fit::Misfit { index: 1, .. }));
+        }
     }
 
     #[tokio::test]
@@ -315,10 +473,14 @@ mod tests {
             (vec![&small, &repeated, &small], Some(2)),
         ] {
             let parts: Vec<String> = parts.into_iter().cloned().collect();
-            let found = find_mismatch("ffmpeg", "ffprobe", &parts, &CancellationToken::new())
+            let fit = check("ffmpeg", "ffprobe", &parts, &CancellationToken::new())
                 .await
                 .unwrap();
-            assert_eq!(found.map(|(index, _)| index), misfit, "{parts:?}");
+            let found = match fit {
+                Fit::Misfit { index, .. } => Some(index),
+                _ => None,
+            };
+            assert_eq!(found, misfit, "{parts:?}");
         }
     }
 }

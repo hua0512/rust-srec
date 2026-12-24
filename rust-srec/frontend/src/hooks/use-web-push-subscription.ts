@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
@@ -12,6 +12,11 @@ import {
 } from '@/server/functions/notifications';
 import type { WebPushSubscription } from '@/api/schemas';
 import { errorMessage } from '@/lib/api-error';
+import {
+  getNotificationPermission,
+  onNotificationStateChanged,
+  requestNotificationPermission,
+} from '@/lib/notification-state';
 import {
   isWebPushSupported,
   registerWebPushServiceWorker,
@@ -28,8 +33,11 @@ import {
 export function useWebPushSubscription({ enabled }: { enabled: boolean }) {
   const { i18n } = useLingui();
   const [supported, setSupported] = useState(false);
-  const [permission, setPermission] =
-    useState<NotificationPermission>('default');
+  const permission = useSyncExternalStore(
+    onNotificationStateChanged,
+    getNotificationPermission,
+    () => 'default' as const,
+  );
   const [subscribed, setSubscribed] = useState(false);
   const [minPriority, setMinPriority] = useState(10);
 
@@ -39,8 +47,6 @@ export function useWebPushSubscription({ enabled }: { enabled: boolean }) {
     setSupported(isSupported);
     if (!isSupported) return;
 
-    setPermission(Notification.permission);
-
     void (async () => {
       try {
         const reg = await registerWebPushServiceWorker();
@@ -48,14 +54,14 @@ export function useWebPushSubscription({ enabled }: { enabled: boolean }) {
         setSubscribed(!!sub);
 
         if (sub) {
-          // If we have a local subscription, sync its state from the backend
+          // Pushes arrive only while the server knows this browser too, and it
+          // forgets one whose endpoint stopped working.
           const subs = await listWebPushSubscriptions();
           const serverSub = subs.find(
             (s: WebPushSubscription) => s.endpoint === sub.endpoint,
           );
-          if (serverSub) {
-            setMinPriority(serverSub.min_priority);
-          }
+          setSubscribed(!!serverSub);
+          if (serverSub) setMinPriority(serverSub.min_priority);
         }
       } catch {
         // ignore
@@ -71,6 +77,7 @@ export function useWebPushSubscription({ enabled }: { enabled: boolean }) {
   });
 
   const changePriority = async (priority: number) => {
+    const previous = minPriority;
     setMinPriority(priority);
 
     // If already enabled, update the subscription on the server
@@ -88,6 +95,7 @@ export function useWebPushSubscription({ enabled }: { enabled: boolean }) {
           toast.success(i18n._(msg`Web Push priority updated`));
         }
       } catch (e) {
+        setMinPriority(previous);
         toast.error(errorMessage(e, i18n._(msg`Failed to update priority`)));
       }
     }
@@ -121,16 +129,7 @@ export function useWebPushSubscription({ enabled }: { enabled: boolean }) {
     }
 
     // Enabling: permission required.
-    let nextPermission: NotificationPermission = Notification.permission;
-    if (nextPermission !== 'granted') {
-      try {
-        nextPermission = await Notification.requestPermission();
-      } catch {
-        nextPermission = Notification.permission;
-      }
-    }
-    setPermission(nextPermission);
-    if (nextPermission !== 'granted') {
+    if ((await requestNotificationPermission()) !== 'granted') {
       toast.error(i18n._(msg`Notification permission not granted`));
       return;
     }
@@ -138,10 +137,10 @@ export function useWebPushSubscription({ enabled }: { enabled: boolean }) {
     try {
       const { public_key } = await getWebPushPublicKey();
       const reg = await registerWebPushServiceWorker();
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await subscribePush(reg, public_key);
-      }
+      // A subscription left in the browser while push is off is one the server
+      // dropped, so its endpoint or key may no longer work.
+      await (await reg.pushManager.getSubscription())?.unsubscribe();
+      const sub = await subscribePush(reg, public_key);
 
       await subscribeWebPush({
         data: {

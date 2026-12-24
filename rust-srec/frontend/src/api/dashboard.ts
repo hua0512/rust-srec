@@ -31,7 +31,9 @@ export const liveStreamersQueryOptions = queryOptions({
   queryFn: () => listStreamers({ data: { limit: 100, state: 'LIVE' } }),
 });
 
+// Finished sessions only: the newest 20 of all sessions can all be live ones,
+// which the dashboard's recordings do not show.
 export const recentSessionsQueryOptions = queryOptions({
-  queryKey: queryKeys.sessions.list({ limit: 20 }),
-  queryFn: () => listSessions({ data: { limit: 20 } }),
+  queryKey: queryKeys.sessions.list({ limit: 20, active_only: false }),
+  queryFn: () => listSessions({ data: { limit: 20, active_only: false } }),
 });

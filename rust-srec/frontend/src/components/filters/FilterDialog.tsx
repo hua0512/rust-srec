@@ -10,6 +10,7 @@ import {
 import { Filter as FilterIcon, Loader2, SlidersHorizontal } from 'lucide-react';
 import { ConfigSectionHeading } from '@/components/config/shared/config-field';
 import { Button } from '@/components/ui/button';
+import { DialogForm } from '@/components/shared/dialog-form';
 import { Form } from '@/components/ui/form';
 import { type SubmitHandler, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,7 +30,7 @@ import { KeywordFilterForm } from './forms/KeywordFilterForm';
 import { CategoryFilterForm } from './forms/CategoryFilterForm';
 import { CronFilterForm } from './forms/CronFilterForm';
 import { RegexFilterForm } from './forms/RegexFilterForm';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
@@ -41,6 +42,24 @@ type FormOutput = z.infer<typeof CreateFilterRequestSchema>;
 type FilterConfigInput = FormInput['config'];
 
 type Filter = z.infer<typeof FilterSchema>;
+
+/** What a type starts with when nothing was entered for it yet. */
+const DEFAULT_CONFIGS: Record<FilterType, FilterConfigInput> = {
+  TIME_BASED: {
+    days_of_week: [],
+    start_time: '00:00:00',
+    end_time: '23:59:59',
+    timezone: 'UTC',
+  },
+  KEYWORD: { include: [], exclude: [] },
+  CATEGORY: { categories: [] },
+  CRON: { expression: '* * * * * *', timezone: 'UTC' },
+  REGEX: { pattern: '', exclude: false, case_insensitive: false },
+};
+const NEW_FILTER: FormInput = {
+  filter_type: 'KEYWORD',
+  config: { include: [], exclude: [] },
+};
 
 /**
  * The request schema plus the time-window checks the backend also enforces, and a check
@@ -98,15 +117,19 @@ export function FilterDialog({
   const formSchema = useMemo(() => getFilterFormSchema(i18n), [i18n]);
   const form = useForm<FormInput, any, FormOutput>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      filter_type: 'KEYWORD',
-      config: { include: [], exclude: [] },
-    },
+    defaultValues: NEW_FILTER,
   });
+
+  // The settings left behind when another type was picked, so going back to a
+  // type finds them again. They last as long as the dialog stays open.
+  const leftConfigs = useRef<Partial<Record<FilterType, FilterConfigInput>>>(
+    {},
+  );
 
   // Reset/Populate form when opening/editing
   useEffect(() => {
     if (open) {
+      leftConfigs.current = {};
       if (filterToEdit) {
         // We need to parse the config if it's coming from the API (it's already parsed object though)
         // But we need to ensure it matches the schema expected by the form for that type.
@@ -124,10 +147,7 @@ export function FilterDialog({
           config: normalizedConfig,
         } as FormInput);
       } else {
-        form.reset({
-          filter_type: 'KEYWORD',
-          config: { include: [], exclude: [] },
-        });
+        form.reset(NEW_FILTER);
       }
     }
   }, [open, filterToEdit, form]);
@@ -135,50 +155,16 @@ export function FilterDialog({
   // Watch filter type to switch sub-forms
   const filterType = form.watch('filter_type');
 
-  // Reset config when filter type changes (if not initial edit load)
-  // Actually, handling this cleanly is tricky.
-  // If user switches type, the config structure becomes invalid for the new type.
-  // We should probably set default config for the new type.
-  useEffect(() => {
-    const subscription = form.watch((value, { name }) => {
-      if (name === 'filter_type') {
-        const type = value.filter_type;
-        let defaultConfig: FilterConfigInput = { include: [], exclude: [] };
-        switch (type) {
-          case 'TIME_BASED':
-            defaultConfig = {
-              days_of_week: [],
-              start_time: '00:00:00',
-              end_time: '23:59:59',
-              timezone: 'UTC',
-            };
-            break;
-          case 'KEYWORD':
-            defaultConfig = {
-              include: [],
-              exclude: [],
-            };
-            break;
-          case 'CATEGORY':
-            defaultConfig = { categories: [] };
-            break;
-          case 'CRON':
-            defaultConfig = { expression: '* * * * * *', timezone: 'UTC' };
-            break;
-          case 'REGEX':
-            defaultConfig = {
-              pattern: '',
-              exclude: false,
-              case_insensitive: false,
-            };
-            break;
-        }
-        form.setValue('config', defaultConfig);
-        form.clearErrors('config');
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, [form]);
+  // The form holds one `config` whose shape belongs to the selected type, so
+  // picking a type swaps it.
+  const handleTypeSelect = (type: FilterType) => {
+    const current = form.getValues('filter_type');
+    if (type === current) return;
+    leftConfigs.current[current] = form.getValues('config');
+    form.setValue('filter_type', type);
+    form.setValue('config', leftConfigs.current[type] ?? DEFAULT_CONFIGS[type]);
+    form.clearErrors('config');
+  };
 
   const createMutation = useMutation({
     mutationFn: (data: z.infer<typeof CreateFilterRequestSchema>) =>
@@ -262,22 +248,16 @@ export function FilterDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <Form {...form}>
-            <form
+            <DialogForm
               id="filter-form"
-              // React propagates synthetic events up the React tree, not the DOM tree, so this
-              // submit would otherwise reach any form that renders this dialog — the streamer
-              // editor's form wraps its Filters tab, and would save and navigate away.
-              onSubmit={(e) => {
-                e.stopPropagation();
-                void form.handleSubmit(onSubmit)(e);
-              }}
+              onSubmit={form.handleSubmit(onSubmit)}
               className="space-y-6 px-6 py-6"
             >
               <section className="space-y-4">
                 <ConfigSectionHeading icon={FilterIcon}>
                   <Trans>Filter Type</Trans>
                 </ConfigSectionHeading>
-                <FilterTypeSelector />
+                <FilterTypeSelector onSelect={handleTypeSelect} />
               </section>
 
               <section className="space-y-4">
@@ -289,7 +269,7 @@ export function FilterDialog({
 
               {/* Hidden submit button to ensure Enter key submission works reliably within dialog */}
               <button type="submit" className="hidden" aria-hidden="true" />
-            </form>
+            </DialogForm>
           </Form>
         </div>
 

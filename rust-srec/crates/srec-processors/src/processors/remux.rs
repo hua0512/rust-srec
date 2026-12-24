@@ -243,8 +243,14 @@ impl AudioCodec {
             Self::Opus => Some("libopus"),
             Self::Flac => Some("flac"),
             Self::None => None,
+            Self::Custom(codec) if codec.trim().eq_ignore_ascii_case("copy") => Some("copy"),
             Self::Custom(codec) => Some(codec),
         }
+    }
+
+    /// Whether audio is encoded, so filters can apply to it.
+    fn encodes(&self) -> bool {
+        !matches!(self.ffmpeg_name(), None | Some("copy"))
     }
 
     fn as_ffmpeg_args(&self) -> Vec<String> {
@@ -701,9 +707,11 @@ impl RemuxProcessor {
             }
         }
 
-        // Audio filters
-        if let Some(ref filter) = config.audio_filter {
-            args.extend(["-af".to_string(), filter.clone()]);
+        // Audio filters (ffmpeg refuses them for stream copy)
+        if config.audio_codec.encodes()
+            && let Some(filter) = non_empty_trimmed(config.audio_filter.as_deref())
+        {
+            args.extend(["-af".to_string(), filter.to_string()]);
         }
 
         // Metadata
@@ -1355,6 +1363,36 @@ mod tests {
 
         let vf_idx = args.iter().position(|a| a == "-vf").unwrap();
         assert!(args[vf_idx + 1].starts_with("scale="));
+    }
+
+    #[test]
+    fn audio_filters_apply_only_to_encoded_audio() {
+        let audio_args = |audio_codec: AudioCodec| {
+            let config = RemuxConfig {
+                audio_codec,
+                audio_filter: Some("loudnorm".to_string()),
+                ..Default::default()
+            };
+            let args = RemuxProcessor::new().build_args("/input.flv", &config, "/output.mp4");
+            let value = |flag: &str| {
+                let flag = args.iter().position(|arg| arg == flag)?;
+                args.get(flag + 1).cloned()
+            };
+            (value("-c:a"), value("-af"))
+        };
+
+        for copied in [
+            AudioCodec::Copy,
+            AudioCodec::Custom("copy".to_string()),
+            AudioCodec::Custom(" COPY ".to_string()),
+        ] {
+            assert_eq!(audio_args(copied), (Some("copy".to_string()), None));
+        }
+        assert_eq!(audio_args(AudioCodec::None), (None, None));
+        assert_eq!(
+            audio_args(AudioCodec::Aac),
+            (Some("aac".to_string()), Some("loudnorm".to_string()))
+        );
     }
 
     #[test]

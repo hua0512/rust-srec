@@ -1,12 +1,8 @@
 import type { ReactNode } from 'react';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import type { LucideIcon } from 'lucide-react';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-} from '@/components/ui/form';
+import { FormControl, FormDescription, FormItem } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import { Input } from '@/components/ui/input';
 import {
   ConfigFieldLabel,
@@ -47,7 +43,7 @@ export function SecretFieldSection<TFieldValues extends FieldValues>({
         </ConfigSectionHeading>
 
         <div className="grid gap-6">
-          <FormField
+          <InheritableFormField
             control={form.control}
             name={configPath<TFieldValues>(fieldName, optionKey)}
             render={({ field }) => (
@@ -60,7 +56,7 @@ export function SecretFieldSection<TFieldValues extends FieldValues>({
                     // filling in the rust-srec login here.
                     autoComplete="new-password"
                     {...field}
-                    value={field.value || ''}
+                    value={field.value ?? ''}
                     className="bg-background/50 h-10 rounded-xl border-border/50 focus:bg-background transition-all font-mono text-xs shadow-sm"
                     placeholder={placeholder}
                   />

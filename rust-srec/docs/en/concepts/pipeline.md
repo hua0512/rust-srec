@@ -29,7 +29,9 @@ Each stage column shows what arrives, lists inherited steps from a template, pla
 - **Tab**: **Stream ended**.
 - **Runs**: Once, when the whole live session has ended, its final files are available and all earlier post-processing for that session has finished.
 - **Good for**: Merging a multi-part recording into one video, uploading everything to cloud storage (for example with rclone to Google Drive or OneDrive), moving files to an archive folder, running a final script.
-- **Input**: The list of all final files of the session. Parts stay separate files unless you add a **Merge** step to join them.
+- **Input**: The files each part has by then: what **Every part** passed on, plus what **Part + chat ready** made, such as the video with chat burned in. Files that **Part + chat ready** deleted or moved away are left out. Parts stay separate files unless you add a **Merge** step to join them.
+
+**Merge** joins one video per part. If **Part + chat ready** made a video from a part, that one is used and the original stays where it is.
 
 <Callout type="tip" title="Reliability note">
 
@@ -90,7 +92,7 @@ Burning in re-encodes the whole video and uses a lot of CPU; see the performance
 4. Add **Stream Archive** under **Every part** to upload each part as soon as it is ready. Chat files skip the conversion and thumbnail and are uploaded as they are.
 5. Test it with one recording and check the files in your cloud storage before relying on it.
 
-**Upload and Delete** moves the files, so nothing is left locally for **Part + chat ready** or **Stream ended** steps. If you also burn chat in, run the backup in a later stage than the burn-in.
+**Upload and Delete** moves the files, so nothing is left locally for **Part + chat ready** or **Stream ended** steps. If you also burn chat in, run the backup in a later stage than the burn-in: under **Stream ended**, it uploads the original videos, the chat files and the burned videos.
 
 ## Recipes and setup wizard {#recipes-and-wizard}
 
@@ -167,6 +169,7 @@ A job that finishes without working on any of its files shows **Done — nothing
 - there is no subtitle for the video, or its subtitle was already burned into another copy;
 - nobody chatted during that part, so there was nothing to turn into subtitles;
 - only one video part was recorded, so **Merge** had nothing to join;
+- **Delete** kept a file that **Part + chat ready** made;
 - the file was excluded by a filter, is already unchanged on the remote, or no longer exists;
 - the step received no files from earlier steps.
 
@@ -221,6 +224,8 @@ When a worker becomes free, a step that continues a workflow already in progress
 
 ## Automatic Cleanup {#automatic-cleanup}
 A `delete` step removes the files produced by the steps it depends on — not the original recording. This is safe after an `rclone` step in `copy` mode, which passes the uploaded files through as its output, so a `delete` that depends on that step implements "delete the local copy after a successful upload".
+
+Under **Stream ended**, a `delete` step keeps the files **Part + chat ready** made, such as burned videos, so it can clear away the recordings without removing what was made from them. To delete those files too, for example after uploading everything, turn on **Also delete files made under Part + chat ready** (`include_paired_outputs`) on that step.
 
 Do **not** place a `delete` step after a `remux`/transcode or `merge` step: it would delete the converted or merged result, because that is what the step produced. To delete the original source files after converting or merging, enable **Remove Input on Success** (`remove_input_on_success`) on that step instead.
 

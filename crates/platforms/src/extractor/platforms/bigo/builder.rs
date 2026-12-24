@@ -55,7 +55,9 @@ use crate::extractor::platforms::bigo::models::{
 };
 use crate::extractor::platforms::bigo::native::stream::{self, NativeRoom, RoomKind, RoomProbe};
 use crate::extractor::platforms::bigo::native::{NativeError, Route};
-use crate::extractor::utils::{capture_group_1_owned, extras_get_bool, extras_get_str};
+use crate::extractor::utils::{
+    capture_group_1_owned, extras_get_bool, extras_get_non_empty_str, extras_get_str,
+};
 use crate::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
 
 pub static URL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
@@ -217,8 +219,8 @@ impl Bigo {
         }
         let signed_in = !extractor.get_cookies().is_empty();
 
-        let stream_password = extras_get_str(extras.as_ref(), "stream_password")
-            .or_else(|| extras_get_str(extras.as_ref(), "password"))
+        let stream_password = extras_get_non_empty_str(extras.as_ref(), "stream_password")
+            .or_else(|| extras_get_non_empty_str(extras.as_ref(), "password"))
             .map(str::to_string);
 
         Self {
@@ -930,6 +932,13 @@ mod tests {
                 assert_eq!(extra(&media, "stream_password"), Some("pw"));
             }
         }
+
+        // Stored options can hold an empty text for a password that is not set.
+        let empty = serde_json::json!({"stream_password": "", "password": ""});
+        let without_password = bigo(&[LIVE], &[], None, Some(empty), host()).await;
+        let media = extract(&without_password).await.unwrap();
+        assert_eq!(media.streams.len(), 2);
+        assert_eq!(extra(&media, "stream_password"), None);
 
         let bigo4 = bigo(&[LIVE_WITHOUT_ROOM], &[], None, None, host()).await;
         let error = extract(&bigo4).await.unwrap_err();

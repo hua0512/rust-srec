@@ -5,6 +5,7 @@ import type {
   JobPreset,
   PipelinePreset,
 } from '@/api/schemas';
+import { getDeleteAfterTransformStepIds } from '../../delete-warning';
 import { addStepDependency } from '../../step-operations';
 import { computeDagFileFlow, formatEdgeFlowLabel } from '../file-flow';
 
@@ -241,5 +242,33 @@ describe('DAG file-flow analysis', () => {
       ],
     });
     expect(cyclic.byStepId.size).toBe(2);
+  });
+
+  it('warns about a delete after a step that writes new files, under any processor name', () => {
+    const steps: DagStepDefinition[] = [
+      {
+        id: 'audio',
+        step: { type: 'inline', processor: 'extract_audio', config: {} },
+        depends_on: [],
+      },
+      {
+        id: 'after-audio',
+        step: { type: 'inline', processor: 'cleanup', config: {} },
+        depends_on: ['audio'],
+      },
+      {
+        id: 'upload',
+        step: { type: 'inline', processor: 'upload', config: {} },
+        depends_on: [],
+      },
+      {
+        id: 'after-upload',
+        step: { type: 'inline', processor: 'delete', config: {} },
+        depends_on: ['upload'],
+      },
+    ];
+    expect([...getDeleteAfterTransformStepIds(steps, new Map())]).toEqual([
+      'after-audio',
+    ]);
   });
 });

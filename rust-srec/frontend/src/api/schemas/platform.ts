@@ -4,8 +4,7 @@ import {
   StreamSelectionConfigObjectSchema,
   DanmuStatisticsObjectSchema,
   DanmuStatisticsOverrideSchema,
-  DownloadRetryPolicyObjectSchema,
-  DownloadRetryPolicyReadSchema,
+  DownloadRetryPolicySchema,
   MonitoringCountOverrideSchema,
   MonitoringDelayOverrideSchema,
   jsonTextField,
@@ -53,7 +52,7 @@ export const PlatformConfigSchema = z.object({
   ),
   download_retry_policy: jsonTextField(
     'download_retry_policy',
-    DownloadRetryPolicyReadSchema,
+    DownloadRetryPolicySchema,
   ),
   /** The platform's route; absent on a write keeps the stored one. */
   proxy_route: ProxyRouteSchema.optional(),
@@ -86,7 +85,7 @@ export const PlatformConfigFormSchema = PlatformConfigSchema.extend({
   stream_selection_config:
     StreamSelectionConfigObjectSchema.nullable().optional(),
   danmu_statistics: DanmuStatisticsOverrideSchema,
-  download_retry_policy: DownloadRetryPolicyObjectSchema.nullable().optional(),
+  download_retry_policy: DownloadRetryPolicySchema.nullable().optional(),
   pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   session_complete_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   paired_segment_pipeline: DagPipelineDefinitionSchema.nullable().optional(),

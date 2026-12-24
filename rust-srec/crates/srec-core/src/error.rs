@@ -86,6 +86,18 @@ pub enum CoreError {
         /// Every user, in a stable order.
         users: Vec<crate::domain::step_routes::StepUser>,
     },
+
+    /// A download engine cannot be deleted while a setting uses it, because
+    /// recordings would switch to the built-in engine without notice.
+    #[error(
+        "Cannot delete download engine '{name}': it is used by {}",
+        crate::domain::step_routes::summarize_users(.users)
+    )]
+    EngineInUse {
+        name: String,
+        /// Every user, in a stable order.
+        users: Vec<crate::domain::step_routes::StepUser>,
+    },
 }
 
 impl CoreError {

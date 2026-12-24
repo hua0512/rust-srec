@@ -79,7 +79,7 @@ function EditPlatformPage() {
     );
   }
 
-  if (error || !platform) {
+  if (!platform) {
     return (
       <DetailLoadError
         title={<Trans>Error loading platform</Trans>}

@@ -207,6 +207,8 @@ export const ImportStatsSchema = z.object({
 export const ImportResultSchema = z.object({
   success: z.boolean(),
   message: z.string(),
+  // Older remote backends report warnings only inside `message`.
+  warnings: z.array(z.string()).optional(),
   stats: ImportStatsSchema,
 });
 export type ImportResult = z.infer<typeof ImportResultSchema>;

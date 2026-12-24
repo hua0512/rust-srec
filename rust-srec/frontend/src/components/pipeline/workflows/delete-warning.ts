@@ -1,24 +1,6 @@
-import { DagStepDefinition } from '@/api/schemas';
-
-// Processors that produce a NEW primary artifact distinct from their input (e.g. the remux
-// family transcodes to a new file). The DAG feeds each step the outputs of the steps it
-// depends_on, so a `delete` step depending on one of these receives the produced file and would
-// delete the converted result, not the original recording. The transcode family exposes
-// `remove_input_on_success` to delete the source in place instead.
-const TRANSFORM_PROCESSORS = new Set([
-  'remux',
-  'transcode',
-  'convert',
-  'merge',
-  'concat',
-  'join',
-  'compression',
-  'audio_extract',
-  'thumbnail',
-  'ass_burnin',
-  'danmaku_factory',
-  'metadata',
-]);
+import type { DagStepDefinition } from '@/api/schemas';
+import { resolveProcessorType } from '@/components/pipeline/constants';
+import { writesNewFiles } from '@/components/pipeline/processor-file-effects';
 
 // Build a preset-name -> processor lookup from the job preset list.
 export function buildPresetProcessorMap(
@@ -42,25 +24,31 @@ function resolveStepProcessor(
   return null;
 }
 
-// For a delete step, the ids of its dependencies that are transform steps (whose outputs are
-// converted artifacts, not the source). Empty unless `step` is a delete step with at least one
-// such dependency.
+function isDelete(processor: string | null): boolean {
+  return processor !== null && resolveProcessorType(processor) === 'delete';
+}
+
+// For a delete step, the ids of its dependencies that write new files. A step receives what the
+// steps it depends on hand on, so the delete removes those files, not the original recording;
+// options such as `remove_input_on_success` are what delete a source. Empty unless `step` is a
+// delete step with at least one such dependency.
 export function getTransformDependencyIds(
   step: DagStepDefinition,
   allSteps: DagStepDefinition[],
   presetProcessorByName: Map<string, string>,
 ): string[] {
-  if (resolveStepProcessor(step, presetProcessorByName) !== 'delete') return [];
+  if (!isDelete(resolveStepProcessor(step, presetProcessorByName))) return [];
   return (step.depends_on ?? []).filter((depId) => {
     const depProc = resolveStepProcessor(
       allSteps.find((s) => s.id === depId),
       presetProcessorByName,
     );
-    return depProc != null && TRANSFORM_PROCESSORS.has(depProc);
+    return depProc !== null && writesNewFiles(depProc);
   });
 }
 
-// Step ids that are delete steps wired directly after a transform step (a data-loss risk).
+// Step ids that are delete steps wired directly after a step that writes new files (a data-loss
+// risk).
 export function getDeleteAfterTransformStepIds(
   steps: DagStepDefinition[],
   presetProcessorByName: Map<string, string>,
@@ -85,7 +73,7 @@ export function hasUnresolvedDeleteRisk(
   const processor = resolveStepProcessor(step, presetProcessorByName);
   if (step.step.type === 'preset' && processor === null) return true;
   return (
-    processor === 'delete' &&
+    isDelete(processor) &&
     step.depends_on.some((id) => {
       const dependency = allSteps.find((candidate) => candidate.id === id);
       return (

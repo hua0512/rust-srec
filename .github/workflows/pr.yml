@@ -185,6 +185,8 @@ jobs:
             frontend:
               - 'rust-srec/frontend/**'
               - 'rust-srec/proto/**'
+              # A frontend test compares its event table with this one.
+              - 'rust-srec/crates/srec-notify/src/events/catalog.rs'
               - '.github/workflows/pr.yml'
             desktop:
               - 'rust-srec/src-tauri/**'
@@ -249,12 +251,22 @@ jobs:
         run: pnpm run fmt:check
       - name: Run lint
         run: pnpm run lint
+      - name: Check types
+        run: pnpm run typecheck
       - name: Run tests
         run: pnpm run test
       - name: Run build
         run: pnpm run build
       - name: Run desktop frontend build
         run: pnpm run build:desktop
+      # Fails when `pnpm extract` or `pnpm compile` was not run after a string
+      # changed, or a string has no translation. Comment lines are left out of
+      # the comparison: they hold source line numbers, which shift with any edit.
+      - name: Check translations
+        run: |
+          pnpm run extract
+          pnpm run compile --strict --verbose
+          git diff --exit-code -I '^#' -- src/locales
 
   desktop-build:
     name: Desktop Debug Build (no bundle)

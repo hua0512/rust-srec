@@ -17,7 +17,6 @@ interface NetworkSettingsCardProps<TFieldValues extends FieldValues> {
     credentialSelection?: Path<TFieldValues>;
     retryPolicy: Path<TFieldValues>;
   };
-  configMode?: 'json' | 'object';
   /**
    * The saved configuration whose selection the form edits; absent until it is
    * saved. Must keep its identity between renders; this card is memoized.
@@ -30,7 +29,6 @@ interface NetworkSettingsCardProps<TFieldValues extends FieldValues> {
 function NetworkSettingsCardImpl<TFieldValues extends FieldValues>({
   form,
   paths,
-  configMode = 'object',
   credentialScope,
   credentialPlatform,
 }: NetworkSettingsCardProps<TFieldValues>) {
@@ -71,11 +69,7 @@ function NetworkSettingsCardImpl<TFieldValues extends FieldValues>({
         iconColor="text-green-600 dark:text-green-400"
         iconBgColor="bg-green-500/10"
       >
-        <RetryPolicyForm
-          form={form}
-          name={paths.retryPolicy}
-          mode={configMode}
-        />
+        <RetryPolicyForm form={form} name={paths.retryPolicy} />
       </SettingsCard>
     </div>
   );

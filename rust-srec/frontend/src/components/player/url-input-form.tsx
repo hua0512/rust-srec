@@ -36,6 +36,10 @@ import {
 } from '@/components/ui/collapsible';
 import { HeadersEditor } from '@/components/downloads/headers-editor';
 import {
+  BatchFailureList,
+  type BatchFailure,
+} from '@/components/shared/batch-failure-list';
+import {
   MAX_CUSTOM_HEADERS,
   buildCustomHeaders,
   findIncompleteHeaderRowIndex,
@@ -85,13 +89,18 @@ export interface UrlInputFormProps {
     headers?: Record<string, string>;
     format?: DirectStreamFormat;
   }) => void;
+  /**
+   * Resolves to the URLs that were not added, which stay in the box with
+   * their reasons, or to `null` when none was tried, which keeps the box as
+   * it is.
+   */
   onSubmitBatch: (data: {
     urls: string[];
     cookies?: string;
     credential_id?: string;
     headers?: Record<string, string>;
     format?: DirectStreamFormat;
-  }) => void;
+  }) => Promise<BatchFailure[] | null>;
   isLoading?: boolean;
 }
 
@@ -106,6 +115,7 @@ export function UrlInputForm({
   const [format, setFormat] = useState<DirectStreamFormat>('auto');
   const [quickHeaders, setQuickHeaders] = useState<QuickHeaderValues>({});
   const [headerRows, setHeaderRows] = useState<CustomHeaderRow[]>([]);
+  const [batchFailures, setBatchFailures] = useState<BatchFailure[]>([]);
 
   const singleForm = useForm<SingleUrlFormValues>({
     resolver: zodResolver(getSingleUrlSchema(i18n)),
@@ -169,7 +179,7 @@ export function UrlInputForm({
     });
   };
 
-  const handleBatchSubmit = (data: BatchUrlFormValues) => {
+  const handleBatchSubmit = async (data: BatchUrlFormValues) => {
     if (findIncompleteHeaderRowIndex(headerRows) !== -1) {
       setShowAdvanced(true);
       batchForm.setError('urls', {
@@ -212,13 +222,16 @@ export function UrlInputForm({
       return;
     }
 
-    onSubmitBatch({
+    const failures = await onSubmitBatch({
       urls: urlList.map(normalizeStreamerUrl),
       cookies: data.cookies || undefined,
       credential_id: data.credential_id || undefined,
       headers,
       format: format !== 'auto' ? format : undefined,
     });
+    if (!failures) return;
+    batchForm.setValue('urls', failures.map(({ url }) => url).join('\n'));
+    setBatchFailures(failures);
   };
 
   const directOptions = (
@@ -444,10 +457,15 @@ export function UrlInputForm({
                           placeholder="https://example.com/stream1.flv&#10;https://example.com/stream2.m3u8"
                           className="min-h-[140px] font-mono text-sm bg-background/50 border-input/60 focus:border-primary/50 focus:ring-primary/20 backdrop-blur-sm transition-all shadow-sm leading-relaxed p-4"
                           {...field}
+                          onChange={(event) => {
+                            field.onChange(event);
+                            setBatchFailures([]);
+                          }}
                           disabled={isLoading}
                         />
                       </FormControl>
                       <FormMessage />
+                      <BatchFailureList failures={batchFailures} />
                     </FormItem>
                   )}
                 />

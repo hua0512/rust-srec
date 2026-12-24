@@ -19,7 +19,7 @@
 //! - [`SkipReason`], [`SkippedInput`], [`JobOutcome`] — what a job skipped
 //!   and whether it had anything to do.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -132,6 +132,28 @@ pub struct ManifestSegment {
     pub segment_index: u32,
     pub video: Vec<String>,
     pub danmu: Vec<String>,
+    /// Files the segment's paired-segment pipeline made, such as a video with
+    /// the danmu burned in. Only a session-complete manifest lists them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub paired: Vec<String>,
+}
+
+/// The videos a merge joins, chosen by [`PipelineInputManifest::merge_parts`].
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MergeParts {
+    /// In recording order.
+    pub joined: Vec<String>,
+    /// Other videos of a part that is already in `joined`.
+    pub replaced: Vec<String>,
+}
+
+/// Which video stands for a segment that has both kinds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PartVideo {
+    /// The one its paired-segment pipeline made.
+    Paired,
+    /// Its own, from the recording.
+    Recorded,
 }
 
 /// Per-segment pairing of the video and danmu inputs handed to a paired-segment
@@ -180,6 +202,111 @@ impl PipelineInputManifest {
         self.segments
             .iter()
             .flat_map(|segment| segment.danmu.iter().map(String::as_str))
+    }
+
+    /// Every file the paired-segment pipelines made, in segment order.
+    pub fn paired_inputs(&self) -> impl Iterator<Item = &str> {
+        self.segments
+            .iter()
+            .flat_map(|segment| segment.paired.iter().map(String::as_str))
+    }
+
+    /// Split `videos` into the ones a merge joins, in recording order, and the
+    /// ones it leaves out.
+    ///
+    /// A segment with both a video its paired-segment pipeline made and its own
+    /// is joined once, as the one `prefer` names: joining both would repeat the
+    /// part. The first one listed wins when the pipeline made several.
+    ///
+    /// A video is found by exact path first, then by file name, so a version an
+    /// earlier step made of a listed video still counts as that video. A file
+    /// name that several segments use only counts next to the listed video.
+    /// Videos no segment lists follow in the given order.
+    pub fn merge_parts(&self, videos: Vec<String>, prefer: PartVideo) -> MergeParts {
+        #[derive(Clone, Copy)]
+        struct Place {
+            segment: usize,
+            paired: bool,
+            position: usize,
+        }
+
+        /// `None` marks a key that several segments use.
+        fn claim<K: Eq + std::hash::Hash>(
+            places: &mut HashMap<K, Option<Place>>,
+            key: K,
+            place: Place,
+        ) {
+            places
+                .entry(key)
+                .and_modify(|held| *held = held.filter(|held| held.segment == place.segment))
+                .or_insert(Some(place));
+        }
+
+        let mut by_path: HashMap<&str, Place> = HashMap::new();
+        let mut by_sibling: HashMap<(Option<&Path>, String), Option<Place>> = HashMap::new();
+        let mut by_stem: HashMap<String, Option<Place>> = HashMap::new();
+        for (segment, listed) in self.segments.iter().enumerate() {
+            for (paired, paths) in [(true, &listed.paired), (false, &listed.video)] {
+                for (position, path) in paths.iter().enumerate() {
+                    if paired && FileKind::of_path(path) != FileKind::Video {
+                        continue;
+                    }
+                    let place = Place {
+                        segment,
+                        paired,
+                        position,
+                    };
+                    by_path.entry(path.as_str()).or_insert(place);
+                    if let Some(stem) = file_stem(path) {
+                        let folder = Path::new(path).parent();
+                        claim(&mut by_sibling, (folder, stem.clone()), place);
+                        claim(&mut by_stem, stem, place);
+                    }
+                }
+            }
+        }
+
+        let mut placed = Vec::with_capacity(videos.len());
+        let mut unlisted = Vec::new();
+        for video in videos {
+            let place = by_path.get(video.as_str()).copied().or_else(|| {
+                let folder = Path::new(&video).parent();
+                let stem = file_stem(&video)?;
+                original_stems(&stem).find_map(|stem| {
+                    by_sibling
+                        .get(&(folder, stem.to_owned()))
+                        .copied()
+                        .flatten()
+                        .or_else(|| by_stem.get(stem).copied().flatten())
+                })
+            });
+            match place {
+                Some(place) => placed.push((place, video)),
+                None => unlisted.push(video),
+            }
+        }
+        // Stable, so copies of one file keep their given order.
+        let paired_first = prefer == PartVideo::Paired;
+        placed.sort_by_key(|(place, _)| {
+            (place.segment, place.paired != paired_first, place.position)
+        });
+
+        let mut parts = MergeParts::default();
+        let mut last: Option<Place> = None;
+        for (place, video) in placed {
+            // A recording can have several videos of its own, but a paired one
+            // already covers the whole segment.
+            let covered = last
+                .is_some_and(|last| last.segment == place.segment && (last.paired || place.paired));
+            if covered {
+                parts.replaced.push(video);
+            } else {
+                last = Some(place);
+                parts.joined.push(video);
+            }
+        }
+        parts.joined.extend(unlisted);
+        parts
     }
 
     /// Danmu paths recorded for the segment that produced `video`.
@@ -254,9 +381,9 @@ impl PipelineInputManifest {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.segments
-            .iter()
-            .all(|segment| segment.video.is_empty() && segment.danmu.is_empty())
+        self.segments.iter().all(|segment| {
+            segment.video.is_empty() && segment.danmu.is_empty() && segment.paired.is_empty()
+        })
     }
 }
 
@@ -275,6 +402,15 @@ fn file_stem(path: &str) -> Option<String> {
     Path::new(path)
         .file_stem()
         .map(|stem| stem.to_string_lossy().to_lowercase())
+}
+
+/// `stem` itself, then the stems it may have been derived from, longest first.
+/// Processors that keep their input name the new file after it, with a suffix
+/// such as `_meta` or `_remux`, and several of them can run in turn.
+fn original_stems(stem: &str) -> impl Iterator<Item = &str> {
+    std::iter::successors(Some(stem), |stem| {
+        stem.rsplit_once('_').map(|(original, _)| original)
+    })
 }
 
 // ============================================================================
@@ -968,6 +1104,9 @@ pub enum SkipReason {
     SingleInput,
     /// The video parts cannot be joined without re-encoding.
     TracksDiffer,
+    /// The paired-segment pipeline made the file, and the step deletes only
+    /// what was recorded.
+    KeptPairedOutput,
 }
 
 /// An input a job skipped, and whether it still went to the next steps.
@@ -1144,16 +1283,19 @@ mod tests {
                     segment_index: 2,
                     video: vec!["/rec/part2.mp4".to_owned(), "/rec/part2b.mp4".to_owned()],
                     danmu: vec!["/rec/part2.xml".to_owned()],
+                    paired: Vec::new(),
                 },
                 ManifestSegment {
                     segment_index: 0,
                     video: vec!["/rec/part0.mp4".to_owned()],
                     danmu: vec!["/rec/part0.xml".to_owned()],
+                    paired: Vec::new(),
                 },
                 ManifestSegment {
                     segment_index: 1,
                     video: vec!["/rec/part1.mp4".to_owned()],
                     danmu: Vec::new(),
+                    paired: Vec::new(),
                 },
             ],
         )
@@ -1227,17 +1369,157 @@ mod tests {
                         segment_index: 0,
                         video: vec![r"D:\Rec\day1\001.mp4".to_owned()],
                         danmu: vec![r"D:\Rec\day1\001.xml".to_owned()],
+                        paired: Vec::new(),
                     },
                     ManifestSegment {
                         segment_index: 1,
                         video: vec![r"D:\Rec\day2\001.mp4".to_owned()],
                         danmu: vec![r"D:\Rec\day2\001.xml".to_owned()],
+                        paired: Vec::new(),
                     },
                 ],
             );
             assert_eq!(
                 same_stem.video_for_danmu(r"d:\rec\day2\001.xml"),
                 &[r"D:\Rec\day2\001.mp4".to_owned()]
+            );
+        }
+    }
+
+    #[test]
+    fn a_merge_joins_one_video_per_part_in_recording_order() {
+        fn strings(paths: &[&str]) -> Vec<String> {
+            paths.iter().map(|path| (*path).to_owned()).collect()
+        }
+        fn parts(joined: &[&str], replaced: &[&str]) -> MergeParts {
+            MergeParts {
+                joined: strings(joined),
+                replaced: strings(replaced),
+            }
+        }
+        let mut manifest = manifest();
+
+        // Remuxed copies resolve by stem, and unlisted videos come last.
+        assert_eq!(
+            manifest.merge_parts(
+                strings(&[
+                    "/rec/extra.mp4",
+                    "/rec/part2.mkv",
+                    "/rec/part1.mp4",
+                    "/rec/part0.mkv",
+                ]),
+                PartVideo::Paired
+            ),
+            parts(
+                &[
+                    "/rec/part0.mkv",
+                    "/rec/part1.mp4",
+                    "/rec/part2.mkv",
+                    "/rec/extra.mp4",
+                ],
+                &[]
+            )
+        );
+
+        // Part 0 was burned, part 1 had no danmu, and part 2 only got subtitles.
+        manifest.segments[0].paired = strings(&[
+            "/rec/part0.ass",
+            "/rec/part0_burnin.mp4",
+            "/rec/part0_small.mp4",
+        ]);
+        manifest.segments[2].paired = strings(&["/rec/part2.ass"]);
+        let all = strings(&[
+            "/rec/part0.mp4",
+            "/rec/part1.mp4",
+            "/rec/part2.mp4",
+            "/rec/part2b.mp4",
+            "/rec/part0_small.mp4",
+            "/rec/part0_burnin.mp4",
+        ]);
+        assert_eq!(
+            manifest.merge_parts(all.clone(), PartVideo::Paired),
+            parts(
+                &[
+                    "/rec/part0_burnin.mp4",
+                    "/rec/part1.mp4",
+                    "/rec/part2.mp4",
+                    "/rec/part2b.mp4",
+                ],
+                &["/rec/part0_small.mp4", "/rec/part0.mp4"]
+            )
+        );
+        assert_eq!(
+            manifest.merge_parts(all, PartVideo::Recorded),
+            parts(
+                &[
+                    "/rec/part0.mp4",
+                    "/rec/part1.mp4",
+                    "/rec/part2.mp4",
+                    "/rec/part2b.mp4",
+                ],
+                &["/rec/part0_burnin.mp4", "/rec/part0_small.mp4"]
+            )
+        );
+
+        // Tagged versions stand for the videos they were made from.
+        assert_eq!(
+            manifest.merge_parts(
+                strings(&[
+                    "/rec/part0_meta.mp4",
+                    "/rec/part1_meta.mp4",
+                    "/rec/part2_meta.mp4",
+                    "/rec/part0_burnin_meta.mp4",
+                ]),
+                PartVideo::Paired
+            ),
+            parts(
+                &[
+                    "/rec/part0_burnin_meta.mp4",
+                    "/rec/part1_meta.mp4",
+                    "/rec/part2_meta.mp4",
+                ],
+                &["/rec/part0_meta.mp4"]
+            )
+        );
+
+        // Without the burned copy among the inputs the original is the part.
+        assert_eq!(
+            manifest.merge_parts(
+                strings(&["/rec/part1.mp4", "/rec/part0.mp4"]),
+                PartVideo::Paired
+            ),
+            parts(&["/rec/part0.mp4", "/rec/part1.mp4"], &[])
+        );
+    }
+
+    #[test]
+    fn a_merge_never_drops_a_part_whose_file_name_another_part_uses() {
+        let segment = |segment_index, day: &str, paired: Vec<String>| ManifestSegment {
+            segment_index,
+            video: vec![format!("/rec/{day}/001.mp4")],
+            danmu: Vec::new(),
+            paired,
+        };
+        let manifest = PipelineInputManifest::new(
+            "session",
+            "streamer",
+            ManifestScope::Session,
+            vec![
+                segment(0, "day1", vec!["/rec/day1/001_burnin.mp4".to_owned()]),
+                segment(1, "day2", Vec::new()),
+            ],
+        );
+        for (day2, day1) in [
+            ("/rec/day2/001.mp4", "/rec/day1/001_burnin.mp4"),
+            ("/rec/day2/001_meta.mp4", "/rec/day1/001_burnin_meta.mp4"),
+            ("/archive/day2/001.mp4", "/archive/day1/001_burnin.mp4"),
+        ] {
+            assert_eq!(
+                manifest.merge_parts(vec![day2.to_owned(), day1.to_owned()], PartVideo::Paired),
+                MergeParts {
+                    joined: vec![day1.to_owned(), day2.to_owned()],
+                    replaced: Vec::new(),
+                }
             );
         }
     }

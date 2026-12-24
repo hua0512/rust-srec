@@ -7,6 +7,7 @@ import {
 } from './common-props';
 import { ProcessorFormRoot } from './processor-form-context';
 import {
+  ProcessorFlagField,
   ProcessorNumberField,
   ProcessorSection,
 } from './processor-form-layout';
@@ -26,6 +27,18 @@ export function DeleteConfigForm({
       control={control}
       pathPrefix={pathPrefix}
     >
+      <ProcessorFlagField
+        control={control}
+        name={fieldPath('include_paired_outputs')}
+        danger
+        title={<Trans>Also delete files made under Part + chat ready</Trans>}
+        description={
+          <Trans>
+            For a delete that runs when the stream ends. While off, it keeps
+            videos with chat and the other files that stage made.
+          </Trans>
+        }
+      />
       <ProcessorSection
         icon={RefreshCw}
         iconClassName="text-red-500"

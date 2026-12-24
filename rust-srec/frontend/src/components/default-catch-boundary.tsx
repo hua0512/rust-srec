@@ -4,6 +4,11 @@ import type { ErrorComponentProps } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, ChevronDown, ChevronUp, RefreshCcw } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
+import {
+  isChunkLoadError,
+  reloadForMissingChunk,
+} from '@/lib/chunk-load-error';
+import { reloadPage } from '@/utils/reload-page';
 
 function extractErrorMessage(error: unknown): string | null {
   if (error instanceof Error && error.message.trim()) {
@@ -23,10 +28,17 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
   });
   const [showDetails, setShowDetails] = useState(() => import.meta.env.DEV);
   const errorMessage = extractErrorMessage(error);
+  const isMissingChunk = isChunkLoadError(error);
 
   useEffect(() => {
     console.error(error);
-  }, [error]);
+    // This boundary has replaced the page, so no form is left to lose. One in
+    // a layout around it keeps the browser's own question before a reload.
+    if (!isMissingChunk) return;
+    const gone = new AbortController();
+    void reloadForMissingChunk(gone.signal);
+    return () => gone.abort();
+  }, [error, isMissingChunk]);
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4 p-4 text-center">
@@ -35,6 +47,14 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
         <h2 className="text-3xl font-bold tracking-tight">
           <Trans>Something went wrong!</Trans>
         </h2>
+        {isMissingChunk && (
+          <p className="text-sm text-muted-foreground">
+            <Trans>
+              This page could not be loaded. The app was probably updated since
+              this tab was opened, so reload it to get the new version.
+            </Trans>
+          </p>
+        )}
         {errorMessage && (
           <div className="space-y-2 pt-1">
             <Button
@@ -68,12 +88,19 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
       <div className="flex items-center gap-2">
         <Button
           onClick={() => {
-            void router.invalidate();
+            // Browsers remember a failed import, so asking the router again
+            // would fail the same way.
+            if (isMissingChunk) reloadPage();
+            else void router.invalidate();
           }}
           variant="default"
         >
           <RefreshCcw className="mr-2 h-4 w-4" />
-          <Trans>Try Again</Trans>
+          {isMissingChunk ? (
+            <Trans>Reload page</Trans>
+          ) : (
+            <Trans>Try Again</Trans>
+          )}
         </Button>
         {isRoot ? (
           <Button variant="outline" asChild>

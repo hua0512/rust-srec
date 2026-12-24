@@ -3,6 +3,7 @@ import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { useLingui } from '@lingui/react';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { FilterType } from '@/api/schemas';
 import { FILTER_TYPES } from '../filter-types';
 
 /**
@@ -11,7 +12,12 @@ import { FILTER_TYPES } from '../filter-types';
  * Built from real `<button role="radio">` elements inside a `radiogroup` rather than clickable
  * `<div>`s, so the options are reachable by keyboard and announced as a single choice.
  */
-export function FilterTypeSelector() {
+export function FilterTypeSelector({
+  onSelect,
+}: {
+  /** Called with the picked type, which may be the one already selected. */
+  onSelect: (type: FilterType) => void;
+}) {
   const { i18n } = useLingui();
   const { control } = useFormContext();
 
@@ -35,7 +41,7 @@ export function FilterTypeSelector() {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  onClick={() => field.onChange(type.value)}
+                  onClick={() => onSelect(type.value)}
                   className={cn(
                     'group relative flex items-start gap-3 rounded-xl border p-3 text-left transition-all',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',

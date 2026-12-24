@@ -178,6 +178,8 @@ pub trait ConfigRepository: Send + Sync {
     async fn list_engine_configs(&self) -> Result<Vec<EngineConfigurationDbModel>>;
     async fn create_engine_config(&self, config: &EngineConfigurationDbModel) -> Result<()>;
     async fn update_engine_config(&self, config: &EngineConfigurationDbModel) -> Result<()>;
+    /// Fails with [`srec_core::CoreError::EngineInUse`] while a setting uses
+    /// the engine.
     async fn delete_engine_config(&self, id: &str) -> Result<()>;
 }
 
@@ -719,6 +721,7 @@ impl ConfigRepository for SqlxConfigRepository {
                 "delete engine configuration",
                 move |connection| {
                     Box::pin(async move {
+                        super::engines::ensure_unused(connection, &engine_id).await?;
                         writes::delete_engine(connection, &engine_id)
                             .await
                             .map_err(Into::into)

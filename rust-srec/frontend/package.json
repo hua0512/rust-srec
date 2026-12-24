@@ -14,7 +14,7 @@
     "compile": "lingui compile",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "lint": "oxlint --type-aware .",
+    "lint": "oxlint --type-aware --deny-warnings .",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

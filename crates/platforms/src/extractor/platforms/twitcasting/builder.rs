@@ -4,7 +4,7 @@ use crate::{
         hls_extractor::HlsExtractor,
         platform_extractor::{Extractor, PlatformExtractor},
         platforms::twitcasting::models::{StreamContainer, TwitcastingData},
-        utils::{capture_group_1_or_invalid_url, extras_get_str},
+        utils::{capture_group_1_or_invalid_url, extras_get_non_empty_str},
     },
     media::{MediaInfo, stream_info::StreamInfo},
 };
@@ -46,9 +46,8 @@ impl Twitcasting {
         extras: Option<serde_json::Value>,
     ) -> Self {
         let mut extractor = Extractor::new("Twitcasting", url, client);
-        let stream_password = extras_get_str(extras.as_ref(), "password")
-            .filter(|password| !password.is_empty())
-            .map(str::to_owned);
+        let stream_password =
+            extras_get_non_empty_str(extras.as_ref(), "password").map(str::to_owned);
 
         if let Some(cookies) = cookies {
             extractor.set_cookies_from_string(&cookies);

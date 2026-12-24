@@ -1268,6 +1268,179 @@ async fn an_import_keeps_settings_written_as_json_strings() {
     app.shutdown().await;
 }
 
+/// A bundle names engines, so its settings use the restored engine under its
+/// new ID. Older bundles hold the ID of the engine where they were made: it
+/// resolves where that engine still exists, and is reset with a warning
+/// where it does not.
+#[tokio::test]
+async fn engine_references_survive_a_restore_that_recreates_the_engine() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let engine_id = |engines: &Value| {
+        engines
+            .as_array()
+            .expect("engines")
+            .iter()
+            .find(|engine| engine["name"] == "Studio engine")
+            .map(id_of)
+    };
+    let engine = app
+        .post(
+            "/api/engines",
+            &token,
+            &json!({ "name": "Studio engine", "engine_type": "MESIO", "config": {} }),
+        )
+        .await
+        .created();
+    let old_id = id_of(&engine);
+    app.patch(
+        "/api/config/global",
+        &token,
+        &json!({ "default_download_engine": old_id }),
+    )
+    .await
+    .ok();
+    let mut platform = app
+        .get_ok("/api/config/platforms/platform-huya", &token)
+        .await;
+    platform["download_engine"] = json!(old_id);
+    // A stage turned off for the platform restores too.
+    platform["pipeline"] = json!(r#"{"name":"stage","steps":[]}"#);
+    app.put("/api/config/platforms/platform-huya", &token, &platform)
+        .await
+        .ok();
+    app.post(
+        "/api/templates",
+        &token,
+        &json!({
+            "name": "Studio template",
+            "download_engine": old_id,
+            "engines_override": { old_id.as_str(): { "fix_flv": false } },
+        }),
+    )
+    .await
+    .created();
+    app.create_disabled_streamer(
+        &token,
+        json!({
+            "name": "Studio streamer",
+            "url": "https://www.huya.com/230001",
+            "streamer_specific_config": { "download_engine": old_id },
+        }),
+    )
+    .await;
+
+    // Every engine reference of a bundle, in a fixed order.
+    let references = |bundle: &Value| {
+        let mut bundle = bundle.clone();
+        let platform = bundle["platforms"]
+            .as_array()
+            .expect("platforms")
+            .iter()
+            .find(|platform| platform["platform_name"] == "huya")
+            .expect("huya")["download_engine"]
+            .clone();
+        let template = template_named(&mut bundle, "Studio template").clone();
+        let streamer = streamer_named(&mut bundle, "Studio streamer").clone();
+        json!([
+            bundle["global_config"]["default_download_engine"],
+            platform,
+            template["download_engine"],
+            template["engines_override"],
+            streamer["streamer_specific_config"]["download_engine"],
+        ])
+    };
+    let bundle = export(&app, &token).await;
+    let by_name = json!([
+        "Studio engine",
+        "Studio engine",
+        "Studio engine",
+        { "Studio engine": { "fix_flv": false } },
+        "Studio engine",
+    ]);
+    assert_eq!(references(&bundle), by_name);
+
+    // The restore creates the engine again, under a new ID.
+    let mut without_engine = bundle.clone();
+    without_engine["engines"] = json!([]);
+    without_engine["global_config"]["default_download_engine"] = json!("mesio");
+    without_engine["templates"] = json!([]);
+    without_engine["streamers"] = json!([]);
+    without_engine["platforms"] = json!([]);
+    import(&app, &token, &without_engine, "replace")
+        .await
+        .expect_status(StatusCode::OK);
+    let token = sign_in_again(&app, ADMIN_PASSWORD).await;
+    assert_eq!(engine_id(&app.get_ok("/api/engines", &token).await), None);
+    let restored = import(&app, &token, &bundle, "merge")
+        .await
+        .expect_status(StatusCode::OK);
+    assert_eq!(restored.body["warnings"], json!([]));
+    let token = sign_in_again(&app, ADMIN_PASSWORD).await;
+    let new_id = engine_id(&app.get_ok("/api/engines", &token).await).expect("engine restored");
+    assert_ne!(new_id, old_id);
+    assert_eq!(
+        app.get_ok("/api/config/global", &token).await["default_download_engine"],
+        new_id
+    );
+    let platform = app
+        .get_ok("/api/config/platforms/platform-huya", &token)
+        .await;
+    assert_eq!(platform["download_engine"], new_id);
+    assert_eq!(platform["pipeline"], r#"{"name":"stage","steps":[]}"#);
+    assert_eq!(references(&export(&app, &token).await), by_name);
+
+    let older_bundle = |id: &str| {
+        let mut older = bundle.clone();
+        for platform in older["platforms"].as_array_mut().expect("platforms") {
+            if platform["platform_name"] == "huya" {
+                platform["download_engine"] = json!(id);
+            }
+        }
+        let template = template_named(&mut older, "Studio template");
+        template["download_engine"] = json!(id);
+        template["engines_override"] = json!({ id: { "fix_flv": false } });
+        streamer_named(&mut older, "Studio streamer")["streamer_specific_config"] =
+            json!({ "download_engine": id });
+        older
+    };
+    let same_install = import(&app, &token, &older_bundle(&new_id), "merge")
+        .await
+        .expect_status(StatusCode::OK);
+    assert_eq!(same_install.body["warnings"], json!([]));
+    let token = sign_in_again(&app, ADMIN_PASSWORD).await;
+    assert_eq!(references(&export(&app, &token).await), by_name);
+
+    let elsewhere = import(&app, &token, &older_bundle(&old_id), "merge")
+        .await
+        .expect_status(StatusCode::OK);
+    let warnings = elsewhere.body["warnings"].as_array().expect("warnings");
+    for setting in [
+        "platform 'huya'",
+        "template 'Studio template'",
+        "engine overrides of template 'Studio template'",
+        "streamer 'Studio streamer'",
+    ] {
+        assert!(
+            warnings
+                .iter()
+                .any(|warning| warning
+                    .as_str()
+                    .is_some_and(|text| text.contains(&format!("used by {setting} "))
+                        && text.contains(&old_id))),
+            "{setting}: {warnings:?}"
+        );
+    }
+    assert_eq!(warnings.len(), 4, "{warnings:?}");
+    let token = sign_in_again(&app, ADMIN_PASSWORD).await;
+    assert_eq!(
+        references(&export(&app, &token).await),
+        json!(["Studio engine", null, null, {}, null])
+    );
+
+    app.shutdown().await;
+}
+
 /// A rejected import changes nothing and ends no session; a successful one
 /// then ends every session.
 #[tokio::test]

@@ -9,10 +9,10 @@ import {
 import { msg } from '@lingui/core/macro';
 import type { MessageDescriptor } from '@lingui/core';
 import type { z } from 'zod';
-import type { DaysOfWeekSchema } from '@/api/schemas';
+import type { DaysOfWeekSchema, FilterType } from '@/api/schemas';
 
 export interface FilterTypeMeta {
-  value: string;
+  value: FilterType;
   /** Resolved with `i18n._()` at render; these live at module scope. */
   label: MessageDescriptor;
   description: MessageDescriptor;

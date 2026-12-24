@@ -104,7 +104,7 @@ function ChoosePipelineDialogBody({
 
   const applyRecipes = (list: readonly PipelineRecipe[]) => {
     if (list.length === 0) return;
-    const plan = planRecipeApplication(list);
+    const plan = planRecipeApplication(list, presets);
     const enableDanmu =
       !danmuUnsupported &&
       plan.requiresDanmu &&
@@ -217,7 +217,7 @@ function ChoosePipelineDialogBody({
             canEnableDanmu={canEnableDanmu}
             onApply={({ stages, enableDanmu, savedRecipe }) => {
               if (savedRecipe) {
-                const linked = planRecipeApplication([savedRecipe]);
+                const linked = planRecipeApplication([savedRecipe], presets);
                 onApply({
                   stages: linked.stages,
                   enableDanmu,

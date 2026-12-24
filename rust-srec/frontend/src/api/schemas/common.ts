@@ -126,55 +126,74 @@ export const StreamSelectionConfigObjectSchema = z.object({
 // Every field is optional so a partial override round-trips: the backend fills
 // unspecified fields from its defaults.
 export const DanmuStatisticsObjectSchema = z.object({
-  enabled: z.boolean().optional(),
-  top_talkers: z.number().optional(),
-  top_phrases: z.number().optional(),
-  top_gifts: z.number().optional(),
-  talker_capacity: z.number().optional(),
-  phrase_capacity: z.number().optional(),
-  gift_capacity: z.number().optional(),
-  rate_bucket_secs: z.number().optional(),
-  max_highlights: z.number().optional(),
+  enabled: z.boolean().nullish(),
+  top_talkers: z.number().nullish(),
+  top_phrases: z.number().nullish(),
+  top_gifts: z.number().nullish(),
+  talker_capacity: z.number().nullish(),
+  phrase_capacity: z.number().nullish(),
+  gift_capacity: z.number().nullish(),
+  rate_bucket_secs: z.number().nullish(),
+  max_highlights: z.number().nullish(),
 });
+type DanmuStatisticsObject = z.infer<typeof DanmuStatisticsObjectSchema>;
+
+/** `value` without its unset fields: the backend refuses a `null` one and discards the object. */
+function setDanmuStatistics(
+  value: DanmuStatisticsObject,
+): DanmuStatisticsObject {
+  return Object.fromEntries(
+    Object.entries(value).filter(([, field]) => field != null),
+  );
+}
+
+/** Danmu statistics as the global form submits them. An unset field uses the backend's default. */
+export const DanmuStatisticsFormSchema =
+  DanmuStatisticsObjectSchema.nullish().overwrite(
+    (value) => value && setDanmuStatistics(value),
+  );
 
 /**
- * Danmu statistics as an override layer's form submits them.
- *
- * The statistics inputs create the object as soon as they render, so a layer whose fields were
- * all left empty still holds `{}`. For an override that would replace the inherited settings with
- * the defaults, so it is sent as `null` and the layer keeps inheriting. The global layer has
- * nothing to inherit and keeps `{}`.
+ * Danmu statistics as an override layer's form submits them. A layer's object replaces the
+ * inherited one as a whole, so one with nothing set is sent as `null` and the layer inherits.
  */
 export const DanmuStatisticsOverrideSchema =
-  DanmuStatisticsObjectSchema.nullable()
-    .optional()
-    .overwrite((value) =>
-      value && Object.values(value).every((field) => field === undefined)
-        ? null
-        : value,
-    );
+  DanmuStatisticsObjectSchema.nullish().overwrite((value) => {
+    const set = value && setDanmuStatistics(value);
+    return set && Object.keys(set).length === 0 ? null : set;
+  });
 
-export const DownloadRetryPolicyObjectSchema = z.object({
-  max_retries: z.number(),
-  initial_delay_ms: z.number(),
-  max_delay_ms: z.number(),
-  backoff_multiplier: z.number(),
-  use_jitter: z.boolean(),
+const DownloadRetryPolicyObjectSchema = z.object({
+  max_retries: z.number().optional(),
+  initial_delay_ms: z.number().optional(),
+  max_delay_ms: z.number().optional(),
+  backoff_multiplier: z.number().optional(),
+  use_jitter: z.boolean().optional(),
 });
+export type DownloadRetryPolicy = z.infer<
+  typeof DownloadRetryPolicyObjectSchema
+>;
+
+/** The serde defaults of the backend's `RetryPolicy`, which fill the fields a policy leaves out. */
+export const DEFAULT_DOWNLOAD_RETRY_POLICY: Required<DownloadRetryPolicy> = {
+  max_retries: 3,
+  initial_delay_ms: 1000,
+  max_delay_ms: 30000,
+  backoff_multiplier: 2,
+  use_jitter: true,
+};
 
 /**
- * A stored retry policy as the backend reads it: `RetryPolicy` fills every absent field with its
- * serde default, so a partial object is a complete policy. The defaults are copied here so the
- * form shows the values the backend applies, and the output type stays the complete policy the
- * forms expect.
+ * A retry policy, stored or entered in a form. A partial one is a complete policy to the backend,
+ * so the absent fields are filled in with the values it applies.
  */
-export const DownloadRetryPolicyReadSchema = z.object({
-  max_retries: z.number().default(3),
-  initial_delay_ms: z.number().default(1000),
-  max_delay_ms: z.number().default(30000),
-  backoff_multiplier: z.number().default(2),
-  use_jitter: z.boolean().default(true),
-});
+export const DownloadRetryPolicySchema =
+  DownloadRetryPolicyObjectSchema.overwrite((policy) => ({
+    ...DEFAULT_DOWNLOAD_RETRY_POLICY,
+    ...Object.fromEntries(
+      Object.entries(policy).filter(([, field]) => field !== undefined),
+    ),
+  }));
 
 // --- Pipeline Step Schemas ---
 // Preset step: references a job preset by name

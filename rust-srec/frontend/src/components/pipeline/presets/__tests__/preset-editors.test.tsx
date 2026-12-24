@@ -301,6 +301,42 @@ describe.each<Editor>(['preset', 'workflow'])('Execute %s editor', (editor) => {
 });
 
 describe('Preset editor', () => {
+  it('keeps unsaved edits when the same preset is read again, but not when another one opens', async () => {
+    const preset: JobPreset = {
+      id: 'one',
+      name: 'One',
+      processor: 'execute',
+      config: { command: 'true' },
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    };
+    const renderContent = (initialData: JobPreset) => (
+      <PresetEditor
+        initialData={initialData}
+        title="Edit preset"
+        onSubmit={vi.fn()}
+      />
+    );
+    const { rerender } = renderWithProviders(renderContent(preset));
+    openPresetDetails('preset');
+    const name = () => screen.findByRole('textbox', { name: 'Name' });
+    fireEvent.change(await name(), { target: { value: 'Edited' } });
+    expect(
+      await screen.findByRole('button', { name: 'Save Changes' }),
+    ).toBeInTheDocument();
+
+    rerender(renderContent({ ...preset, updated_at: '2026-01-02T00:00:00Z' }));
+    expect(await name()).toHaveValue('Edited');
+
+    rerender(renderContent({ ...preset, id: 'two', name: 'Two' }));
+    expect(await name()).toHaveValue('Two');
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Save Changes' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   // A saved config holds only what was set: optional fields left blank are absent. The remux
   // and merge ones also keep Web Optimize on for a container it does not apply to.
   it.each<[string, Record<string, unknown>]>([

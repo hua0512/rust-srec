@@ -1,5 +1,15 @@
 import type { Variants } from 'motion/react';
 
+const MAX_STAGGER_DELAY_SECS = 0.5;
+
+/**
+ * Entry delay in seconds of row `index` in a list of unknown length. Capped,
+ * so the end of a long list is not still blank seconds after it was opened.
+ */
+export function staggerDelay(index: number, stepSecs: number): number {
+  return Math.min(index * stepSecs, MAX_STAGGER_DELAY_SECS);
+}
+
 /** Container: orchestrates staggered entry of children via staggerChildren */
 export const containerVariants: Variants = {
   hidden: { opacity: 0 },

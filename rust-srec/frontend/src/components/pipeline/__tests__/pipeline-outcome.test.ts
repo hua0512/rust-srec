@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { JobPreset, PipelinePreset } from '@/api/schemas';
-import { computePipelineOutcome, isDestructiveStep } from '../pipeline-outcome';
+import type {
+  DagStepDefinition,
+  JobPreset,
+  PipelinePreset,
+} from '@/api/schemas';
+import { isDestructiveStep } from '../file-simulation';
+import { computePipelineOutcome } from '../pipeline-outcome';
 
 function preset(
   name: string,
@@ -17,95 +22,176 @@ function preset(
   };
 }
 
+/** Inline steps `[id, processor, config]` that run one after the other. */
+function chain(
+  ...steps: [id: string, processor: string, config?: Record<string, unknown>][]
+): DagStepDefinition[] {
+  return steps.map(([id, processor, config = {}], index) => ({
+    id,
+    step: { type: 'inline', processor, config },
+    depends_on: index === 0 ? [] : [steps[index - 1][0]],
+  }));
+}
+
+function outcomeOf(stages: {
+  segment?: DagStepDefinition[];
+  paired?: DagStepDefinition[];
+  session?: DagStepDefinition[];
+}) {
+  const { keptLocal, removedLocally, destinations } = computePipelineOutcome({
+    stages: { segment: [], paired: [], session: [], ...stages },
+    recordDanmuOn: true,
+    presets: [],
+  });
+  return { keptLocal, removedLocally, destinations };
+}
+
+/** Configured like the built-in "Burn Chat into Video" workflow. */
+const BURN_IN = chain(
+  ['danmu_to_ass', 'danmaku_factory', { passthrough_inputs: true }],
+  [
+    'ass_burnin',
+    'ass_burnin',
+    { exclude_ass_from_passthrough: true, output_extension: 'mp4' },
+  ],
+);
+
 describe('pipeline-outcome', () => {
-  it('traces cross-stage local outputs on cloud copy and clears local copies on cloud move', () => {
-    const basePresets = [
-      preset('remux_clean', 'remux', {
-        format: 'mp4',
-        remove_input_on_success: true,
-      }),
-      preset('thumb', 'thumbnail', { width: 640 }),
-      preset('burn', 'ass_burnin', { output_extension: 'mp4' }),
-      preset('upload_copy', 'rclone', {
-        operation: 'copy',
-        destination_root: 'gdrive:/rec',
-      }),
-      preset('upload_move', 'rclone', {
-        operation: 'move',
-        destination_root: 'gdrive:/rec',
-      }),
-    ];
+  it('keeps a file that a netdisk upload skips because it was sent there before', () => {
+    const uploadTwice = (second: Record<string, unknown>) =>
+      outcomeOf({
+        segment: chain(
+          ['first', 'baidupcs', { destination_root: '/rec' }],
+          [
+            'second',
+            'baidupcs',
+            {
+              destination_root: '/rec',
+              remove_source_after_upload: true,
+              ...second,
+            },
+          ],
+        ),
+      }).keptLocal;
 
-    const sharedStages = {
-      segment: [
-        {
-          id: 'r',
-          step: { type: 'preset' as const, name: 'remux_clean' },
-          depends_on: [],
-        },
-        {
-          id: 't',
-          step: { type: 'preset' as const, name: 'thumb' },
-          depends_on: ['r'],
-        },
-      ],
-      paired: [
-        {
-          id: 'b',
-          step: { type: 'preset' as const, name: 'burn' },
-          depends_on: [],
-        },
-      ],
-    };
-
-    const copyOutcome = computePipelineOutcome({
-      stages: {
-        ...sharedStages,
-        session: [
-          {
-            id: 'u',
-            step: { type: 'preset', name: 'upload_copy' },
-            depends_on: [],
-          },
-        ],
-      },
-      recordDanmuOn: true,
-      presets: basePresets,
-    });
-
-    expect(copyOutcome.isEmpty).toBe(false);
-    expect(copyOutcome.pairedSkipped).toBe(false);
-    expect(copyOutcome.keptLocal).toEqual([
+    expect(uploadTwice({})).toEqual([
+      { kind: 'original_video' },
       { kind: 'chat_xml' },
-      { kind: 'converted_video', format: 'MP4' },
-      { kind: 'thumbnail' },
+    ]);
+    expect(uploadTwice({ policy: 'overwrite' })).toEqual([]);
+    expect(uploadTwice({ destination_root: '/backup' })).toEqual([]);
+  });
+
+  it('uploads the recording, the chat and the burned video when the stream ends', () => {
+    const upload = (operation: string) =>
+      outcomeOf({
+        paired: BURN_IN,
+        session: chain([
+          'upload',
+          'rclone',
+          { operation, destination_root: 'gdrive:/rec' },
+        ]),
+      });
+
+    expect(upload('copy')).toEqual({
+      keptLocal: [
+        { kind: 'original_video' },
+        { kind: 'chat_xml' },
+        { kind: 'subtitles_ass' },
+        { kind: 'burned_video', format: 'MP4' },
+      ],
+      removedLocally: [],
+      destinations: [
+        { kind: 'cloud', service: 'rclone', target: 'gdrive:/rec' },
+      ],
+    });
+    // The burn-in does not hand its subtitles on, so no upload ever takes them away.
+    expect(upload('move')).toMatchObject({
+      keptLocal: [{ kind: 'subtitles_ass' }],
+      removedLocally: ['local_after_upload'],
+    });
+  });
+
+  it('merges the burned video of a part instead of its recording', () => {
+    const merge = (config: Record<string, unknown>) =>
+      outcomeOf({
+        paired: BURN_IN,
+        session: chain(['merge', 'merge', config]),
+      });
+
+    expect(merge({})).toMatchObject({
+      keptLocal: [
+        { kind: 'original_video' },
+        { kind: 'chat_xml' },
+        { kind: 'subtitles_ass' },
+        { kind: 'burned_video', format: 'MP4' },
+        { kind: 'merged_video', format: 'MP4' },
+      ],
+      removedLocally: [],
+    });
+    // The recording was not joined, so "remove inputs" leaves it alone.
+    expect(merge({ remove_input_on_success: true })).toMatchObject({
+      keptLocal: [
+        { kind: 'original_video' },
+        { kind: 'chat_xml' },
+        { kind: 'subtitles_ass' },
+        { kind: 'merged_video', format: 'MP4' },
+      ],
+      removedLocally: ['source_parts'],
+    });
+  });
+
+  it('keeps files made with the chat from a delete when the stream ends, unless told otherwise', () => {
+    const cleanUp = (config: Record<string, unknown>) =>
+      outcomeOf({
+        paired: BURN_IN,
+        session: chain(
+          ['upload', 'rclone', { operation: 'copy' }],
+          ['cleanup', 'cleanup', config],
+        ),
+      }).keptLocal;
+
+    expect(cleanUp({})).toEqual([
+      { kind: 'subtitles_ass' },
       { kind: 'burned_video', format: 'MP4' },
     ]);
-    expect(copyOutcome.destinations).toEqual([
-      { kind: 'cloud', service: 'rclone', target: 'gdrive:/rec' },
+    expect(cleanUp({ include_paired_outputs: true })).toEqual([
+      { kind: 'subtitles_ass' },
     ]);
-    expect(copyOutcome.removedLocally).toEqual(['original_video']);
+  });
 
-    const moveOutcome = computePipelineOutcome({
-      stages: {
-        ...sharedStages,
-        session: [
-          {
-            id: 'u',
-            step: { type: 'preset', name: 'upload_move' },
-            depends_on: [],
-          },
-        ],
-      },
-      recordDanmuOn: true,
-      presets: basePresets,
+  it('hands on only what the last steps of a stage put out', () => {
+    // Without "remove inputs" the original is not handed on, so nothing takes it away later.
+    expect(
+      outcomeOf({
+        segment: chain(['remux', 'remux', { format: 'mp4' }]),
+        session: chain(['upload', 'rclone', { operation: 'move' }]),
+      }).keptLocal,
+    ).toEqual([{ kind: 'original_video' }]);
+
+    // The delete gets the MP4, and the chat file the conversion skipped.
+    expect(
+      outcomeOf({
+        segment: chain(
+          ['remux', 'remux', { format: 'mp4' }],
+          ['del', 'delete'],
+        ),
+      }),
+    ).toMatchObject({
+      keptLocal: [{ kind: 'original_video' }],
+      removedLocally: ['previous_outputs', 'source_chat_xml'],
     });
 
-    expect(moveOutcome.keptLocal).toEqual([]);
-    expect(moveOutcome.removedLocally).toEqual([
-      'original_video',
-      'local_after_upload',
-    ]);
+    // A copy of a file that is still in place is not handed on a second time.
+    expect(
+      outcomeOf({
+        paired: chain(['copy', 'copy_move', { destination: '/archive' }]),
+        session: chain(['del', 'delete', { include_paired_outputs: true }]),
+      }),
+    ).toMatchObject({
+      keptLocal: [],
+      destinations: [{ kind: 'folder', target: '/archive' }],
+    });
   });
 
   it('skips paired when danmu is off or unsupported, ignores burn-in in segment, and guards cyclic workflows', () => {
@@ -233,95 +319,44 @@ describe('pipeline-outcome', () => {
     ).toBe(false);
   });
 
-  it('tracks subtitle deletion and distinguishes post-upload delete from unrelated delete steps', () => {
+  it('names what a delete removes by whether the files were uploaded before', () => {
     const presets = [
       preset('danmaku', 'danmaku_factory', {}),
       preset('burn_clean_ass', 'ass_burnin', {
         output_extension: 'mp4',
         delete_source_ass_on_success: true,
       }),
-      preset('upload_copy', 'rclone', {
-        operation: 'copy',
-        destination_root: 'gdrive:/rec',
-      }),
-      preset('del', 'delete', {}),
     ];
-
     expect(
       isDestructiveStep({ type: 'preset', name: 'burn_clean_ass' }, presets),
     ).toBe(true);
 
-    // Delete in an unrelated branch (not depending on upload) must not clear local outputs
-    // or claim "local copies after upload".
-    const unrelatedDelete = computePipelineOutcome({
-      stages: {
-        segment: [
-          {
-            id: 'd',
-            step: { type: 'preset', name: 'danmaku' },
-            depends_on: [],
-          },
-          {
-            id: 'u',
-            step: { type: 'preset', name: 'upload_copy' },
-            depends_on: [],
-          },
-        ],
-        paired: [
-          {
-            id: 'b',
-            step: { type: 'preset', name: 'burn_clean_ass' },
-            depends_on: [],
-          },
-        ],
-        session: [
-          {
-            id: 'del',
-            step: { type: 'preset', name: 'del' },
-            depends_on: [],
-          },
-        ],
-      },
-      recordDanmuOn: true,
-      presets,
+    expect(
+      outcomeOf({
+        paired: chain(
+          ['danmaku', 'danmaku_factory'],
+          ['burn', 'ass_burnin', { delete_source_ass_on_success: true }],
+        ),
+        session: chain(['del', 'delete', { include_paired_outputs: true }]),
+      }),
+    ).toMatchObject({
+      keptLocal: [],
+      removedLocally: [
+        'source_subtitles',
+        'original_video',
+        'source_chat_xml',
+        'previous_outputs',
+      ],
     });
 
-    expect(unrelatedDelete.keptLocal).not.toContainEqual({
-      kind: 'subtitles_ass',
+    expect(
+      outcomeOf({
+        session: chain(['upload', 'rclone'], ['del', 'delete']),
+      }),
+    ).toMatchObject({
+      keptLocal: [],
+      removedLocally: ['local_after_upload'],
     });
-    expect(unrelatedDelete.keptLocal).toContainEqual({
-      kind: 'burned_video',
-      format: 'MP4',
-    });
-    expect(unrelatedDelete.removedLocally).toEqual([
-      'source_subtitles',
-      'previous_outputs',
-    ]);
-
-    // Delete directly depending on an upload clears local copies with `local_after_upload`.
-    const postUploadDelete = computePipelineOutcome({
-      stages: {
-        segment: [],
-        paired: [],
-        session: [
-          {
-            id: 'u',
-            step: { type: 'preset', name: 'upload_copy' },
-            depends_on: [],
-          },
-          {
-            id: 'del',
-            step: { type: 'preset', name: 'del' },
-            depends_on: ['u'],
-          },
-        ],
-      },
-      recordDanmuOn: false,
-      presets,
-    });
-
-    expect(postUploadDelete.keptLocal).toEqual([]);
-    expect(postUploadDelete.removedLocally).toEqual(['local_after_upload']);
   });
 
   it('keeps local video when post-upload delete only receives derivative outputs, then clears it once bypassed', () => {

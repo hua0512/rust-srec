@@ -39,6 +39,12 @@ pub async fn write_streamer(
     let mut streamer_specific_config = model.streamer_specific_config.clone();
     let selection = credential_selections::take_document(&mut streamer_specific_config)?;
     let route = super::super::proxies::take_document(&mut streamer_specific_config)?;
+    super::super::engines::write_document_reference(
+        connection,
+        &model.id,
+        &mut streamer_specific_config,
+    )
+    .await?;
     let previous = match mode {
         WriteMode::Insert => None,
         WriteMode::Update | WriteMode::Import => {

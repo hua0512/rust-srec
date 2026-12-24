@@ -5,6 +5,7 @@ import { useLingui } from '@lingui/react';
 import type Artplayer from 'artplayer';
 import type { DanmuTrack } from '@/components/danmu/danmu-track';
 import type { TrackResponse } from '@/components/danmu/danmu-parser.worker';
+import { usePinnedSessionUrl } from '@/hooks/use-pinned-session-url';
 import { DanmuHeatmap } from './danmu-heatmap';
 import { DanmuOverlay } from './danmu-overlay';
 import {
@@ -40,7 +41,8 @@ const ICON_SETTINGS = `<svg ${ICON_ATTRS}><path d="M21 4h-7"/><path d="M10 4H3"/
  * thread. Yields `null` while loading, and also when the file is missing or
  * unreadable: the video then simply plays without danmu.
  */
-function useDanmuTrack(url: string | undefined): DanmuTrack | null {
+function useDanmuTrack(currentUrl: string | undefined): DanmuTrack | null {
+  const url = usePinnedSessionUrl(currentUrl);
   const [loaded, setLoaded] = useState<{
     url: string;
     track: DanmuTrack;

@@ -111,7 +111,10 @@ function StreamersPage() {
   const templateFilter = search.template ?? 'all';
   const stateFilter = search.state ?? 'all';
   const priorityFilter: PriorityFilter = search.priority ?? 'all';
-  const exceptionalStates = search.exceptional ?? [];
+  const exceptionalStates = useMemo(
+    () => search.exceptional ?? [],
+    [search.exceptional],
+  );
   const sortOption: SortOption = search.sort ?? 'default';
 
   const exceptionalStateOptions = [
@@ -202,6 +205,7 @@ function StreamersPage() {
     isLoading,
     isError,
     error,
+    isPlaceholderData,
     refetch,
   } = useQuery({
     ...streamersListQueryOptions({ ...search, size: pageSize }),
@@ -212,12 +216,14 @@ function StreamersPage() {
     refetchInterval: 10000,
   });
 
-  const streamers = streamersData?.items || [];
+  const streamers = useMemo(() => streamersData?.items ?? [], [streamersData]);
   const totalCount = streamersData?.total || 0;
 
+  // While another page loads, `keepPreviousData` shows the rows of the old one. They are not the
+  // ones asked for, so a batch action must not reach them.
   const pageIds = useMemo(
-    () => streamers.map((streamer) => streamer.id),
-    [streamers],
+    () => (isPlaceholderData ? [] : streamers.map((streamer) => streamer.id)),
+    [streamers, isPlaceholderData],
   );
 
   const {
@@ -649,7 +655,13 @@ function StreamersPage() {
           ) : streamers.length > 0 ? (
             <motion.div
               key="list"
-              className={cn(CARD_GRID, 'gap-6')}
+              className={cn(
+                CARD_GRID,
+                'gap-6 transition-opacity duration-200',
+                isPlaceholderData && 'opacity-60',
+              )}
+              inert={isPlaceholderData}
+              aria-busy={isPlaceholderData}
               variants={containerVariants}
               initial="hidden"
               animate="visible"
@@ -712,7 +724,7 @@ function StreamersPage() {
         {selectionMode && (
           <StreamerBatchActionBar
             selectedCount={selectedIds.size}
-            pageCount={streamers.length}
+            pageCount={pageIds.length}
             allPageSelected={allPageSelected}
             templates={templates}
             isPending={batchMutation.isPending}

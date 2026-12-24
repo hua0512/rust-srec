@@ -2,6 +2,41 @@ import { z } from 'zod';
 import { ProxyRouteSchema } from '@/api/schemas/proxies';
 import { msg } from '@lingui/core/macro';
 import { zodError, zodText } from '@/lib/zod-i18n';
+
+// Normalisers for the fields that are an `Option` in the backend's processor configs. Configs
+// written through the API or an import may hold `null` in them, which the backend reads as unset.
+const optionalValue = <T extends z.ZodType>(schema: T) =>
+  schema.nullish().transform((value) => value ?? undefined);
+
+const valueOrDefault = <T extends z.ZodType>(
+  schema: T,
+  fallback: NonNullable<z.output<T>>,
+) => schema.nullish().transform((value) => value ?? fallback);
+
+const optionalString = optionalValue(z.string());
+
+const optionalTrimmedString = z
+  .string()
+  .nullish()
+  .transform((value) => value?.trim() || undefined);
+
+const optionalNumber = optionalValue(z.number());
+
+const optionalPositiveInt = optionalValue(z.number().int().positive());
+
+const optionalNonNegativeNumber = optionalValue(z.number().nonnegative());
+
+const optionalProxyRoute = optionalValue(ProxyRouteSchema);
+
+function stripUndefinedKeys<T extends Record<string, unknown>>(config: T): T {
+  for (const key of Object.keys(config) as Array<keyof T>) {
+    if (config[key] === undefined) {
+      delete config[key];
+    }
+  }
+  return config;
+}
+
 // --- Remux Processor ---
 const VideoCodecSchema = z.preprocess((value) => {
   if (
@@ -14,115 +49,86 @@ const VideoCodecSchema = z.preprocess((value) => {
   }
   return value;
 }, z.string().trim().min(1));
-const AudioCodecSchema = z.enum(['copy', 'aac', 'mp3', 'opus', 'flac', 'none']);
+// Mirrors `AudioCodec` in `remux.rs`, which reads any other encoder from an object.
+const AudioCodecSchema = z.union([
+  z.enum(['copy', 'aac', 'mp3', 'opus', 'flac', 'none']),
+  z.object({ custom: z.string().trim().min(1) }),
+]);
 const PresetSchema = z.string().trim().min(1);
 
-export const RemuxConfigSchema = z.object({
-  video_codec: VideoCodecSchema.default('copy'),
-  audio_codec: AudioCodecSchema.default('copy'),
-  format: z.string().optional(),
-  video_bitrate: z.string().optional(),
-  audio_bitrate: z.string().optional(),
-  crf: z.number().min(0).max(255).optional(),
-  preset: PresetSchema.optional(),
-  resolution: z.string().optional(),
-  fps: z.number().optional(),
-  start_time: z.number().optional(),
-  duration: z.number().optional(),
-  end_time: z.number().optional(),
-  video_filter: z.string().optional(),
-  audio_filter: z.string().optional(),
-  hwaccel: z.string().optional(),
-  hwaccel_device: z.string().optional(),
-  input_options: z.array(z.string()).default([]),
-  output_options: z.array(z.string()).default([]),
-  faststart: z.boolean().default(true),
-  overwrite: z.boolean().default(true),
-  map_streams: z.array(z.string()).default([]),
-  include_recording_metadata: z.boolean().default(false),
-  metadata: z.array(z.tuple([z.string(), z.string()])).default([]),
-  remove_input_on_success: z.boolean().default(false).optional(),
-});
+export const RemuxConfigSchema = z
+  .object({
+    video_codec: VideoCodecSchema.default('copy'),
+    audio_codec: AudioCodecSchema.default('copy'),
+    format: optionalString,
+    video_bitrate: optionalString,
+    audio_bitrate: optionalString,
+    crf: optionalValue(z.number().min(0).max(255)),
+    preset: optionalValue(PresetSchema),
+    resolution: optionalString,
+    fps: optionalNumber,
+    start_time: optionalNumber,
+    duration: optionalNumber,
+    end_time: optionalNumber,
+    video_filter: optionalString,
+    audio_filter: optionalString,
+    hwaccel: optionalString,
+    hwaccel_device: optionalString,
+    input_options: z.array(z.string()).default([]),
+    output_options: z.array(z.string()).default([]),
+    faststart: z.boolean().default(true),
+    overwrite: z.boolean().default(true),
+    map_streams: z.array(z.string()).default([]),
+    include_recording_metadata: z.boolean().default(false),
+    metadata: z.array(z.tuple([z.string(), z.string()])).default([]),
+    remove_input_on_success: z.boolean().default(false).optional(),
+  })
+  .transform(stripUndefinedKeys);
 
 // --- Merge Processor ---
 // Mirrors `MergeConfig` in `rust-srec/crates/srec-processors/src/processors/merge.rs`.
-export const MergeConfigSchema = z.object({
-  format: z.string().optional(),
-  output_path: z.string().optional(),
-  faststart: z.boolean().default(true),
-  overwrite: z.boolean().default(true),
-  remove_input_on_success: z.boolean().default(false),
-  passthrough_non_video: z.boolean().default(true),
-  extra_args: z.array(z.string()).default([]),
-});
+export const MergeConfigSchema = z
+  .object({
+    format: optionalString,
+    output_path: optionalString,
+    faststart: z.boolean().default(true),
+    overwrite: z.boolean().default(true),
+    remove_input_on_success: z.boolean().default(false),
+    passthrough_non_video: z.boolean().default(true),
+    extra_args: z.array(z.string()).default([]),
+  })
+  .transform(stripUndefinedKeys);
 
 // --- Rclone Processor ---
 const RcloneOperationSchema = z.enum(['copy', 'move', 'sync']);
 export const TimeAnchorSchema = z.enum(['job_created', 'session_start']);
 export type TimeAnchor = z.infer<typeof TimeAnchorSchema>;
 
-export const RcloneConfigSchema = z.object({
-  // Attempts per transfer and destination `mkdir`; see `RcloneConfig` in
-  // `src/pipeline/processors/rclone.rs`.
-  max_retries: z.number().int().min(1).default(3),
-  destination_root: z.string().optional(),
-  config_path: z.string().optional(),
-  operation: RcloneOperationSchema.default('copy'),
-  time_anchor: TimeAnchorSchema.default('job_created'),
-  args: z.array(z.string()).default([]),
+export const RcloneConfigSchema = z
+  .object({
+    // Attempts per transfer and destination `mkdir`; see `RcloneConfig` in
+    // `src/pipeline/processors/rclone.rs`.
+    max_retries: valueOrDefault(z.number().int().min(1), 3),
+    destination_root: optionalString,
+    config_path: optionalString,
+    operation: RcloneOperationSchema.default('copy'),
+    time_anchor: TimeAnchorSchema.default('job_created'),
+    args: z.array(z.string()).default([]),
 
-  // Throughput / bandwidth controls (rclone CLI flags). Empty/undefined
-  // means "use rclone's default" -- we don't want the form to start
-  // shadowing rclone's own defaults if those ever change.
-  bwlimit: z.string().optional(),
-  bwlimit_file: z.string().optional(),
-  transfers: z.number().int().positive().optional(),
-  checkers: z.number().int().positive().optional(),
-  tpslimit: z.number().nonnegative().optional(),
-  tpslimit_burst: z.number().int().nonnegative().optional(),
-  multi_thread_streams: z.number().int().nonnegative().optional(),
-  multi_thread_cutoff: z.string().optional(),
-  proxy_route: ProxyRouteSchema.optional(),
-});
-
-// Shared optional field normalizers for processor configs whose API/imported
-// payloads may emit `null` or whitespace-only strings for unset overrides.
-const optionalTrimmedString = z
-  .string()
-  .nullable()
-  .optional()
-  .transform((value) => {
-    const trimmed = value?.trim();
-    return trimmed ? trimmed : undefined;
-  });
-
-const optionalPositiveInt = z
-  .number()
-  .int()
-  .positive()
-  .nullable()
-  .optional()
-  .transform((value) => value ?? undefined);
-
-const optionalNonNegativeNumber = z
-  .number()
-  .nonnegative()
-  .nullable()
-  .optional()
-  .transform((value) => value ?? undefined);
-
-const optionalProxyRoute = ProxyRouteSchema.nullable()
-  .optional()
-  .transform((value) => value ?? undefined);
-
-function stripUndefinedKeys<T extends Record<string, unknown>>(config: T): T {
-  for (const key of Object.keys(config) as Array<keyof T>) {
-    if (config[key] === undefined) {
-      delete config[key];
-    }
-  }
-  return config;
-}
+    // Throughput / bandwidth controls (rclone CLI flags). Empty/undefined
+    // means "use rclone's default" -- we don't want the form to start
+    // shadowing rclone's own defaults if those ever change.
+    bwlimit: optionalString,
+    bwlimit_file: optionalString,
+    transfers: optionalPositiveInt,
+    checkers: optionalPositiveInt,
+    tpslimit: optionalNonNegativeNumber,
+    tpslimit_burst: optionalValue(z.number().int().nonnegative()),
+    multi_thread_streams: optionalValue(z.number().int().nonnegative()),
+    multi_thread_cutoff: optionalString,
+    proxy_route: optionalProxyRoute,
+  })
+  .transform(stripUndefinedKeys);
 
 // --- Rship Processor ---
 // Mirrors `RshipConfig` in `rust-srec/crates/srec-processors/src/processors/rship.rs`.
@@ -156,18 +162,20 @@ const BaiduPcsPolicySchema = z.enum(['skip', 'overwrite', 'rsync']);
 // Mirrors `BaiduPcsConfig` in `src/pipeline/processors/baidupcs.rs`;
 // defaults must match the Rust `Default` impl so a fresh form round-trips
 // to the same JSON the backend assumes for missing fields.
-export const BaiduPcsConfigSchema = z.object({
-  binary_path: z.string().optional(),
-  config_dir: z.string().optional(),
-  destination_root: z.string().optional(),
-  time_anchor: TimeAnchorSchema.default('job_created'),
-  policy: BaiduPcsPolicySchema.default('skip'),
-  norapid: z.boolean().default(false),
-  args: z.array(z.string()).default([]),
-  max_retries: z.number().int().min(1).max(10).default(3),
-  remove_source_after_upload: z.boolean().default(false),
-  proxy_route: ProxyRouteSchema.optional(),
-});
+export const BaiduPcsConfigSchema = z
+  .object({
+    binary_path: optionalString,
+    config_dir: optionalString,
+    destination_root: optionalString,
+    time_anchor: TimeAnchorSchema.default('job_created'),
+    policy: BaiduPcsPolicySchema.default('skip'),
+    norapid: z.boolean().default(false),
+    args: z.array(z.string()).default([]),
+    max_retries: z.number().int().min(1).max(10).default(3),
+    remove_source_after_upload: z.boolean().default(false),
+    proxy_route: optionalProxyRoute,
+  })
+  .transform(stripUndefinedKeys);
 
 // --- Aliyunpan Processor ---
 const AliyunPanPolicySchema = z.enum(['skip', 'overwrite', 'auto_rename']);
@@ -244,57 +252,67 @@ export const ThumbnailConfigSchema = z.object({
 // --- Audio Extract Processor ---
 const AudioFormatSchema = z.enum(['mp3', 'aac', 'flac', 'opus']);
 
-export const AudioExtractConfigSchema = z.object({
-  format: AudioFormatSchema.optional(), // If null -> copy
-  bitrate: z.string().optional(),
-  sample_rate: z.number().int().optional(),
-  channels: z.number().int().optional(),
-  output_path: z.string().optional(),
-  overwrite: z.boolean().default(true),
-});
+export const AudioExtractConfigSchema = z
+  .object({
+    format: optionalValue(AudioFormatSchema), // If null -> copy
+    bitrate: optionalString,
+    sample_rate: optionalValue(z.number().int()),
+    channels: optionalValue(z.number().int()),
+    output_path: optionalString,
+    overwrite: z.boolean().default(true),
+  })
+  .transform(stripUndefinedKeys);
 
 // --- Compression Processor ---
 const ArchiveFormatSchema = z.enum(['zip', 'targz']);
 
-export const CompressionConfigSchema = z.object({
-  format: ArchiveFormatSchema.default('zip'),
-  compression_level: z.number().int().min(0).max(9).default(6),
-  output_path: z.string().optional(),
-  overwrite: z.boolean().default(true),
-  preserve_paths: z.boolean().default(false),
-});
+export const CompressionConfigSchema = z
+  .object({
+    format: ArchiveFormatSchema.default('zip'),
+    compression_level: z.number().int().min(0).max(9).default(6),
+    output_path: optionalString,
+    overwrite: z.boolean().default(true),
+    preserve_paths: z.boolean().default(false),
+  })
+  .transform(stripUndefinedKeys);
 
 // --- Copy/Move Processor ---
 const CopyMoveOperationSchema = z.enum(['copy', 'move']);
 
-export const CopyMoveConfigSchema = z.object({
-  operation: CopyMoveOperationSchema.default('copy'),
-  destination: z.string().min(1, zodError(msg`Destination is required`)),
-  time_anchor: TimeAnchorSchema.optional(),
-  create_dirs: z.boolean().default(true),
-  verify_integrity: z.boolean().default(true),
-  overwrite: z.boolean().default(false),
-  exclude_patterns: z.array(z.string()).default([]),
-});
+export const CopyMoveConfigSchema = z
+  .object({
+    operation: CopyMoveOperationSchema.default('copy'),
+    destination: z.string().min(1, zodError(msg`Destination is required`)),
+    time_anchor: optionalValue(TimeAnchorSchema),
+    create_dirs: z.boolean().default(true),
+    verify_integrity: z.boolean().default(true),
+    overwrite: z.boolean().default(false),
+    exclude_patterns: z.array(z.string()).default([]),
+  })
+  .transform(stripUndefinedKeys);
 
 // --- Delete Processor ---
 export const DeleteConfigSchema = z.object({
   max_retries: z.number().int().default(3),
   retry_delay_ms: z.number().int().default(100),
+  // Only the "When the stream ends" stage looks at this one.
+  include_paired_outputs: z.boolean().default(false),
 });
 
 // --- Metadata Processor ---
-export const MetadataConfigSchema = z.object({
-  artist: z.string().optional(),
-  title: z.string().optional(),
-  date: z.string().optional(),
-  album: z.string().optional(),
-  comment: z.string().optional(),
-  custom: z.record(z.string(), z.string()).default({}),
-  output_path: z.string().optional(),
-  overwrite: z.boolean().default(true),
-  remove_input_on_success: z.boolean().default(false).optional(),
-});
+export const MetadataConfigSchema = z
+  .object({
+    artist: optionalString,
+    title: optionalString,
+    date: optionalString,
+    album: optionalString,
+    comment: optionalString,
+    custom: z.record(z.string(), z.string()).default({}),
+    output_path: optionalString,
+    overwrite: z.boolean().default(true),
+    remove_input_on_success: z.boolean().default(false).optional(),
+  })
+  .transform(stripUndefinedKeys);
 
 // --- Execute Processor ---
 export const ExecuteConfigSchema = z
@@ -445,23 +463,25 @@ export const DanmakuFactoryConfigSchema = z
 // --- ASS Burn-in Processor ---
 const AssMatchStrategySchema = z.enum(['manifest', 'stem']);
 
-export const AssBurninConfigSchema = z.object({
-  ffmpeg_path: z.string().optional(),
-  match_strategy: AssMatchStrategySchema.default('manifest'),
-  require_ass: z.boolean().default(true),
-  passthrough_inputs: z.boolean().default(true),
-  exclude_ass_from_passthrough: z.boolean().default(false),
-  output_extension: z.string().optional(),
-  video_codec: z.string().trim().min(1).default('libx264'),
-  audio_codec: z.string().default('copy'),
-  video_bitrate: z.string().optional(),
-  crf: z.number().int().min(0).max(255).default(23),
-  preset: PresetSchema.default('veryfast'),
-  hwaccel: z.string().optional(),
-  hwaccel_device: z.string().optional(),
-  output_options: z.array(z.string()).default([]),
-  overwrite: z.boolean().default(true),
-  fonts_dir: z.string().optional(),
-  delete_source_videos_on_success: z.boolean().default(false),
-  delete_source_ass_on_success: z.boolean().default(false),
-});
+export const AssBurninConfigSchema = z
+  .object({
+    ffmpeg_path: optionalString,
+    match_strategy: AssMatchStrategySchema.default('manifest'),
+    require_ass: z.boolean().default(true),
+    passthrough_inputs: z.boolean().default(true),
+    exclude_ass_from_passthrough: z.boolean().default(false),
+    output_extension: optionalString,
+    video_codec: valueOrDefault(z.string().trim().min(1), 'libx264'),
+    audio_codec: valueOrDefault(z.string(), 'copy'),
+    video_bitrate: optionalString,
+    crf: z.number().int().min(0).max(255).default(23),
+    preset: PresetSchema.default('veryfast'),
+    hwaccel: optionalString,
+    hwaccel_device: optionalString,
+    output_options: z.array(z.string()).default([]),
+    overwrite: z.boolean().default(true),
+    fonts_dir: optionalString,
+    delete_source_videos_on_success: z.boolean().default(false),
+    delete_source_ass_on_success: z.boolean().default(false),
+  })
+  .transform(stripUndefinedKeys);

@@ -555,5 +555,21 @@ describe('PipelineLifecycleCanvas', () => {
       expect(value?.steps).toEqual([]);
     });
     expect(await screen.findByText(/Recipe: Just MP4/i)).toBeInTheDocument();
+
+    // It stays that way through later changes that leave the stage empty.
+    const stepIds = (field: 'pipeline' | 'session_complete_pipeline') =>
+      getForm()
+        .getValues(field)
+        ?.steps.map((step) => step.id);
+    fireEvent.click(screen.getByRole('button', { name: /^Detach$/i }));
+    await waitFor(() => expect(stepIds('pipeline')).toEqual(['remux']));
+    expect(stepIds('session_complete_pipeline')).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Recipes$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Use this$/i }));
+    await waitFor(() =>
+      expect(stepIds('pipeline')).toEqual(['recipe_remux_to_mp4']),
+    );
+    expect(stepIds('session_complete_pipeline')).toEqual([]);
   });
 });

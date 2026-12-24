@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
+import { QueryError } from '@/components/shared/query-error';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import { Plus, Bell, Settings2, ListOrdered, Monitor } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
@@ -35,8 +36,9 @@ import { isTauriRuntime } from '@/utils/tauri';
 import { useDesktopNotificationConfig } from '@/hooks/use-desktop-notification-config';
 import { useWebPushSubscription } from '@/hooks/use-web-push-subscription';
 import {
-  getBrowserNotificationsEnabled,
+  getBrowserNotificationsActive,
   onNotificationStateChanged,
+  requestNotificationPermission,
   setBrowserNotificationsEnabled,
 } from '@/lib/notification-state';
 import { testDesktopNotifications } from '@/desktop/desktop-notifications';
@@ -71,7 +73,7 @@ function NotificationsPage() {
   const [isBrowserDialogOpen, setIsBrowserDialogOpen] = useState(false);
   const browserNotificationsEnabled = useSyncExternalStore(
     onNotificationStateChanged,
-    getBrowserNotificationsEnabled,
+    getBrowserNotificationsActive,
     () => false,
   );
 
@@ -84,14 +86,29 @@ function NotificationsPage() {
 
   const { hasCriticalDot } = useNotificationDot();
 
-  const handleBrowserNotificationsToggle = (enabled: boolean) => {
+  const handleBrowserNotificationsToggle = async (enabled: boolean) => {
+    if (enabled && (await requestNotificationPermission()) !== 'granted') {
+      toast.error(i18n._(msg`Notification permission not granted`), {
+        description: window.isSecureContext
+          ? undefined
+          : i18n._(
+              msg`Browsers only show notifications for pages opened over HTTPS or on localhost.`,
+            ),
+      });
+      return;
+    }
     setBrowserNotificationsEnabled(enabled);
     if (enabled) {
       toast.success(i18n._(msg`Live polling notifications enabled`));
     }
   };
 
-  const { data: channels, isLoading } = useQuery({
+  const {
+    data: channels,
+    isLoading,
+    error: channelsError,
+    refetch: refetchChannels,
+  } = useQuery({
     queryKey: queryKeys.notifications.channels(),
     queryFn: () => listChannels(),
   });
@@ -179,9 +196,11 @@ function NotificationsPage() {
         subtitle={<Trans>Manage where system notifications are sent</Trans>}
         actions={
           <>
-            <Badge variant="secondary" className="h-9 px-3 text-sm">
-              {(channels?.length || 0) + 1} <Trans>channels</Trans>
-            </Badge>
+            {channels && (
+              <Badge variant="secondary" className="h-9 px-3 text-sm">
+                {channels.length + 1} <Trans>channels</Trans>
+              </Badge>
+            )}
             <Button variant="outline" asChild className="relative">
               <Link to="/notifications/events">
                 <ListOrdered className="mr-2 h-4 w-4" />
@@ -213,7 +232,14 @@ function NotificationsPage() {
         }
       />
 
-      <div className="pb-20 w-full">
+      <div className="pb-20 w-full space-y-6">
+        {channelsError && !channels && (
+          <QueryError
+            title={<Trans>Failed to load channels</Trans>}
+            error={channelsError}
+            onRetry={() => void refetchChannels()}
+          />
+        )}
         <AnimatePresence mode="wait">
           {isLoading ? (
             <motion.div

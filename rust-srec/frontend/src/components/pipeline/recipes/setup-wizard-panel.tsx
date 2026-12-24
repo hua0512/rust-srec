@@ -139,7 +139,10 @@ export function SetupWizardPanel({
   const [answers, setAnswers] = useState<WizardAnswers>(DEFAULT_WIZARD_ANSWERS);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
 
-  const plan = useMemo(() => buildWizardPlan(answers), [answers]);
+  const plan = useMemo(
+    () => buildWizardPlan(answers, presets),
+    [answers, presets],
+  );
 
   // Reflect the user's explicit chat choice in the wizard preview so selecting
   // "No chat processing" visibly differs from "Keep chat (.xml)".
@@ -336,7 +339,7 @@ export function SetupWizardPanel({
               }
               title={i18n._(msg`Preview thumbnail`)}
               description={i18n._(
-                msg`Save a JPG thumbnail image for each part`,
+                msg`Save a JPG thumbnail image for each video`,
               )}
             />
             <ChoiceCard
@@ -437,10 +440,17 @@ export function SetupWizardPanel({
                       : 'text-muted-foreground',
                   )}
                 >
-                  <Trans>
-                    Start with / and the name of a drive in CloudDrive2, such as
-                    /115/Recordings
-                  </Trans>
+                  {answers.storage === 'clouddrive2' ? (
+                    <Trans>
+                      Start with / and the name of a drive in CloudDrive2, such
+                      as /115/Recordings
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      Enter a destination, because the built-in upload preset
+                      has none
+                    </Trans>
+                  )}
                 </p>
               )}
             </div>

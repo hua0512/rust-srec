@@ -258,7 +258,9 @@ export const ConcurrencyCard = memo(() => {
                       unitType="duration"
                       value={(field.value ?? 0) / 1000}
                       onChange={(val) =>
-                        field.onChange(val !== null ? val * 1000 : 0)
+                        field.onChange(
+                          val !== null ? Math.round(val * 1000) : 0,
+                        )
                       }
                       placeholder="60"
                     />
@@ -308,7 +310,7 @@ export const ConcurrencyCard = memo(() => {
                     </ConfigFieldLabel>
                     <FormControl>
                       <InputWithUnit
-                        unitType="duration"
+                        unitType="whole-seconds"
                         min={1}
                         {...field}
                         onChange={(val) => field.onChange(val ?? 0)}
@@ -337,7 +339,7 @@ export const ConcurrencyCard = memo(() => {
                     </ConfigFieldLabel>
                     <FormControl>
                       <InputWithUnit
-                        unitType="duration"
+                        unitType="whole-seconds"
                         min={1}
                         {...field}
                         onChange={(val) => field.onChange(val ?? 0)}
@@ -369,7 +371,7 @@ export const ConcurrencyCard = memo(() => {
                     </ConfigFieldLabel>
                     <FormControl>
                       <InputWithUnit
-                        unitType="duration"
+                        unitType="whole-seconds"
                         min={1}
                         {...field}
                         onChange={(val) => field.onChange(val ?? 0)}
@@ -426,11 +428,21 @@ export const ConcurrencyCard = memo(() => {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className={CONFIG_SELECT_CONTENT}>
-                      {engines?.map((engine) => (
-                        <SelectItem key={engine.id} value={engine.name}>
+                      {engines.map((engine) => (
+                        <SelectItem key={engine.id} value={engine.id}>
                           {engine.name} ({engine.engine_type})
                         </SelectItem>
                       ))}
+                      {/* An engine type, or an engine that no longer exists. */}
+                      {enginesData &&
+                        field.value &&
+                        !engines.some(
+                          (engine) => engine.id === field.value,
+                        ) && (
+                          <SelectItem value={field.value}>
+                            {field.value}
+                          </SelectItem>
+                        )}
                     </SelectContent>
                   </Select>
                   <FormDescription className={CONFIG_DESCRIPTION}>
@@ -468,7 +480,7 @@ export const ConcurrencyCard = memo(() => {
                   </ConfigFieldLabel>
                   <FormControl>
                     <InputWithUnit
-                      unitType="duration"
+                      unitType="whole-seconds"
                       min={1}
                       {...field}
                       onChange={(val) => field.onChange(val ?? 30)}

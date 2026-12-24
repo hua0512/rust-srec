@@ -830,6 +830,7 @@ mod tests {
                     segment_index: *index,
                     video: video.iter().map(|path| path.to_string()).collect(),
                     danmu: danmu.iter().map(|path| path.to_string()).collect(),
+                    paired: Vec::new(),
                 })
                 .collect(),
         )

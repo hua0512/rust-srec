@@ -10,7 +10,8 @@ import {
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import { useDownloadStore } from '@/store/downloads';
 import { useUploadStore } from '@/store/uploads';
-import { PROGRESS_FLUSH_MS, WebSocketProvider } from '../WebSocketProvider';
+import { PROGRESS_FLUSH_MS } from '@/hooks/use-progress-flush';
+import { WebSocketProvider } from '../WebSocketProvider';
 import { MockWebSocket } from '@/test/mock-websocket';
 import { newQueryClient } from '@/test/render';
 

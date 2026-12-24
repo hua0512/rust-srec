@@ -83,7 +83,6 @@ function JobDetailsPage() {
   const {
     data: job,
     isLoading,
-    isError,
     error,
   } = useQuery({
     queryKey: queryKeys.pipeline.jobs.detail(jobId),
@@ -205,7 +204,7 @@ function JobDetailsPage() {
     );
   }
 
-  if (isError || !job) {
+  if (!job) {
     return (
       <DetailLoadError
         title={<Trans>Error Loading Job</Trans>}

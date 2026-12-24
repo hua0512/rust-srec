@@ -6,6 +6,7 @@ import {
   CardTitle,
   cardSurfaceVariants,
 } from '@/components/ui/card';
+import { staggerDelay } from '@/lib/animation';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -109,8 +110,6 @@ export interface TimelineGroup {
   boundaryReasonBefore?: SplitReasonRecord;
   gapSecsBefore: number;
 }
-
-const MAX_STAGGER_DELAY = 0.5;
 
 // --- Extracted child components ---
 
@@ -271,7 +270,7 @@ const TimelineNode = memo(function TimelineNode({
   onOpenExternal?: (output: MediaOutput) => void;
 }) {
   const { i18n } = useLingui();
-  const delay = Math.min(index * 0.05, MAX_STAGGER_DELAY);
+  const delay = staggerDelay(index, 0.05);
   const boundaryKind = classifyTimelineBoundary(
     group.boundaryReasonBefore,
     group.gapSecsBefore,

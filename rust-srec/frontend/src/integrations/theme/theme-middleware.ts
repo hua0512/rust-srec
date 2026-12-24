@@ -6,6 +6,7 @@ import {
   DEFAULT_MODE,
   isMode,
 } from '@/lib/theme-config';
+import { renewCookie } from '@/integrations/page/page-response';
 
 export const themeMiddleware = createMiddleware({ type: 'request' }).server(
   async ({ request, next }) => {
@@ -20,9 +21,8 @@ export const themeMiddleware = createMiddleware({ type: 'request' }).server(
       },
     });
 
-    // Refresh cookie expiry on every request
-    result.response.headers.append(
-      'Set-Cookie',
+    renewCookie(
+      result.response,
       serialize(COOKIE_KEY_MODE, mode, {
         path: '/',
         maxAge: COOKIE_MAX_AGE,

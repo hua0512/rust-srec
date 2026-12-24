@@ -13,6 +13,7 @@ describe('TimelineTab', () => {
       <TimelineTab
         session={{
           titles: [],
+          end_time: null,
           events: [
             {
               kind: 'session_started',

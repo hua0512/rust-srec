@@ -29,6 +29,7 @@ import {
   type JobLogEntry,
   type JobLogPages,
 } from '@/lib/job-log-pages';
+import { saveBlob } from '@/lib/save-file';
 import { cn } from '@/lib/utils';
 
 /** One unwrapped row: a `text-xs` line, its padding and the gap below it. */
@@ -42,19 +43,6 @@ function logText(logs: readonly JobLogEntry[]): string {
   return logs
     .map((log) => `${log.timestamp} ${log.level} ${log.message}`)
     .join('\n');
-}
-
-/** Saves `text` as a file, for when the clipboard cannot be written. */
-function downloadText(text: string, filename: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  // Older Safari can abort the download when the URL is revoked at once.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 interface JobLogViewerProps {
@@ -104,8 +92,13 @@ export const JobLogViewer = memo(function JobLogViewer({
         ),
       );
     } catch {
-      downloadText(text, `job-${jobId}.log`);
-      toast.info(i18n._(msg`Could not copy the log, so it was downloaded`));
+      try {
+        const log = new Blob([text], { type: 'text/plain' });
+        await saveBlob(log, `job-${jobId}.log`);
+        toast.info(i18n._(msg`Could not copy the log, so it was downloaded`));
+      } catch {
+        toast.error(i18n._(msg`The file could not be saved`));
+      }
     }
   };
 

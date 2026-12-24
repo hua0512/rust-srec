@@ -416,6 +416,266 @@ async fn platform_configs_are_replaced_whole_but_keep_their_identity() {
     app.shutdown().await;
 }
 
+/// Settings accept an engine's ID, its name or an engine type, store the ID
+/// for a name, and keep their engine from being deleted.
+#[tokio::test]
+async fn settings_store_engine_ids_and_keep_the_engines_they_use() {
+    const STREAMER_URL: &str = "https://www.huya.com/310001";
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let engine = app
+        .post(
+            "/api/engines",
+            &token,
+            &json!({"name": "Studio engine", "engine_type": "MESIO", "config": {}}),
+        )
+        .await
+        .created();
+    let engine_id = id_of(&engine);
+    let engine_path = format!("/api/engines/{engine_id}");
+    let patch_global = |engine: &str| {
+        let (app, token) = (&app, &token);
+        let body = json!({"default_download_engine": engine});
+        async move { app.patch("/api/config/global", token, &body).await }
+    };
+
+    for kept in ["mesio", "default-ffmpeg", engine_id.as_str()] {
+        assert_eq!(
+            patch_global(kept).await.ok()["default_download_engine"],
+            kept
+        );
+    }
+    let global = patch_global("Studio engine").await.ok();
+    assert_eq!(global["default_download_engine"], engine_id);
+    assert_eq!(
+        app.get_ok("/api/config/global", &token).await["default_download_engine"],
+        engine_id
+    );
+    let platform = set_platform_field(
+        &app,
+        &token,
+        "platform-huya",
+        "download_engine",
+        json!("Studio engine"),
+    )
+    .await;
+    assert_eq!(platform["download_engine"], engine_id);
+    let template = app
+        .post(
+            "/api/templates",
+            &token,
+            &json!({
+                "name": "Studio template",
+                "download_engine": "Studio engine",
+                "engines_override": {"Studio engine": {"fix_flv": false}, "mesio": {}},
+            }),
+        )
+        .await
+        .created();
+    assert_eq!(template["download_engine"], engine_id);
+    assert_eq!(
+        template["engines_override"],
+        json!({engine_id.as_str(): {"fix_flv": false}, "mesio": {}})
+    );
+    let streamer = app
+        .create_disabled_streamer(
+            &token,
+            json!({
+                "name": "Studio streamer",
+                "url": STREAMER_URL,
+                "streamer_specific_config": {"download_engine": "Studio engine"},
+            }),
+        )
+        .await;
+    assert_eq!(
+        streamer["streamer_specific_config"]["download_engine"],
+        engine_id
+    );
+
+    let unknown = patch_global("No such engine").await;
+    unknown.assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+    assert!(
+        unknown.body["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("No such engine")),
+        "{unknown:?}"
+    );
+
+    let refused = app.delete(&engine_path, &token).await;
+    refused.assert_error(StatusCode::CONFLICT, "ENGINE_IN_USE");
+    let users: Vec<(&str, &str)> = refused.body["details"]["references"]
+        .as_array()
+        .expect("references")
+        .iter()
+        .map(|user| {
+            (
+                user["kind"].as_str().expect("kind"),
+                user["name"].as_str().expect("name"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        users,
+        [
+            ("global", ""),
+            ("platform", "huya"),
+            ("streamer", "Studio streamer"),
+            ("template", "Studio template"),
+        ]
+    );
+    app.get_ok(&engine_path, &token).await;
+
+    patch_global("mesio").await.ok();
+    set_platform_field(
+        &app,
+        &token,
+        "platform-huya",
+        "download_engine",
+        Value::Null,
+    )
+    .await;
+    app.delete(&format!("/api/templates/{}", id_of(&template)), &token)
+        .await
+        .expect_status(StatusCode::OK);
+    app.put(
+        &format!("/api/streamers/{}", id_of(&streamer)),
+        &token,
+        &json!({"streamer_specific_config": {}}),
+    )
+    .await
+    .ok();
+    app.delete(&engine_path, &token)
+        .await
+        .expect_status(StatusCode::OK);
+
+    // A setting that already names a missing engine still accepts edits.
+    app.run_sql("UPDATE platform_config SET download_engine = 'gone' WHERE id = 'platform-huya';")
+        .await;
+    let app = app.restart().await;
+    let token = app.admin_token().await;
+    let edited =
+        set_platform_field(&app, &token, "platform-huya", "record_danmu", json!(true)).await;
+    assert_eq!(edited["download_engine"], "gone");
+    put_platform(&app, &token, "platform-huya", |body| {
+        body.insert("download_engine".into(), json!("also gone"));
+    })
+    .await
+    .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+
+    app.shutdown().await;
+}
+
+/// Every scope refuses a pipeline whose steps wait for each other or for a
+/// missing step, accepts one without steps, and keeps accepting other edits
+/// while it holds a pipeline that was stored before.
+#[tokio::test]
+async fn pipelines_that_could_never_run_are_refused_in_every_scope() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let step = |id: &str, depends_on: &[&str]| {
+        json!({
+            "id": id,
+            "step": {"type": "preset", "name": "remux"},
+            "depends_on": depends_on,
+        })
+    };
+    let pipeline = |steps: &[Value]| json!({"name": "stage", "steps": steps});
+    // The first step can start, so only following the dependencies finds the loop.
+    let looped = pipeline(&[step("start", &[]), step("a", &["b"]), step("b", &["a"])]);
+    let missing = pipeline(&[step("a", &["gone"])]);
+    let off = pipeline(&[]);
+    let template_path = format!(
+        "/api/templates/{}",
+        id_of(
+            &app.post("/api/templates", &token, &json!({"name": "Stages"}))
+                .await
+                .created()
+        )
+    );
+    let streamer_path = format!(
+        "/api/streamers/{}",
+        app.disabled_streamer(&token, "Stages", "https://www.huya.com/310002")
+            .await
+    );
+
+    let save = |scope: &'static str, pipeline: &Value| {
+        let (app, token, pipeline) = (&app, &token, pipeline.clone());
+        let (template_path, streamer_path) = (&template_path, &streamer_path);
+        async move {
+            let text = pipeline.to_string();
+            match scope {
+                "global" => {
+                    let body = json!({"session_complete_pipeline": text});
+                    app.patch("/api/config/global", token, &body).await
+                }
+                "platform" => {
+                    put_platform(app, token, "platform-huya", |body| {
+                        body.insert("pipeline".into(), json!(text));
+                    })
+                    .await
+                }
+                "template" => {
+                    let body = json!({"paired_segment_pipeline": text});
+                    app.put(template_path, token, &body).await
+                }
+                "template override" => {
+                    let body = json!({"platform_overrides": {"huya": {"pipeline": pipeline}}});
+                    app.put(template_path, token, &body).await
+                }
+                "new template" => {
+                    let body = json!({"name": "New stages", "pipeline": text});
+                    app.post("/api/templates", token, &body).await
+                }
+                "streamer" => {
+                    let body = json!({"streamer_specific_config": {"pipeline": pipeline}});
+                    app.put(streamer_path, token, &body).await
+                }
+                _ => {
+                    let body = json!({
+                        "name": "New stages",
+                        "url": "https://www.huya.com/310003",
+                        "enabled": false,
+                        "streamer_specific_config": {"pipeline": pipeline},
+                    });
+                    app.post("/api/streamers", token, &body).await
+                }
+            }
+        }
+    };
+    for scope in [
+        "global",
+        "platform",
+        "template",
+        "template override",
+        "new template",
+        "streamer",
+        "new streamer",
+    ] {
+        for (broken, reason) in [(&looped, "cycle"), (&missing, "'gone'")] {
+            let refused = save(scope, broken).await;
+            refused.assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+            assert!(
+                refused.body["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains(reason)),
+                "{scope}: {refused:?}"
+            );
+        }
+        let accepted = save(scope, &off).await;
+        assert!(accepted.status.is_success(), "{scope}: {accepted:?}");
+    }
+
+    app.run_sql(&format!(
+        "UPDATE platform_config SET pipeline = '{looped}' WHERE id = 'platform-huya';"
+    ))
+    .await;
+    let app = app.restart().await;
+    let token = app.admin_token().await;
+    set_platform_field(&app, &token, "platform-huya", "record_danmu", json!(true)).await;
+
+    app.shutdown().await;
+}
+
 #[tokio::test]
 async fn templates_are_replaced_whole_counted_by_their_streamers_and_cloned() {
     let app = TestApp::start().await;

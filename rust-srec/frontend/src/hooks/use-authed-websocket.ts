@@ -159,7 +159,8 @@ export function useAuthedWebSocket(
     const label = debugLabelRef.current;
     const wsUrl = buildWebSocketUrl(token, pathRef.current);
     if (import.meta.env.DEV) {
-      console.debug(`[${label}] Connecting to`, wsUrl);
+      // The URL carries the access token, so only the path is named.
+      console.debug(`[${label}] Connecting to`, new URL(wsUrl).pathname);
     }
     const ws = new WebSocket(wsUrl);
     ws.binaryType = 'arraybuffer';

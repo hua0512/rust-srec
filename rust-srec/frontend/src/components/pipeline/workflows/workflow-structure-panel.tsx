@@ -67,7 +67,7 @@ export function WorkflowStructurePanel({
 }: WorkflowStructurePanelProps) {
   const [viewMode, setViewMode] = useState<'list' | 'graph'>(defaultViewMode);
   const embedded = variant === 'embedded';
-  const { closeEditor, reorder, steps } = controller;
+  const { closeEditor, steps, updateSteps } = controller;
   const handleEditorOpenChange = useCallback(
     (open: boolean) => {
       if (!open) closeEditor();
@@ -77,9 +77,9 @@ export function WorkflowStructurePanel({
   const handleAddDependency = useCallback(
     (targetId: string, sourceId: string) => {
       const next = addStepDependency(steps, targetId, sourceId);
-      if (next !== steps) reorder(next);
+      if (next !== steps) updateSteps(next);
     },
-    [reorder, steps],
+    [steps, updateSteps],
   );
 
   // Step nodes in Graph view render their own inline warnings with one-click fixes;
@@ -102,9 +102,10 @@ export function WorkflowStructurePanel({
     <StepsList
       steps={controller.steps}
       onReorder={controller.reorder}
-      onRemove={controller.removeStepAt}
-      onEdit={controller.editStep}
-      onReplace={controller.replaceStepAt}
+      onRemove={controller.removeStepById}
+      onEdit={controller.editStepById}
+      onReplace={controller.replaceStepById}
+      onOpenGraph={() => setViewMode('graph')}
       issues={issues}
     />
   );
@@ -112,9 +113,8 @@ export function WorkflowStructurePanel({
   const flowEditor = (
     <WorkflowFlowEditor
       steps={controller.steps}
-      onUpdateSteps={controller.reorder}
+      onUpdateSteps={controller.updateSteps}
       onEditStep={controller.editStepById}
-      onRemoveStep={controller.removeStepById}
       onReplaceStep={controller.replaceStepById}
       stage={stage}
       issues={issues}

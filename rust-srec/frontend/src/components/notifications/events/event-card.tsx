@@ -6,10 +6,9 @@ import { Globe, Activity, Link2 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { Button } from '@/components/ui/button';
-import { EventIcon } from './event-icon';
 import { PayloadPreview } from './payload-preview';
 import { priorityLabel } from '@/lib/priority';
-import { eventTypeLabel } from '@/lib/notification-event-types';
+import { eventTypeMeta } from '@/lib/notification-event-types';
 import { formatRelativeTime } from '@/lib/datetime';
 
 const getPriorityStyles = (priority: number) => {
@@ -77,7 +76,7 @@ interface EventCardProps {
 export const EventCard = memo(({ event, onViewDetails }: EventCardProps) => {
   const { i18n } = useLingui();
   const styles = getPriorityStyles(event.priority);
-  const displayTitle = i18n._(eventTypeLabel(event.event_type));
+  const { label, icon: EventIcon } = eventTypeMeta(event.event_type);
 
   return (
     <DecoratedCard
@@ -112,7 +111,7 @@ export const EventCard = memo(({ event, onViewDetails }: EventCardProps) => {
               styles.icon,
             )}
           >
-            <EventIcon eventType={event.event_type} className="h-5 w-5" />
+            <EventIcon className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center gap-2 mb-0.5">
@@ -127,7 +126,7 @@ export const EventCard = memo(({ event, onViewDetails }: EventCardProps) => {
               </Badge>
             </div>
             <h4 className="text-[13px] font-bold leading-none tracking-tight text-foreground/90 group-hover:text-primary transition-colors">
-              {displayTitle}
+              {i18n._(label)}
             </h4>
           </div>
         </div>

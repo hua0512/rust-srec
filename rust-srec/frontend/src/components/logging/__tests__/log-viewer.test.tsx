@@ -7,21 +7,16 @@ import {
   LogLevel,
   WsMessageSchema,
 } from '@/api/proto/gen/log_event_pb.js';
+import { sessionQueryOptions } from '@/api/session';
 import { LogViewer } from '../log-viewer';
-import { renderWithProviders } from '@/test/render';
+import { newQueryClient, renderWithProviders } from '@/test/render';
 import { MockWebSocket } from '@/test/mock-websocket';
 import { testSession } from '@/test/session';
 
 const FLUSH_WINDOW_MS = 50;
 const MAX_LOG_ENTRIES = 500;
 
-const routeContext = vi.hoisted(() => ({
-  user: null as unknown,
-}));
-
-vi.mock('@tanstack/react-router', () => ({
-  useRouteContext: () => routeContext,
-}));
+vi.mock('@/server/functions/auth', () => ({ checkAuthFn: vi.fn() }));
 
 function emitLog(
   socket: MockWebSocket,
@@ -44,7 +39,12 @@ function emitLog(
 }
 
 function renderViewer() {
-  const utils = renderWithProviders(<LogViewer />);
+  const client = newQueryClient();
+  client.setQueryData(
+    sessionQueryOptions.queryKey,
+    testSession({ accessToken: 'token-a' }),
+  );
+  const utils = renderWithProviders(<LogViewer />, { client });
   const socket = MockWebSocket.instances[0];
   act(() => socket.emitOpen());
   return { ...utils, socket };
@@ -72,7 +72,6 @@ describe('LogViewer', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     MockWebSocket.instances = [];
-    routeContext.user = testSession({ accessToken: 'token-a' });
     vi.stubGlobal('WebSocket', MockWebSocket);
   });
 

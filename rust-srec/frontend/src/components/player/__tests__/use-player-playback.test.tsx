@@ -161,7 +161,10 @@ vi.mock('artplayer', () => ({ default: artplayerMock.MockArtplayer }));
 vi.mock('@/server/functions/parse', () => ({ resolveUrl: resolveUrlMock }));
 vi.mock('sonner', () => ({ toast: { error: toastErrorMock } }));
 vi.mock('@/utils/desktop', () => ({ isDesktopBuild: () => false }));
-vi.mock('@/utils/env', () => ({ BASE_URL: '/api' }));
+vi.mock('@/utils/env', () => ({
+  BASE_URL: '/api',
+  getBaseUrl: () => '/api',
+}));
 vi.mock('@/utils/session', () => ({ getDesktopAccessToken: () => null }));
 
 const defaultOptions: UsePlayerPlaybackOptions = {
@@ -460,6 +463,68 @@ describe('playback feedback and recovery', () => {
       'data-status',
       'connecting',
     );
+  });
+
+  it('keeps playing through a token renewal and resumes with it once the old one is refused', async () => {
+    const recording = (token: string) => (
+      <PlaybackHarness
+        {...defaultOptions}
+        url={`/api/media/1/content?token=${token}`}
+      />
+    );
+    const view = render(recording('old'));
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const player = artplayerMock.instances[0]!;
+    player.video.currentTime = 300;
+    act(() => player.emit('video:timeupdate'));
+
+    view.rerender(recording('new'));
+    await act(async () => {});
+    expect(artplayerMock.instances).toHaveLength(1);
+
+    // The failing element is reset before the error is reported.
+    player.video.currentTime = 0;
+    player.video.error = { code: 2 };
+    act(() => {
+      player.emit('video:timeupdate');
+      player.emit('error', new Error('refused'));
+    });
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(2));
+    const resumed = artplayerMock.instances[1]!;
+    expect(resumed.options.url).toBe('/api/media/1/content?token=new');
+    act(() => resumed.emit('video:loadedmetadata'));
+    expect(resumed.seekCalls).toEqual([300]);
+
+    // The current token failing too is a real error.
+    resumed.video.error = { code: 2 };
+    act(() => resumed.emit('error', new Error('refused')));
+    expect(view.container.firstElementChild).toHaveAttribute(
+      'data-error',
+      'network',
+    );
+    expect(artplayerMock.instances).toHaveLength(2);
+  });
+
+  it('leaves a file that cannot be played alone when the token is renewed', async () => {
+    const recording = (token: string) => (
+      <PlaybackHarness
+        {...defaultOptions}
+        url={`/api/media/1/content?token=${token}`}
+      />
+    );
+    const view = render(recording('old'));
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const player = artplayerMock.instances[0]!;
+    player.video.error = { code: 3 };
+    act(() => player.emit('error', new Error('decode')));
+
+    view.rerender(recording('new'));
+    await act(async () => {});
+    expect(view.container.firstElementChild).toHaveAttribute(
+      'data-error',
+      'media',
+    );
+    expect(artplayerMock.instances).toHaveLength(1);
   });
 
   it('keeps display titles separate from resolution URLs and passes source cookies', async () => {

@@ -39,7 +39,7 @@ function EditEnginePage() {
     );
   }
 
-  if (error || !engine) {
+  if (!engine) {
     return (
       <DetailLoadError
         title={<Trans>Error loading engine</Trans>}

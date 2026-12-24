@@ -17,10 +17,12 @@ export class BackendApiError extends Error {
       detail =
         fields.message || fields.detail || fields.error || JSON.stringify(body);
     } else {
+      // Markup is the error page of a proxy in between, not a message. HTTP/2
+      // has no status text, so the number may be all there is.
       detail =
-        typeof body === 'string' && body.length > 0
+        typeof body === 'string' && body.length > 0 && !/^\s*</.test(body)
           ? body
-          : `${status} ${statusText}`;
+          : `HTTP ${status} ${statusText}`.trimEnd();
     }
     super(String(detail));
     this.name = 'BackendApiError';

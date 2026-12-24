@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { msg } from '@lingui/core/macro';
+import { zodError } from '@/lib/zod-i18n';
 
 // --- Filter Schemas ---
 export const FilterTypeSchema = z.enum([
@@ -13,7 +15,10 @@ export type FilterType = z.infer<typeof FilterTypeSchema>;
 
 const TimeStringSchema = z
   .string()
-  .regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Expected time in HH:MM or HH:MM:SS format')
+  .regex(
+    /^\d{2}:\d{2}(:\d{2})?$/,
+    zodError(msg`Enter a time as HH:MM or HH:MM:SS`),
+  )
   .transform((t) => (t.length === 5 ? `${t}:00` : t));
 
 const normalizeTimeToHHMMSS = (value: unknown) => {

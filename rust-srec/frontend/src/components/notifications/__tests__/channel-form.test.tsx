@@ -1,9 +1,44 @@
-import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS } from '../channel-form';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+
+import { ChannelForm, DEFAULT_SETTINGS } from '../channel-form';
 import {
   EmailSettingsSchema,
+  type NotificationChannel,
   TelegramSettingsSchema,
 } from '@/api/schemas/notifications';
+import { updateChannel } from '@/server/functions/notifications';
+import { renderWithProviders } from '@/test/render';
+
+vi.mock('@/server/functions/notifications', () => ({
+  createChannel: vi.fn(),
+  updateChannel: vi.fn(),
+}));
+vi.mock('@/components/config/shared/proxy-route-picker', () => ({
+  GLOBAL_ROUTE_INHERIT: null,
+  ProxyRoutePicker: () => null,
+}));
+
+// The backend delivers to such a channel from Normal up, and a webhook created
+// here would start at Low.
+it('saves a channel stored without a priority at the one it already has', async () => {
+  const channel: NotificationChannel = {
+    id: '11111111-1111-1111-1111-111111111111',
+    name: 'Ops',
+    channel_type: 'Webhook',
+    settings: { url: 'https://example.com/hook', method: 'POST' },
+    proxy_route: { kind: 'inherit' },
+  };
+  renderWithProviders(
+    <ChannelForm channel={channel} open onOpenChange={() => {}} />,
+  );
+
+  fireEvent.click(await screen.findByRole('button', { name: /Save/ }));
+
+  await waitFor(() => expect(updateChannel).toHaveBeenCalled());
+  expect(
+    vi.mocked(updateChannel).mock.calls[0][0].data.data.settings,
+  ).toMatchObject({ min_priority: 5 });
+});
 
 describe('channel form defaults', () => {
   it('seeds Email with the keys EmailChannelSettings requires', () => {

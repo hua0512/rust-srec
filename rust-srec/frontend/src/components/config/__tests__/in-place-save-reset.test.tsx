@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { z } from 'zod';
 
@@ -351,6 +352,79 @@ describe('config editors reset dirty state after saving in place', () => {
     expect(client.getQueryData(queryKeys.engines.detail(engine.id))).toEqual(
       saved,
     );
+  });
+});
+
+describe('config editors keep unsaved edits when the stored record changes', () => {
+  function editStreamerCheck() {
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Network' }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    const field = screen.getByLabelText<HTMLInputElement>('Streamer Check');
+    fireEvent.change(field, { target: { value: '10' } });
+    return field;
+  }
+
+  function renderEditor(editor: ReactElement) {
+    const client = newQueryClient();
+    client.setQueryData(queryKeys.engines.list(), []);
+    return renderWithProviders(editor, { client });
+  }
+
+  it('merges a refetched platform, such as the one after a QR login', async () => {
+    const onSubmit = vi.fn();
+    const editor = (selection: unknown) => (
+      <PlatformEditor
+        platform={PlatformConfigSchema.parse({
+          id: 'platform-bigo',
+          name: 'bigo',
+          credential_selection: selection,
+        })}
+        onSubmit={onSubmit}
+        isUpdating={false}
+      />
+    );
+    const { rerender } = renderEditor(editor({ mode: 'inherit' }));
+    const field = editStreamerCheck();
+
+    const signedIn = { mode: 'fixed', credential_id: 'account-1' };
+    rerender(editor(signedIn));
+
+    expect(field.value).toBe('10');
+    expect(isGuardActive()).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      streamer_check_delay_ms: 10_000,
+      credential_selection: signedIn,
+    });
+  });
+
+  it('merges a refetched template', async () => {
+    const onSubmit = vi.fn();
+    const editor = (folder: string) => (
+      <TemplateEditor
+        template={TemplateSchema.parse({
+          id: 'tpl-1',
+          name: 'Default',
+          output_folder: folder,
+        })}
+        mode="edit"
+        onSubmit={onSubmit}
+        isSubmitting={false}
+      />
+    );
+    const { rerender } = renderEditor(editor('/old'));
+    editStreamerCheck();
+    rerender(editor('/new'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      streamer_check_delay_ms: 10_000,
+      output_folder: '/new',
+    });
   });
 });
 

@@ -1,7 +1,13 @@
 import { createServerFn } from '@/server/createServerFn';
 import { parseInput, validateWith } from '../validate';
 import { fetchBackend, LONG_BACKEND_TIMEOUT_MS } from '../api';
-import { backendPath, PathIdSchema } from '../backend-path';
+import { fetchAllPages } from '../all-pages';
+import {
+  backendPath,
+  PathIdSchema,
+  setPagination,
+  withQuery,
+} from '../backend-path';
 import {
   paginated,
   GlobalConfigSchema,
@@ -140,11 +146,13 @@ export const updatePlatformConfig = createServerFn({ method: 'POST' })
   });
 
 // --- Templates ---
-export const listTemplates = createServerFn({ method: 'GET' }).handler(
-  async () => {
-    const json = await fetchBackend('/templates');
-    return paginated(TemplateSchema).parse(json).items;
-  },
+export const listTemplates = createServerFn({ method: 'GET' }).handler(() =>
+  fetchAllPages(async (page) => {
+    const params = new URLSearchParams();
+    setPagination(params, page);
+    const json = await fetchBackend(withQuery('/templates', params));
+    return paginated(TemplateSchema).parse(json);
+  }),
 );
 
 export const getTemplate = createServerFn({ method: 'GET' })

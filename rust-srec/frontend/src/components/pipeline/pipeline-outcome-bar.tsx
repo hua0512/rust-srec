@@ -16,10 +16,10 @@ import {
   artifactKey,
   destinationKey,
   type LocalArtifact,
-  type OutputDestination,
   type PipelineOutcome,
   type RemovedItem,
 } from './pipeline-outcome';
+import type { OutputDestination } from './processor-file-effects';
 
 function localArtifactLabel(i18n: I18n, artifact: LocalArtifact): string {
   switch (artifact.kind) {

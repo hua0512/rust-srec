@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
+import { saveBlob, toastSave } from '@/lib/save-file';
 import { cn } from '@/lib/utils';
 import { exportConfig, importConfig } from '@/server/functions';
 import type { ImportResult } from '@/api/schemas/cloud-backup';
@@ -38,7 +39,6 @@ import {
   ImportResultSummary,
   RestoreSafetyOptions,
   invalidateAfterConfigImport,
-  triggerFileDownload,
 } from '../backup/restore-shared';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -71,8 +71,7 @@ export function BackupRestoreCard({ compact = false }: { compact?: boolean }) {
         type: 'application/json',
       });
       const date = new Date().toISOString().slice(0, 10);
-      triggerFileDownload(blob, `rust-srec-backup-${date}.json`);
-      toast.success(i18n._(msg`Configuration exported successfully`));
+      void toastSave(i18n, saveBlob(blob, `rust-srec-backup-${date}.json`));
     },
     onError: (error: Error) => {
       toast.error(error.message || i18n._(msg`Failed to export configuration`));

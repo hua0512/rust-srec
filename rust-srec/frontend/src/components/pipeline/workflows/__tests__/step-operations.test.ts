@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DagStepDefinition } from '@/api/schemas';
 import {
+  addStepDependency,
   appendStep,
   createStepId,
   moveStepBetween,
@@ -131,6 +132,13 @@ describe('pipeline DAG step operations', () => {
       { id: 'download-0', deps: ['upload-2'] },
       { id: 'remux-1', deps: ['download-0'] },
     ]);
+  });
+
+  it('refuses a dependency that would make two steps wait for each other', () => {
+    expect(addStepDependency(steps, 'download-0', 'upload-2')).toBe(steps);
+    expect(
+      addStepDependency(steps, 'upload-2', 'download-0')[2]?.depends_on,
+    ).toEqual(['remux-1', 'download-0']);
   });
 
   it('refuses to reorder branching, multi-root, or cyclic graphs', () => {

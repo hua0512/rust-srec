@@ -152,7 +152,10 @@ function PipelineJobsPage() {
     placeholderData: keepPreviousData,
   });
 
-  const pipelines: DagSummary[] = pipelinesData?.dags || [];
+  const pipelines: DagSummary[] = useMemo(
+    () => pipelinesData?.dags ?? [],
+    [pipelinesData],
+  );
   const totalPipelines = pipelinesData?.total || 0;
 
   const pageIds = useMemo(

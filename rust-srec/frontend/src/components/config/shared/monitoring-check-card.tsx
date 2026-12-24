@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import {
   FormControl,
   FormDescription,
-  FormField,
   FormItem,
   FormMessage,
 } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import { SettingsCard } from '../settings-card';
 import { Trans } from '@lingui/react/macro';
 import { Activity } from 'lucide-react';
@@ -21,6 +21,7 @@ import {
 } from './config-field';
 import { configPath } from './form-path';
 import { genericMemo } from '@/lib/generic-component';
+import { onNumberInputChange } from '@/lib/number-input';
 
 interface MonitoringCheckCardProps<TFieldValues extends FieldValues> {
   form: UseFormReturn<TFieldValues>;
@@ -61,7 +62,7 @@ function MonitoringCheckCardImpl<TFieldValues extends FieldValues>({
       contentClassName="space-y-4"
     >
       <div className="grid grid-cols-1 gap-6 @md:grid-cols-2 @2xl:grid-cols-3">
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(basePath, 'streamer_check_delay_ms')}
           render={({ field }) => (
@@ -87,7 +88,7 @@ function MonitoringCheckCardImpl<TFieldValues extends FieldValues>({
             </FormItem>
           )}
         />
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(basePath, 'offline_check_delay_ms')}
           render={({ field }) => (
@@ -111,7 +112,7 @@ function MonitoringCheckCardImpl<TFieldValues extends FieldValues>({
             </FormItem>
           )}
         />
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(basePath, 'offline_check_count')}
           render={({ field }) => (
@@ -124,10 +125,7 @@ function MonitoringCheckCardImpl<TFieldValues extends FieldValues>({
                   type="number"
                   min={1}
                   value={field.value ?? ''}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    field.onChange(v === '' ? null : Number(v));
-                  }}
+                  onChange={onNumberInputChange(field.onChange)}
                   placeholder={inheritedPlaceholder}
                   className={CONFIG_INPUT}
                 />

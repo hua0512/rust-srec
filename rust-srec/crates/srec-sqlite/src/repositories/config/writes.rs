@@ -1,4 +1,5 @@
 use super::super::credential_selections;
+use super::super::engines::{self, EngineSetting};
 use super::super::proxies::StepDocument;
 use super::super::row_write::{Mutation, RowWrite, WriteMode};
 use crate::models::{
@@ -19,6 +20,12 @@ pub async fn write_global(
             StepDocument::Pipelines(Layout::Pipeline, model.session_complete_pipeline.as_deref()),
             StepDocument::Pipelines(Layout::Pipeline, model.paired_segment_pipeline.as_deref()),
         ],
+    )
+    .await?;
+    let default_download_engine = engines::writable_reference(
+        connection,
+        EngineSetting::Global,
+        &model.default_download_engine,
     )
     .await?;
     let mutation = match mode {
@@ -56,11 +63,7 @@ pub async fn write_global(
     )?;
     row.field("offline_check_delay_ms", model.offline_check_delay_ms, true)?;
     row.field("offline_check_count", model.offline_check_count, true)?;
-    row.field(
-        "default_download_engine",
-        &model.default_download_engine,
-        true,
-    )?;
+    row.field("default_download_engine", &default_download_engine, true)?;
     row.field("default_extractor", &model.default_extractor, true)?;
     row.field(
         "max_concurrent_cpu_jobs",
@@ -195,6 +198,14 @@ pub async fn write_template(
         ],
     )
     .await?;
+    let download_engine = engines::writable_optional(
+        connection,
+        EngineSetting::Template(&model.id),
+        model.download_engine.as_deref(),
+    )
+    .await?;
+    let engines_override =
+        engines::writable_overrides(connection, model.engines_override.as_deref()).await?;
     let mut platform_overrides = model.platform_overrides.clone();
     let selections = credential_selections::take_overrides(&mut platform_overrides)?;
     let mut row = RowWrite::new("template_config", mutation, &model.id)?;
@@ -217,9 +228,9 @@ pub async fn write_template(
     row.field("danmu_statistics", &model.danmu_statistics, true)?;
     row.field("platform_overrides", &platform_overrides, true)?;
     row.field("download_retry_policy", &model.download_retry_policy, true)?;
-    row.field("download_engine", &model.download_engine, true)?;
+    row.field("download_engine", &download_engine, true)?;
     row.field("extractor", &model.extractor, true)?;
-    row.field("engines_override", &model.engines_override, true)?;
+    row.field("engines_override", &engines_override, true)?;
     row.field(
         "stream_selection_config",
         &model.stream_selection_config,
@@ -293,6 +304,12 @@ pub async fn write_platform(
         ],
     )
     .await?;
+    let download_engine = engines::writable_optional(
+        connection,
+        EngineSetting::Platform(&model.id),
+        model.download_engine.as_deref(),
+    )
+    .await?;
     let mut row = RowWrite::new("platform_config", mutation, &model.id)?;
     row.field("platform_name", &model.platform_name, true)?;
     row.field(
@@ -313,7 +330,7 @@ pub async fn write_platform(
         &model.output_filename_template,
         true,
     )?;
-    row.field("download_engine", &model.download_engine, true)?;
+    row.field("download_engine", &download_engine, true)?;
     row.field("extractor", &model.extractor, true)?;
     row.field(
         "stream_selection_config",
@@ -376,6 +393,8 @@ pub async fn import_platform(
     write_platform(connection, model, WriteMode::Import, selection).await
 }
 
+/// Removes the row whatever uses it: a caller that keeps the settings has to
+/// check first that none of them names this engine.
 pub async fn delete_engine(
     connection: &mut sqlx::SqliteConnection,
     id: &str,

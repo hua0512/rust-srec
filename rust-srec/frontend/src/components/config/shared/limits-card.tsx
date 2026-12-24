@@ -1,10 +1,10 @@
 import {
   FormControl,
   FormDescription,
-  FormField,
   FormItem,
   FormMessage,
 } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import { SettingsCard } from '../settings-card';
 import { Trans } from '@lingui/react/macro';
 import { Shield } from 'lucide-react';
@@ -39,7 +39,7 @@ function LimitsCardImpl<TFieldValues extends FieldValues>({
       iconBgColor="bg-red-500/10"
       contentClassName="grid grid-cols-1 gap-6 @sm:grid-cols-2 @2xl:grid-cols-3"
     >
-      <FormField
+      <InheritableFormField
         control={form.control}
         name={configPath<TFieldValues>(basePath, 'max_download_duration_secs')}
         render={({ field }) => (
@@ -51,7 +51,7 @@ function LimitsCardImpl<TFieldValues extends FieldValues>({
               <InputWithUnit
                 value={field.value ?? null}
                 onChange={field.onChange}
-                unitType="duration"
+                unitType="whole-seconds"
                 placeholder={i18n._(msg`Global Default`)}
                 className={CONFIG_INPUT}
               />
@@ -63,7 +63,7 @@ function LimitsCardImpl<TFieldValues extends FieldValues>({
           </FormItem>
         )}
       />
-      <FormField
+      <InheritableFormField
         control={form.control}
         name={configPath<TFieldValues>(basePath, 'min_segment_size_bytes')}
         render={({ field }) => (
@@ -90,7 +90,7 @@ function LimitsCardImpl<TFieldValues extends FieldValues>({
           </FormItem>
         )}
       />
-      <FormField
+      <InheritableFormField
         control={form.control}
         name={configPath<TFieldValues>(basePath, 'max_part_size_bytes')}
         render={({ field }) => (

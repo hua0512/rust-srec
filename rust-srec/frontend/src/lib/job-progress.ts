@@ -2,12 +2,9 @@ import type { I18n, MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 
 import type { JobPhase, JobProgressSnapshot } from '@/api/schemas/session';
-import {
-  PROCESSOR_META,
-  resolveProcessorType,
-} from '@/components/pipeline/constants';
 import { formatLocalizedDuration } from '@/lib/datetime';
 import { formatSpeed, formatTimecode } from '@/lib/format';
+import { PROCESSOR_META, resolveProcessorType } from '@/lib/processors';
 import { formatUploadBytes } from '@/lib/upload-format';
 import type { JobView, UploadProgressInput, UploadView } from '@/store/uploads';
 

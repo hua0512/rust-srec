@@ -2143,6 +2143,103 @@ async fn recovery_finishes_an_ended_session_reached_only_through_an_in_flight_da
     assert_eq!(session_complete.len(), 1, "{session_complete:?}");
 }
 
+/// A restart between a finished paired DAG and the end of the session loses
+/// none of what that DAG made, and a failed one adds nothing.
+#[tokio::test]
+async fn recovery_hands_finished_paired_outputs_to_the_session_pipeline() {
+    let session_id = "restarted";
+    let streamer_id = "streamer-1";
+    let session_pipeline = DagPipelineDefinition::new(
+        "session",
+        vec![DagStep::new(
+            "session-step",
+            PipelineStep::inline("remux", serde_json::json!({})),
+        )],
+    );
+    let (_config_repo, streamer_repo, config_service) =
+        configured_recovery_services(streamer_id, None, &session_pipeline).await;
+    let session_repo = Arc::new(TestSessionRepository::new(None));
+    session_repo.insert_session(test_session(
+        session_id,
+        streamer_id,
+        Some(jiff::Timestamp::now().as_millisecond()),
+    ));
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
+    let dag_repo = Arc::new(TestDagRepository::new());
+    let finished = |source: &str, index: u32, status: DagExecutionStatus, output: &str| {
+        std::fs::write(path(output), output).unwrap();
+        let dag = test_coordination_dag(session_id, streamer_id, status, source, index);
+        let mut step = DagStepExecutionDbModel::new(&dag.id, "A", &[]);
+        step.outputs = Some(serde_json::to_string(&[path(output)]).unwrap());
+        dag_repo
+            .steps
+            .lock()
+            .expect("lock poisoned")
+            .insert(dag.id.clone(), vec![step]);
+        dag_repo.insert(dag);
+    };
+    for index in 0..2 {
+        let done = DagExecutionStatus::Completed;
+        finished("video", index, done, &format!("{index}.mp4"));
+        finished("danmu", index, done, &format!("{index}.xml"));
+    }
+    finished("paired", 0, DagExecutionStatus::Completed, "0_burnin.mp4");
+    finished("paired", 1, DagExecutionStatus::Failed, "1_partial.mp4");
+    let in_flight = test_coordination_dag(
+        session_id,
+        streamer_id,
+        DagExecutionStatus::Processing,
+        "video",
+        2,
+    );
+    let in_flight_id = in_flight.id.clone();
+    dag_repo.insert(in_flight);
+
+    let (sess_port, cfg_port) = wired_ports(session_repo, streamer_repo, config_service);
+    let manager = PipelineManager::with_repository(
+        PipelineManagerConfig::default(),
+        Arc::new(TestJobRepository::new()),
+    )
+    .with_session_port(sess_port)
+    .with_config_port(cfg_port)
+    .with_dag_repository(dag_repo.clone());
+    manager.recover_pipeline_coordination().await.unwrap();
+    manager
+        .handle_dag_completion(DagCompletionInfo {
+            dag_id: in_flight_id,
+            streamer_id: Some(streamer_id.to_string()),
+            session_id: Some(session_id.to_string()),
+            succeeded: true,
+            leaf_outputs: vec![path("2.mp4")],
+        })
+        .await;
+
+    let dags = dag_repo
+        .list_dags(None, Some(session_id), 20, 0)
+        .await
+        .unwrap();
+    let manifest: serde_json::Value = dags
+        .iter()
+        .find(|dag| dag.segment_source.as_deref() == Some("session_complete"))
+        .and_then(|dag| dag.input_manifest.as_deref())
+        .map(|raw| serde_json::from_str(raw).unwrap())
+        .expect("the session-complete DAG stores its manifest");
+    assert_eq!(
+        manifest["segments"],
+        serde_json::json!([
+            {
+                "segment_index": 0,
+                "video": [path("0.mp4")],
+                "danmu": [path("0.xml")],
+                "paired": [path("0_burnin.mp4")],
+            },
+            { "segment_index": 1, "video": [path("1.mp4")], "danmu": [path("1.xml")] },
+            { "segment_index": 2, "video": [path("2.mp4")], "danmu": [] },
+        ])
+    );
+}
+
 /// The drain returns only once the job it was waiting on leaves `PROCESSING`.
 /// The repositories are in memory, so paused time skips the poll gaps.
 #[tokio::test(start_paused = true)]

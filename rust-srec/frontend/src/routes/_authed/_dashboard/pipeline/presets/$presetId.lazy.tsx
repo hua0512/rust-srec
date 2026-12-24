@@ -136,7 +136,7 @@ function EditPresetPage() {
     );
   }
 
-  if (error || !preset) {
+  if (!preset) {
     return (
       <DetailLoadError
         title={<Trans>Error loading preset</Trans>}

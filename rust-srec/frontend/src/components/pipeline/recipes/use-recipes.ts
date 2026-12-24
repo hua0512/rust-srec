@@ -1,6 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
-import { STAGES, type PipelineRecipe, type Stage } from '@/api/schemas';
+import {
+  STAGES,
+  type JobPreset,
+  type PipelineRecipe,
+  type Stage,
+} from '@/api/schemas';
+import { fetchAllPages } from '@/server/all-pages';
 import {
   createPipelinePreset,
   createPipelineRecipe,
@@ -39,16 +45,22 @@ export function usePipelineRecipes(
   });
 }
 
-/** Loads job presets once so recipe cards and the wizard can compute accurate outcome summaries. */
+/** Loads all job presets once so recipe cards and the wizard can compute accurate outcome summaries. */
 export function useRecipeJobPresets(enabled = true) {
   const { data } = useQuery({
-    queryKey: queryKeys.jobPresets.list({ limit: 100, offset: 0 }),
-    queryFn: () => listJobPresets({ data: { limit: 100, offset: 0 } }),
+    queryKey: queryKeys.jobPresets.list({ all: true }),
+    queryFn: () =>
+      fetchAllPages(async (page) => {
+        const { presets, total } = await listJobPresets({ data: page });
+        return { items: presets, total };
+      }),
     staleTime: 60_000,
     enabled,
   });
-  return data?.presets ?? [];
+  return data ?? NO_PRESETS;
 }
+
+const NO_PRESETS: readonly JobPreset[] = [];
 
 const STAGE_SUFFIX: Record<Stage, string> = {
   segment: 'Every part',

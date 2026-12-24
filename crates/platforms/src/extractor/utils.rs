@@ -31,6 +31,12 @@ pub fn extras_get_str<'a>(extras: Option<&'a Value>, key: &str) -> Option<&'a st
     extras.and_then(|e| e.get(key)).and_then(|v| v.as_str())
 }
 
+/// Like [`extras_get_str`], for options where an empty text means the option is not set.
+#[inline]
+pub fn extras_get_non_empty_str<'a>(extras: Option<&'a Value>, key: &str) -> Option<&'a str> {
+    extras_get_str(extras, key).filter(|value| !value.is_empty())
+}
+
 #[inline]
 pub fn extras_get_bool(extras: Option<&Value>, key: &str) -> Option<bool> {
     extras.and_then(|e| e.get(key)).and_then(|v| {

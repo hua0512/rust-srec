@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DialogForm } from '@/components/shared/dialog-form';
 
 export interface SaveAsPresetDraft {
   processor: string;
@@ -83,7 +84,7 @@ function SaveAsPresetDialogForm({
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <DialogForm onSubmit={handleSubmit}>
       <DialogHeader>
         <DialogTitle>
           <Trans>Save as action preset</Trans>
@@ -155,7 +156,7 @@ function SaveAsPresetDialogForm({
           )}
         </Button>
       </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

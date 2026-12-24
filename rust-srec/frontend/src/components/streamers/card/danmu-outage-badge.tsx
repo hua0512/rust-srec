@@ -1,14 +1,12 @@
 import { Trans } from '@lingui/react/macro';
-import { useLingui } from '@lingui/react';
 import { Clock, MessageSquareOff } from 'lucide-react';
 
 import { StatusInfoTooltip } from '@/components/shared/status-info-tooltip';
-import { formatRelativeTime } from '@/lib/datetime';
+import { RelativeTime } from './relative-time';
 import { StatusPill } from './stream-status-badge';
 
 /** Beside the status of a streamer whose recording has lost its chat connection. */
 export function DanmuOutageBadge({ downSince }: { downSince: string }) {
-  const { i18n } = useLingui();
   return (
     <StatusPill
       className="gap-1 bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400 dark:border-amber-400/30"
@@ -33,7 +31,7 @@ export function DanmuOutageBadge({ downSince }: { downSince: string }) {
               </span>
             </div>
             <span className="font-mono text-[10px] font-bold text-amber-700 dark:text-amber-400">
-              {formatRelativeTime(new Date(downSince), i18n.locale)}
+              <RelativeTime date={downSince} />
             </span>
           </div>
         </StatusInfoTooltip>

@@ -61,6 +61,7 @@ import { getMediaUrl } from '@/lib/url';
 import type { ComponentHealth, PipelineStats } from '@/api/schemas/system';
 import type { Session } from '@/api/schemas/session';
 import { type ReactNode, memo, useMemo, useState } from 'react';
+import { useAccessToken } from '@/hooks/use-access-token';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { useStreamerMutations } from '@/hooks/use-streamer-mutations';
 import { sumActiveDownloadSpeed, useDownloadStore } from '@/store/downloads';
@@ -472,11 +473,10 @@ function Dashboard() {
     refetchInterval: 10000,
   });
 
-  const { user } = Route.useRouteContext();
+  const accessToken = useAccessToken();
   const mounted = useHydrated();
   const { i18n } = useLingui();
   const queryClient = useQueryClient();
-  const accessToken = user?.token?.access_token;
 
   // `/api/sessions` returns rows ordered by `start_time DESC`, whereas each
   // card surfaces when the recording finished; sort the completed slice by

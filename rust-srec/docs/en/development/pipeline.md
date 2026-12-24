@@ -147,6 +147,15 @@ video per job; a second copy of the same recording in the same job is passed
 through with a note. No file is written next to the recordings; `_inputs.json` files left by earlier versions are unused and can
 be deleted.
 
+A session-complete pipeline also receives the leaf outputs of every paired
+pipeline that completed, listed per segment as `paired` in the session pairing.
+Videos among them follow the segments' own videos, and the rest follow the
+danmaku inputs. For such a segment, its own files that no longer exist are
+dropped, and so is a paired output that is a plain copy of a file still in
+place. A segment whose paired pipeline failed or never ran contributes only its
+own files, and a file missing from it fails the step that needs it. When nothing
+is left for any segment, the session-complete pipeline is not created.
+
 Normal completion and restart recovery collect leaf outputs in DAG definition
 order, keeping the first occurrence of each path with case folding on Windows
 and macOS.

@@ -23,6 +23,7 @@ fn job_state_round_trips_the_manifest() {
             segment_index: 0,
             video: vec!["/rec/0.mp4".to_string()],
             danmu: vec!["/rec/0.xml".to_string()],
+            paired: Vec::new(),
         }],
     ));
     let mut job = Job::new("remux", vec!["/rec/0.mp4".to_string()], vec![], "s", "sess");

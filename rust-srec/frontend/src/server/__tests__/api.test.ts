@@ -2,7 +2,7 @@ import { BackendApiError } from '@/lib/api-error';
 import { fetchBackend } from '../api';
 
 const refreshAuthTokenGlobalMock = vi.hoisted(() => vi.fn());
-const useAppSessionMock = vi.hoisted(() => vi.fn());
+const getAppSessionMock = vi.hoisted(() => vi.fn());
 const getRequestMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../tokenRefresh', () => ({
@@ -10,7 +10,7 @@ vi.mock('../tokenRefresh', () => ({
 }));
 
 vi.mock('@/utils/session.server', () => ({
-  useAppSession: useAppSessionMock,
+  getAppSession: getAppSessionMock,
 }));
 
 vi.mock('@tanstack/react-start/server', () => ({
@@ -34,7 +34,7 @@ describe('fetchBackend', () => {
       update: vi.fn(),
       clear: vi.fn(),
     };
-    useAppSessionMock.mockResolvedValue(session);
+    getAppSessionMock.mockResolvedValue(session);
     refreshAuthTokenGlobalMock.mockResolvedValue({
       status: 'refreshed',
       accessToken: 'new-token',

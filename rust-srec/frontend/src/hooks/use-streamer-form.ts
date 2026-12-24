@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import { danmuStatisticsFormValue } from '@/components/config/shared/danmu-statistics-value';
 import { platformOptionsFormValue } from '@/components/config/platforms/platform-options-value';
 import { getPlatformFromUrl } from '@/lib/platform';
+import { useFormRecordSync } from '@/hooks/use-form-record-sync';
 
 type Streamer = NonNullable<Awaited<ReturnType<typeof getStreamer>>>;
 
@@ -31,7 +32,7 @@ export type StreamerPayload = z.infer<typeof CreateStreamerSchema>;
 interface UseStreamerFormOptions {
   /**
    * The streamer being edited. Omitted in create mode, where the form starts from defaults.
-   * Changes to this object reset the form, so a background refetch does not strand stale values.
+   * Live updates replace this object often; see `useFormRecordSync` for what the form takes over.
    */
   streamer?: Streamer;
 }
@@ -89,11 +90,7 @@ export function useStreamerForm({ streamer }: UseStreamerFormOptions = {}) {
     reValidateMode: 'onBlur',
   });
 
-  const { reset } = form;
-
-  useEffect(() => {
-    if (streamer) reset(defaultValues);
-  }, [streamer, defaultValues, reset]);
+  useFormRecordSync(form, streamer?.id, defaultValues);
 
   /** Normalize the URL in place (trimming and prepending https:// when needed) and validate it. */
   const trimAndValidateUrl = useCallback(async (): Promise<string | null> => {

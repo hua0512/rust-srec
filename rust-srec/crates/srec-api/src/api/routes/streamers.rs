@@ -334,6 +334,22 @@ fn parse_user_streamer_url(raw: &str) -> ApiResult<(String, StreamerUrl)> {
     Ok((normalized, url))
 }
 
+/// Checks the pipelines of a streamer's configuration against the document
+/// already stored for it.
+fn check_config_pipelines(
+    requested: Option<&serde_json::Value>,
+    stored: Option<&str>,
+) -> ApiResult<()> {
+    let Some(requested) = requested else {
+        return Ok(());
+    };
+    let stored = stored
+        .and_then(|text| serde_json::from_str(text).ok())
+        .map(|document| super::config::document_pipelines("", &document))
+        .unwrap_or_default();
+    super::config::check_pipelines(&super::config::document_pipelines("", requested), &stored)
+}
+
 #[utoipa::path(
     post,
     path = "/api/streamers",
@@ -352,6 +368,7 @@ pub async fn create_streamer(
     ApiJson(request): ApiJson<CreateStreamerRequest>,
 ) -> ApiResult<(StatusCode, Json<StreamerResponse>)> {
     let (stored_url, url) = parse_user_streamer_url(&request.url)?;
+    check_config_pipelines(request.streamer_specific_config.as_ref(), None)?;
 
     // Get streamer manager from state
     let streamer_manager = &state.streamer_manager;
@@ -415,7 +432,9 @@ pub async fn create_streamer(
     };
 
     // Create streamer using manager
-    streamer_manager.create_streamer(metadata.clone()).await?;
+    streamer_manager.create_streamer(metadata).await?;
+    // The write stores an engine's id where the request gave its name.
+    let metadata = live_streamer(streamer_manager, &id)?;
 
     Ok((
         StatusCode::CREATED,
@@ -783,6 +802,10 @@ pub async fn update_streamer(
 
     let current = live_streamer(streamer_manager, &id)?;
     let current_state = Some(current.state);
+    check_config_pipelines(
+        request.streamer_specific_config.as_ref(),
+        current.streamer_specific_config.as_deref(),
+    )?;
 
     let parsed_url = request
         .url

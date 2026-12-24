@@ -380,6 +380,8 @@ pub struct GlobalConfigResponse {
     pub proxy_route: crate::proxies::ProxyRoute,
     pub offline_check_delay_ms: u64,
     pub offline_check_count: u32,
+    /// Engine ID, or an engine type (`mesio`, `ffmpeg`, `streamlink`) for the
+    /// built-in engine. A request may give an engine's name; its ID is stored.
     pub default_download_engine: String,
     /// Extractor selection ("auto" or "streamlink"); `None` resolves to auto.
     pub default_extractor: Option<String>,
@@ -443,6 +445,8 @@ pub struct UpdateGlobalConfigRequest {
     pub notification_event_log_retention_days: Option<serde_json::Value>,
     pub output_retention_days: Option<serde_json::Value>,
     pub output_retention_delete_files: Option<bool>,
+    /// Engine ID, or an engine type (`mesio`, `ffmpeg`, `streamlink`) for the
+    /// built-in engine. A request may give an engine's name; its ID is stored.
     pub default_download_engine: Option<serde_json::Value>,
     pub default_extractor: Option<serde_json::Value>,
     pub record_danmu: Option<serde_json::Value>,
@@ -520,6 +524,8 @@ pub struct PlatformConfigResponse {
     pub proxy_config: Option<serde_json::Value>,
     pub output_folder: Option<String>,
     pub output_filename_template: Option<String>,
+    /// Engine ID or engine type, as in the global configuration; `None`
+    /// inherits. A request may give an engine's name; its ID is stored.
     pub download_engine: Option<String>,
     /// Extractor selection ("auto" or "streamlink"); `None` inherits the global default.
     pub extractor: Option<String>,
@@ -609,6 +615,8 @@ pub struct CreateTemplateRequest {
     pub output_folder: Option<String>,
     pub output_filename_template: Option<String>,
     pub output_file_format: Option<String>,
+    /// Engine ID or engine type, as in the global configuration; `None`
+    /// inherits. A request may give an engine's name; its ID is stored.
     pub download_engine: Option<String>,
     /// Extractor selection ("auto" or "streamlink"); `None` inherits the platform value.
     pub extractor: Option<String>,
@@ -652,6 +660,8 @@ pub struct UpdateTemplateRequest {
     pub output_folder: Option<String>,
     pub output_filename_template: Option<String>,
     pub output_file_format: Option<String>,
+    /// Engine ID or engine type, as in the global configuration; `None`
+    /// inherits. A request may give an engine's name; its ID is stored.
     pub download_engine: Option<String>,
     /// Extractor selection ("auto" or "streamlink"); `None` inherits the platform value.
     pub extractor: Option<String>,
@@ -696,6 +706,8 @@ pub struct TemplateResponse {
     pub output_folder: Option<String>,
     pub output_filename_template: Option<String>,
     pub output_file_format: Option<String>,
+    /// Engine ID or engine type, as in the global configuration; `None`
+    /// inherits. A request may give an engine's name; its ID is stored.
     pub download_engine: Option<String>,
     /// Extractor selection ("auto" or "streamlink"); `None` inherits the platform value.
     pub extractor: Option<String>,

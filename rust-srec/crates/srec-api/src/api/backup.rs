@@ -466,6 +466,8 @@ pub struct ImportRequest {
 pub struct ImportResult {
     pub success: bool,
     pub message: String,
+    /// What was applied differently from the backup, or could not be applied.
+    pub warnings: Vec<String>,
     pub stats: ImportStats,
 }
 

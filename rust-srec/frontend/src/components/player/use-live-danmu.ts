@@ -1,5 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import { sessionQueryOptions } from '@/api/session';
+import { useAccessToken } from '@/hooks/use-access-token';
 import { useAuthedWebSocket } from '@/hooks/use-authed-websocket';
 import type { LiveDanmuItem } from './danmu-overlay';
 
@@ -47,14 +46,10 @@ export function useLiveDanmu(
   onItems: (items: LiveDanmuItem[]) => void,
   onExpired?: () => void,
 ): void {
-  const { data: session } = useQuery({
-    ...sessionQueryOptions,
-    enabled: typeof window !== 'undefined',
-  });
-  const token = session?.token?.access_token;
+  const accessToken = useAccessToken();
 
   useAuthedWebSocket({
-    accessToken: token,
+    accessToken,
     path: `/parse/danmu/ws?handle=${encodeURIComponent(handle)}`,
     debugLabel: 'DANMU WS',
     onMessage: (event) => {

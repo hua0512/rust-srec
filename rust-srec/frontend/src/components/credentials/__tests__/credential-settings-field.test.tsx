@@ -109,15 +109,15 @@ it('marks the selection unsaved until the form is saved with it', async () => {
   );
   await screen.findByRole('button', { name: 'Change' });
   expect(screen.queryByText('Unsaved')).not.toBeInTheDocument();
-  act(() =>
-    form?.setValue(
-      'credential_selection',
-      { mode: 'none' },
-      {
-        shouldDirty: true,
-      },
-    ),
-  );
+  const select = (selection: unknown) =>
+    act(() =>
+      form?.setValue('credential_selection', selection, { shouldDirty: true }),
+    );
+  select({ ...saved, anonymous_fallback: true });
+  expect(await screen.findByText('Unsaved')).toBeInTheDocument();
+  select({ ...saved, anonymous_fallback: false });
+  expect(screen.queryByText('Unsaved')).not.toBeInTheDocument();
+  select({ mode: 'none' });
   expect(await screen.findByText('Unsaved')).toBeInTheDocument();
   act(() => form?.reset({ credential_selection: { mode: 'none' } }));
   await waitFor(() =>

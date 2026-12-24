@@ -1,10 +1,10 @@
 import {
   FormControl,
   FormDescription,
-  FormField,
   FormItem,
   FormLabel,
 } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import {
   Select,
   SelectContent,
@@ -55,7 +55,7 @@ function RecordDanmuCardImpl<TFieldValues extends FieldValues>({
       contentClassName="space-y-4"
     >
       {danmuUnsupported && <DanmuUnsupportedAlert />}
-      <FormField
+      <InheritableFormField
         control={form.control}
         name={configPath<TFieldValues>(basePath, 'record_danmu')}
         render={({ field }) => (
@@ -70,11 +70,7 @@ function RecordDanmuCardImpl<TFieldValues extends FieldValues>({
             </div>
             <Select
               value={
-                field.value === null || field.value === undefined
-                  ? 'null'
-                  : field.value
-                    ? 'true'
-                    : 'false'
+                field.value === null ? 'null' : field.value ? 'true' : 'false'
               }
               onValueChange={(v) => {
                 if (v === 'null') field.onChange(null);

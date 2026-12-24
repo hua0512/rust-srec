@@ -123,6 +123,24 @@ pub(crate) fn open_validated_directory(app: &tauri::AppHandle, dir: &Path) -> Re
         .map_err(|e| format!("Failed to open '{dir_str}': {e}"))
 }
 
+/// Hand a playable media file to the system's default player.
+async fn open_media_file(
+    app: &tauri::AppHandle,
+    file_type: String,
+    path: PathBuf,
+) -> Result<(), String> {
+    let open_path = tauri::async_runtime::spawn_blocking(move || {
+        resolve_playable_media_path(&file_type, &path)
+    })
+    .await
+    .map_err(|e| format!("Failed to check the recording file: {e}"))??;
+
+    let path_str = open_path.to_string_lossy().into_owned();
+    app.opener()
+        .open_path(path_str.clone(), None::<&str>)
+        .map_err(|e| format!("Failed to open '{path_str}': {e}"))
+}
+
 #[tauri::command]
 pub async fn open_recording_in_player(
     app: tauri::AppHandle,
@@ -147,16 +165,33 @@ pub async fn open_recording_in_player(
         .await
         .map_err(|e| format!("Recording not found: {e}"))?;
 
-    let open_path = tauri::async_runtime::spawn_blocking(move || {
-        resolve_playable_media_path(&file_type, &path)
-    })
-    .await
-    .map_err(|e| format!("Failed to check the recording file: {e}"))??;
+    open_media_file(&app, file_type, path).await
+}
 
-    let path_str = open_path.to_string_lossy().into_owned();
-    app.opener()
-        .open_path(path_str.clone(), None::<&str>)
-        .map_err(|e| format!("Failed to open '{path_str}': {e}"))
+/// Open one output file of a direct download, named by the download's ID and
+/// the file's position in it.
+#[tauri::command]
+pub async fn open_direct_download_in_player(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, DesktopBackendState>,
+    download_id: String,
+    file_index: usize,
+) -> Result<(), String> {
+    if state.active_backend_mode != BackendMode::Local {
+        return Err("Not available when connected to a remote server".to_string());
+    }
+
+    let container = state
+        .backend()
+        .ok_or_else(|| "Backend is not ready yet".to_string())?;
+
+    let path = container
+        .direct_download_file_path(download_id.trim(), file_index)
+        .await
+        .map_err(|e| format!("Download not found: {e}"))?;
+
+    // A direct download records only streams, so its files carry no type.
+    open_media_file(&app, "VIDEO".to_string(), path).await
 }
 
 #[tauri::command]

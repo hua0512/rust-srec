@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans } from '@lingui/react/macro';
 import {
   AlertCircle,
@@ -47,7 +47,10 @@ import { INHERIT_ROUTE, type ProxyRoute } from '@/api/schemas/proxies';
 import { ProxyRoutePicker } from '@/components/config/shared/proxy-route-picker';
 import { sameRoute } from '@/components/proxies/proxy-route-label';
 import { Callout } from '@/components/shared/callout';
-import { platformCapabilitiesQueryOptions } from '@/api/credential-profiles';
+import {
+  invalidateCredentialQueries,
+  platformCapabilitiesQueryOptions,
+} from '@/api/credential-profiles';
 import { errorBody, errorDetails, hasErrorCode } from '@/lib/api-error';
 
 /** An account that inherits follows the route of the recording using it. */
@@ -110,6 +113,7 @@ export function ProfileEditorDialog({
   onSaved: () => void;
   onQr: (label: string, proxyRoute: ProxyRoute) => void;
 }) {
+  const queryClient = useQueryClient();
   const [label, setLabel] = useState(profile?.profile.label ?? '');
   const labelInput = useRef<HTMLInputElement>(null);
   // A new account always needs material; an edit replaces it only on request.
@@ -175,6 +179,8 @@ export function ProfileEditorDialog({
         });
     },
     onSuccess: onSaved,
+    // Opened again, the dialog then starts from the account's current version.
+    onError: () => void invalidateCredentialQueries(queryClient, platformId),
   });
   return (
     <Dialog

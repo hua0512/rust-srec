@@ -11,6 +11,7 @@ import {
   type Stage,
   type ValidationIssue,
 } from '@/api/schemas';
+import { resolveProcessorType } from '@/components/pipeline/constants';
 import { computePipelineOutcome } from '@/components/pipeline/pipeline-outcome';
 import { PipelineOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
 import { PipelinePreviewDialog } from '@/components/pipeline/preview/pipeline-preview-dialog';
@@ -58,6 +59,7 @@ import { PipelineRecipeBar } from './pipeline-recipe-bar';
 import {
   readSlotSteps,
   sameSlotValue,
+  slotInherits,
   slotValue,
   writeSlotSteps,
   type SlotStorage,
@@ -79,7 +81,8 @@ function stepUsesDanmu(
       : step.type === 'preset'
         ? presetProcessorMap.get(step.name)
         : undefined;
-  return processor === 'danmaku_factory' || processor === 'ass_burnin';
+  const type = processor && resolveProcessorType(processor);
+  return type === 'danmaku_factory' || type === 'ass_burnin';
 }
 
 interface PipelineLifecycleCanvasProps<TFieldValues extends FieldValues> {
@@ -496,7 +499,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         toastDescription,
       }: {
         enableDanmu?: boolean;
-        /** When true, stages left empty by a recipe/wizard that were inheriting parent steps write an explicit empty DAG to stop fallback instead of keeping the parent stage running. */
+        /** Whether a stage that inherits steps and is left empty stops inheriting them. */
         overrideInheritedEmpty?: boolean;
         toastTitle: string;
         toastDescription?: string;
@@ -517,15 +520,16 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         const name = fieldFor(stage);
         if (!name) continue;
         const previous: unknown = form.getValues(name);
-        const baseStorage = storageFor(stage);
-        const stopInherited =
-          overrideInheritedEmpty &&
-          nextStages[stage].length === 0 &&
-          effective[stage].inherits &&
-          effective[stage].steps.length > 0;
+        const storage = storageFor(stage);
+        // `null` makes a stage inherit. A stage that did not inherit before
+        // would start running its parent's steps, so it gets an explicit empty
+        // DAG when nothing is left to run there.
+        const keepsInheriting =
+          slotInherits(previous, storage) &&
+          !(overrideInheritedEmpty && effective[stage].steps.length > 0);
         const next = slotValue(
           nextStages[stage],
-          stopInherited ? { ...baseStorage, emptyValue: 'dag' } : baseStorage,
+          keepsInheriting ? storage : { ...storage, emptyValue: 'dag' },
         );
         snapshots.push({ name, previous, next });
         setConfigValue(form, name, next, options);
@@ -571,7 +575,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
 
   const handleUseQuickRecipe = useCallback(
     (recipe: PipelineRecipe) => {
-      const plan = planRecipeApplication([recipe]);
+      const plan = planRecipeApplication([recipe], presets);
       const enableDanmu =
         !danmuUnsupported &&
         plan.requiresDanmu &&
@@ -591,6 +595,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
       applyStagesWithUndo,
       danmuUnsupported,
       i18n,
+      presets,
       recordDanmuField,
       recordDanmuOn,
     ],
@@ -824,7 +829,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         stages={ownStages}
         requiresDanmu={ownStagesRequireDanmu}
         onSaved={(created) => {
-          const linked = planRecipeApplication([created]);
+          const linked = planRecipeApplication([created], presets);
           applyStagesWithUndo(linked.stages, {
             toastTitle: i18n._(msg`Linked recipe “${created.name}”`),
             toastDescription: i18n._(

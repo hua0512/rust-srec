@@ -9,7 +9,7 @@ import {
   type ClientSessionData,
   type SessionData,
 } from '../../utils/session';
-import { useAppSession } from '../../utils/session.server';
+import { getAppSession } from '../../utils/session.server';
 import { isDesktopBuild } from '../../utils/desktop';
 import { isTauriRuntime } from '../../utils/tauri';
 import {
@@ -79,7 +79,7 @@ export const loginFn = createServerFn({ method: 'POST' })
     try {
       const json = await authClient.post('auth/login', { json: data }).json();
       const parsed = LoginResponseSchema.parse(json);
-      const session = await useAppSession();
+      const session = await getAppSession();
 
       const userData = {
         username: data.username,
@@ -107,7 +107,7 @@ export const loginFn = createServerFn({ method: 'POST' })
   });
 
 export const logoutFn = createServerFn({ method: 'POST' }).handler(async () => {
-  const session = await useAppSession();
+  const session = await getAppSession();
   const refreshToken = session.data.token?.refresh_token;
 
   if (refreshToken) {
@@ -140,7 +140,7 @@ export const changePassword = createServerFn({ method: 'POST' })
 
     // Clear the session since the backend revokes all tokens on password change
     // This forces the user to re-login with their new password
-    const session = await useAppSession();
+    const session = await getAppSession();
     await session.clear();
     if (isDesktopBuild() && isTauriRuntime()) {
       markExplicitDesktopLogout();
@@ -161,7 +161,7 @@ async function performDesktopAutoLogin(options?: {
       return null;
     }
 
-    const session = await useAppSession();
+    const session = await getAppSession();
     const userData: SessionData = {
       username: autoLogin.username,
       token: {
@@ -221,9 +221,6 @@ export const checkAuthFn = createServerFn({ method: 'POST' }).handler(
       sessionData = await tryDesktopAutoLogin();
     }
 
-    console.log(
-      `[Auth] checkAuth result: ${sessionData ? `Authenticated as ${sessionData.username}` : 'Not authenticated'}`,
-    );
     return sessionData;
   },
 );
@@ -250,7 +247,7 @@ export const clearDesktopClientSessionFn = createServerFn({
   if (!isDesktopBuild()) {
     return;
   }
-  const session = await useAppSession();
+  const session = await getAppSession();
   await session.clear();
 });
 
@@ -260,7 +257,7 @@ export const clearDesktopAutoLoginSessionFn = createServerFn({
   if (!isDesktopBuild()) {
     return false;
   }
-  const session = await useAppSession();
+  const session = await getAppSession();
   if (!session.data.autoLogin) {
     return false;
   }

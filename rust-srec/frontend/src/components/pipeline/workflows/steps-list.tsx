@@ -1,8 +1,9 @@
 import { motion, Reorder, AnimatePresence } from 'motion/react';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   X,
   Workflow,
+  GitBranch,
   GripVertical,
   Settings,
   ArrowRight,
@@ -24,16 +25,18 @@ import {
   findPresetByName,
   useDeleteAfterTransformWarnings,
 } from './preset-lookup';
-import { getStepName } from './step-operations';
+import { getStepName, orderLinearChain } from './step-operations';
 import { PresetLookupStatus } from './preset-lookup-status';
 import { issueText } from './issue-text';
 
 interface StepsListProps {
   steps: DagStepDefinition[];
-  onReorder: (newOrder: DagStepDefinition[]) => void;
-  onRemove?: (index: number) => void;
-  onEdit?: (index: number) => void;
-  onReplace?: (index: number) => void;
+  /** Called with the step ids in their new order. */
+  onReorder: (ids: string[]) => void;
+  onRemove?: (id: string) => void;
+  onEdit?: (id: string) => void;
+  onReplace?: (id: string) => void;
+  onOpenGraph?: () => void;
   /** Validation issues, shown on the row of the step each one names. */
   issues?: ValidationIssue[];
 }
@@ -45,24 +48,49 @@ export const StepsList = memo(
     onRemove,
     onEdit,
     onReplace,
+    onOpenGraph,
     issues,
   }: StepsListProps) => {
     const { i18n } = useLingui();
     const { lookup, warnedStepIds } = useDeleteAfterTransformWarnings(steps);
     const { presets } = lookup;
+    // The list reads as an order of execution, which only a linear chain has. Branching steps
+    // are listed as stored and cannot be dragged.
+    const chain = useMemo(() => orderLinearChain(steps), [steps]);
+    const listed = chain ?? steps;
+    const ids = useMemo(() => listed.map((step) => step.id), [listed]);
 
     return (
       <div className="rounded-2xl border border-dashed border-border/60 bg-muted/5 min-h-[120px] p-4 sm:p-6 h-full flex flex-col relative">
         <PresetLookupStatus {...lookup} />
+        {!chain && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-border/50 bg-muted/30 px-2.5 py-1.5 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <GitBranch className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+              <Trans>Branching flow</Trans>
+            </span>
+            {onOpenGraph && (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                onClick={onOpenGraph}
+                className="h-auto p-0 text-[11px]"
+              >
+                <Trans>Edit in Graph</Trans>
+              </Button>
+            )}
+          </div>
+        )}
         {steps.length > 0 ? (
           <Reorder.Group
             axis="y"
-            values={steps}
+            values={ids}
             onReorder={onReorder}
             className="space-y-3"
           >
             <AnimatePresence mode="popLayout">
-              {steps.map((dagStep, index) => {
+              {listed.map((dagStep, index) => {
                 const { step, id } = dagStep;
                 const stepName = getStepName(step);
                 const presetInfo =
@@ -93,7 +121,8 @@ export const StepsList = memo(
                 return (
                   <Reorder.Item
                     key={id || `step-${index}`}
-                    value={dagStep}
+                    value={id}
+                    drag={chain ? 'y' : false}
                     className="relative group/step"
                   >
                     <motion.div
@@ -109,7 +138,7 @@ export const StepsList = memo(
                       whileTap={{ scale: 0.995 }}
                       className={`
                       flex items-center gap-2 sm:gap-4 p-3 sm:p-4 rounded-xl border bg-gradient-to-r ${stepColorClass}
-                      shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing
+                      shadow-sm hover:shadow-md transition-all ${chain ? 'cursor-grab active:cursor-grabbing' : ''}
                     `}
                     >
                       <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-background/40 backdrop-blur text-inherit shrink-0 border border-current border-opacity-20 shadow-sm font-mono text-sm font-bold opacity-80">
@@ -205,7 +234,7 @@ export const StepsList = memo(
                             className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground hover:bg-background/40 rounded-lg mr-0.5"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onReplace(index);
+                              onReplace(id);
                             }}
                             title={i18n._(msg`Replace Step`)}
                             aria-label={i18n._(msg`Replace Step`)}
@@ -221,7 +250,7 @@ export const StepsList = memo(
                             className="h-7 w-7 sm:h-8 sm:w-8 text-muted-foreground hover:text-foreground hover:bg-background/40 rounded-lg mr-0.5 sm:mr-1"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onEdit?.(index);
+                              onEdit(id);
                             }}
                             title={i18n._(msg`Configure Step`)}
                             aria-label={i18n._(msg`Configure Step`)}
@@ -237,7 +266,7 @@ export const StepsList = memo(
                             className="h-7 w-7 sm:h-8 sm:w-8 hover:bg-destructive/10 hover:text-destructive rounded-lg"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onRemove(index);
+                              onRemove(id);
                             }}
                             title={i18n._(msg`Remove Step`)}
                             aria-label={i18n._(msg`Remove Step`)}
@@ -245,7 +274,9 @@ export const StepsList = memo(
                             <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           </Button>
                         )}
-                        <GripVertical className="hidden sm:block h-4 w-4 opacity-20 group-hover/step:opacity-50 transition-opacity ml-1 cursor-grab" />
+                        {chain && (
+                          <GripVertical className="hidden sm:block h-4 w-4 opacity-20 group-hover/step:opacity-50 transition-opacity ml-1 cursor-grab" />
+                        )}
                       </div>
                     </motion.div>
                   </Reorder.Item>

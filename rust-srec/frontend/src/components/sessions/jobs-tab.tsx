@@ -6,8 +6,10 @@ import { Trans } from '@lingui/react/macro';
 import { plural, t } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { motion, AnimatePresence } from 'motion/react';
+import { staggerDelay } from '@/lib/animation';
 import { cn } from '@/lib/utils';
 import { Server, Clock } from 'lucide-react';
+import { ListPagination } from '@/components/shared/list-pagination';
 import { ListPanelEmpty } from '@/components/shared/list-panel';
 import {
   getStatusConfig,
@@ -19,10 +21,24 @@ import { formatDate } from '@/lib/datetime';
 
 interface JobsTabProps {
   isLoading: boolean;
+  /** The workflows of the page on screen. */
   dags: DagSummary[];
+  /** Workflows across every page, or `undefined` until the first answer. */
+  totalCount: number | undefined;
+  /** Zero-based index of the page on screen. */
+  pageIndex: number;
+  pageSize: number;
+  onPageIndexChange: (pageIndex: number) => void;
 }
 
-export function JobsTab({ isLoading, dags }: JobsTabProps) {
+export function JobsTab({
+  isLoading,
+  dags,
+  totalCount,
+  pageIndex,
+  pageSize,
+  onPageIndexChange,
+}: JobsTabProps) {
   const { i18n } = useLingui();
 
   return (
@@ -56,7 +72,7 @@ export function JobsTab({ isLoading, dags }: JobsTabProps) {
                     key={dag.id}
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.05 }}
+                    transition={{ delay: staggerDelay(index, 0.05) }}
                   >
                     {(() => {
                       const status = withOutcome(dag.status, dag.outcome);
@@ -131,6 +147,12 @@ export function JobsTab({ isLoading, dags }: JobsTabProps) {
           )}
         </CardContent>
       </Card>
+      <ListPagination
+        pageIndex={pageIndex}
+        pageSize={pageSize}
+        totalCount={totalCount}
+        onPageIndexChange={onPageIndexChange}
+      />
     </motion.div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
@@ -10,7 +10,7 @@ import { msg } from '@lingui/core/macro';
 import { formatBytes } from '@/lib/format';
 import { priorityLabel } from '@/lib/priority';
 import {
-  getBrowserNotificationsEnabled,
+  getBrowserNotificationsActive,
   getLastNotifiedCriticalMs,
   getLastSeenCriticalMs,
   onNotificationStateChanged,
@@ -96,23 +96,11 @@ export function formatBrowserNotification(
 export function BrowserNotificationListener() {
   const { i18n } = useLingui();
   const navigate = useNavigate();
-  const isSupported = typeof window !== 'undefined' && 'Notification' in window;
-
-  const [enabled, setEnabled] = useState(false);
-  const [permission, setPermission] =
-    useState<NotificationPermission>('default');
-
-  useEffect(() => {
-    if (!isSupported) return;
-    const sync = () => {
-      setEnabled(getBrowserNotificationsEnabled());
-      setPermission(Notification.permission);
-    };
-    sync();
-    return onNotificationStateChanged(sync);
-  }, [isSupported]);
-
-  const shouldPoll = isSupported && enabled && permission === 'granted';
+  const shouldPoll = useSyncExternalStore(
+    onNotificationStateChanged,
+    getBrowserNotificationsActive,
+    () => false,
+  );
 
   const { data: eventsData } = useQuery({
     queryKey: queryKeys.notifications.browserCriticalEvents(),
@@ -130,17 +118,16 @@ export function BrowserNotificationListener() {
 
   useEffect(() => {
     if (!shouldPoll) return;
+    // A browser that was switched on without a baseline starts from now, before
+    // the first answer: taken from an answer, the baseline would silence the
+    // very event that answer brought.
+    if (!getLastNotifiedCriticalMs()) setLastNotifiedCriticalMs(Date.now());
     if (!events || events.length === 0) return;
 
-    const lastSeen = getLastSeenCriticalMs();
-    const lastNotifiedRaw = getLastNotifiedCriticalMs();
-    const baseline = Math.max(lastSeen, lastNotifiedRaw || 0);
-
-    // Avoid spamming old events when enabling for the first time.
-    if (!lastNotifiedRaw) {
-      setLastNotifiedCriticalMs(Date.now());
-      return;
-    }
+    const baseline = Math.max(
+      getLastSeenCriticalMs(),
+      getLastNotifiedCriticalMs(),
+    );
 
     // Server already filters by priority=critical, so all events are critical
     const candidates = events

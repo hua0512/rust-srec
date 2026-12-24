@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useReducer } from 'react';
 import { StreamerSchema } from '../../api/schemas';
 import { z } from 'zod';
 import { DecoratedCard } from '../shared/decorated-card';
@@ -29,6 +29,18 @@ interface StreamerCardProps {
   selectionMode?: boolean;
   isSelected?: boolean;
   onSelectionChange?: (id: string, selected: boolean) => void;
+}
+
+/** Renders the caller again when `time` has passed. */
+function useRenderAfter(time: Date | null) {
+  const [, render] = useReducer((renders: number) => renders + 1, 0);
+  const at = time?.getTime();
+  useEffect(() => {
+    if (at === undefined || !(at > Date.now())) return;
+    // A little late, because timers may fire just before their time.
+    const timer = setTimeout(render, at - Date.now() + 100);
+    return () => clearTimeout(timer);
+  }, [at]);
 }
 
 export const StreamerCard = memo(
@@ -65,15 +77,12 @@ export const StreamerCard = memo(
     );
 
     const hydrated = useHydrated();
-    const monitoring = useMemo(
-      () =>
-        monitoringState(
-          streamer,
-          hasRecoverySignal,
-          hydrated ? new Date() : null,
-        ),
-      [streamer, hasRecoverySignal, hydrated],
+    const monitoring = monitoringState(
+      streamer,
+      hasRecoverySignal,
+      hydrated ? new Date() : null,
     );
+    useRenderAfter(monitoring.disabledUntil);
 
     const status = useStreamerStatus(
       streamer,

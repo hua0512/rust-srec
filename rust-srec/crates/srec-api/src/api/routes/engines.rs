@@ -232,7 +232,8 @@ pub async fn update_engine(
     params(("id" = String, Path, description = "Engine config ID")),
     responses(
         (status = 200, description = "Engine deleted"),
-        (status = 404, description = "Engine not found", body = crate::api::error::ApiErrorResponse)
+        (status = 404, description = "Engine not found", body = crate::api::error::ApiErrorResponse),
+        (status = 409, description = "ENGINE_IN_USE: a setting uses the engine; details.references lists each one", body = crate::api::error::ApiErrorResponse)
     ),
     security(("bearer_auth" = []))
 )]

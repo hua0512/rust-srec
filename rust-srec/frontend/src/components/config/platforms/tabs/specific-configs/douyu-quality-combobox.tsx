@@ -19,11 +19,14 @@ interface DouyuQualityComboboxProps<
   /** Path to the object holding Douyu's options. */
   fieldName: Path<TFieldValues>;
   form: UseFormReturn<TFieldValues>;
-  onChange: (value: number) => void;
+  onChange: (value: number | null) => void;
+  /** Names what an unset rate resolves to. */
+  unsetLabel: string;
   value: unknown;
 }
 
 const AUDIO_ONLY_QUALITY = 'audio_only';
+const UNSET_QUALITY = 'unset';
 
 const DOUYU_QUALITY_OPTIONS = [
   {
@@ -66,10 +69,10 @@ function getDouyuRate(value: unknown) {
 
   if (typeof value === 'string') {
     const parsed = Number.parseInt(value, 10);
-    return Number.isFinite(parsed) ? parsed : 0;
+    return Number.isFinite(parsed) ? parsed : null;
   }
 
-  return 0;
+  return null;
 }
 
 function parseQualityInput(value: string) {
@@ -98,6 +101,7 @@ export function DouyuQualityCombobox<TFieldValues extends FieldValues>({
   fieldName,
   form,
   onChange,
+  unsetLabel,
   value,
   ...comboboxProps
 }: DouyuQualityComboboxProps<TFieldValues>) {
@@ -107,16 +111,22 @@ export function DouyuQualityCombobox<TFieldValues extends FieldValues>({
   // that owns `useForm`.
   const onlyAudio = !!useWatch({ control: form.control, name: onlyAudioPath });
   const rate = getDouyuRate(value);
-  const selectedValue = onlyAudio ? AUDIO_ONLY_QUALITY : String(rate);
+  const selectedValue = onlyAudio
+    ? AUDIO_ONLY_QUALITY
+    : rate === null
+      ? UNSET_QUALITY
+      : String(rate);
 
   const selectedOption = DOUYU_QUALITY_OPTIONS.find(
     (quality) => quality.rate === rate,
   );
   const displayValue = onlyAudio
     ? i18n._(msg`Audio only`)
-    : selectedOption
-      ? `${i18n._(selectedOption.label)} (${selectedOption.rate})`
-      : `${i18n._(msg`Custom rate`)} (${rate})`;
+    : rate === null
+      ? ''
+      : selectedOption
+        ? `${i18n._(selectedOption.label)} (${selectedOption.rate})`
+        : `${i18n._(msg`Custom rate`)} (${rate})`;
 
   const applyRate = (nextRate: number) => {
     onChange(nextRate);
@@ -128,7 +138,19 @@ export function DouyuQualityCombobox<TFieldValues extends FieldValues>({
     setConfigValue(form, onlyAudioPath, true, { shouldDirty: true });
   };
 
+  // Audio only and the rate are one choice here, so both go back to unset.
+  const applyUnset = () => {
+    onChange(null);
+    setConfigValue(form, onlyAudioPath, null, { shouldDirty: true });
+  };
+
   const options: EditableComboboxOption[] = [
+    {
+      inputValue: '',
+      label: unsetLabel,
+      searchValue: unsetLabel,
+      value: UNSET_QUALITY,
+    },
     {
       badge: 'AAC',
       description: <Trans>Request AAC audio without a video track.</Trans>,
@@ -163,14 +185,15 @@ export function DouyuQualityCombobox<TFieldValues extends FieldValues>({
   };
 
   const handleInputBlur = (nextValue: string) => {
-    const parsed = parseQualityInput(nextValue);
-    if (!parsed && !nextValue.trim()) {
-      applyRate(0);
+    if (!nextValue.trim() && selectedValue !== UNSET_QUALITY) {
+      applyUnset();
     }
   };
 
   const handleOptionSelect = (option: EditableComboboxOption) => {
-    if (option.value === AUDIO_ONLY_QUALITY) {
+    if (option.value === UNSET_QUALITY) {
+      applyUnset();
+    } else if (option.value === AUDIO_ONLY_QUALITY) {
       applyAudioOnly();
     } else {
       applyRate(Number.parseInt(option.value, 10));
@@ -186,7 +209,7 @@ export function DouyuQualityCombobox<TFieldValues extends FieldValues>({
       onInputChange={handleInputChange}
       onOptionSelect={handleOptionSelect}
       options={options}
-      placeholder={i18n._(msg`Select or type a rate`)}
+      placeholder={unsetLabel}
       selectedValue={selectedValue}
     />
   );

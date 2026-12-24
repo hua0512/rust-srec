@@ -213,7 +213,11 @@ array there replaces the extras accumulated from the lower layers instead of bei
 - A built-in engine type string (`ffmpeg`, `streamlink`, `mesio`)
 - A custom engine configuration ID stored in the `engine_configuration` table
 
-An ID that matches neither falls back to the manager's default engine.
+A request may also give an engine configuration's name; its ID is stored, so renaming the engine
+later changes nothing. The same applies to `default_download_engine` and to the keys of
+`engines_override`. An engine that does not exist is refused with `422`, and an engine that a
+setting uses cannot be deleted. A setting stored earlier whose engine no longer exists falls back
+to the built-in Mesio engine.
 
 ### `extractor` {#extractor}
 

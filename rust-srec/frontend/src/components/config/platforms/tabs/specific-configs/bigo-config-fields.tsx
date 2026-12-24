@@ -2,12 +2,8 @@ import type { ReactNode } from 'react';
 import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-} from '@/components/ui/form';
+import { FormControl, FormDescription, FormItem } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -99,7 +95,7 @@ export function BigoConfigFields<TFieldValues extends FieldValues>({
         </ConfigSectionHeading>
 
         <div className="grid gap-6">
-          <FormField
+          <InheritableFormField
             control={form.control}
             name={configPath<TFieldValues>(fieldName, 'stream_password')}
             render={({ field }) => (
@@ -112,7 +108,7 @@ export function BigoConfigFields<TFieldValues extends FieldValues>({
                     type="password"
                     autoComplete="new-password"
                     {...field}
-                    value={field.value || ''}
+                    value={field.value ?? ''}
                     className="bg-background/50 h-10 rounded-xl border-border/50 focus:bg-background transition-all font-mono text-xs shadow-sm"
                     placeholder={i18n._(msg`Password...`)}
                   />
@@ -229,7 +225,7 @@ function AccountPicker<TFieldValues extends FieldValues>({
     enabled: !!platformId,
   });
   return (
-    <FormField
+    <InheritableFormField
       control={form.control}
       name={name}
       render={({ field }) => {

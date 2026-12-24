@@ -55,6 +55,32 @@ const DAY_PRESETS = [
   { label: msg`Weekends`, type: 'weekend' as const },
 ];
 
+const HOUR_SECONDS = 3600;
+const DAY_SECONDS = 24 * HOUR_SECONDS;
+
+/** Seconds since midnight of an `HH:MM[:SS]` value, or `null` while it is incomplete. */
+function parseTime(value: unknown): number | null {
+  if (typeof value !== 'string' || !value) return null;
+  const [hours, minutes, seconds = 0] = value.split(':').map(Number);
+  const total = hours * HOUR_SECONDS + minutes * 60 + seconds;
+  return Number.isFinite(total) ? total : null;
+}
+
+/**
+ * Whether any part of `hour` lies in the window. The backend records up to but
+ * not including `end`, so a window ending at 23:00 leaves hour 23 out while one
+ * ending at 23:30 reaches into it; an end before the start is the next day's.
+ */
+function hourInWindow(hour: number, start: number | null, end: number | null) {
+  if (start === null || end === null || start === end) return false;
+  const from = hour * HOUR_SECONDS;
+  const startsBeforeHourEnds = start < from + HOUR_SECONDS;
+  const endsAfterHourStarts = end > from;
+  return start < end
+    ? startsBeforeHourEnds && endsAfterHourStarts
+    : startsBeforeHourEnds || endsAfterHourStarts;
+}
+
 export function TimeBasedFilterForm() {
   const { i18n } = useLingui();
   const { control, setValue } = useFormContext();
@@ -62,24 +88,18 @@ export function TimeBasedFilterForm() {
   const startTime = useWatch({ control, name: 'config.start_time' });
   const endTime = useWatch({ control, name: 'config.end_time' });
 
+  const start = parseTime(startTime);
+  const end = parseTime(endTime);
+
   const duration = useMemo(() => {
-    if (!startTime || !endTime) return null;
+    if (start === null || end === null) return null;
 
-    const [h1, m1, s1] = startTime.split(':').map(Number);
-    const [h2, m2, s2] = endTime.split(':').map(Number);
-
-    let diffInSeconds =
-      h2 * 3600 + m2 * 60 + (s2 || 0) - (h1 * 3600 + m1 * 60 + (s1 || 0));
-
-    if (diffInSeconds < 0) {
-      diffInSeconds += 24 * 3600;
-    }
-
-    const hours = Math.floor(diffInSeconds / 3600);
-    const minutes = Math.floor((diffInSeconds % 3600) / 60);
+    const seconds = end < start ? end - start + DAY_SECONDS : end - start;
+    const hours = Math.floor(seconds / HOUR_SECONDS);
+    const minutes = Math.floor((seconds % HOUR_SECONDS) / 60);
 
     return { hours, minutes };
-  }, [startTime, endTime]);
+  }, [start, end]);
 
   const setPreset = (
     onChange: (...event: any[]) => void,
@@ -101,18 +121,6 @@ export function TimeBasedFilterForm() {
   const setTimePreset = (start: string, end: string) => {
     setValue('config.start_time', start);
     setValue('config.end_time', end);
-  };
-
-  const isInRange = (hour: number) => {
-    if (!startTime || !endTime) return false;
-    const startHour = parseInt(startTime.split(':')[0]);
-    const endHour = parseInt(endTime.split(':')[0]);
-
-    if (startHour <= endHour) {
-      return hour >= startHour && hour <= endHour;
-    } else {
-      return hour >= startHour || hour <= endHour;
-    }
   };
 
   return (
@@ -253,10 +261,14 @@ export function TimeBasedFilterForm() {
               className="flex h-12 w-full gap-[2px] rounded-lg bg-muted/30 p-1 border border-border/50 overflow-hidden shadow-inner"
             >
               {Array.from({ length: 24 }).map((_, hour) => {
-                const active = isInRange(hour);
+                const active = hourInWindow(hour, start, end);
                 const padded = hour.toString().padStart(2, '0');
                 const isStart = startTime?.startsWith(padded);
-                const isEnd = endTime?.startsWith(padded);
+                // The last hour with anything recorded in it: an end of 23:00
+                // closes hour 22, and one of 00:00 closes hour 23.
+                const isEnd =
+                  active &&
+                  hour === Math.ceil((end || DAY_SECONDS) / HOUR_SECONDS) - 1;
 
                 return (
                   <Tooltip key={hour}>

@@ -97,7 +97,7 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
   extraTabs?: ExtraTab[];
   /** What inheriting the proxy route means here; omit for a scope that cannot inherit. */
   proxyInherit?: ProxyRouteInherit;
-  // Mode for stream selection, retry policy, etc.
+  // Mode for stream selection and the pipelines.
   configMode?: 'json' | 'object';
   /** The saved configuration whose account selection the form edits; keep it memoized. */
   credentialScope?: CredentialOwner;
@@ -532,7 +532,6 @@ export function SharedConfigEditor<T extends FieldValues>({
               <NetworkSettingsCard
                 form={form}
                 paths={networkPaths}
-                configMode={configMode}
                 credentialScope={credentialScope}
                 credentialPlatform={credentialPlatform}
               />
@@ -600,6 +599,7 @@ export function SharedConfigEditor<T extends FieldValues>({
                       ? undefined
                       : paths.danmuStatistics
                   }
+                  inherited
                 />
               )}
             </motion.div>

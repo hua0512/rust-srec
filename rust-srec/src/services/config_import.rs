@@ -6,6 +6,7 @@ use sqlx::SqlitePool;
 use srec_core::CoreError;
 use srec_sqlite::DbError;
 
+mod engines;
 mod global_platforms;
 mod notifications_users;
 mod presets_templates;
@@ -88,7 +89,7 @@ struct CommittedImport {
     stats: ImportStats,
     streamers: StreamerImportDiff,
     moved_proxies: Vec<String>,
-    kept_presets: Vec<String>,
+    warnings: Vec<String>,
     retained_definitions: i64,
     credential_retirement_streamers: Vec<String>,
 }
@@ -218,7 +219,7 @@ impl ConfigurationImportService {
                             stats,
                             streamers,
                             moved_proxies,
-                            kept_presets,
+                            warnings,
                         } = apply_import(
                             tx,
                             &snapshot,
@@ -238,7 +239,7 @@ impl ConfigurationImportService {
                             stats,
                             streamers,
                             moved_proxies,
-                            kept_presets,
+                            warnings,
                             retained_definitions,
                             credential_retirement_streamers,
                         })
@@ -277,7 +278,7 @@ impl ConfigurationImportService {
             stats,
             streamers,
             moved_proxies,
-            kept_presets,
+            mut warnings,
             retained_definitions,
             credential_retirement_streamers,
         } = committed;
@@ -287,7 +288,6 @@ impl ConfigurationImportService {
                 .clear_route(&crate::proxies::RouteKey::Proxy { id });
         }
 
-        let mut warnings = kept_presets;
         if retained_definitions > 0 {
             warnings.push(format!(
                 "{retained_definitions} omitted templates or presets remain available until recording post-processing finishes"
@@ -410,7 +410,7 @@ struct AppliedImport {
     stats: ImportStats,
     streamers: StreamerImportDiff,
     moved_proxies: Vec<String>,
-    kept_presets: Vec<String>,
+    warnings: Vec<String>,
 }
 
 async fn apply_import(
@@ -425,9 +425,12 @@ async fn apply_import(
     let mut changes = ImportChanges::default();
 
     let imported_proxies = proxies::upsert(tx, config).await?;
-    let config = &imported_proxies.store_step_routes(config)?;
+    let mut config = imported_proxies.store_step_routes(config)?;
+    apply_engines(tx, snapshot, &config, replace, &mut changes.stats).await?;
+    let mut warnings = engines::store_references(tx, &mut config).await?;
+    let config = &config;
     let global = global_model(&snapshot.global, config, options.preserve_output_folder);
-    persist_global(tx, &global).await?;
+    persist_global(tx, &global).await.map_err(write_error)?;
     imported_proxies
         .write_route(
             tx,
@@ -437,7 +440,6 @@ async fn apply_import(
         )
         .await?;
 
-    apply_engines(tx, snapshot, config, replace, &mut changes.stats).await?;
     let platform_ids: HashMap<String, String> = snapshot
         .platforms
         .iter()
@@ -490,12 +492,10 @@ async fn apply_import(
     apply_job_presets(tx, snapshot, config, &mut changes.stats).await?;
     apply_pipeline_presets(tx, snapshot, config, &mut changes.stats).await?;
     apply_pipeline_recipes(tx, snapshot, config, &mut changes.stats).await?;
-    let kept_presets = if replace {
+    if replace {
         delete_omitted_recipes(tx, snapshot, config, &mut changes.stats).await?;
-        delete_omitted_presets(tx, snapshot, config, &mut changes.stats).await?
-    } else {
-        Vec::new()
-    };
+        warnings.extend(delete_omitted_presets(tx, snapshot, config, &mut changes.stats).await?);
+    }
     proxies::delete_omitted(tx, config, mode).await?;
     auth_import
         .apply_auth_import_tx(
@@ -511,6 +511,6 @@ async fn apply_import(
         stats: changes.stats,
         streamers: changes.streamers,
         moved_proxies: imported_proxies.moved,
-        kept_presets,
+        warnings,
     })
 }

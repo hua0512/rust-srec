@@ -45,6 +45,7 @@ import { Label } from '@/components/ui/label';
 import { errorMessage } from '@/lib/api-error';
 import { formatDate, NUMERIC_DATE_TIME } from '@/lib/datetime';
 import { formatBytes } from '@/lib/format';
+import { saveBlob } from '@/lib/save-file';
 import { cn } from '@/lib/utils';
 import {
   restoreCloudBackup,
@@ -55,7 +56,6 @@ import {
   ImportResultSummary,
   RestoreSafetyOptions,
   invalidateAfterConfigImport,
-  triggerFileDownload,
 } from './restore-shared';
 
 export const MAX_RECOVERY_KEY_FILE_BYTES = 64 * 1024;
@@ -91,13 +91,13 @@ export function extractRecoveryKeyFromText(text: string): string | null {
   return inlineMatch ? inlineMatch[0] : null;
 }
 
-function downloadRecoveryKeyFile(recoveryKey: string): void {
+function saveRecoveryKeyFile(recoveryKey: string): Promise<string | null> {
   const now = new Date();
   const date = now.toISOString().slice(0, 10);
   const blob = new Blob([formatRecoveryKeyFile(recoveryKey, now)], {
     type: 'text/plain;charset=utf-8',
   });
-  triggerFileDownload(blob, `rust-srec-recovery-key-${date}.txt`);
+  return saveBlob(blob, `rust-srec-recovery-key-${date}.txt`);
 }
 
 /** One-time modal presenting the generated `SRK1-...` recovery key after initial setup. */
@@ -111,7 +111,9 @@ export function RecoveryKeyDialog({
   const { i18n } = useLingui();
   const [acknowledged, setAcknowledged] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
+  // The key known to be on disk. A browser never confirms that.
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const saved = recoveryKey !== null && savedKey === recoveryKey;
   const ackId = useId();
 
   const handleCopy = async () => {
@@ -125,12 +127,16 @@ export function RecoveryKeyDialog({
     }
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!recoveryKey) return;
     try {
-      downloadRecoveryKeyFile(recoveryKey);
-      setDownloaded(true);
-      toast.success(i18n._(msg`Recovery key downloaded`));
+      const path = await saveRecoveryKeyFile(recoveryKey);
+      if (path) {
+        setSavedKey(recoveryKey);
+        toast.success(i18n._(msg`Saved to ${path}`));
+      } else {
+        toast.info(i18n._(msg`Download started`));
+      }
     } catch {
       toast.error(i18n._(msg`Failed to download recovery key`));
     }
@@ -140,7 +146,6 @@ export function RecoveryKeyDialog({
     if (!acknowledged) return;
     setAcknowledged(false);
     setCopied(false);
-    setDownloaded(false);
     onClose();
   };
 
@@ -216,10 +221,10 @@ export function RecoveryKeyDialog({
               type="button"
               variant="outline"
               size="sm"
-              onClick={handleDownload}
+              onClick={() => void handleDownload()}
               className="gap-1.5"
             >
-              {downloaded ? (
+              {saved ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <Trans context="cloud-backup">Downloaded</Trans>

@@ -309,6 +309,25 @@ it('an account change refreshes the platform accounts and its effective selectio
   expect(onSelectionChange).not.toHaveBeenCalled();
 });
 
+it('an action refused for an outdated account works on the next try', async () => {
+  vi.mocked(updateCredentialProfile).mockRejectedValueOnce(
+    new Error('The credential profile changed; reload before saving'),
+  );
+  await show();
+  // A background token refresh has moved the account to another version.
+  vi.mocked(listCredentialProfiles).mockResolvedValue([
+    accountDetail({ profile: { ...profile, version: 3 } }),
+  ]);
+  await openMenuItem('Disable');
+  await waitFor(() => expect(listCredentialProfiles).toHaveBeenCalledTimes(2));
+  await openMenuItem('Disable');
+  await waitFor(() =>
+    expect(updateCredentialProfile).toHaveBeenLastCalledWith({
+      data: { id: 'account-a', expected_version: 3, enabled: false },
+    }),
+  );
+});
+
 const officeProxy = {
   id: 'proxy-office',
   name: 'Office',

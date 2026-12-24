@@ -133,6 +133,7 @@ pub async fn import_config(
     Ok(Json(ImportResult {
         success: true,
         message,
+        warnings: outcome.warnings,
         stats,
     }))
 }

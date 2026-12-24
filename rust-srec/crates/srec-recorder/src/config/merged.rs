@@ -505,22 +505,16 @@ impl MergedConfigBuilder {
             {
                 self.danmu_statistics = Some(statistics);
             }
-            if let Some(v) = config.get("max_part_size_bytes").and_then(|v| v.as_i64()) {
+            if let Some(v) = whole_number(config, "max_part_size_bytes") {
                 self.max_part_size_bytes = Some(v);
             }
-            if let Some(v) = config
-                .get("max_download_duration_secs")
-                .and_then(|v| v.as_i64())
-            {
+            if let Some(v) = whole_number(config, "max_download_duration_secs") {
                 self.max_download_duration_secs = Some(v);
             }
             if let Some(v) = config.get("output_file_format").and_then(|v| v.as_str()) {
                 self.output_file_format = Some(v.to_string());
             }
-            if let Some(v) = config
-                .get("min_segment_size_bytes")
-                .and_then(|v| v.as_i64())
-            {
+            if let Some(v) = whole_number(config, "min_segment_size_bytes") {
                 self.min_segment_size_bytes = Some(v);
             }
 
@@ -567,19 +561,19 @@ impl MergedConfigBuilder {
                     merge_platform_extras(self.platform_extras.take(), Some(extras));
             }
 
-            if let Some(v) = config
-                .get("streamer_check_delay_ms")
-                .and_then(|v| v.as_u64())
+            if let Some(v) =
+                whole_number(config, "streamer_check_delay_ms").and_then(|v| u64::try_from(v).ok())
             {
                 self.streamer_check_delay_ms =
                     Some(v.clamp(MIN_OVERRIDE_CHECK_DELAY_MS, MAX_CHECK_DELAY_MS));
             }
-            if let Some(v) = config.get("offline_check_count").and_then(|v| v.as_u64()) {
-                self.offline_check_count = Some((v as u32).max(MIN_OFFLINE_CHECK_COUNT));
+            if let Some(v) =
+                whole_number(config, "offline_check_count").and_then(|v| u32::try_from(v).ok())
+            {
+                self.offline_check_count = Some(v.max(MIN_OFFLINE_CHECK_COUNT));
             }
-            if let Some(v) = config
-                .get("offline_check_delay_ms")
-                .and_then(|v| v.as_u64())
+            if let Some(v) =
+                whole_number(config, "offline_check_delay_ms").and_then(|v| u64::try_from(v).ok())
             {
                 self.offline_check_delay_ms =
                     Some(v.clamp(MIN_OVERRIDE_CHECK_DELAY_MS, MAX_CHECK_DELAY_MS));
@@ -675,6 +669,20 @@ impl MergedConfigBuilder {
                 .clamp(MIN_OVERRIDE_CHECK_DELAY_MS, MAX_CHECK_DELAY_MS),
         }
     }
+}
+
+/// A whole number from a streamer's settings document.
+///
+/// The document is free-form JSON and can hold a size or duration with a
+/// fraction, which counts as the nearest whole number. A positive value stays
+/// above zero, because zero turns a limit off.
+fn whole_number(config: &serde_json::Value, key: &str) -> Option<i64> {
+    let value = config.get(key)?;
+    value.as_i64().or_else(|| {
+        let value = value.as_f64()?;
+        let rounded = value.round() as i64;
+        Some(if value > 0.0 { rounded.max(1) } else { rounded })
+    })
 }
 
 #[cfg(test)]
@@ -791,6 +799,42 @@ mod tests {
                 malformed.danmu_statistics
             ),
             (30_000, ExtractorSelection::Streamlink, statistics(20))
+        );
+    }
+
+    /// A streamer's limits hold when they are stored with a fraction, however
+    /// small, and only a stored zero turns one off.
+    #[test]
+    fn fractional_streamer_limits_are_rounded_rather_than_dropped() {
+        let build = |streamer: serde_json::Value| {
+            let merged = MergedConfig::builder()
+                .with_global(global_layer("mesio"))
+                .with_streamer(Some(&streamer))
+                .build();
+            (
+                merged.max_part_size_bytes,
+                merged.max_download_duration_secs,
+                merged.min_segment_size_bytes,
+                merged.offline_check_count,
+            )
+        };
+
+        assert_eq!(
+            build(serde_json::json!({
+                "max_part_size_bytes": 1_610_612_736.5,
+                "max_download_duration_secs": 5400.0,
+                "min_segment_size_bytes": 0.2,
+                "offline_check_count": 4.4,
+            })),
+            (1_610_612_737, 5_400, 1, 4)
+        );
+        assert_eq!(
+            build(serde_json::json!({
+                "max_part_size_bytes": 0.0,
+                "max_download_duration_secs": "90",
+                "offline_check_count": -1.5,
+            })),
+            (0, 0, 1_024, 3)
         );
     }
 

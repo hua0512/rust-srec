@@ -136,6 +136,8 @@ function isChanged(
   const value = valueAt(config, field.path, isOverride);
   if (isOverride) return value !== undefined;
   if (value === undefined || value === '') return false;
+  // An engine's `null` is an unset field, except for a timeout, which it disables.
+  if (value === null && field.kind !== 'disableable') return false;
   return normalized(value) !== normalized(field.fallback);
 }
 
@@ -220,7 +222,11 @@ function SectionReset({
       )}
       onClick={() => {
         for (const field of fields) {
-          setField(`${basePath}.${field.path}`, undefined);
+          setField(
+            `${basePath}.${field.path}`,
+            // An engine's inputs hold `null` while unset; see `InheritableFormField`.
+            isOverride || field.kind === 'disableable' ? undefined : null,
+          );
         }
       }}
     >

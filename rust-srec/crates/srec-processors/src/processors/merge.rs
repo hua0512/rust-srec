@@ -4,9 +4,12 @@
 //! multiple video parts from one recording session into a single file using
 //! FFmpeg's `concat` demuxer (`-c copy`, no re-encoding). When fewer than two
 //! videos arrive, or their tracks do not fit together, the inputs pass through
-//! unchanged.
+//! unchanged. A part that has both its recording and a video the paired stage
+//! made from it is joined once, as the latter; the recording is neither handed
+//! on nor deleted. If those videos do not fit the other parts, the recordings
+//! are joined and the paired videos handed on.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -19,7 +22,7 @@ use tracing::{debug, info, warn};
 mod flv_timing;
 mod tracks;
 
-use super::outputs::{OutputBatch, output_size};
+use super::outputs::{OutputBatch, TempOutputGuard, output_size};
 use super::paths::{
     CasePolicy, remux_command_path as make_absolute, remux_comparison_key as comparison_key,
     spelling_equal,
@@ -29,9 +32,10 @@ use super::utils::{ensure_inputs_exist, get_extension, is_video, parse_config_or
 use crate::tool_support::CaptureError;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileKind, JobLogEntry, Needs, PipelineInputManifest, ProcessorContract, Produces, SkipReason,
+    FileKind, JobLogEntry, MergeParts, Needs, PartVideo, ProcessorContract, Produces, SkipReason,
     SkippedInput, Tool,
 };
+use tracks::{Fit, Rewrap};
 
 fn default_true() -> bool {
     true
@@ -92,6 +96,21 @@ impl Default for MergeConfig {
     }
 }
 
+/// Video parts that FFmpeg can join by stream copy.
+struct Joinable {
+    /// Absolute paths of the parts.
+    sources: Vec<String>,
+    /// The files FFmpeg reads: each source, or its rewrapped copy.
+    readable: Vec<String>,
+    /// Removes the rewrapped copies.
+    _copies: Vec<TempOutputGuard>,
+    /// Whether the tracks are known to fit. Joining unchecked parts can lose
+    /// tracks without an error.
+    checked: bool,
+    output_path: String,
+    output_ext: String,
+}
+
 /// Processor that concatenates same-codec video parts with FFmpeg's `concat`
 /// demuxer without re-encoding.
 pub struct MergeProcessor {
@@ -118,11 +137,11 @@ impl MergeProcessor {
     }
 
     /// A completed merge that wrote nothing and hands `videos` on unchanged,
-    /// with the other inputs if the config says so.
+    /// with `non_videos` if the config says so.
     fn skipped(
-        input: &ProcessorInput,
         config: &MergeConfig,
         videos: Vec<String>,
+        non_videos: Vec<String>,
         reason: SkipReason,
         reason_key: &str,
         start: Instant,
@@ -130,7 +149,7 @@ impl MergeProcessor {
     ) -> ProcessorOutput {
         ProcessorOutput {
             outputs: if config.passthrough_non_video {
-                input.inputs.clone()
+                videos.iter().cloned().chain(non_videos).collect()
             } else {
                 videos.clone()
             },
@@ -152,6 +171,14 @@ impl MergeProcessor {
         }
     }
 
+    fn log_left_out(videos: &[String], logs: &mut Vec<JobLogEntry>) {
+        for video in videos {
+            logs.push(JobLogEntry::info(format!(
+                "Leaving out {video}: another video of the same part is used instead"
+            )));
+        }
+    }
+
     /// Map container extensions to FFmpeg muxer names.
     fn normalize_format(format: &str) -> &str {
         match format.to_ascii_lowercase().as_str() {
@@ -162,44 +189,6 @@ impl MergeProcessor {
             "wmv" | "asf" => "asf",
             _ => format,
         }
-    }
-
-    /// Order `videos` according to `manifest`'s ascending `segment_index` when
-    /// available so parts always concatenate in recording order, matching exact
-    /// paths first and falling back to file stems for remuxed copies. Videos
-    /// not listed in the manifest follow in their original order.
-    fn order_videos(videos: Vec<String>, manifest: Option<&PipelineInputManifest>) -> Vec<String> {
-        let Some(manifest) = manifest.filter(|m| !m.segments.is_empty()) else {
-            return videos;
-        };
-
-        let mut exact_pos: HashMap<&str, (usize, usize)> = HashMap::new();
-        let mut stem_pos: HashMap<String, (usize, usize)> = HashMap::new();
-        for (seg_ord, segment) in manifest.segments.iter().enumerate() {
-            for (vid_ord, path) in segment.video.iter().enumerate() {
-                exact_pos.entry(path.as_str()).or_insert((seg_ord, vid_ord));
-                if let Some(stem) = lowercase_stem(path) {
-                    stem_pos.entry(stem).or_insert((seg_ord, vid_ord));
-                }
-            }
-        }
-
-        let mut indexed: Vec<_> = videos
-            .into_iter()
-            .enumerate()
-            .map(|(orig, path)| {
-                let rank = exact_pos.get(path.as_str()).copied().or_else(|| {
-                    lowercase_stem(&path).and_then(|stem| stem_pos.get(&stem).copied())
-                });
-                (orig, rank, path)
-            })
-            .collect();
-
-        indexed.sort_by_key(|(orig, rank, _)| match rank {
-            Some((seg, vid)) => (0u8, *seg, *vid, *orig),
-            None => (1u8, usize::MAX, usize::MAX, *orig),
-        });
-        indexed.into_iter().map(|(_, _, path)| path).collect()
     }
 
     /// Format an FFmpeg concat demuxer `file '...'` manifest entry. Strips any
@@ -335,6 +324,171 @@ impl MergeProcessor {
         Ok((abs_output, final_ext))
     }
 
+    /// Finds out how `videos` can be joined and prepares the files for it. The
+    /// inner error tells why they cannot be.
+    async fn prepare(
+        &self,
+        videos: &[String],
+        config: &MergeConfig,
+        input: &ProcessorInput,
+        ctx: &ProcessorContext,
+        logs: &mut Vec<JobLogEntry>,
+    ) -> Result<std::result::Result<Joinable, String>> {
+        ensure_inputs_exist(videos).await?;
+        let mut sources = Vec::with_capacity(videos.len());
+        for video in videos {
+            sources.push(make_absolute(video).await);
+        }
+        let misfit = |index: usize, reason: String| {
+            format!(
+                "{} cannot be joined to {} without re-encoding, because {reason}",
+                videos[index], videos[0]
+            )
+        };
+
+        let mut rewraps = Vec::new();
+        let mut checked = true;
+        match self.check_tracks(&sources, ctx, logs).await? {
+            Some(Fit::Direct) => {}
+            Some(Fit::Rewrapped(plan)) => rewraps = plan,
+            Some(Fit::Misfit { index, reason }) => return Ok(Err(misfit(index, reason))),
+            None => checked = false,
+        }
+
+        let (output_path, output_ext) = Self::determine_output_path(videos, config, input).await?;
+        let output = Path::new(&output_path);
+        if let Some(parent) = output.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            tokio::fs::create_dir_all(parent)
+                .await
+                .map_err(|error| srec_core::CoreError::io_path("create_dir_all", parent, error))?;
+        }
+        let output_exists = tokio::fs::try_exists(output)
+            .await
+            .map_err(|error| srec_core::CoreError::io_path("try_exists", output, error))?;
+        if !config.overwrite && output_exists {
+            return Err(srec_core::CoreError::PipelineError(format!(
+                "Merge output file already exists and overwrite is disabled: {output_path}"
+            )));
+        }
+
+        let mut readable = sources.clone();
+        let mut copies = Vec::with_capacity(rewraps.len());
+        for rewrap in rewraps {
+            let msg = format!(
+                "Rewrapping {} without re-encoding, so its tracks match the other parts",
+                videos[rewrap.index]
+            );
+            info!("{msg}");
+            logs.push(JobLogEntry::info(msg));
+            let copy =
+                TempOutputGuard::recorded(&output.with_extension("mp4"), &ctx.staged_outputs).await;
+            let args = Self::rewrap_args(&sources[rewrap.index], &rewrap, copy.path());
+            self.run_ffmpeg(&args, ctx, logs).await?;
+            readable[rewrap.index] = copy.path().to_string_lossy().into_owned();
+            copies.push(copy);
+        }
+        if !copies.is_empty() {
+            match self.check_tracks(&readable, ctx, logs).await? {
+                Some(Fit::Direct) => {}
+                Some(Fit::Misfit { index, reason }) => return Ok(Err(misfit(index, reason))),
+                Some(Fit::Rewrapped(plan)) => {
+                    let index = plan.first().map_or(0, |rewrap| rewrap.index);
+                    let reason = "their tracks are timed differently".to_owned();
+                    return Ok(Err(misfit(index, reason)));
+                }
+                None => checked = false,
+            }
+        }
+
+        Ok(Ok(Joinable {
+            sources,
+            readable,
+            _copies: copies,
+            checked,
+            output_path,
+            output_ext,
+        }))
+    }
+
+    /// `None` if the tracks cannot be read, for example without `ffprobe`.
+    async fn check_tracks(
+        &self,
+        videos: &[String],
+        ctx: &ProcessorContext,
+        logs: &mut Vec<JobLogEntry>,
+    ) -> Result<Option<Fit>> {
+        let cancel = &ctx.cancellation_token;
+        match tracks::check(&self.ffmpeg_path, &self.ffprobe_path, videos, cancel).await {
+            Ok(fit) => Ok(Some(fit)),
+            Err(CaptureError::Cancelled) => Err(srec_core::CoreError::PipelineError(
+                "Merge cancelled while checking the video parts".to_string(),
+            )),
+            Err(error) => {
+                let msg = format!(
+                    "Could not check whether the video parts fit together ({}); merging them and keeping the source files",
+                    error.into_core_error("ffprobe")
+                );
+                warn!("{msg}");
+                logs.push(JobLogEntry::warn(msg));
+                Ok(None)
+            }
+        }
+    }
+
+    /// Runs FFmpeg and fails with its last error message if it does.
+    async fn run_ffmpeg(
+        &self,
+        args: &[String],
+        ctx: &ProcessorContext,
+        logs: &mut Vec<JobLogEntry>,
+    ) -> Result<f64> {
+        debug!("FFmpeg merge args: {:?}", args);
+        let mut cmd = Command::new(&self.ffmpeg_path);
+        srec_core::utils::configure_ffmpeg_locale(&mut cmd);
+        cmd.args(args);
+        let output = super::utils::run_ffmpeg_with_progress(
+            &mut cmd,
+            &ctx.progress,
+            Some(ctx.log_sink.clone()),
+            None,
+        )
+        .await?;
+        logs.extend(output.logs);
+        if !output.status.success() {
+            let error_msg = logs
+                .iter()
+                .rfind(|entry| entry.level == srec_core::domain::processor::LogLevel::Error)
+                .map(|entry| entry.message.clone())
+                .unwrap_or_else(|| "Unknown ffmpeg error".to_string());
+            ctx.error(format!("ffmpeg merge failed: {error_msg}"));
+            return Err(srec_core::CoreError::Other(format!(
+                "ffmpeg merge failed with exit code {}: {error_msg}",
+                output.status.code().unwrap_or(-1),
+            )));
+        }
+        Ok(output.duration)
+    }
+
+    fn rewrap_args(source: &str, rewrap: &Rewrap, copy: &Path) -> Vec<String> {
+        let mut args: Vec<String> = ["-y", "-hide_banner", "-nostats", "-loglevel", "info"]
+            .into_iter()
+            .chain(["-progress", "pipe:1", "-i", source])
+            .map(str::to_owned)
+            .collect();
+        for track in &rewrap.tracks {
+            args.extend(["-map".to_owned(), format!("0:{track}")]);
+        }
+        args.extend(["-c".to_owned(), "copy".to_owned()]);
+        if let Some(timescale) = rewrap.video_timescale {
+            args.extend(["-video_track_timescale".to_owned(), timescale.to_string()]);
+        }
+        args.extend(["-f".to_owned(), "mp4".to_owned()]);
+        args.push(copy.to_string_lossy().into_owned());
+        args
+    }
+
     fn build_args(
         list_path: &Path,
         staged_output: &Path,
@@ -385,12 +539,6 @@ impl Default for MergeProcessor {
     fn default() -> Self {
         Self::new()
     }
-}
-
-fn lowercase_stem(path: &str) -> Option<String> {
-    Path::new(path)
-        .file_stem()
-        .map(|stem| stem.to_string_lossy().to_ascii_lowercase())
 }
 
 fn dedup_preserve_order(paths: impl IntoIterator<Item = String>) -> Vec<String> {
@@ -496,17 +644,26 @@ impl Processor for MergeProcessor {
             });
         }
 
-        if raw_videos.len() == 1 {
+        let paired_first = match input.manifest.as_deref() {
+            Some(manifest) => manifest.merge_parts(raw_videos.clone(), PartVideo::Paired),
+            None => MergeParts {
+                joined: raw_videos.clone(),
+                replaced: Vec::new(),
+            },
+        };
+
+        if paired_first.joined.len() == 1 {
+            Self::log_left_out(&paired_first.replaced, &mut logs);
             let msg = format!(
                 "Only one video part present ({}); skipping merge and passing through",
-                raw_videos[0]
+                paired_first.joined[0]
             );
             info!("{msg}");
             logs.push(JobLogEntry::info(msg));
             return Ok(Self::skipped(
-                input,
                 &config,
-                raw_videos,
+                paired_first.joined,
+                non_videos,
                 SkipReason::SingleInput,
                 "single_input",
                 start,
@@ -514,85 +671,68 @@ impl Processor for MergeProcessor {
             ));
         }
 
-        let ordered_videos = Self::order_videos(raw_videos, input.manifest.as_deref());
-        ensure_inputs_exist(&ordered_videos).await?;
-
-        let mut absolute_videos = Vec::with_capacity(ordered_videos.len());
-        let mut total_input_size: u64 = 0;
-        for video in &ordered_videos {
-            let abs = make_absolute(video).await;
-            if let Ok(meta) = tokio::fs::metadata(&abs).await {
-                total_input_size = total_input_size.saturating_add(meta.len());
-            }
-            absolute_videos.push(abs);
-        }
-
-        let tracks_checked = match tracks::find_mismatch(
-            &self.ffmpeg_path,
-            &self.ffprobe_path,
-            &absolute_videos,
-            &ctx.cancellation_token,
-        )
-        .await
+        let recorded = input
+            .manifest
+            .as_deref()
+            .filter(|_| !paired_first.replaced.is_empty())
+            .map(|manifest| manifest.merge_parts(raw_videos.clone(), PartVideo::Recorded))
+            .filter(|recorded| recorded.joined != paired_first.joined);
+        let (ordered_videos, handed_on, joinable) = match self
+            .prepare(&paired_first.joined, &config, input, ctx, &mut logs)
+            .await?
         {
-            Ok(None) => true,
-            Ok(Some((index, reason))) => {
-                let msg = format!(
-                    "Not merging: {} cannot be joined to {} without re-encoding, because {reason}. All {} parts are kept.",
-                    ordered_videos[index],
-                    ordered_videos[0],
-                    ordered_videos.len()
-                );
-                warn!("{msg}");
-                logs.push(JobLogEntry::warn(msg));
-                return Ok(Self::skipped(
-                    input,
-                    &config,
-                    ordered_videos,
-                    SkipReason::TracksDiffer,
-                    "tracks_differ",
-                    start,
-                    logs,
-                ));
+            Ok(joinable) => {
+                Self::log_left_out(&paired_first.replaced, &mut logs);
+                (paired_first.joined, Vec::new(), joinable)
             }
-            Err(CaptureError::Cancelled) => {
-                return Err(srec_core::CoreError::PipelineError(
-                    "Merge cancelled while checking the video parts".to_string(),
-                ));
-            }
-            Err(error) => {
-                let msg = format!(
-                    "Could not check whether the video parts fit together ({}); merging them and keeping the source files",
-                    error.into_core_error("ffprobe")
-                );
-                warn!("{msg}");
-                logs.push(JobLogEntry::warn(msg));
-                false
+            Err(misfit) => {
+                let recordings = match recorded {
+                    Some(recorded) => {
+                        let msg = format!(
+                            "{misfit}. Joining the recordings instead, and keeping the videos made from them"
+                        );
+                        warn!("{msg}");
+                        logs.push(JobLogEntry::warn(msg));
+                        self.prepare(&recorded.joined, &config, input, ctx, &mut logs)
+                            .await?
+                            .map(|joinable| (recorded.joined, recorded.replaced, joinable))
+                    }
+                    None => Err(misfit),
+                };
+                match recordings {
+                    Ok(recordings) => recordings,
+                    Err(misfit) => {
+                        let msg = format!(
+                            "Not merging: {misfit}. All {} videos are kept.",
+                            raw_videos.len()
+                        );
+                        warn!("{msg}");
+                        logs.push(JobLogEntry::warn(msg));
+                        return Ok(Self::skipped(
+                            &config,
+                            raw_videos,
+                            non_videos,
+                            SkipReason::TracksDiffer,
+                            "tracks_differ",
+                            start,
+                            logs,
+                        ));
+                    }
+                }
             }
         };
-
-        let (output_path_str, ext) =
-            Self::determine_output_path(&ordered_videos, &config, input).await?;
+        let output_path_str = joinable.output_path.clone();
         let output_path = PathBuf::from(&output_path_str);
+        let ext = joinable.output_ext.clone();
 
-        if let Some(parent) = output_path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            tokio::fs::create_dir_all(parent)
-                .await
-                .map_err(|error| srec_core::CoreError::io_path("create_dir_all", parent, error))?;
+        let mut total_input_size: u64 = 0;
+        for source in &joinable.sources {
+            if let Ok(meta) = tokio::fs::metadata(source).await {
+                total_input_size = total_input_size.saturating_add(meta.len());
+            }
         }
 
-        let output_exists = tokio::fs::try_exists(&output_path)
-            .await
-            .map_err(|error| srec_core::CoreError::io_path("try_exists", &output_path, error))?;
-        if !config.overwrite && output_exists {
-            return Err(srec_core::CoreError::PipelineError(format!(
-                "Merge output file already exists and overwrite is disabled: {output_path_str}"
-            )));
-        }
-
-        let list_body = Self::build_concat_manifest(&absolute_videos).await?;
+        let list_body = Self::build_concat_manifest(&joinable.readable).await?;
 
         let start_msg = format!(
             "Merging {} video parts -> {}",
@@ -631,35 +771,8 @@ impl Processor for MergeProcessor {
         })??;
 
         let args = Self::build_args(&list_temp_path, &staged_output, &ext, &config);
-        debug!("FFmpeg merge args: {:?}", args);
-
-        let mut cmd = Command::new(&self.ffmpeg_path);
-        srec_core::utils::configure_ffmpeg_locale(&mut cmd);
-        cmd.args(&args);
-
-        let command_output = super::utils::run_ffmpeg_with_progress(
-            &mut cmd,
-            &ctx.progress,
-            Some(ctx.log_sink.clone()),
-            None,
-        )
-        .await?;
-
+        let merge_secs = self.run_ffmpeg(&args, ctx, &mut logs).await?;
         drop(list_temp_path);
-        logs.extend(command_output.logs);
-
-        if !command_output.status.success() {
-            let error_msg = logs
-                .iter()
-                .rfind(|entry| entry.level == srec_core::domain::processor::LogLevel::Error)
-                .map(|entry| entry.message.clone())
-                .unwrap_or_else(|| "Unknown ffmpeg error".to_string());
-            ctx.error(format!("ffmpeg merge failed: {error_msg}"));
-            return Err(srec_core::CoreError::Other(format!(
-                "ffmpeg merge failed with exit code {}: {error_msg}",
-                command_output.status.code().unwrap_or(-1),
-            )));
-        }
 
         let output_size_bytes = Some(output_size(&staged_output).await?);
         batch.commit().await?;
@@ -667,18 +780,18 @@ impl Processor for MergeProcessor {
         let mut removed_inputs = 0usize;
         // A merge that lost a track still succeeds, so only a checked one may
         // replace the parts.
-        if config.remove_input_on_success && tracks_checked {
+        if config.remove_input_on_success && joinable.checked {
             let summary =
-                super::utils::remove_sources(&absolute_videos, "merged source video", ctx).await;
+                super::utils::remove_sources(&joinable.sources, "merged source video", ctx).await;
             removed_inputs = summary.removed.len();
-            for path in &absolute_videos {
+            for path in &joinable.sources {
                 if summary.removed.contains(path) && !summary.absent.contains(path) {
                     logs.push(JobLogEntry::info(format!("Removed merged source: {path}")));
                 }
             }
         }
 
-        let duration = start.elapsed().as_secs_f64().max(command_output.duration);
+        let duration = start.elapsed().as_secs_f64().max(merge_secs);
         let done_msg = format!(
             "Merged {} video parts in {:.2}s: {}",
             ordered_videos.len(),
@@ -689,6 +802,7 @@ impl Processor for MergeProcessor {
         logs.push(JobLogEntry::info(done_msg));
 
         let mut outputs = vec![output_path_str.clone()];
+        outputs.extend(handed_on.iter().cloned());
         if config.passthrough_non_video {
             outputs.extend(non_videos);
         }
@@ -711,6 +825,10 @@ impl Processor for MergeProcessor {
             input_size_bytes: Some(total_input_size),
             output_size_bytes,
             succeeded_inputs: ordered_videos,
+            skipped_inputs: handed_on
+                .into_iter()
+                .map(|video| SkippedInput::new(video, SkipReason::TracksDiffer, true))
+                .collect(),
             logs,
             ..Default::default()
         })
@@ -720,52 +838,7 @@ impl Processor for MergeProcessor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use srec_core::domain::processor::{ManifestScope, ManifestSegment};
-
-    #[test]
-    fn order_videos_follows_manifest_segment_order_and_matches_remuxed_stems() {
-        let manifest = PipelineInputManifest::new(
-            "s1",
-            "st1",
-            ManifestScope::Session,
-            vec![
-                ManifestSegment {
-                    segment_index: 2,
-                    video: vec!["/rec/part_002.flv".to_string()],
-                    danmu: vec![],
-                },
-                ManifestSegment {
-                    segment_index: 0,
-                    video: vec!["/rec/part_000.flv".to_string()],
-                    danmu: vec![],
-                },
-                ManifestSegment {
-                    segment_index: 1,
-                    video: vec!["/rec/part_001.mp4".to_string()],
-                    danmu: vec![],
-                },
-            ],
-        );
-
-        let ordered = MergeProcessor::order_videos(
-            vec![
-                "/rec/extra.mp4".to_string(),
-                "/rec/part_002.mp4".to_string(),
-                "/rec/part_001.mp4".to_string(),
-                "/rec/part_000.mp4".to_string(),
-            ],
-            Some(&manifest),
-        );
-        assert_eq!(
-            ordered,
-            vec![
-                "/rec/part_000.mp4",
-                "/rec/part_001.mp4",
-                "/rec/part_002.mp4",
-                "/rec/extra.mp4",
-            ]
-        );
-    }
+    use srec_core::domain::processor::{ManifestScope, ManifestSegment, PipelineInputManifest};
 
     #[test]
     fn concat_list_line_escapes_single_quotes_and_rejects_newlines() {
@@ -1100,14 +1173,16 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn merges_videos_in_manifest_order_passes_non_videos_and_removes_sources_when_opted_in() {
+    async fn merges_one_video_per_part_in_order_and_removes_only_what_it_joined() {
         let dir = tempfile::tempdir().unwrap();
         let part0 = dir.path().join("part0.mp4");
-        let part1 = dir.path().join("part1.mp4");
+        let part1 = dir.path().join("part1_burnin.mp4");
+        let part1_recording = dir.path().join("part1.mp4");
         let chat = dir.path().join("part0.xml");
         let captured_list = dir.path().join("captured-list.txt");
         std::fs::write(&part0, b"aaa").unwrap();
         std::fs::write(&part1, b"bbbb").unwrap();
+        std::fs::write(&part1_recording, b"original").unwrap();
         write_tracks(&part0, &[VIDEO, AUDIO]);
         write_tracks(&part1, &[VIDEO, AUDIO]);
         let ffprobe = fake_ffprobe_script(dir.path());
@@ -1115,6 +1190,7 @@ mod tests {
 
         let p0 = part0.to_string_lossy().into_owned();
         let p1 = part1.to_string_lossy().into_owned();
+        let p1_recording = part1_recording.to_string_lossy().into_owned();
         let ch = chat.to_string_lossy().into_owned();
 
         let manifest = PipelineInputManifest::new(
@@ -1126,11 +1202,13 @@ mod tests {
                     segment_index: 0,
                     video: vec![p0.clone()],
                     danmu: vec![ch.clone()],
+                    paired: Vec::new(),
                 },
                 ManifestSegment {
                     segment_index: 1,
-                    video: vec![p1.clone()],
+                    video: vec![p1_recording.clone()],
                     danmu: vec![],
+                    paired: vec![p1.clone()],
                 },
             ],
         );
@@ -1147,7 +1225,7 @@ mod tests {
             processor.process(
                 &ProcessorInput {
                     // Hand inputs out of order to verify manifest ordering.
-                    inputs: vec![p1.clone(), ch.clone(), p0.clone()],
+                    inputs: vec![p1_recording, ch.clone(), p0.clone(), p1.clone()],
                     config: Some(r#"{"remove_input_on_success": true}"#.to_string()),
                     manifest: Some(std::sync::Arc::new(manifest)),
                     ..Default::default()
@@ -1163,6 +1241,7 @@ mod tests {
         assert!(merged.exists());
         assert!(!part0.exists());
         assert!(!part1.exists());
+        assert!(part1_recording.exists());
         // Companion chat file is kept and handed downstream.
         assert!(chat.exists());
         assert_eq!(
@@ -1176,7 +1255,163 @@ mod tests {
         let lines: Vec<&str> = list.lines().collect();
         assert_eq!(lines.len(), 2);
         assert!(lines[0].contains("part0.mp4"), "{list}");
-        assert!(lines[1].contains("part1.mp4"), "{list}");
+        assert!(lines[1].contains("part1_burnin.mp4"), "{list}");
+    }
+
+    #[tokio::test]
+    async fn recordings_are_joined_when_the_paired_videos_do_not_fit() {
+        const HEVC: &str = r#"{"index":0,"codec_type":"video","codec_name":"hevc"}"#;
+        let dir = tempfile::tempdir().unwrap();
+        let [part0, part0_burnin, part1] =
+            ["part0.mp4", "part0_burnin.mp4", "part1.mp4"].map(|name| dir.path().join(name));
+        for (path, track) in [(&part0, HEVC), (&part0_burnin, VIDEO), (&part1, HEVC)] {
+            std::fs::write(path, b"video").unwrap();
+            write_tracks(path, &[track]);
+        }
+        let [recorded0, burned0, recorded1] =
+            [&part0, &part0_burnin, &part1].map(|path| path.to_string_lossy().into_owned());
+        let segment = |segment_index, video: &String, paired: &[&String]| ManifestSegment {
+            segment_index,
+            video: vec![video.clone()],
+            danmu: Vec::new(),
+            paired: paired.iter().map(|path| (*path).clone()).collect(),
+        };
+        let manifest = PipelineInputManifest::new(
+            "sess",
+            "streamer",
+            ManifestScope::Session,
+            vec![
+                segment(0, &recorded0, &[&burned0]),
+                segment(1, &recorded1, &[]),
+            ],
+        );
+        let ffmpeg = fake_ffmpeg_script(dir.path(), "ffmpeg", None, FakeMode::Success);
+        let processor = MergeProcessor::with_tool_paths(ffmpeg, fake_ffprobe_script(dir.path()));
+        let output = processor
+            .process(
+                &ProcessorInput {
+                    inputs: vec![recorded0.clone(), recorded1.clone(), burned0.clone()],
+                    config: Some(r#"{"remove_input_on_success": true}"#.to_string()),
+                    manifest: Some(std::sync::Arc::new(manifest)),
+                    ..Default::default()
+                },
+                &ProcessorContext::noop("merge-recordings"),
+            )
+            .await
+            .unwrap();
+
+        let merged = dir.path().join("part0_merged.mp4");
+        assert_eq!(
+            output.outputs,
+            vec![merged.to_string_lossy().into_owned(), burned0.clone()]
+        );
+        assert_eq!(output.succeeded_inputs, vec![recorded0, recorded1]);
+        assert_eq!(
+            output.skipped_inputs,
+            vec![SkippedInput::new(burned0, SkipReason::TracksDiffer, true)]
+        );
+        assert!(merged.exists() && part0_burnin.exists());
+        assert!(!part0.exists() && !part1.exists());
+    }
+
+    #[tokio::test]
+    #[ignore = "requires ffmpeg with libx264, and ffprobe"]
+    async fn parts_with_different_time_bases_keep_their_speed_when_joined() {
+        async fn run(tool: &str, args: &[&str]) -> String {
+            let output = Command::new(tool).args(args).output().await.unwrap();
+            let errors = String::from_utf8_lossy(&output.stderr);
+            assert!(output.status.success() && errors.is_empty(), "{errors}");
+            String::from_utf8(output.stdout).unwrap()
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let path = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
+        // Recordings use 1/1000. The MP4 muxer derives other time bases from
+        // the frame rate.
+        let parts = [
+            ("a.flv", "30"),
+            ("b.mp4", "30"),
+            ("c.mp4", "25"),
+            ("d.flv", "60"),
+        ];
+        for (name, rate) in parts {
+            let picture = format!("testsrc2=size=128x96:rate={rate}:duration=2");
+            run(
+                "ffmpeg",
+                &[
+                    "-v",
+                    "error",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    &picture,
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "sine=sample_rate=44100:duration=2",
+                    "-c:v",
+                    "libx264",
+                    "-c:a",
+                    "aac",
+                    &path(name),
+                ],
+            )
+            .await;
+        }
+
+        let output = MergeProcessor::with_tool_paths("ffmpeg", "ffprobe")
+            .process(
+                &ProcessorInput {
+                    inputs: parts.map(|(name, _)| path(name)).to_vec(),
+                    config: Some(
+                        r#"{"format": "mp4", "remove_input_on_success": true}"#.to_string(),
+                    ),
+                    ..Default::default()
+                },
+                &ProcessorContext::noop("merge-time-bases"),
+            )
+            .await
+            .unwrap();
+        let merged = path("a_merged.mp4");
+        assert_eq!(output.outputs, vec![merged.clone()]);
+
+        let decode = ["-v", "error", "-i", &merged, "-fps_mode", "passthrough"];
+        run(
+            "ffmpeg",
+            &[
+                &decode[..],
+                &["-enc_time_base:v", "demux", "-f", "null", "-"],
+            ]
+            .concat(),
+        )
+        .await;
+        let times = run(
+            "ffprobe",
+            &[
+                "-v",
+                "error",
+                "-select_streams",
+                "v",
+                "-show_entries",
+                "packet=pts_time",
+                "-of",
+                "csv=p=0",
+                &merged,
+            ],
+        )
+        .await;
+        let mut times: Vec<f64> = times
+            .lines()
+            .filter_map(|line| line.trim_end_matches(',').parse().ok())
+            .collect();
+        times.sort_by(f64::total_cmp);
+        assert_eq!(times.len(), 60 + 60 + 50 + 120);
+        assert!((times.last().unwrap() - 8.0).abs() < 0.2, "{times:?}");
+        assert!(
+            times.windows(2).all(|pair| pair[1] - pair[0] < 0.1),
+            "{times:?}"
+        );
+        let left = std::fs::read_dir(dir.path()).unwrap().count();
+        assert_eq!(left, 1, "sources and rewrapped copies are removed");
     }
 
     #[tokio::test]

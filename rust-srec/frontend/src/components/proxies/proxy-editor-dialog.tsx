@@ -5,6 +5,7 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { AlertCircle, Globe, Lock, Tag, User, X } from 'lucide-react';
 import { Callout } from '@/components/shared/callout';
+import { DialogForm } from '@/components/shared/dialog-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -220,13 +221,10 @@ export function ProxyEditorDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        {/* The dialog renders inside configuration forms; its own form keeps
-            Enter here from submitting them. */}
-        <form
+        <DialogForm
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            event.stopPropagation();
             if (canSave) save.mutate();
           }}
         >
@@ -363,7 +361,7 @@ export function ProxyEditorDialog({
               {proxy ? <Trans>Save changes</Trans> : <Trans>Add proxy</Trans>}
             </Button>
           </DialogFooter>
-        </form>
+        </DialogForm>
       </DialogContent>
     </Dialog>
   );

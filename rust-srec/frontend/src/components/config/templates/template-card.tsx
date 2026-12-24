@@ -23,7 +23,7 @@ import { msg, plural, t } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useQueryClient, useMutation } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { deleteTemplate } from '@/server/functions';
 import {
@@ -40,6 +40,7 @@ import z from 'zod';
 import { TemplateSchema } from '@/api/schemas';
 import { formatDate } from '@/lib/datetime';
 import { errorMessage, templateInUseCount } from '@/lib/api-error';
+import { engineLabel, enginesQueryOptions } from '@/api/engines';
 import { templatesQueryOptions } from '@/api/templates';
 import { buttonVariants } from '@/components/ui/button';
 import { CardField } from '@/components/shared/card-field';
@@ -66,6 +67,7 @@ export function TemplateCard({ template, onEdit, onClone }: TemplateCardProps) {
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
   const usageCount = template.usage_count ?? 0;
+  const { data: engines } = useQuery(enginesQueryOptions);
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteTemplate({ data: template.id }),
@@ -172,7 +174,8 @@ export function TemplateCard({ template, onEdit, onClone }: TemplateCardProps) {
               icon={HardDrive}
               label={<Trans>Engine</Trans>}
               value={
-                template.download_engine || (
+                (template.download_engine &&
+                  engineLabel(template.download_engine, engines)) || (
                   <span className="opacity-50">
                     <Trans>default</Trans>
                   </span>

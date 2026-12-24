@@ -1,20 +1,11 @@
 import React, { useId } from 'react';
-import {
-  get,
-  useFormContext,
-  type Control,
-  type FieldValues,
-} from 'react-hook-form';
+import type { Control, FieldValues } from 'react-hook-form';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from './form';
+import { FormControl, FormDescription, FormItem, FormLabel } from './form';
+import { InheritableFormField } from './inheritable-form-field';
+import { SegmentedChoice } from './segmented-choice';
 import { Badge } from './badge';
 import { Switch } from './switch';
 import { SETTING_ROW_CLASS } from './switch-card';
@@ -85,7 +76,7 @@ export function FlagFormField({
     );
   }
   return (
-    <FormField
+    <InheritableFormField
       control={control}
       name={fieldName}
       render={({ field }) => {
@@ -157,29 +148,49 @@ function FlagRow({
   );
 }
 
-const INHERITED_FLAG_CHOICES = [
-  {
-    id: 'inherit',
-    value: null,
-    label: msg({ message: 'Inherit', context: 'inherited flag' }),
-  },
-  {
-    id: 'on',
-    value: true,
-    label: msg({ message: 'On', context: 'inherited flag' }),
-  },
-  {
-    id: 'off',
-    value: false,
-    label: msg({ message: 'Off', context: 'inherited flag' }),
-  },
-] as const;
+/**
+ * Inherit, On and Off, for an option a layer can leave to the layer below it. Anything but `true`
+ * or `false` shows as Inherit, which is chosen as `null`.
+ */
+export function InheritedFlagChoice({
+  value,
+  onChange,
+  ...props
+}: {
+  value: unknown;
+  onChange: (value: boolean | null) => void;
+} & Omit<
+  React.ComponentProps<typeof SegmentedChoice>,
+  'value' | 'onChange' | 'options'
+>) {
+  const { i18n } = useLingui();
+  return (
+    <SegmentedChoice
+      {...props}
+      options={[
+        {
+          value: 'inherit',
+          label: i18n._(msg({ message: 'Inherit', context: 'inherited flag' })),
+        },
+        {
+          value: 'on',
+          label: i18n._(msg({ message: 'On', context: 'inherited flag' })),
+        },
+        {
+          value: 'off',
+          label: i18n._(msg({ message: 'Off', context: 'inherited flag' })),
+        },
+      ]}
+      value={value === true ? 'on' : value === false ? 'off' : 'inherit'}
+      onChange={(next) => onChange(next === 'inherit' ? null : next === 'on')}
+    />
+  );
+}
 
 /**
  * Inherit sets the option to `null`, which every layer merge skips, so the layer below decides.
  * In a template it also overrides an older flat copy of the option stored beside the form's
- * values. Setting `undefined` instead would show the value the controller mounted with.
- * Anything but `true` or `false` shows as Inherit.
+ * values.
  */
 function InheritedFlagField({
   control: formControl,
@@ -191,66 +202,28 @@ function InheritedFlagField({
   Pick<FlagFormFieldProps, 'control' | 'ariaLabel' | 'disabled'> & {
     name: string;
   }) {
-  const { i18n } = useLingui();
   const labelId = useId();
-  const { formState } = useFormContext();
   return (
-    <FormField
-      // A controller shows the value it mounted with whenever the field is undefined, as it is
-      // after a reset to saved values that leave the option out. Remounting on a new saved value
-      // makes that reset show Inherit rather than the previous choice.
-      key={JSON.stringify(get(formState.defaultValues, name)) ?? 'unset'}
+    <InheritableFormField
       control={formControl}
       name={name}
-      render={({ field }) => {
-        const isDisabled = disabled || Boolean(field.disabled);
-        const selected =
-          field.value === true || field.value === false ? field.value : null;
-        return (
-          <FlagRow
-            {...row}
-            labelId={labelId}
-            wrap
-            control={
-              <div
-                role="radiogroup"
-                aria-label={ariaLabel}
-                aria-labelledby={ariaLabel ? undefined : labelId}
-                aria-disabled={isDisabled || undefined}
-                className={cn(
-                  'inline-flex shrink-0 rounded-lg border border-border/50 bg-muted/30 p-0.5',
-                  isDisabled && 'opacity-50',
-                )}
-              >
-                {INHERITED_FLAG_CHOICES.map((choice) => (
-                  <label
-                    key={choice.id}
-                    // The transparent outline shows only in forced colors, where the background
-                    // that marks the selected choice is not drawn.
-                    className={cn(
-                      'rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-checked:outline has-checked:outline-transparent has-focus-visible:ring-2 has-focus-visible:ring-ring',
-                      isDisabled
-                        ? 'cursor-not-allowed'
-                        : 'cursor-pointer hover:text-foreground',
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      className="sr-only"
-                      name={name}
-                      value={choice.id}
-                      checked={selected === choice.value}
-                      disabled={isDisabled}
-                      onChange={() => field.onChange(choice.value)}
-                    />
-                    {i18n._(choice.label)}
-                  </label>
-                ))}
-              </div>
-            }
-          />
-        );
-      }}
+      render={({ field }) => (
+        <FlagRow
+          {...row}
+          labelId={labelId}
+          wrap
+          control={
+            <InheritedFlagChoice
+              name={name}
+              aria-label={ariaLabel}
+              aria-labelledby={ariaLabel ? undefined : labelId}
+              disabled={disabled || Boolean(field.disabled)}
+              value={field.value}
+              onChange={field.onChange}
+            />
+          }
+        />
+      )}
     />
   );
 }

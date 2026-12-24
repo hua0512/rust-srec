@@ -14,6 +14,8 @@ import {
 } from '@/components/ui/tooltip';
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
+import { msg } from '@lingui/core/macro';
+import { toast } from 'sonner';
 import {
   dynamicActivate,
   Locale,
@@ -28,11 +30,18 @@ export function LanguageSwitcher() {
   const router = useRouter();
 
   const changeLocale = async (locale: Locale) => {
-    // 1. Update the cookie and session on the server
-    await updateLocale({ data: locale });
-    // 2. Load and activate the new locale on the client
-    await dynamicActivate(i18n, locale);
-    // 3. Invalidate the router to refresh data if needed
+    try {
+      await updateLocale({ data: locale });
+      await dynamicActivate(i18n, locale);
+    } catch (error) {
+      console.error('Failed to switch the language:', error);
+      toast.error(
+        i18n._(
+          msg`Could not switch the language. Reload the page and try again.`,
+        ),
+      );
+      return;
+    }
     await router.invalidate();
   };
 
@@ -61,7 +70,10 @@ export function LanguageSwitcher() {
       </TooltipProvider>
       <DropdownMenuContent align="end">
         {locales.map((locale) => (
-          <DropdownMenuItem key={locale} onClick={() => changeLocale(locale)}>
+          <DropdownMenuItem
+            key={locale}
+            onClick={() => void changeLocale(locale)}
+          >
             {localeNativeNames[locale]}
           </DropdownMenuItem>
         ))}

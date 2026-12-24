@@ -2,6 +2,8 @@ import { createMiddleware } from '@tanstack/react-start';
 import { getLocaleFromRequest } from './i18n.server';
 import { setupI18n } from '@lingui/core';
 import { dynamicActivate } from './i18n';
+import { localeCookie } from './locale-cookie';
+import { renewCookie } from '@/integrations/page/page-response';
 import { setZodFallbackI18n } from '@/lib/zod-i18n';
 
 let zodFallback: Promise<void> | undefined;
@@ -18,7 +20,7 @@ function ensureZodFallback() {
 
 export const linguiMiddleware = createMiddleware({ type: 'request' }).server(
   async ({ request, next }) => {
-    const { locale, headers } = getLocaleFromRequest(request);
+    const { locale, source } = getLocaleFromRequest(request);
     const i18n = setupI18n();
 
     // Pre-load the locale for SSR
@@ -31,10 +33,12 @@ export const linguiMiddleware = createMiddleware({ type: 'request' }).server(
       },
     });
 
-    if (headers) {
-      headers.forEach(({ key, value }) => {
-        result.response.headers.append(key, value);
-      });
+    if (source === 'address') {
+      // A new choice, which a redirect has to carry too: the address it leads
+      // to no longer names the language.
+      result.response.headers.append('Set-Cookie', localeCookie(locale));
+    } else if (source === 'cookie') {
+      renewCookie(result.response, localeCookie(locale));
     }
 
     return result;

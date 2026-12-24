@@ -18,6 +18,7 @@ const SKIP_REASONS: Record<string, MessageDescriptor> = {
   file_not_found: msg`The file was already gone.`,
   no_inputs: msg`Received no files from earlier steps.`,
   single_input: msg`Only one video part was recorded, so there was nothing to merge.`,
+  kept_paired_output: msg`Kept, because it was made under Part + chat ready.`,
   tracks_differ: msg`The video parts have different tracks or settings, so they were kept instead of being merged.`,
 };
 

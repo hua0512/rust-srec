@@ -59,6 +59,7 @@ import { DownloadCard } from '@/components/downloads/download-card';
 import { QuickDownloadBar } from '@/components/downloads/quick-download-bar';
 import { RetryDownloadDialog } from '@/components/downloads/retry-download-dialog';
 import { useSavedProxies } from '@/components/proxies/proxy-route-label';
+import { useAccessToken } from '@/hooks/use-access-token';
 import { useDirectDownloadsWs } from '@/hooks/use-direct-downloads-ws';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import { useListPagination } from '@/hooks/use-list-pagination';
@@ -85,14 +86,9 @@ import {
   getDirectDownloadFileUrl,
 } from '@/lib/url';
 import { playerMediaTypeForFile } from '@/lib/media';
+import { saveUrl, toastSave } from '@/lib/save-file';
 import { isLocalDesktopBackend } from '@/desktop/desktop-auth';
-import { openDesktopExternalUrl } from '@/desktop/desktop-settings';
-import { isDesktopBuild } from '@/utils/desktop';
-import {
-  isTauriRuntime,
-  openRecordingInPlayer,
-  revealItemInDir,
-} from '@/utils/tauri';
+import { openDirectDownloadInPlayer, revealItemInDir } from '@/utils/tauri';
 
 const PlayerCard = React.lazy(() =>
   import('@/components/player/player-card').then((module) => ({
@@ -106,16 +102,6 @@ export const Route = createLazyFileRoute('/_authed/_dashboard/downloads/')({
 
 type DownloadsSearch = ReturnType<typeof Route.useSearch>;
 type FilterStatus = NonNullable<DownloadsSearch['status']>;
-
-function saveAs(href: string, filename: string) {
-  const anchor = document.createElement('a');
-  anchor.href = href;
-  anchor.download = filename;
-  anchor.rel = 'noopener';
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-}
 
 interface DownloadStatCardProps {
   label: React.ReactNode;
@@ -178,12 +164,11 @@ function DownloadStatCard({
 
 function DownloadsPage() {
   const { i18n } = useLingui();
-  const { user } = Route.useRouteContext();
   const search = Route.useSearch();
   const updateSearch = useUpdateSearch<typeof search>();
   const queryClient = useQueryClient();
 
-  const accessToken = user?.token?.access_token;
+  const accessToken = useAccessToken();
   const {
     status: wsStatus,
     liveMetrics,
@@ -265,11 +250,10 @@ function DownloadsPage() {
     },
   });
 
+  const { mutate: cancelById } = cancelMutation;
   const handleCancel = useCallback(
-    (download: DirectDownload) => {
-      cancelMutation.mutate(download.id);
-    },
-    [cancelMutation],
+    (download: DirectDownload) => cancelById(download.id),
+    [cancelById],
   );
 
   const handleDeleteOpen = useCallback((download: DirectDownload) => {
@@ -298,27 +282,20 @@ function DownloadsPage() {
         return;
       }
 
-      if (isDesktopBuild() && isTauriRuntime()) {
-        openDesktopExternalUrl(url).catch((err: unknown) => {
-          toast.error(
-            errorMessage(err, i18n._(msg`Failed to open the download link`)),
-          );
-        });
-        return;
-      }
-
-      saveAs(url, file.filename);
+      void toastSave(i18n, saveUrl(url, file.filename));
     },
     [accessToken, i18n],
   );
 
   const handleOpenExternalFile = useCallback(
-    (_download: DirectDownload, file: DirectDownloadFile) => {
-      openRecordingInPlayer(file.path).catch((err: unknown) => {
-        toast.error(
-          errorMessage(err, i18n._(msg`Could not open in external player`)),
-        );
-      });
+    (download: DirectDownload, file: DirectDownloadFile) => {
+      openDirectDownloadInPlayer(download.id, file.index).catch(
+        (err: unknown) => {
+          toast.error(
+            errorMessage(err, i18n._(msg`Could not open in external player`)),
+          );
+        },
+      );
     },
     [i18n],
   );

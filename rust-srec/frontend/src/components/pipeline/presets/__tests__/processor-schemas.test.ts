@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { ExecuteConfigSchema } from '../processor-schemas';
+import {
+  AssBurninConfigSchema,
+  AudioExtractConfigSchema,
+  BaiduPcsConfigSchema,
+  ExecuteConfigSchema,
+  MergeConfigSchema,
+  RcloneConfigSchema,
+  RemuxConfigSchema,
+} from '../processor-schemas';
+
+describe('processor configs written outside the UI', () => {
+  it.each([
+    [RemuxConfigSchema, { format: null, crf: null, preset: null, fps: null }],
+    [MergeConfigSchema, { format: null, output_path: null }],
+    [RcloneConfigSchema, { destination_root: null, max_retries: null }],
+    [BaiduPcsConfigSchema, { binary_path: null, destination_root: null }],
+    [AudioExtractConfigSchema, { format: null, sample_rate: null }],
+    [AssBurninConfigSchema, { video_codec: null, output_extension: null }],
+  ])('reads null in an optional field as unset (%#)', (schema, config) => {
+    expect(schema.parse(config)).toStrictEqual(schema.parse({}));
+  });
+
+  it('keeps an audio encoder of its own', () => {
+    const audio_codec = { custom: 'libfdk_aac' };
+    expect(RemuxConfigSchema.parse({ audio_codec }).audio_codec).toEqual(
+      audio_codec,
+    );
+  });
+});
 
 describe('execute config schema', () => {
   it('preserves program paths and each literal argument without shell parsing', () => {

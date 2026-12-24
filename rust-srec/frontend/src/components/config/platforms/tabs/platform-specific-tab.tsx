@@ -1,6 +1,10 @@
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import {
+  useWatch,
+  type FieldValues,
+  type Path,
+  type UseFormReturn,
+} from 'react-hook-form';
 import type { ReactElement } from 'react';
-import type { z } from 'zod';
 import {
   FormControl,
   FormDescription,
@@ -15,8 +19,8 @@ import { Boxes, Code, List } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
-  PLATFORM_CONFIG_SCHEMAS,
   isEmptyPlatformOptions,
+  rawPlatformOptionsSchema,
 } from '@/api/schemas/platform-configs';
 import { HuyaConfigFields } from './specific-configs/huya-config-fields';
 import { DouyinConfigFields } from './specific-configs/douyin-config-fields';
@@ -32,8 +36,6 @@ import { RedBookConfigFields } from './specific-configs/redbook-config-fields';
 import { configPath } from '@/components/config/shared/form-path';
 import { formatPlatformName } from '@/lib/platform';
 import { platformOptionsFormValue } from '../platform-options-value';
-
-const PLATFORM_SCHEMAS: Record<string, z.ZodType> = PLATFORM_CONFIG_SCHEMAS;
 
 /**
  * A per-platform field group. Each one renders the options stored under
@@ -63,7 +65,7 @@ const SPECIFIC_CONFIG_COMPONENTS: Record<string, PlatformConfigFields> = {
 
 function toJsonText(value: unknown): string {
   if (value === null || value === undefined) return '';
-  // A stored string is already the raw text; anything else is printed as JSON.
+  // Text that is not valid options yet; anything else is printed as JSON.
   if (typeof value === 'string') return value;
   // Form state seeds unset keys as `undefined`; show an unconfigured object as empty rather than `{}`.
   if (isEmptyPlatformOptions(value)) return '';
@@ -80,6 +82,29 @@ function identityOf(value: unknown): string {
   return value === undefined ? '' : (JSON.stringify(value) ?? '');
 }
 
+/** The options `text` holds, or why it holds none. */
+function parseOptions(
+  platformName: string | undefined,
+  text: string,
+): { options: Record<string, unknown> | null } | { error: string } {
+  if (!text.trim()) return { options: null };
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  const result = rawPlatformOptionsSchema(platformName).safeParse(json);
+  if (result.success) return { options: result.data };
+  return {
+    error: result.error.issues
+      .map(({ path, message }) =>
+        path.length > 0 ? `${path.join('.')}: ${message}` : message,
+      )
+      .join('; '),
+  };
+}
+
 /**
  * Raw JSON view of the platform options.
  *
@@ -87,6 +112,10 @@ function identityOf(value: unknown): string {
  * reprint what is being typed as indented JSON and send the caret to the end, so
  * the form value is only adopted when it differs from what this editor last
  * emitted — a config load or a form reset, never a keystroke.
+ *
+ * Text that is not valid options becomes the form value as it is, a string, which the form schemas
+ * refuse. So the form cannot be saved without it, and it is still there when the editor is shown
+ * again.
  */
 function RawJsonEditor<TFieldValues extends FieldValues>({
   form,
@@ -102,7 +131,6 @@ function RawJsonEditor<TFieldValues extends FieldValues>({
   onChange: (value: unknown) => void;
 }) {
   const [text, setText] = useState(() => toJsonText(value));
-  const [error, setError] = useState<string | null>(null);
   const lastEmitted = useRef(identityOf(value));
 
   useEffect(() => {
@@ -110,44 +138,26 @@ function RawJsonEditor<TFieldValues extends FieldValues>({
     if (identity === lastEmitted.current) return;
     lastEmitted.current = identity;
     setText(toJsonText(value));
-    setError(null);
   }, [value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newText = e.target.value;
     setText(newText);
 
-    const emit = (parsed: unknown) => {
-      lastEmitted.current = identityOf(parsed);
-      onChange(parsed);
-      setError(null);
-      form.clearErrors(fieldName);
-    };
-
-    if (!newText.trim()) {
-      emit(platformOptionsFormValue(platformName, null));
-      return;
-    }
-
-    try {
-      const parsed = JSON.parse(newText);
-      const platformKey = platformName?.toLowerCase();
-      const schema =
-        platformKey && Object.hasOwn(PLATFORM_SCHEMAS, platformKey)
-          ? PLATFORM_SCHEMAS[platformKey]
-          : null;
-      if (schema) {
-        schema.parse(parsed);
-      }
-      emit(platformOptionsFormValue(platformName, parsed));
-    } catch (err) {
-      setError((err as Error).message);
-      form.setError(fieldName, {
-        type: 'manual',
-        message: (err as Error).message,
-      });
-    }
+    const parsed = parseOptions(platformName, newText);
+    const next =
+      'error' in parsed
+        ? newText
+        : platformOptionsFormValue(platformName, parsed.options);
+    lastEmitted.current = identityOf(next);
+    onChange(next);
+    // Marks the tab at once, or clears the mark.
+    void form.trigger(fieldName);
   };
+
+  const invalid =
+    typeof value === 'string' && parseOptions(platformName, value);
+  const error = invalid && 'error' in invalid ? invalid.error : null;
 
   return (
     <div className="space-y-4">
@@ -167,10 +177,12 @@ function RawJsonEditor<TFieldValues extends FieldValues>({
               placeholder="{ ... }"
             />
           </FormControl>
-          {error && (
+          {error ? (
             <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-xs font-semibold text-destructive animate-in shake duration-300">
               <Trans>Invalid JSON: {error}</Trans>
             </div>
+          ) : (
+            <FormMessage />
           )}
         </div>
         <FormDescription className="text-xs font-medium">
@@ -178,7 +190,6 @@ function RawJsonEditor<TFieldValues extends FieldValues>({
             Expert mode: Edit the raw platform-specific configuration directly.
           </Trans>
         </FormDescription>
-        <FormMessage />
       </FormItem>
     </div>
   );
@@ -209,7 +220,12 @@ export function PlatformSpecificTab<TFieldValues extends FieldValues>({
 }: PlatformSpecificTabProps<TFieldValues>) {
   const fieldName = configPath<TFieldValues>(basePath, fieldKey);
 
-  const [viewMode, setViewMode] = useState<'form' | 'json'>('form');
+  // Text the raw editor could not read. A field of the form view would replace all of it.
+  const hasInvalidJson =
+    typeof useWatch({ control: form.control, name: fieldName }) === 'string';
+  const [viewMode, setViewMode] = useState<'form' | 'json'>(
+    hasInvalidJson ? 'json' : 'form',
+  );
 
   // Automatically switch to JSON view if no specific platform fields are available
   const hasSpecificFields =
@@ -270,6 +286,7 @@ export function PlatformSpecificTab<TFieldValues extends FieldValues>({
                   ? 'bg-background hover:bg-background border-border/50'
                   : ''
               }`}
+              disabled={hasInvalidJson}
               onClick={() => setViewMode('form')}
             >
               <List className="w-4 h-4" />

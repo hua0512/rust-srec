@@ -1,5 +1,5 @@
 import type { Stage } from '@/api/schemas';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { motion } from 'motion/react';
+import { toast } from 'sonner';
 import { Form } from '@/components/ui/form';
 import { SaveFab } from '@/components/shared/save-fab';
 import { useQuery } from '@tanstack/react-query';
@@ -28,6 +29,7 @@ import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import { enginesQueryOptions } from '@/api/engines';
 import { withEngineOverrideChecks } from './engine-override-checks';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
+import { useFormRecordSync } from '@/hooks/use-form-record-sync';
 import { useGoBack } from '@/hooks/use-go-back';
 
 export type TemplateFormValues = z.input<typeof UpdateTemplateRequestSchema>;
@@ -146,26 +148,22 @@ export function TemplateEditor({
     [i18n],
   );
 
-  const form = useForm<TemplateFormValues>({
-    resolver,
-    defaultValues: toTemplateFormValues(template),
-  });
-  const { reset } = form;
-
-  // Reset form when template data changes (e.g. after QR login re-fetch)
-  useEffect(() => {
-    if (template) {
-      reset(toTemplateFormValues(template));
-    }
-  }, [template, reset]);
+  const defaultValues = useMemo(
+    () => toTemplateFormValues(template),
+    [template],
+  );
+  const form = useForm<TemplateFormValues>({ resolver, defaultValues });
+  useFormRecordSync(form, template?.id, defaultValues);
 
   const handleSubmit = (data: TemplateFormValues) => {
     onSubmit(data, (saved) => {
-      // Reset explicitly from the server response: a save that leaves the stored
-      // template unchanged keeps the same cached reference, so the effect above
-      // would not run and the form would stay dirty.
-      reset(toTemplateFormValues(saved));
+      form.reset(toTemplateFormValues(saved));
     });
+  };
+
+  // The invalid field can be on a tab that is not open.
+  const onInvalid = () => {
+    toast.error(i18n._(msg`Please fix validation errors`));
   };
 
   return (
@@ -173,7 +171,7 @@ export function TemplateEditor({
       <UnsavedChangesGuard when={form.formState.isDirty && !isSubmitting} />
       <form
         id="template-form"
-        onSubmit={form.handleSubmit(handleSubmit)}
+        onSubmit={form.handleSubmit(handleSubmit, onInvalid)}
         className="pb-12 md:pb-0"
       >
         <motion.div

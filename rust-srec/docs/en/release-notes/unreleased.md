@@ -5,6 +5,7 @@
 ## Before you upgrade
 
 - **Removed danmu word-frequency settings:** Word frequency counting, CJK word segmentation, ignored words and the `top_words`, `word_capacity` and `extra_stop_words` settings have been removed in favour of normalised catchphrases and peak highlights. Upgrading automatically cleans up the removed settings from saved global, platform, template and streamer configurations. Existing sessions retain their totals, activity timeline, top chatters and gift rankings, while new recordings populate **Top Catchphrases** and **Highlights**. See [New features](#new-features) and [Danmu Statistics](https://docs.srec.rs/en/reference/settings#danmu-statistics).
+- **Burned videos under Stream ended:** Steps under **Stream ended** now also receive the files made under **Part + chat ready**, such as burned videos and subtitles. If you use both stages, check the uploads, moves and custom commands under **Stream ended** before the next recording. **Delete** keeps these files unless you turn on **Also delete files made under Part + chat ready** for that step. See [When the stream ends](https://docs.srec.rs/en/concepts/pipeline#_3-session-complete-pipeline).
 
 ## New features
 
@@ -29,7 +30,7 @@
 - Fixed Douyu web-mode and audio-only recordings failing with a timestamp error on servers whose system clock is out of sync with Douyu. Web playback requests now adjust their signing clock from Douyu's server time automatically.
 - Fixed Weibo QR-login accounts never renewing after Weibo signed them out: account checks failed with an unexpected response instead of detecting the sign-out, so the account stayed marked as valid. Signed-out accounts now renew automatically, and an account that can no longer renew is marked invalid with a request for a new QR login instead of being retried.
 - Fixed FLV recordings playing without sound in FFmpeg-based players, and losing their audio when remuxed or merged, when a stream's AAC audio starts well after its video. Recordings made with the mesio engine now also correct FLV headers that list the wrong audio and video tracks, so players and post-processing find tracks the source did not announce.
-- Fixed **Merge** losing the audio or producing damaged video or audio, while reporting success, when the parts of a recording do not fit together, for example when only later parts have audio or the codec changed during the stream. Such parts are now kept separately, even when source files are set to be deleted, and the job log names the reason. See [Merge](https://docs.srec.rs/en/reference/processors#merge-merge).
+- Fixed **Merge** losing the audio or producing damaged video or audio, while reporting success, when the parts of a recording do not fit together, for example when only later parts have audio or the codec changed during the stream. Such parts are now kept separately, even when source files are set to be deleted, and the job log names the reason. MP4 parts with different frame rates are now joined at the right speed. See [Merge](https://docs.srec.rs/en/reference/processors#merge-merge).
 - Fixed HLS recordings continuing in the same file after the picture size changed when an H.264 or H.265 stream uses less common encoder options, and FLV recordings failing when the header of an H.265 stream contains unexpected values. Size changes in H.266 and Dolby Vision streams are now detected as well.
 - Fixed Bigo recordings losing several seconds of video whenever only the sound stopped arriving. The sound now reconnects on its own while the video keeps recording, and when the whole stream drops, the first reconnect starts at once instead of after 2 seconds. See [Bigo](https://docs.srec.rs/en/platforms/bigo#recording).
 - Fixed Bilibili danmu recordings without an account losing most chat a few seconds after connecting. When Bilibili refuses the chat connection, rust-srec now reports the reason and tries again.
@@ -48,10 +49,42 @@
 - Fixed notifications for AcFun, Douyu, Picarto and Twitch streams never including the cover image.
 - Fixed streamers that do not exist failing with an unexplained error on Huya when **Extraction API Mode** is set to **MP**. They are now reported as not found.
 - Fixed AcFun streamers being shown as offline when AcFun refused the check for another reason. The check now fails with the reason that AcFun gives, and failed checks on Bilibili, Twitch and Douyin (with **Force Mobile API** enabled) also include the platform's own explanation.
+- Fixed size and duration limits with a decimal, such as 1.3 GB, being ignored for single streamers. They are now saved as whole bytes and seconds, and limits already saved with a decimal take effect.
+- Fixed a **Stream Password** that was entered and cleared again still counting as a password on Bigo.
 
 ## Workflows and file processing
 
 - The Docker image now includes [rship v0.1.4](https://github.com/hua0512/rship/releases/tag/v0.1.4), which fixes errors in v0.1.3 that could make `sync` delete good files at the destination. If you imported remotes from rclone with v0.1.3 and your `rclone.conf` has sizes without a suffix, such as `chunk_size = 8192`, import them again with `rship config import-rclone --overwrite`.
+- Fixed uploads, moves and merges under **Stream ended** leaving out the videos that **Part + chat ready** burned chat into. **Merge** now joins the burned video of each part and leaves the original in place. See [Merge](https://docs.srec.rs/en/reference/processors#merge-merge).
+- Fixed the **Setup wizard** leaving the video out of uploads when you also chose a thumbnail or an audio file. Merging with the wizard or with **Merge into One MP4** now always produces an MP4, and combining it with a cloud backup uploads the merged video instead of its parts. Deleting local files after an upload without a destination now uses the folder of the built-in upload preset; it failed with rship and uploaded to the top folder with Baidu Netdisk and Aliyun Drive.
+- Fixed **You end up with** and the file types in the workflow **Graph** being wrong for some steps.
+- Fixed deleting a step in the workflow **Graph** with the keyboard separating the steps around it, so that a later **Delete** could run before an upload had finished. Dragging steps in **List** now also changes the order in which they run, and steps that wait for each other in a loop can no longer be saved.
+- Fixed saving a recipe or an action preset from a settings page also saving the unsaved settings behind it.
+- Fixed a stage that you had switched off running its inherited steps again after you applied another recipe or chose **Detach**.
+- Fixed unsaved changes to action presets and workflows being lost when the page refreshed its data in the background.
+- Fixed the input paths of a new pipeline job changing while you type. Enter one path per line, so that paths can now contain commas.
+- Fixed action presets that were created through the API with empty options being impossible to save in the web interface.
+- Fixed **Remux** failing when an audio filter is set but the audio is copied. The filter now applies only when the audio is encoded.
+
+## Configuration
+
+- Fixed unsaved changes in global, platform, template and streamer settings being lost when the page refreshed its data in the background. A failed refresh no longer replaces the page with an error either, and the edit page of a streamer now says why it could not be loaded.
+- Fixed settings that could not be set back to inherited or default once they had a value, such as **Download Retry Policy**, **Danmu Statistics**, **Download Engine**, **Output Format**, **Stream Password** and many platform options.
+- Fixed a custom engine chosen as **Default Engine** being ignored, so that recordings used the built-in Mesio engine. Your choice takes effect after upgrading, renaming an engine no longer affects the settings that use it, and an engine in use can no longer be deleted. See [`download_engine`](https://docs.srec.rs/en/reference/configuration-overrides#download-engine).
+- Fixed backups that could not be restored, or lost the chosen engine, when a platform, template or streamer uses a custom engine. The import result now also lists the settings that could not be restored. See [Backup and restore](https://docs.srec.rs/en/operations/backup-restore).
+- Fixed platform options being saved without your changes while their JSON is invalid, and engines that could not be saved showing no reason. The JSON editor now also accepts `streamlink` settings.
+- Fixed template pickers listing only the first 20 templates.
+- Fixed switching an account pool between **Primary and backups** and **Round-robin pool** resetting its other options, and accounts refusing every change until the page was reloaded after rust-srec had renewed their login.
+
+## Notifications
+
+- Fixed **Manage Subscriptions** being able to erase the subscriptions of a channel when they had failed to load.
+- Fixed **Live Polling** never asking the browser for permission and missing the first critical event, and **Web Push** showing as on after the server had stopped sending to the browser. If **Live Polling** now shows as off, turn it on again to grant the permission.
+- Fixed critical events hidden by a filter being marked as seen, and a channel without a saved **Minimum Priority** changing which events it sends when another of its settings was saved.
+
+## Authentication and API
+
+- Fixed pages of signed-in users, which contain their access token, not being marked as private to shared caches such as a CDN. The username is also no longer written to the log on every session check.
 
 ## Web interface
 
@@ -59,3 +92,25 @@
 - Fixed recordings and downloads with `#` in their file name, usually from a stream title such as `Ranked #3`, having no play button in the web interface or the desktop app.
 - Fixed the chat file viewer on **Sessions** cutting off its search box and filter button on phones when the file name is long, and the page behind it showing through the messages.
 - Fixed AcFun streamers being shown without their profile picture.
+- Fixed recordings, thumbnails, chat files and downloads failing on pages that had been open for about an hour. A download that fails now shows the reason instead of replacing the page or being saved as the file.
+- Fixed pages not opening in a browser tab that stayed open while rust-srec was upgraded. The tab now reloads itself.
+- Fixed search boxes dropping characters while you type and not searching while downloads are running.
+- Fixed **Immersive Mode** in the **Stream Player** restarting every player, and the Escape key leaving it when it should only close a menu.
+- Fixed **New Download** keeping the name of a stream after its link was changed, and links that failed in a batch disappearing without a reason. Downloads started from the **Stream Player** now also work for Huya.
+- Fixed the settings of a filter being lost when its type was clicked again, and the hour timeline highlighting an hour that is not recorded.
+- Fixed **Jobs** on a session's page listing at most 20 workflows, and a session that cannot be deleted not saying why.
+- Fixed **Recent Recordings** staying empty while 20 or more recordings are running.
+- Fixed the speeds of direct downloads freezing when the live connection is lost, durations being shown as `1m 60s` and long lists appearing seconds late.
+- Fixed streamer cards showing outdated times in their tooltips, and batch actions reaching streamers of the previous filter while the new list was loading.
+- Fixed the chosen language being forgotten after 30 days, and a theme change sometimes being undone.
+- Fixed breadcrumbs linking to pages that do not exist, and **Downloads** and **Recipes** not being translated in them.
+
+## Monitoring and maintenance
+
+- Fixed the date range under **Log Files** closing after the first click, and the list stopping at 100 files. Logs are now listed and downloaded by day.
+
+## Deployment and desktop
+
+- Fixed configuration imports larger than 1 MB and operations that take longer than a minute failing in the frontend Docker image. When a proxy in front of rust-srec answers with an error page, its status is now shown instead of its HTML.
+- Fixed the desktop app not showing whether and where a file was saved. Configuration exports, logs and recovery keys now go to your **Downloads** folder with a message that names the file, and so do recordings from a remote server.
+- Fixed completed direct downloads not opening in an external player from the desktop app.

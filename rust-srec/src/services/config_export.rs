@@ -14,8 +14,8 @@ use crate::config::backup::{
 };
 use crate::credentials::{CredentialOwner, CredentialSelection};
 use crate::database::models::{
-    GlobalConfigDbModel, NotificationChannelDbModel, PlatformConfigDbModel, StreamerDbModel,
-    TemplateConfigDbModel,
+    EngineType, GlobalConfigDbModel, NotificationChannelDbModel, PlatformConfigDbModel,
+    StreamerDbModel, TemplateConfigDbModel,
 };
 use crate::database::repositories::proxies::RouteOwner;
 use crate::database::repositories::{
@@ -551,6 +551,23 @@ impl ConfigurationExportService {
             }
             crate::Result::Ok(())
         })?;
+        // Backups name engines too. An engine called like an engine type keeps
+        // its id: its name means the built-in engine wherever it is read. So
+        // does an id without an engine, which an import reports.
+        let engine_names: HashMap<&str, &str> = engines
+            .iter()
+            .filter(|engine| engine.name.parse::<EngineType>().is_err())
+            .map(|engine| (engine.id.as_str(), engine.name.as_str()))
+            .collect();
+        export.map_engine_references(|_, reference| {
+            Some(
+                engine_names
+                    .get(reference)
+                    .copied()
+                    .unwrap_or(reference)
+                    .to_owned(),
+            )
+        });
         export.update_schema_version();
         export.validate_credential_graph()?;
         Ok(export)

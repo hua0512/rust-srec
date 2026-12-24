@@ -48,15 +48,16 @@ pub struct SessionPipelineState {
     pub(super) segments: BTreeMap<u32, SegmentState>,
     pub(super) pending_video_dags: u32,
     pub(super) pending_danmu_dags: u32,
-    pub(super) pending_paired_dags: u32,
     pub(super) started_segment_dags: HashSet<(SourceType, u32)>,
     pub(super) started_paired_dags: HashSet<u32>,
+    /// The started paired DAGs that have not finished.
+    pub(super) running_paired_dags: HashSet<u32>,
     pub(super) triggered_paired_segments: HashSet<u32>,
     /// Segment indices for which `try_trigger_paired` emitted a
     /// `CreatePairedSegmentDag` command but `on_paired_dag_started` has not
     /// yet been applied. Without this set, `try_finalize` can fire
     /// session-complete in the same reducer call that just emitted the
-    /// paired command, because `pending_paired_dags` only counts started
+    /// paired command, because `running_paired_dags` only holds started
     /// DAGs. The gate in `artifacts_drained_for_session_complete` rejects
     /// finalization while this set is non-empty.
     pub(super) pending_paired_starts: HashSet<u32>,
@@ -105,9 +106,9 @@ impl SessionPipelineState {
             segments: BTreeMap::new(),
             pending_video_dags: 0,
             pending_danmu_dags: 0,
-            pending_paired_dags: 0,
             started_segment_dags: HashSet::new(),
             started_paired_dags: HashSet::new(),
+            running_paired_dags: HashSet::new(),
             triggered_paired_segments: HashSet::new(),
             pending_paired_starts: HashSet::new(),
             pending_segment_starts: HashSet::new(),
@@ -487,24 +488,48 @@ impl SessionPipelineState {
             );
             return;
         }
-        self.pending_paired_dags = self.pending_paired_dags.saturating_add(1);
+        self.running_paired_dags.insert(segment_index);
     }
 
-    pub(super) fn recover_paired_dag_triggered(&mut self, segment_index: u32) {
+    pub(super) fn recover_paired_dag_triggered(
+        &mut self,
+        segment_index: u32,
+        outputs: Option<Vec<PathBuf>>,
+    ) {
         self.last_activity = Instant::now();
         self.triggered_paired_segments.insert(segment_index);
+        // Recovery replays completed DAGs newest first.
+        let paired_outputs = &mut self.segment_mut(segment_index).paired_outputs;
+        if paired_outputs.is_none() {
+            *paired_outputs = outputs;
+        }
     }
 
-    pub(super) fn on_paired_dag_finished(&mut self, succeeded: bool) -> Vec<PipelineCommand> {
+    pub(super) fn on_paired_dag_completed(
+        &mut self,
+        segment_index: u32,
+        outputs: Vec<PathBuf>,
+    ) -> Vec<PipelineCommand> {
+        self.segment_mut(segment_index).paired_outputs = Some(outputs);
+        self.on_paired_dag_finished(segment_index)
+    }
+
+    /// The segment then reaches the session-complete pipeline with its own
+    /// outputs alone.
+    pub(super) fn on_paired_dag_failed(&mut self, segment_index: u32) -> Vec<PipelineCommand> {
+        self.on_paired_dag_finished(segment_index)
+    }
+
+    fn on_paired_dag_finished(&mut self, segment_index: u32) -> Vec<PipelineCommand> {
         self.last_activity = Instant::now();
-        if self.pending_paired_dags == 0 {
-            warn!(
+        // A retried DAG finishes a second time without having been started
+        // again, which must not end the wait for another segment.
+        if !self.running_paired_dags.remove(&segment_index) {
+            trace!(
                 session_id = %self.session_id,
-                succeeded = %succeeded,
-                "Paired DAG finished but pending counter is already 0"
+                segment_index = %segment_index,
+                "A paired DAG finished that this session does not wait for"
             );
-        } else {
-            self.pending_paired_dags -= 1;
         }
         self.try_finalize()
     }
@@ -543,6 +568,7 @@ impl SessionPipelineState {
             session_id = %self.session_id,
             video_outputs = %outputs.video_outputs.len(),
             danmu_outputs = %outputs.danmu_outputs.len(),
+            paired_segments = %outputs.paired_outputs.len(),
             "Session ready for session-complete pipeline"
         );
         commands.push(PipelineCommand::CreateSessionCompleteDag { outputs, pipeline });
@@ -666,8 +692,8 @@ impl SessionPipelineState {
                 unmet.push("pending_danmu_dags");
             }
         }
-        if self.pending_paired_dags != 0 {
-            unmet.push("pending_paired_dags");
+        if !self.running_paired_dags.is_empty() {
+            unmet.push("running_paired_dags");
         }
         if !self.pending_paired_starts.is_empty() {
             unmet.push("pending_paired_starts");
@@ -699,7 +725,7 @@ impl SessionPipelineState {
     fn pending_dag_count(&self) -> u32 {
         self.pending_video_dags
             + self.pending_danmu_dags
-            + self.pending_paired_dags
+            + self.running_paired_dags.len() as u32
             + self.pending_paired_starts.len() as u32
             + self.pending_segment_starts.len() as u32
     }
@@ -729,7 +755,7 @@ impl SessionPipelineState {
         self.video_complete
             && self.pending_video_dags == 0
             && (!danmu_required || (self.danmu_complete && self.pending_danmu_dags == 0))
-            && self.pending_paired_dags == 0
+            && self.running_paired_dags.is_empty()
             && self.pending_paired_starts.is_empty()
             && self.has_video_output()
     }
@@ -765,6 +791,11 @@ impl SessionPipelineState {
                     path: path.clone(),
                 });
             }
+            if let Some(paired) = &segment.paired_outputs {
+                outputs
+                    .paired_outputs
+                    .insert(*segment_index, paired.clone());
+            }
         }
         outputs
     }
@@ -797,7 +828,7 @@ impl SessionPipelineState {
             danmu_complete = %self.danmu_complete,
             pending_video_dags = %self.pending_video_dags,
             pending_danmu_dags = %self.pending_danmu_dags,
-            pending_paired_dags = %self.pending_paired_dags,
+            running_paired_dags = %self.running_paired_dags.len(),
             pending_paired_starts = ?self.pending_paired_starts,
             has_video_output = %self.has_video_output(),
             session_complete_triggered = %self.session_complete_triggered,
@@ -811,6 +842,8 @@ impl SessionPipelineState {
 pub struct SegmentState {
     pub(super) video: ArtifactLane,
     pub(super) danmu: ArtifactLane,
+    /// Leaf outputs of the segment's paired DAG once it completed.
+    pub(super) paired_outputs: Option<Vec<PathBuf>>,
 }
 
 impl SegmentState {

@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { DialogForm } from '@/components/shared/dialog-form';
 import { STAGE_LABELS } from '@/components/pipeline/stage-fit';
 import type { StageStepsMap } from './recipe-plan';
 import { saveStagesAsRecipe } from './use-recipes';
@@ -84,7 +85,7 @@ function SaveAsRecipeDialogBody({
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <DialogForm onSubmit={handleSubmit}>
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <BookmarkPlus className="h-4 w-4 text-primary" />
@@ -152,7 +153,7 @@ function SaveAsRecipeDialogBody({
           <Trans>Save recipe</Trans>
         </Button>
       </DialogFooter>
-    </form>
+    </DialogForm>
   );
 }
 

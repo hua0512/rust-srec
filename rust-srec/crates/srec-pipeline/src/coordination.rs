@@ -85,6 +85,7 @@ impl PairedSegmentOutputs {
             segment_index: self.segment_index,
             video: paths_to_strings(&self.video_outputs),
             danmu: paths_to_strings(&self.danmu_outputs),
+            paired: Vec::new(),
         }
     }
 }
@@ -121,6 +122,10 @@ pub struct SessionOutputs {
     pub video_outputs: Vec<SegmentOutput>,
     /// Danmu segment outputs (from per-segment DAGs)
     pub danmu_outputs: Vec<SegmentOutput>,
+    /// Leaf outputs of every completed paired-segment DAG by segment index. A
+    /// segment whose paired DAG failed or never ran has no entry, while one
+    /// whose DAG left no files has an empty one.
+    pub paired_outputs: BTreeMap<u32, Vec<PathBuf>>,
 
     /// Stream completion flags
     pub video_complete: bool,
@@ -139,6 +144,7 @@ impl SessionOutputs {
             last_activity: now,
             video_outputs: Vec::new(),
             danmu_outputs: Vec::new(),
+            paired_outputs: BTreeMap::new(),
             video_complete: false,
             danmu_complete: false,
         }
@@ -151,7 +157,8 @@ impl SessionOutputs {
         outputs.into_iter().map(|o| o.path).collect()
     }
 
-    /// Video and danmu outputs grouped by segment, ascending by segment index.
+    /// Video, danmu and paired outputs grouped by segment, ascending by segment
+    /// index.
     /// A segment that produced only one of the two kinds is still listed so its
     /// videos are never paired with a neighbouring segment's danmu.
     pub fn manifest_segments(&self) -> Vec<ManifestSegment> {
@@ -163,6 +170,7 @@ impl SessionOutputs {
                 segment_index: index,
                 video: Vec::new(),
                 danmu: Vec::new(),
+                paired: Vec::new(),
             })
         }
         let mut segments = BTreeMap::new();
@@ -175,6 +183,9 @@ impl SessionOutputs {
             segment(&mut segments, output.segment_index)
                 .danmu
                 .push(output.path.to_string_lossy().into_owned());
+        }
+        for (index, outputs) in &self.paired_outputs {
+            segment(&mut segments, *index).paired = paths_to_strings(outputs);
         }
         segments.into_values().collect()
     }
@@ -232,6 +243,8 @@ pub enum PipelineCoordinationEvent {
         session_id: String,
         streamer_id: String,
         segment_index: u32,
+        /// The DAG's leaf outputs, or `None` when it failed or was cancelled.
+        outputs: Option<Vec<PathBuf>>,
     },
     SessionCompleteDagStarted {
         session_id: String,
@@ -265,9 +278,12 @@ pub enum PipelineCoordinationEvent {
     },
     PairedDagCompleted {
         session_id: String,
+        segment_index: u32,
+        outputs: Vec<PathBuf>,
     },
     PairedDagFailed {
         session_id: String,
+        segment_index: u32,
     },
     SessionEnded {
         session_id: String,
@@ -523,9 +539,10 @@ impl PipelineCoordinatorState {
                 session_id,
                 streamer_id,
                 segment_index,
+                outputs,
             } => {
                 let session = self.session_mut(&session_id, &streamer_id);
-                session.recover_paired_dag_triggered(segment_index);
+                session.recover_paired_dag_triggered(segment_index, outputs);
                 Vec::new()
             }
             PipelineCoordinationEvent::SessionCompleteDagStarted {
@@ -592,19 +609,26 @@ impl PipelineCoordinatorState {
                 session.on_paired_dag_started(segment_index);
                 Vec::new()
             }
-            PipelineCoordinationEvent::PairedDagCompleted { session_id } => {
+            PipelineCoordinationEvent::PairedDagCompleted {
+                session_id,
+                segment_index,
+                outputs,
+            } => {
                 let Some(session) = self.sessions.get_mut(&session_id) else {
                     trace!(session_id = %session_id, "Paired DAG completed for unknown coordinator session");
                     return Vec::new();
                 };
-                session.on_paired_dag_finished(true)
+                session.on_paired_dag_completed(segment_index, outputs)
             }
-            PipelineCoordinationEvent::PairedDagFailed { session_id } => {
+            PipelineCoordinationEvent::PairedDagFailed {
+                session_id,
+                segment_index,
+            } => {
                 let Some(session) = self.sessions.get_mut(&session_id) else {
                     trace!(session_id = %session_id, "Paired DAG failed for unknown coordinator session");
                     return Vec::new();
                 };
-                session.on_paired_dag_finished(false)
+                session.on_paired_dag_failed(segment_index)
             }
             PipelineCoordinationEvent::SessionEnded {
                 session_id,

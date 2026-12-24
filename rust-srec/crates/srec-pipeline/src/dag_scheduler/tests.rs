@@ -282,6 +282,7 @@ async fn job_metadata_and_manifest_reach_jobs_created_by_every_materialization_p
             segment_index: 4,
             video: vec!["/rec/4.mp4".to_string()],
             danmu: vec!["/rec/4.xml".to_string()],
+            paired: Vec::new(),
         }],
     );
     let manifest_value = serde_json::to_value(&manifest).unwrap();

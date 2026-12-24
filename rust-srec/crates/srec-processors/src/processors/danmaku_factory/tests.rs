@@ -21,6 +21,7 @@ fn manifest(danmu: &[&str]) -> PipelineInputManifest {
             segment_index: 0,
             video: vec!["/rec/a.mp4".to_string()],
             danmu: danmu.iter().map(|path| path.to_string()).collect(),
+            paired: Vec::new(),
         }],
     )
 }
@@ -644,11 +645,13 @@ async fn auto_resolution_handles_mixed_segments_derivatives_circuit_breaker_and_
                         .into_owned(),
                 ],
                 danmu: vec![seg0_xml.to_string_lossy().into_owned()],
+                paired: Vec::new(),
             },
             ManifestSegment {
                 segment_index: 1,
                 video: vec![seg1_video.to_string_lossy().into_owned()],
                 danmu: vec![seg1_xml.to_string_lossy().into_owned()],
+                paired: Vec::new(),
             },
         ],
     ));
@@ -1022,21 +1025,25 @@ async fn native_probing_resolves_flv_mp4_and_ts_without_ffprobe_even_after_mkv_f
                 segment_index: 0,
                 video: strings(&[&seg0_mkv.to_string_lossy()]),
                 danmu: strings(&[&seg0_xml.to_string_lossy()]),
+                paired: Vec::new(),
             },
             ManifestSegment {
                 segment_index: 1,
                 video: strings(&[&seg1_flv.to_string_lossy()]),
                 danmu: strings(&[&seg1_xml.to_string_lossy()]),
+                paired: Vec::new(),
             },
             ManifestSegment {
                 segment_index: 2,
                 video: strings(&[&seg2_mp4.to_string_lossy()]),
                 danmu: strings(&[&seg2_xml.to_string_lossy()]),
+                paired: Vec::new(),
             },
             ManifestSegment {
                 segment_index: 3,
                 video: strings(&[&seg3_ts.to_string_lossy()]),
                 danmu: strings(&[&seg3_xml.to_string_lossy()]),
+                paired: Vec::new(),
             },
         ],
     );

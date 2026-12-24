@@ -200,35 +200,6 @@ impl ImportSnapshot {
             template_names.extend(self.templates.keys().map(String::as_str));
         }
 
-        let mut engine_names: HashSet<&str> = config
-            .engines
-            .iter()
-            .map(|item| item.name.as_str())
-            .collect();
-        if mode == ImportMode::Merge {
-            engine_names.extend(self.engines.keys().map(String::as_str));
-        }
-        validate_engine_reference(
-            "global_config.default_download_engine",
-            Some(config.global_config.default_download_engine.as_str()),
-            &engine_names,
-        )?;
-
-        for template in &config.templates {
-            validate_engine_reference(
-                &format!("template '{}'.download_engine", template.name),
-                template.download_engine.as_deref(),
-                &engine_names,
-            )?;
-        }
-        for platform in &config.platforms {
-            validate_engine_reference(
-                &format!("platform '{}'.download_engine", platform.platform_name),
-                platform.download_engine.as_deref(),
-                &engine_names,
-            )?;
-        }
-
         for streamer in &config.streamers {
             if !self.platforms.contains_key(&streamer.platform) {
                 return validation(format!(
@@ -739,7 +710,7 @@ fn validate_pipeline_values<'a>(
             serde_json::from_value(normalized).map_err(|error| {
                 validation_error(format!("Invalid pipeline definition in {owner}: {error}"))
             })?;
-        dag.validate().map_err(|error| {
+        dag.validate_setting().map_err(|error| {
             validation_error(format!("Invalid pipeline definition in {owner}: {error}"))
         })?;
     }
@@ -843,18 +814,4 @@ fn validate_notification_channel(
         channel.subscriptions.iter().map(String::as_str),
         false,
     )
-}
-
-fn validate_engine_reference(
-    label: &str,
-    value: Option<&str>,
-    engine_names: &HashSet<&str>,
-) -> Result<(), ConfigurationImportError> {
-    if let Some(name) = value
-        && !name.trim().is_empty()
-        && !engine_names.contains(name)
-    {
-        return validation(format!("Unknown engine '{name}' referenced by {label}"));
-    }
-    Ok(())
 }

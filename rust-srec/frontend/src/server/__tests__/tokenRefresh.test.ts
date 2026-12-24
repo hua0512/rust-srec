@@ -1,9 +1,9 @@
 import type { SessionData } from '@/utils/session';
 
-const useAppSessionMock = vi.hoisted(() => vi.fn());
+const getAppSessionMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/utils/session.server', () => ({
-  useAppSession: useAppSessionMock,
+  getAppSession: getAppSessionMock,
 }));
 
 vi.mock('@/utils/env', () => ({
@@ -45,7 +45,7 @@ function createSession(overrides: Partial<SessionData['token']> = {}) {
     }),
   };
 
-  useAppSessionMock.mockResolvedValue(session);
+  getAppSessionMock.mockResolvedValue(session);
   return session;
 }
 
@@ -254,7 +254,7 @@ describe('tokenRefresh', () => {
         .mockResolvedValueOnce(refreshResponse(rotated))
         .mockResolvedValue(new Response(null, { status: 401 }));
       vi.stubGlobal('fetch', fetchMock);
-      useAppSessionMock.mockResolvedValue(first);
+      getAppSessionMock.mockResolvedValue(first);
       const firstCall = refreshAuthTokenGlobal().catch(
         (error: unknown) => error,
       );
@@ -263,7 +263,7 @@ describe('tokenRefresh', () => {
         gate.resolve();
         await firstCall;
       }
-      useAppSessionMock.mockResolvedValue(second);
+      getAppSessionMock.mockResolvedValue(second);
       try {
         await expect(refreshAuthTokenGlobal()).resolves.toEqual({
           status: 'refreshed',

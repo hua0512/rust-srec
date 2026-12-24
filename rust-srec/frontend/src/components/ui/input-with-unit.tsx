@@ -12,7 +12,11 @@ import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 
-export type UnitType = 'size' | 'duration';
+/**
+ * What the number measures. A `size` is in whole bytes. A `duration` is in seconds with
+ * millisecond precision, `whole-seconds` a duration whose setting takes no fraction of a second.
+ */
+export type UnitType = 'size' | 'duration' | 'whole-seconds';
 
 interface UnitOption {
   /**
@@ -31,26 +35,39 @@ const SIZE_UNITS: UnitOption[] = [
   { label: msg`TB`, value: 1024 * 1024 * 1024 * 1024 },
 ];
 
-const DURATION_UNITS: UnitOption[] = [
-  { label: msg`ms`, value: 0.001 },
+const WHOLE_SECOND_UNITS: UnitOption[] = [
   { label: msg`Secs`, value: 1 },
   { label: msg`Mins`, value: 60 },
   { label: msg`Hours`, value: 3600 },
   { label: msg`Days`, value: 86400 },
 ];
 
-function getUnits(unitType: UnitType): UnitOption[] {
-  return unitType === 'size' ? SIZE_UNITS : DURATION_UNITS;
-}
+const DURATION_UNITS: UnitOption[] = [
+  { label: msg`ms`, value: 0.001 },
+  ...WHOLE_SECOND_UNITS,
+];
+
+const UNITS: Record<UnitType, UnitOption[]> = {
+  size: SIZE_UNITS,
+  duration: DURATION_UNITS,
+  'whole-seconds': WHOLE_SECOND_UNITS,
+};
 
 /**
  * Convert between displayed unit values and the base unit without binary
  * floating-point drift on sub-1 multipliers (e.g. `1150 * 0.001` vs `1150 / 1000`).
+ *
+ * The result is a whole number of the smallest unit the type has: the backend ignores or refuses
+ * a fraction of a byte. A positive amount never becomes 0, which many settings read as "no limit".
  */
-function toBaseUnit(displayValue: number, multiplier: number): number {
-  return multiplier < 1
-    ? displayValue / Math.round(1 / multiplier)
-    : displayValue * multiplier;
+function toBaseUnit(
+  displayValue: number,
+  multiplier: number,
+  unitType: UnitType,
+): number {
+  const perBase = unitType === 'duration' ? 1000 : 1;
+  const smallest = Math.round(displayValue * Math.round(multiplier * perBase));
+  return (displayValue > 0 ? Math.max(1, smallest) : smallest) / perBase;
 }
 
 function fromBaseUnit(baseValue: number, multiplier: number): number {
@@ -90,7 +107,7 @@ export function InputWithUnit({
   ...props
 }: InputWithUnitProps) {
   const { i18n } = useLingui();
-  const units = getUnits(unitType);
+  const units = UNITS[unitType];
 
   // If value is null/undefined, treat it as null (empty input)
   // If it's 0, it's 0.
@@ -116,7 +133,7 @@ export function InputWithUnit({
     // External update (load, reset, etc.)
     if (!isNullValue) {
       if (safeValue > 0) {
-        const currentUnits = getUnits(unitType);
+        const currentUnits = UNITS[unitType];
         let bestUnit = 1;
         for (let i = currentUnits.length - 1; i >= 0; i--) {
           if (safeValue >= currentUnits[i].value) {
@@ -150,7 +167,7 @@ export function InputWithUnit({
       return;
     }
 
-    const computedValue = toBaseUnit(newVal, unitMultiplier);
+    const computedValue = toBaseUnit(newVal, unitMultiplier, unitType);
     onChange(computedValue);
     lastEmittedValue.current = computedValue;
   };
@@ -169,7 +186,7 @@ export function InputWithUnit({
     const currentInputNumber = Number(inputValue);
     if (isNaN(currentInputNumber)) return;
 
-    const computedValue = toBaseUnit(currentInputNumber, newUnitVal);
+    const computedValue = toBaseUnit(currentInputNumber, newUnitVal, unitType);
     onChange(computedValue);
     lastEmittedValue.current = computedValue;
   };

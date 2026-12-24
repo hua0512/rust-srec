@@ -25,7 +25,8 @@ import { StatusInfoTooltip } from '@/components/shared/status-info-tooltip';
 import type { QueuedEntry } from '@/store/downloads';
 import { useHydrated } from '@/hooks/use-hydrated';
 import type { MonitoringState, StopState } from './recovery-state';
-import { formatDate, formatRelativeTime } from '@/lib/datetime';
+import { RelativeTime } from './relative-time';
+import { formatDate } from '@/lib/datetime';
 import {
   UNRECORDABLE_REASONS,
   parseUnrecordableUntil,
@@ -88,11 +89,9 @@ function blockDetail(reason: UnavailableReason): ReactNode {
 
 function CredentialBlockTooltip({
   block,
-  locale,
   showSince,
 }: {
   block: CredentialBlock;
-  locale: string;
   showSince: boolean;
 }) {
   const since = new Date(block.since);
@@ -119,7 +118,7 @@ function CredentialBlockTooltip({
             </span>
           </div>
           <span className="font-mono text-[10px] font-bold text-amber-700 dark:text-amber-400">
-            {formatRelativeTime(since, locale)}
+            <RelativeTime date={since} />
           </span>
         </div>
       )}
@@ -230,7 +229,7 @@ export function useStreamerStatus(
                 variant="secondary"
                 className="font-mono font-bold text-[10px] bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-400"
               >
-                {formatRelativeTime(disabledUntil, i18n.locale)}
+                <RelativeTime date={disabledUntil} />
               </Badge>
             </div>
 
@@ -361,7 +360,6 @@ export function useStreamerStatus(
         tooltip: (
           <CredentialBlockTooltip
             block={credentialBlock}
-            locale={i18n.locale}
             showSince={hydrated}
           />
         ),
@@ -422,7 +420,7 @@ export function useStreamerStatus(
                       : 'bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-400'
                   }`}
                 >
-                  {formatRelativeTime(queuedDate, i18n.locale)}
+                  <RelativeTime date={queuedDate} />
                 </Badge>
               </div>
             )}

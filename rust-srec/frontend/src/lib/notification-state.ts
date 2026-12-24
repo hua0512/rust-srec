@@ -52,12 +52,48 @@ export function setLastSeenCriticalMs(ms: number): void {
   write(NOTIFICATION_LAST_SEEN_CRITICAL_MS_KEY, String(ms), false);
 }
 
-export function getBrowserNotificationsEnabled(): boolean {
+function getBrowserNotificationsEnabled(): boolean {
   return read(BROWSER_NOTIFICATIONS_ENABLED_KEY) === 'true';
 }
 
 export function setBrowserNotificationsEnabled(enabled: boolean): void {
+  // Turning them on announces only what happens from then on, not the critical
+  // events logged while they were off.
+  if (enabled) setLastNotifiedCriticalMs(Date.now());
   write(BROWSER_NOTIFICATIONS_ENABLED_KEY, enabled ? 'true' : 'false', true);
+}
+
+/** This browser's notification permission; `denied` where there is none to ask for. */
+export function getNotificationPermission(): NotificationPermission {
+  return typeof window !== 'undefined' && 'Notification' in window
+    ? Notification.permission
+    : 'denied';
+}
+
+/**
+ * Asks for the notification permission unless the user has already granted or
+ * denied it. Browsers show the prompt only in response to a user action, so
+ * call it from a click handler.
+ */
+export async function requestNotificationPermission(): Promise<NotificationPermission> {
+  if (getNotificationPermission() !== 'default') {
+    return getNotificationPermission();
+  }
+  try {
+    await Notification.requestPermission();
+  } catch {
+    // The permission read below says where that left it.
+  }
+  window.dispatchEvent(new Event(NOTIFICATION_STATE_CHANGED_EVENT));
+  return getNotificationPermission();
+}
+
+/** Whether browser notifications are switched on and the browser allows them. */
+export function getBrowserNotificationsActive(): boolean {
+  return (
+    getBrowserNotificationsEnabled() &&
+    getNotificationPermission() === 'granted'
+  );
 }
 
 export function getLastNotifiedCriticalMs(): number {

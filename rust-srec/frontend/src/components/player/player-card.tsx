@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ManagedStreamSchema } from '@/api/schemas/system';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -150,7 +157,10 @@ export function PlayerCard({
   } | null>(null);
   const refreshFailed =
     failedSource?.url === url && failedSource.streamData === streamData;
-  const markRefreshFailed = () => setFailedSource({ url, streamData });
+  const markRefreshFailed = useCallback(
+    () => setFailedSource({ url, streamData }),
+    [url, streamData],
+  );
   const automaticRenewal = useRef(false);
   /** The renewal in flight, shared so only one runs at a time. */
   const renewal = useRef<Promise<void> | null>(null);
@@ -189,7 +199,7 @@ export function PlayerCard({
     seekRequest,
   });
 
-  const renew = (refresh: () => Promise<void>) => {
+  const renew = useCallback((refresh: () => Promise<void>) => {
     if (!renewal.current) {
       setRefreshing(true);
       renewal.current = refresh().finally(() => {
@@ -198,7 +208,7 @@ export function PlayerCard({
       });
     }
     return renewal.current;
-  };
+  }, []);
   useEffect(() => {
     if (playbackStatus === 'playing') automaticRenewal.current = false;
     if (
@@ -217,7 +227,14 @@ export function PlayerCard({
       return;
     automaticRenewal.current = true;
     void renew(onRefreshSource).catch(() => markRefreshFailed());
-  }, [playbackStatus, playbackError, streamData, onRefreshSource]);
+  }, [
+    playbackStatus,
+    playbackError,
+    streamData,
+    onRefreshSource,
+    renew,
+    markRefreshFailed,
+  ]);
   const error = refreshFailed ? 'resolution' : playbackError;
   const status = refreshing ? 'resolving' : error ? 'error' : playbackStatus;
   const loading = refreshing || playbackLoading;

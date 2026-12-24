@@ -18,7 +18,7 @@ use crate::extractor::platforms::soop::models::{
     SoopChannel, SoopPlayerResponse, SoopStationStatus, SoopStreamAssign, SoopViewPreset,
 };
 use crate::extractor::utils::{
-    category_names, extras_get_str, merge_cookie_header_strs, merge_cookie_headers,
+    category_names, extras_get_non_empty_str, merge_cookie_header_strs, merge_cookie_headers,
 };
 use crate::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
 
@@ -66,10 +66,10 @@ impl Soop {
         cookies: Option<String>,
         extras: Option<serde_json::Value>,
     ) -> Self {
-        let username = extras_get_str(extras.as_ref(), "username").map(ToOwned::to_owned);
-        let password = extras_get_str(extras.as_ref(), "password").map(ToOwned::to_owned);
+        let username = extras_get_non_empty_str(extras.as_ref(), "username").map(ToOwned::to_owned);
+        let password = extras_get_non_empty_str(extras.as_ref(), "password").map(ToOwned::to_owned);
         let stream_password =
-            extras_get_str(extras.as_ref(), "stream_password").map(ToOwned::to_owned);
+            extras_get_non_empty_str(extras.as_ref(), "stream_password").map(ToOwned::to_owned);
 
         let mut extractor = Extractor::new("soop", url.clone(), client);
         extractor.set_origin_static(Self::BASE_URL);
@@ -138,8 +138,7 @@ impl Soop {
     }
 
     fn has_login_credentials(&self) -> bool {
-        self.username.as_ref().is_some_and(|v| !v.is_empty())
-            && self.password.as_ref().is_some_and(|v| !v.is_empty())
+        self.username.is_some() && self.password.is_some()
     }
 
     #[inline]

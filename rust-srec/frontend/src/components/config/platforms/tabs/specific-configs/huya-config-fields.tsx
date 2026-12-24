@@ -1,30 +1,14 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-} from '@/components/ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Trans } from '@lingui/react/macro';
 import { FlagFormField } from '@/components/ui/flag-form-field';
-import { msg } from '@lingui/core/macro';
-import { useLingui } from '@lingui/react';
 import { Zap, Activity, Radar } from 'lucide-react';
 import { HuyaPlatformValues } from '@/api/schemas/platform-configs';
 import { BatchDetectionField } from '@/components/config/shared/batch-detection-field';
+import { ConfigSectionHeading } from '@/components/config/shared/config-field';
 import {
-  ConfigFieldLabel,
-  ConfigSectionHeading,
-  CONFIG_INPUT,
-  CONFIG_SELECT_CONTENT,
-} from '@/components/config/shared/config-field';
+  OptionSelectField,
+  useUnsetOptionLabel,
+} from '@/components/config/shared/option-select-field';
 import { configPath } from '@/components/config/shared/form-path';
 
 const HUYA_PLATFORM_LABELS: Record<
@@ -42,6 +26,14 @@ const HUYA_PLATFORM_LABELS: Record<
   random: 'Random',
 };
 
+function NumericRoomIdsOnly() {
+  return (
+    <span className="text-muted-foreground ml-2 text-xs">
+      (<Trans>Numeric Room IDs Only</Trans>)
+    </span>
+  );
+}
+
 interface HuyaConfigFieldsProps<TFieldValues extends FieldValues> {
   form: UseFormReturn<TFieldValues>;
   /** Path to the object holding this platform's options. */
@@ -54,7 +46,7 @@ export function HuyaConfigFields<TFieldValues extends FieldValues>({
   fieldName,
   inherited = false,
 }: HuyaConfigFieldsProps<TFieldValues>) {
-  const { i18n } = useLingui();
+  const unsetLabel = useUnsetOptionLabel(inherited);
   return (
     <div className="space-y-12">
       {/* Protocol Settings Section */}
@@ -64,95 +56,54 @@ export function HuyaConfigFields<TFieldValues extends FieldValues>({
         </ConfigSectionHeading>
 
         <div className="space-y-6">
-          <FormField
+          <OptionSelectField
             control={form.control}
             name={configPath<TFieldValues>(fieldName, 'api_mode')}
-            render={({ field }) => (
-              <FormItem>
-                <ConfigFieldLabel accent="indigo" className="mb-3">
-                  <Trans>Extraction API Mode</Trans>
-                </ConfigFieldLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value || 'WEB'}
-                >
-                  <FormControl>
-                    <SelectTrigger className={CONFIG_INPUT}>
-                      <SelectValue placeholder={i18n._(msg`Select API Mode`)} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent className={CONFIG_SELECT_CONTENT}>
-                    <SelectItem value="WEB">
-                      <Trans>WEB</Trans>{' '}
-                      <span className="text-muted-foreground ml-2 text-xs">
-                        (<Trans>Default</Trans>)
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="MP">
-                      <Trans>MP</Trans>
-                      <span className="text-muted-foreground ml-2 text-xs">
-                        (<Trans>Numeric Room IDs Only</Trans>)
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="WUP">
-                      <Trans>WUP</Trans>{' '}
-                      <span className="text-muted-foreground ml-2 text-xs">
-                        (<Trans>Numeric Room IDs Only</Trans>)
-                      </span>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormDescription className="text-[11px] font-medium pt-2 px-1">
-                  <Trans>
-                    API protocol to use for live stream extraction. WUP is the
-                    standard protocol for the PC app. Note that WUP and MP only
-                    work with numeric room IDs.
-                  </Trans>
-                </FormDescription>
-              </FormItem>
-            )}
+            label={<Trans>Extraction API Mode</Trans>}
+            description={
+              <Trans>
+                API protocol to use for live stream extraction. WUP is the
+                standard protocol for the PC app. Note that WUP and MP only work
+                with numeric room IDs.
+              </Trans>
+            }
+            unsetLabel={unsetLabel('WEB')}
+            options={[
+              { value: 'WEB', label: <Trans>WEB</Trans> },
+              {
+                value: 'MP',
+                label: (
+                  <>
+                    <Trans>MP</Trans> <NumericRoomIdsOnly />
+                  </>
+                ),
+              },
+              {
+                value: 'WUP',
+                label: (
+                  <>
+                    <Trans>WUP</Trans> <NumericRoomIdsOnly />
+                  </>
+                ),
+              },
+            ]}
           />
 
-          <FormField
+          <OptionSelectField
             control={form.control}
             name={configPath<TFieldValues>(fieldName, 'platform')}
-            render={({ field }) => (
-              <FormItem>
-                <ConfigFieldLabel accent="indigo" className="mb-3">
-                  <Trans>Client Type (ctype)</Trans>
-                </ConfigFieldLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value || 'huya_pc_exe'}
-                >
-                  <FormControl>
-                    <SelectTrigger className={CONFIG_INPUT}>
-                      <SelectValue
-                        placeholder={i18n._(msg`Select Client Type`)}
-                      />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent className={CONFIG_SELECT_CONTENT}>
-                    {HuyaPlatformValues.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {HUYA_PLATFORM_LABELS[value]}
-                        {value === 'huya_pc_exe' && (
-                          <span className="text-muted-foreground ml-2 text-xs">
-                            (<Trans>Default</Trans>)
-                          </span>
-                        )}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormDescription className="text-[11px] font-medium pt-2 px-1">
-                  <Trans>
-                    Client platform type used for stream authentication signing.
-                    Different platforms use different signing methods.
-                  </Trans>
-                </FormDescription>
-              </FormItem>
-            )}
+            label={<Trans>Client Type (ctype)</Trans>}
+            description={
+              <Trans>
+                Client platform type used for stream authentication signing.
+                Different platforms use different signing methods.
+              </Trans>
+            }
+            unsetLabel={unsetLabel(HUYA_PLATFORM_LABELS.huya_pc_exe)}
+            options={HuyaPlatformValues.map((value) => ({
+              value,
+              label: HUYA_PLATFORM_LABELS[value],
+            }))}
           />
         </div>
       </section>

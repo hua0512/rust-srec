@@ -4,7 +4,9 @@ use jiff::{Timestamp, civil::DateTime};
 use serde::de::Error as _;
 use serde::{Deserialize, Serialize};
 
+use srec_sqlite::models::GlobalConfigDbModel;
 use srec_sqlite::repositories::credential_selections::SELECTION_KEY;
+use srec_sqlite::repositories::engines::ENGINE_KEY;
 
 mod filter_timezones;
 pub use filter_timezones::{EXPORT_SCHEMA_VERSION, export_filter_config, import_filter_config};
@@ -508,6 +510,75 @@ impl ConfigExport {
         Ok(())
     }
 
+    /// Applies `map` to every reference to a download engine in the bundle,
+    /// given the setting that holds it. A setting whose reference maps to
+    /// `None` is cleared: the global default becomes the built-in engine,
+    /// other settings inherit, and engine overrides lose the entry.
+    pub fn map_engine_references(&mut self, mut map: impl FnMut(&str, &str) -> Option<String>) {
+        let mut map = |setting: &str, reference: &str| {
+            if reference.trim().is_empty() {
+                Some(reference.to_owned())
+            } else {
+                map(setting, reference)
+            }
+        };
+        let default = &mut self.global_config.default_download_engine;
+        *default = map("the global default", default)
+            .unwrap_or_else(|| GlobalConfigDbModel::default().default_download_engine);
+        for platform in &mut self.platforms {
+            if let Some(engine) = platform.download_engine.take() {
+                platform.download_engine =
+                    map(&format!("platform '{}'", platform.platform_name), &engine);
+            }
+        }
+        for template in &mut self.templates {
+            let owner = format!("template '{}'", template.name);
+            if let Some(engine) = template.download_engine.take() {
+                template.download_engine = map(&owner, &engine);
+            }
+            if let Some(overrides) = &mut template.engines_override {
+                *overrides = unwrap_json_value(std::mem::take(overrides));
+                if let serde_json::Value::Object(engines) = overrides {
+                    let owner = format!("engine overrides of {owner}");
+                    // Overrides apply by engine id, but a stale entry can hold
+                    // the same engine's name. Export renames the ids, so a
+                    // renamed entry replaces one that already had its new key.
+                    let mut renamed = Vec::new();
+                    for (engine, config) in std::mem::take(engines) {
+                        match map(&owner, &engine) {
+                            Some(key) if key == engine => {
+                                engines.insert(key, config);
+                            }
+                            Some(key) => renamed.push((key, config)),
+                            None => {}
+                        }
+                    }
+                    engines.extend(renamed);
+                }
+            }
+        }
+        for streamer in &mut self.streamers {
+            let Some(document) = &mut streamer.streamer_specific_config else {
+                continue;
+            };
+            *document = unwrap_json_value(std::mem::take(document));
+            let Some(fields) = document.as_object_mut() else {
+                continue;
+            };
+            let Some(engine) = fields
+                .get(ENGINE_KEY)
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned)
+            else {
+                continue;
+            };
+            match map(&format!("streamer '{}'", streamer.name), &engine) {
+                Some(mapped) => fields.insert(ENGINE_KEY.to_owned(), mapped.into()),
+                None => fields.remove(ENGINE_KEY),
+            };
+        }
+    }
+
     fn write_legacy_proxy_settings(&mut self) {
         let legacy =
             |route: &mut Option<BackupRoute>| route.take().and_then(|route| route.legacy_config());
@@ -906,6 +977,8 @@ impl ImportRequest {
 pub struct ImportResult {
     pub success: bool,
     pub message: String,
+    /// What was applied differently from the backup, or could not be applied.
+    pub warnings: Vec<String>,
     pub stats: ImportStats,
 }
 

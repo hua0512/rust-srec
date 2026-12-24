@@ -1,20 +1,16 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-} from '@/components/ui/form';
 import { Trans } from '@lingui/react/macro';
+import { msg } from '@lingui/core/macro';
+import { useLingui } from '@lingui/react';
 import { FlagFormField } from '@/components/ui/flag-form-field';
 import { Zap, Shield, Radar } from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BatchDetectionField } from '@/components/config/shared/batch-detection-field';
 import { EndStreamOnDanmuCloseField } from '@/components/config/shared/end-stream-on-danmu-close-field';
+import { ConfigSectionHeading } from '@/components/config/shared/config-field';
 import {
-  ConfigFieldLabel,
-  ConfigSectionHeading,
-} from '@/components/config/shared/config-field';
+  OptionSelectField,
+  useUnsetOptionLabel,
+} from '@/components/config/shared/option-select-field';
 import { configPath } from '@/components/config/shared/form-path';
 
 interface DouyinConfigFieldsProps<TFieldValues extends FieldValues> {
@@ -29,6 +25,8 @@ export function DouyinConfigFields<TFieldValues extends FieldValues>({
   fieldName,
   inherited = false,
 }: DouyinConfigFieldsProps<TFieldValues>) {
+  const { i18n } = useLingui();
+  const unsetLabel = useUnsetOptionLabel(inherited);
   return (
     <div className="space-y-12">
       {/* Extraction Settings Section */}
@@ -95,44 +93,21 @@ export function DouyinConfigFields<TFieldValues extends FieldValues>({
         </ConfigSectionHeading>
 
         <div className="space-y-6">
-          <FormField
+          <OptionSelectField
             control={form.control}
             name={configPath<TFieldValues>(fieldName, 'ttwid_management_mode')}
-            render={({ field }) => (
-              <FormItem>
-                <ConfigFieldLabel accent="indigo" className="mb-3">
-                  <Trans>TTWID Management Mode</Trans>
-                </ConfigFieldLabel>
-                <FormControl>
-                  <Tabs
-                    onValueChange={field.onChange}
-                    value={field.value || 'global'}
-                    className="w-full"
-                  >
-                    <TabsList className="grid w-full grid-cols-2 bg-muted/30 p-1 rounded-xl h-11 border border-border/40">
-                      <TabsTrigger
-                        value="global"
-                        className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm font-bold text-xs uppercase tracking-wide"
-                      >
-                        <Trans>Global</Trans>
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="per-streamer"
-                        className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm font-bold text-xs uppercase tracking-wide"
-                      >
-                        <Trans>Per-Streamer</Trans>
-                      </TabsTrigger>
-                    </TabsList>
-                  </Tabs>
-                </FormControl>
-                <FormDescription className="text-[11px] font-medium pt-2 px-1">
-                  <Trans>
-                    Isolation level for tracking identifiers. Global is usually
-                    best.
-                  </Trans>
-                </FormDescription>
-              </FormItem>
-            )}
+            label={<Trans>TTWID Management Mode</Trans>}
+            description={
+              <Trans>
+                Isolation level for tracking identifiers. Global is usually
+                best.
+              </Trans>
+            }
+            unsetLabel={unsetLabel(i18n._(msg`Global`))}
+            options={[
+              { value: 'global', label: <Trans>Global</Trans> },
+              { value: 'per-streamer', label: <Trans>Per-Streamer</Trans> },
+            ]}
           />
         </div>
       </section>

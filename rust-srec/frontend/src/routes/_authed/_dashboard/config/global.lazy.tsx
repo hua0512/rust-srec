@@ -64,6 +64,7 @@ import { QueryError } from '@/components/shared/query-error';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { danmuStatisticsFormValue } from '@/components/config/shared/danmu-statistics-value';
 import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
+import { useFormRecordSync } from '@/hooks/use-form-record-sync';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 
 const PipelineConfigCard = lazy(() =>
@@ -393,9 +394,9 @@ export function GlobalConfigForm({
   const form = useForm<GlobalConfigFormInput, unknown, GlobalConfigFormValues>({
     resolver: zodResolver(GlobalConfigFormSchema),
     defaultValues,
-    values: defaultValues,
     reValidateMode: 'onBlur',
   });
+  useFormRecordSync(form, 'global', defaultValues);
 
   const updateMutation = useMutation({
     mutationFn: (data: GlobalConfigFormValues) => updateGlobalConfig({ data }),
@@ -403,9 +404,6 @@ export function GlobalConfigForm({
       toast.success(i18n._(msg`Settings updated successfully`));
       queryClient.setQueryData(queryKeys.config.global(), saved);
       void invalidateLintReport(queryClient);
-      // Reset explicitly rather than through `values`: a save that leaves the stored config as it
-      // was hands `values` an equal object, which react-hook-form ignores, and the form would stay
-      // dirty after a successful save.
       form.reset(toFormValues(saved));
     },
     onError: (error) => {

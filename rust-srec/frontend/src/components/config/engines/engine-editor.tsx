@@ -7,7 +7,9 @@ import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { motion } from 'motion/react';
+import { toast } from 'sonner';
 import { queryKeys } from '@/api/query-keys';
+import { errorMessage } from '@/lib/api-error';
 import {
   Form,
   FormControl,
@@ -144,8 +146,8 @@ function EngineForm({
       await queryClient.invalidateQueries({ queryKey: queryKeys.engines.all });
       onSuccess();
     },
-    onError: (error: Error) => {
-      console.error('Failed to create engine', error);
+    onError: (error) => {
+      toast.error(errorMessage(error, i18n._(msg`Failed to create engine`)));
     },
   });
 
@@ -156,6 +158,9 @@ function EngineForm({
       queryClient.setQueryData(queryKeys.engines.detail(engineId!), saved);
       void queryClient.invalidateQueries({ queryKey: queryKeys.engines.all });
       onSuccess();
+    },
+    onError: (error) => {
+      toast.error(errorMessage(error, i18n._(msg`Failed to update engine`)));
     },
   });
 

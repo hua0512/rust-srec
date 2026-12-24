@@ -10,6 +10,7 @@ import type {
 } from '@/api/schemas/cloud-backup';
 import type { LicenseStatus } from '@/api/schemas/license';
 import { BackendApiError } from '@/lib/api-error';
+import { saveBlob } from '@/lib/save-file';
 import {
   deleteCloudBackup,
   getCloudBackupStatus,
@@ -19,14 +20,17 @@ import {
 } from '@/server/functions/cloudBackups';
 import { newQueryClient, renderWithProviders } from '@/test/render';
 import {
+  RecoveryKeyDialog,
   extractRecoveryKeyFromText,
   formatRecoveryKeyFile,
 } from '../cloud-backup-dialogs';
 import { CloudBackupPanel } from '../cloud-backup-panel';
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
+
+vi.mock('@/lib/save-file', () => ({ saveBlob: vi.fn() }));
 
 vi.mock('@/server/functions/cloudBackups', () => ({
   getCloudBackupStatus: vi.fn(),
@@ -322,6 +326,34 @@ describe('CloudBackupPanel', () => {
     });
   });
 
+  it('keeps a half-filled setup form when a status refetch fails', async () => {
+    const client = newQueryClient();
+    client.setQueryData(
+      queryKeys.health,
+      makeHealth(['license_management', 'config_sync'], makeLicense()),
+    );
+    vi.mocked(getCloudBackupStatus).mockResolvedValueOnce(
+      makeStatus({ configured: false, install_label: '' }),
+    );
+    vi.mocked(listCloudBackups).mockResolvedValue(makeList([]));
+    renderWithProviders(<CloudBackupPanel />, { client });
+    const passphrase = await screen.findByLabelText('Sync passphrase');
+    fireEvent.change(passphrase, {
+      target: { value: 'correct-horse-battery' },
+    });
+
+    vi.mocked(getCloudBackupStatus).mockRejectedValue(new Error('offline'));
+    const queryKey = queryKeys.cloudBackups.status();
+    await client.invalidateQueries({ queryKey });
+    await waitFor(() =>
+      expect(client.getQueryState(queryKey)?.status).toBe('error'),
+    );
+
+    expect(screen.getByLabelText('Sync passphrase')).toHaveValue(
+      'correct-horse-battery',
+    );
+  });
+
   it('defaults to unlock when existing cloud snapshots are detected and omits new_passphrase unless opted in', async () => {
     const client = newQueryClient();
     client.setQueryData(
@@ -509,6 +541,28 @@ describe('CloudBackupPanel', () => {
     expect(
       screen.queryByRole('button', { name: /MacBook Pro/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it('claims a recovery key is on disk only when that is known', async () => {
+    renderWithProviders(
+      <RecoveryKeyDialog recoveryKey="SRK1-ABCD-1234" onClose={vi.fn()} />,
+    );
+    const download = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Download .txt' }));
+
+    vi.mocked(saveBlob).mockRejectedValueOnce(new Error('disk full'));
+    download();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+
+    // A browser takes the file over without saying what became of it.
+    vi.mocked(saveBlob).mockResolvedValueOnce(null);
+    download();
+    await waitFor(() => expect(toast.info).toHaveBeenCalledOnce());
+    expect(toast.success).not.toHaveBeenCalled();
+
+    vi.mocked(saveBlob).mockResolvedValueOnce('/home/me/Downloads/key.txt');
+    download();
+    await screen.findByRole('button', { name: 'Downloaded' });
   });
 
   it('round-trips recovery key .txt files and rejects prose containing the SRK1 prefix', () => {

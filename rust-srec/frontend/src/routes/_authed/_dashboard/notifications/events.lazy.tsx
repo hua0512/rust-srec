@@ -126,6 +126,7 @@ function NotificationEventsPage() {
   const {
     data: eventsData,
     isLoading,
+    isPlaceholderData,
     error,
     refetch,
     isRefetching,
@@ -146,35 +147,36 @@ function NotificationEventsPage() {
     }));
   }, [rawEvents, lastSeenMs]);
 
-  // Only auto-mark critical events as seen when they're actually visible
-  useEffect(() => {
-    if (!rawEvents || typeof window === 'undefined') return;
+  const markCriticalSeen = useCallback(
+    (ms: number) => {
+      setLastSeenCriticalMs(ms);
+      setLastSeenMs(ms);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.notifications.criticalDot(),
+      });
+    },
+    [queryClient],
+  );
 
-    // Don't auto-dismiss if filters would hide critical events
-    const criticalVisible = priority === 'all' || priority === '10';
-    if (!criticalVisible) return;
+  // Seeing a critical event marks the earlier ones as seen too, so a filter
+  // that may be hiding some of them keeps the list from marking any. Priority
+  // is a minimum, and every choice of it includes critical events.
+  const hidesCritical =
+    !!query.event_type || !!query.search || isPlaceholderData;
+  useEffect(() => {
+    if (!rawEvents || hidesCritical) return;
 
     const maxCritical = rawEvents.reduce((max, e) => {
       if (e.priority < 10) return max;
       return Math.max(max, e.created_at);
     }, 0);
-    if (maxCritical <= 0) return;
-    const prev = getLastSeenCriticalMs();
-    if (maxCritical > prev) {
-      setLastSeenCriticalMs(maxCritical);
-      setLastSeenMs(maxCritical);
-    }
-  }, [rawEvents, priority]);
+    if (maxCritical > getLastSeenCriticalMs()) markCriticalSeen(maxCritical);
+  }, [rawEvents, hidesCritical, markCriticalSeen]);
 
   const handleMarkAllRead = useCallback(() => {
-    const now = Date.now();
-    setLastSeenCriticalMs(now);
-    setLastSeenMs(now);
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.notifications.criticalDot(),
-    });
+    markCriticalSeen(Date.now());
     toast.success(i18n._(msg`Marked all as read`));
-  }, [i18n, queryClient]);
+  }, [i18n, markCriticalSeen]);
 
   const priorityFilters = useMemo(
     () => [

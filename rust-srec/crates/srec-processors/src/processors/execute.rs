@@ -1076,6 +1076,7 @@ mod tests {
                 segment_index: 2,
                 video: vec!["/in0.mp4".to_string()],
                 danmu: vec!["/in0.xml".to_string()],
+                paired: Vec::new(),
             }],
         );
         input.manifest = Some(std::sync::Arc::new(manifest.clone()));

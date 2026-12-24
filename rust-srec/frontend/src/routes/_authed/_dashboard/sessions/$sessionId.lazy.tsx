@@ -7,7 +7,11 @@ import React, {
   Suspense,
 } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import {
   getSession,
@@ -36,21 +40,17 @@ import { Flame } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDate } from '@/lib/datetime';
 import { formatTimecode } from '@/lib/format';
-import { getMediaDownloadUrl, getMediaUrl, isSameOriginUrl } from '@/lib/url';
+import { saveUrl, toastSave } from '@/lib/save-file';
+import { getMediaDownloadUrl, getMediaUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { isLocalDesktopBackend } from '@/desktop/desktop-auth';
-import { openDesktopExternalUrl } from '@/desktop/desktop-settings';
-import { isDesktopBuild } from '@/utils/desktop';
-import {
-  isTauriRuntime,
-  openRecordingInPlayer,
-  revealItemInDir,
-} from '@/utils/tauri';
+import { openRecordingInPlayer, revealItemInDir } from '@/utils/tauri';
 import { findDanmuOutput, playerMediaTypeForFile } from '@/lib/media';
 import { resolvePlaybackTarget } from '@/lib/session-playback';
-import { errorMessage, isNotFoundError } from '@/lib/api-error';
+import { isNotFoundError } from '@/lib/api-error';
 import type { MediaOutput } from '@/api/schemas/system';
 import type { SessionSegment } from '@/api/schemas/session';
+import { useAccessToken } from '@/hooks/use-access-token';
 import { SessionHeader } from '@/components/sessions/session-header';
 import { OverviewTab } from '@/components/sessions/overview-tab';
 import { RecordingsTab } from '@/components/sessions/recordings-tab';
@@ -79,6 +79,9 @@ const PlayerCard = React.lazy(() =>
 
 const SESSION_TIMELINE_PAGE_SIZE = 100;
 
+/** Workflows shown at once on the Jobs tab. */
+const SESSION_JOBS_PAGE_SIZE = 20;
+
 /** How often a session that is still recording is re-read. */
 const LIVE_SESSION_POLL_MS = 30_000;
 
@@ -93,21 +96,6 @@ const LIVE_SESSION_FALLBACK_POLL_MS = 120_000;
 // Stable fallbacks so the timeline memo doesn't rebuild while a query has no data.
 const NO_OUTPUTS: Awaited<ReturnType<typeof listAllSessionOutputs>> = [];
 const NO_SEGMENTS: Awaited<ReturnType<typeof listAllSessionSegments>> = [];
-
-/**
- * Ask the browser to save `href` without leaving the page. `filename` only
- * applies to a same-origin URL; elsewhere the response's own
- * `Content-Disposition` names the file.
- */
-function saveAs(href: string, filename: string) {
-  const anchor = document.createElement('a');
-  anchor.href = href;
-  anchor.download = filename;
-  anchor.rel = 'noopener';
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-}
 
 async function listAllSessionOutputs(
   sessionId: string,
@@ -157,7 +145,7 @@ async function listAllSessionSegments(
 
 function SessionDetailPage() {
   const { sessionId } = Route.useParams();
-  const { user } = Route.useRouteContext();
+  const accessToken = useAccessToken();
   const [playingTarget, setPlayingTarget] = useState<{
     output: MediaOutput;
     initialSeekSecs?: number;
@@ -237,9 +225,18 @@ function SessionDetailPage() {
     }
   }, [isSessionLive, session, sessionId, queryClient]);
 
+  // A session recorded in many segments has several workflows for each, and
+  // the list is re-read every few seconds while one runs, so it is paged.
+  const [jobsPageIndex, setJobsPageIndex] = useState(0);
+  const jobsPage = {
+    session_id: sessionId,
+    limit: SESSION_JOBS_PAGE_SIZE,
+    offset: jobsPageIndex * SESSION_JOBS_PAGE_SIZE,
+  };
   const { data: dagsData, isLoading: isDagsLoading } = useQuery({
-    queryKey: queryKeys.pipeline.dags.list({ session_id: sessionId }),
-    queryFn: () => listPipelines({ data: { session_id: sessionId } }),
+    queryKey: queryKeys.pipeline.dags.list(jobsPage),
+    queryFn: () => listPipelines({ data: jobsPage }),
+    placeholderData: keepPreviousData,
     // Follows unfinished workflows closely. New ones keep appearing while the
     // session records and after it ends (the session's final workflows start
     // only once the others finish), so the list is also re-read slowly.
@@ -257,24 +254,20 @@ function SessionDetailPage() {
       ? findDanmuOutput(playingOutput, outputs)
       : undefined;
   const playingDanmuUrl = playingDanmu
-    ? getMediaUrl(
-        `/api/media/${playingDanmu.id}/content`,
-        user?.token?.access_token,
-      ) || undefined
+    ? getMediaUrl(`/api/media/${playingDanmu.id}/content`, accessToken) ||
+      undefined
     : undefined;
   const dags = dagsData?.dags || [];
   const segments = segmentsData ?? NO_SEGMENTS;
 
   const { i18n } = useLingui();
-  const accessToken = user?.token?.access_token;
 
   // With the built-in local backend the recording is already on this machine,
   // so it is pointed at in the file manager rather than copied anywhere.
   //
-  // On the web the browser does the transfer: `getMediaDownloadUrl` yields a URL
-  // the anchor below streams straight to disk, and the media token travels in
-  // its query string — the backend accepts it there, so no Authorization header
-  // is involved.
+  // Otherwise the browser, or the desktop window, streams the URL straight to
+  // disk. The media token travels in its query string: the backend accepts it
+  // there, so no Authorization header is involved.
   // Stable across renders so the memoised rows of a long recordings list are
   // not all redrawn whenever the page polls.
   const handleDownload = useCallback(
@@ -296,43 +289,7 @@ function SessionDetailPage() {
         return;
       }
 
-      // A remote server is cross-origin to the desktop webview, where the
-      // navigation below would replace the app window, so the system browser
-      // downloads the file instead.
-      if (isDesktopBuild() && isTauriRuntime()) {
-        openDesktopExternalUrl(url).catch((error: unknown) => {
-          toast.error(
-            errorMessage(error, i18n._(msg`Failed to open the download link`)),
-          );
-        });
-        return;
-      }
-
-      if (isSameOriginUrl(url)) {
-        saveAs(url, filename);
-        toast.success(i18n._(msg`Download started`));
-        return;
-      }
-
-      // Cross-origin the anchor's `download` attribute is ignored, so the click
-      // is a top-level navigation: the attachment header makes the browser save
-      // the reply, but an error reply (expired token, file gone) would replace
-      // the page with its JSON body. A HEAD request settles that first.
-      toast.promise(
-        async () => {
-          const response = await fetch(url, { method: 'HEAD' });
-          if (!response.ok) {
-            throw new Error(`${response.status} ${response.statusText}`);
-          }
-          saveAs(url, filename);
-        },
-        {
-          loading: i18n._(msg`Preparing download...`),
-          success: i18n._(msg`Download started`),
-          error: (error: Error) =>
-            i18n._(msg`Download failed: ${error.message}`),
-        },
-      );
+      void toastSave(i18n, saveUrl(url, filename));
     },
     [i18n, accessToken],
   );
@@ -503,7 +460,7 @@ function SessionDetailPage() {
                   variant="secondary"
                   className="rounded-full px-1.5 h-5 text-[10px] min-w-5 justify-center bg-muted/50 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
                 >
-                  {dags.length}
+                  {dagsData?.total ?? 0}
                 </Badge>
               </TabsTrigger>
             </TabsList>
@@ -519,7 +476,7 @@ function SessionDetailPage() {
               onPlay={handlePlay}
               onSeekToTimestamp={handleSeekToTimestamp}
               canSeekToTimestamp={canSeekToTimestamp}
-              token={user?.token?.access_token}
+              token={accessToken}
               danmuStats={danmuStatsQuery.data}
               isDanmuStatsLoading={danmuStatsQuery.isLoading}
               isDanmuStatsError={danmuStatsQuery.isError}
@@ -555,7 +512,14 @@ function SessionDetailPage() {
           </TabsContent>
 
           <TabsContent value="jobs" className="mt-6 focus-visible:outline-none">
-            <JobsTab isLoading={isDagsLoading} dags={dags} />
+            <JobsTab
+              isLoading={isDagsLoading}
+              dags={dags}
+              totalCount={dagsData?.total}
+              pageIndex={jobsPageIndex}
+              pageSize={SESSION_JOBS_PAGE_SIZE}
+              onPageIndexChange={setJobsPageIndex}
+            />
           </TabsContent>
         </Tabs>
       </div>
@@ -589,7 +553,7 @@ function SessionDetailPage() {
                   url={
                     getMediaUrl(
                       `/api/media/${playingOutput.id}/content`,
-                      user?.token?.access_token,
+                      accessToken,
                     ) || ''
                   }
                   title={
@@ -611,7 +575,7 @@ function SessionDetailPage() {
                       url={
                         getMediaUrl(
                           `/api/media/${playingOutput.id}/content`,
-                          user?.token?.access_token,
+                          accessToken,
                         ) || ''
                       }
                       title={

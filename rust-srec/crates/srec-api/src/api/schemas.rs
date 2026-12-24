@@ -552,6 +552,7 @@ pub enum SkipReason {
     NoInputs,
     SingleInput,
     TracksDiffer,
+    KeptPairedOutput,
 }
 
 /// An input a job skipped, and whether it still went to the next steps.

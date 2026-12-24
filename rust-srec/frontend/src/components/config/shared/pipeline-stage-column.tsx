@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils';
 import {
   isDestructiveStep,
   resolveStepDetails,
-} from '@/components/pipeline/pipeline-outcome';
+} from '@/components/pipeline/file-simulation';
 import {
   STAGE_LABELS,
   STAGE_TITLES,

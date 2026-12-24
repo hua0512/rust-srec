@@ -6,14 +6,18 @@ import { Activity, Radar, Shield } from 'lucide-react';
 import {
   FormControl,
   FormDescription,
-  FormField,
   FormItem,
   FormLabel,
 } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
+import { SegmentedChoice } from '@/components/ui/segmented-choice';
 import { Switch } from '@/components/ui/switch';
 import { BatchDetectionField } from '@/components/config/shared/batch-detection-field';
 import { EndStreamOnDanmuCloseField } from '@/components/config/shared/end-stream-on-danmu-close-field';
-import { ConfigSectionHeading } from '@/components/config/shared/config-field';
+import {
+  ConfigFieldLabel,
+  ConfigSectionHeading,
+} from '@/components/config/shared/config-field';
 import { configPath } from '@/components/config/shared/form-path';
 import { TwitchCodecValues } from '@/api/schemas/platform-configs';
 
@@ -33,7 +37,7 @@ interface TwitchConfigFieldsProps<TFieldValues extends FieldValues> {
  * `TwitchCodecValues`.
  */
 function toggleCodec(
-  current: readonly TwitchCodec[] | null | undefined,
+  current: readonly TwitchCodec[] | null,
   codec: OptionalCodec,
   enabled: boolean,
 ): TwitchCodec[] {
@@ -75,36 +79,56 @@ export function TwitchConfigFields<TFieldValues extends FieldValues>({
           <Trans>Quality Settings</Trans>
         </ConfigSectionHeading>
 
-        <FormField
+        <InheritableFormField
           control={form.control}
           name={configPath<TFieldValues>(fieldName, 'supported_codecs')}
           render={({ field }) => {
-            const value = field.value as TwitchCodec[] | null | undefined;
+            const value = field.value as TwitchCodec[] | null;
             return (
               <div className="grid gap-6">
-                {OPTIONAL_CODECS.map(({ codec, label, description }) => (
-                  <FormItem
-                    key={codec}
-                    className="flex flex-row items-center justify-between rounded-2xl border bg-muted/5 p-5 transition-all hover:bg-muted/10 border-border/50"
-                  >
-                    <div className="space-y-1.5 pr-4">
-                      <FormLabel className="text-sm font-bold text-foreground">
-                        {i18n._(label)}
-                      </FormLabel>
-                      <FormDescription className="text-xs leading-relaxed font-medium">
-                        {i18n._(description)}
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={!!value?.includes(codec)}
-                        onCheckedChange={(enabled) =>
-                          field.onChange(toggleCodec(value, codec, enabled))
-                        }
-                      />
-                    </FormControl>
+                {inherited && (
+                  <FormItem className="flex items-center justify-between gap-4">
+                    <ConfigFieldLabel accent="indigo">
+                      <Trans>Video Codecs</Trans>
+                    </ConfigFieldLabel>
+                    <SegmentedChoice
+                      name={field.name}
+                      aria-label={i18n._(msg`Video Codecs`)}
+                      value={value ? 'custom' : 'inherit'}
+                      options={[
+                        { value: 'inherit', label: <Trans>Inherited</Trans> },
+                        { value: 'custom', label: <Trans>Custom</Trans> },
+                      ]}
+                      onChange={(choice) =>
+                        field.onChange(choice === 'custom' ? ['h264'] : null)
+                      }
+                    />
                   </FormItem>
-                ))}
+                )}
+                {(!inherited || value) &&
+                  OPTIONAL_CODECS.map(({ codec, label, description }) => (
+                    <FormItem
+                      key={codec}
+                      className="flex flex-row items-center justify-between rounded-2xl border bg-muted/5 p-5 transition-all hover:bg-muted/10 border-border/50"
+                    >
+                      <div className="space-y-1.5 pr-4">
+                        <FormLabel className="text-sm font-bold text-foreground">
+                          {i18n._(label)}
+                        </FormLabel>
+                        <FormDescription className="text-xs leading-relaxed font-medium">
+                          {i18n._(description)}
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={!!value?.includes(codec)}
+                          onCheckedChange={(enabled) =>
+                            field.onChange(toggleCodec(value, codec, enabled))
+                          }
+                        />
+                      </FormControl>
+                    </FormItem>
+                  ))}
               </div>
             );
           }}

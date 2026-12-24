@@ -569,6 +569,15 @@ impl DagPipelineDefinition {
         }
     }
 
+    /// [`Self::validate`] for a pipeline stored in a scope's settings, where a
+    /// pipeline without steps turns the stage off instead of inheriting it.
+    pub fn validate_setting(&self) -> crate::DbResult<()> {
+        if self.steps.is_empty() {
+            return Ok(());
+        }
+        self.validate()
+    }
+
     /// Validate the DAG structure.
     /// Returns an error if:
     /// - There are cycles in the dependency graph

@@ -178,6 +178,28 @@ macro_rules! apply_fields {
     };
 }
 
+/// The pipelines a template keeps in its columns and platform overrides.
+fn template_pipelines(template: &TemplateConfigDbModel) -> super::config::ScopePipelines {
+    let mut pipelines = super::config::column_pipelines([
+        template.pipeline.as_deref(),
+        template.session_complete_pipeline.as_deref(),
+        template.paired_segment_pipeline.as_deref(),
+    ]);
+    let overrides = template
+        .platform_overrides
+        .as_deref()
+        .and_then(|text| serde_json::from_str(text).ok());
+    if let Some(serde_json::Value::Object(platforms)) = overrides {
+        for (platform, document) in &platforms {
+            pipelines.extend(super::config::document_pipelines(
+                &format!("platform_overrides.{platform}."),
+                document,
+            ));
+        }
+    }
+    pipelines
+}
+
 /// A JSON request value as stored in a text column; JSON `null` clears it like an omitted value.
 fn json_column(value: Option<serde_json::Value>) -> serde_json::Result<Option<String>> {
     value
@@ -221,6 +243,7 @@ pub async fn create_template(
     // Create the template config model
     let mut template = TemplateConfigDbModel::new(&request.name);
     apply_fields!(template, request);
+    super::config::check_pipelines(&template_pipelines(&template), &Vec::new())?;
 
     // Create the template
     config_service
@@ -378,7 +401,9 @@ pub async fn update_template(
         template.name = name;
     }
 
+    let stored_pipelines = template_pipelines(&template);
     apply_fields!(template, request);
+    super::config::check_pipelines(&template_pipelines(&template), &stored_pipelines)?;
 
     // Update the template
     config_service

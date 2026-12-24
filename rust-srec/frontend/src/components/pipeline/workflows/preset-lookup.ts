@@ -69,6 +69,24 @@ export function useReferencedPresets(
   });
 }
 
+// The workflow list has no exact-name filter, and other workflows whose name or description contains
+// `name` can fill a page, so read on until the exact one turns up.
+async function findWorkflowByName(
+  name: string,
+): Promise<PipelinePreset | null> {
+  let offset = 0;
+  while (true) {
+    const page = await listPipelinePresets({
+      data: { search: name, limit: 100, offset },
+    });
+    const workflow = findPresetByName(page.presets, name);
+    offset += page.presets.length;
+    if (workflow || page.presets.length === 0 || offset >= page.total) {
+      return workflow;
+    }
+  }
+}
+
 // Resolves any `workflow` steps referenced in `steps` so the lifecycle canvas and outcome summary
 // can inspect their inner steps and compatible stages.
 export function useReferencedWorkflows(
@@ -84,16 +102,15 @@ export function useReferencedWorkflows(
   ];
   return useQueries({
     queries: names.map((name) => ({
-      queryKey: queryKeys.pipeline.workflows.list({ search: name, limit: 20 }),
-      queryFn: () => listPipelinePresets({ data: { search: name, limit: 20 } }),
+      queryKey: queryKeys.pipeline.workflows.byName(name),
+      queryFn: () => findWorkflowByName(name),
       enabled: enabled && !!name,
       staleTime: 60_000,
     })),
     combine: (results) =>
-      results.flatMap((result, index) => {
-        const workflow = findPresetByName(result.data?.presets, names[index]);
-        return !result.isError && workflow ? [workflow] : [];
-      }),
+      results.flatMap((result) =>
+        !result.isError && result.data ? [result.data] : [],
+      ),
   });
 }
 

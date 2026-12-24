@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { resolvePlayerMediaType, type PlayerMediaType } from '@/lib/media';
-import { resolveUrl } from '@/server/functions/parse';
 import { ManagedStreamSchema } from '@/api/schemas/system';
 import { isDesktopBuild } from '@/utils/desktop';
 import { BASE_URL } from '@/utils/env';
 import { streamProxyUrl, type StreamProxyTarget } from '@/lib/url';
 import { cssColorToHex } from '@/lib/theme-css';
+import { usePinnedSessionUrl } from '@/hooks/use-pinned-session-url';
 import { getDesktopAccessToken } from '@/utils/session';
 import { MpegtsPlaybackController } from './mpegts-playback';
+import { resolveStreamUrl } from './resolve-stream';
 import { hlsPlaybackConfig, type PlaybackPreset } from './playback-presets';
 import {
   readPlaybackStatistics,
@@ -256,23 +257,15 @@ function useResolvedSource(options: UseResolvedSourceOptions): {
 
     const resolve = async () => {
       try {
-        const response = await resolveUrl({
-          data: {
-            url: title,
-            stream_info: streamData,
-            cookies: Object.entries(headers ?? {}).find(
-              ([name]) => name.toLowerCase() === 'cookie',
-            )?.[1],
-          },
+        const resolvedUrl = await resolveStreamUrl({
+          sourceUrl: title,
+          streamData,
+          headers,
         });
         if (disposed) return;
-        if (!response.success || !response.stream_info?.url) {
-          setResolved({ request, source: null, error: 'resolution' });
-          return;
-        }
         setResolved({
           request,
-          source: { url: response.stream_info.url, headers },
+          source: { url: resolvedUrl, headers },
           error: null,
         });
       } catch {
@@ -346,6 +339,9 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
   const initialSeekSecsRef = useRef(initialSeekSecs);
   const seekRequestRef = useRef(seekRequest);
   const appliedSeekRequestIdRef = useRef<number | null>(null);
+  /** The last position played, kept while a failed player resets its own. */
+  const positionRef = useRef(0);
+  const resumeRef = useRef<{ url: string; timeSecs: number } | null>(null);
   const [error, setError] = useState<PlaybackError | null>(null);
   const [status, setStatus] = useState<PlaybackStatus>('connecting');
   const [reloadKey, setReloadKey] = useState(0);
@@ -374,11 +370,11 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
   const connection = source?.playback
     ? 'proxy'
     : effectiveConnection(connectionMode, source?.headers ?? headers);
-  let playUrl: string | null = null;
+  let currentPlayUrl: string | null = null;
   let configurationError: PlaybackError | null = null;
   if (source) {
     try {
-      playUrl = buildPlaybackUrl({
+      currentPlayUrl = buildPlaybackUrl({
         ...source,
         sourceUrl: sourceUrl ?? (streamData ? title : undefined),
         connectionMode,
@@ -391,6 +387,14 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
         error instanceof PlaybackConfigurationError ? error.reason : 'unknown';
     }
   }
+  const playUrl = usePinnedSessionUrl(currentPlayUrl, reloadKey);
+  // Every request of an open player carries the token it started with, so once
+  // that expires they fail although the session is still valid. Playback then
+  // starts again with the current token, where it stopped.
+  // Other errors have causes that a new token does not remove.
+  const tokenRanOut =
+    (error === 'network' || error === 'authentication') &&
+    playUrl !== currentPlayUrl;
   const resolvedMediaType = source
     ? resolvePlayerMediaType(mediaType, source.url, title)
     : null;
@@ -400,6 +404,15 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     setStatus('connecting');
     setReloadKey((current) => current + 1);
   }, []);
+
+  useEffect(() => {
+    if (!tokenRanOut || !currentPlayUrl) return;
+    resumeRef.current = {
+      url: currentPlayUrl,
+      timeSecs: positionRef.current,
+    };
+    reload();
+  }, [tokenRanOut, currentPlayUrl, reload]);
 
   useEffect(() => {
     if (!resolving) return;
@@ -450,6 +463,10 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     let art: ArtplayerInstance | null = null;
     let hls: HlsInstance | null = null;
     let mpegtsController: MpegtsPlaybackController | null = null;
+    const resumeSecs =
+      resumeRef.current?.url === playUrl ? resumeRef.current.timeSecs : null;
+    resumeRef.current = null;
+    positionRef.current = resumeSecs ?? 0;
 
     const destroySession = () => {
       statisticsReader.current = null;
@@ -627,7 +644,7 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
             return;
           }
           initialSeekApplied = true;
-          const rawTarget = initialSeekSecsRef.current;
+          const rawTarget = resumeSecs ?? initialSeekSecsRef.current;
           if (rawTarget == null) return;
           applySeekToPlayer(createdArt, rawTarget, mediaDurationSecs, false);
         };
@@ -690,6 +707,11 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
         createdArt.on('video:canplay', notifyMpegtsProgress);
         createdArt.on('video:playing', notifyMpegtsProgress);
         createdArt.on('video:timeupdate', notifyMpegtsProgress);
+        createdArt.on('video:timeupdate', () => {
+          // Reloading the media element after an error reports position 0.
+          const { currentTime } = createdArt.video;
+          if (currentTime > 0) positionRef.current = currentTime;
+        });
         if (createdArt.video.readyState >= 1) {
           applyInitialSeek();
         }
@@ -721,7 +743,8 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     activePreset,
   ]);
 
-  const playbackError = configurationError ?? resolutionError ?? error;
+  const playbackError =
+    configurationError ?? resolutionError ?? (tokenRanOut ? null : error);
   const playbackStatus = playbackError
     ? 'error'
     : resolving

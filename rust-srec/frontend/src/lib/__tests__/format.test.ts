@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatBytesParts, formatSpeed } from '../format';
+import { formatLocalizedDuration } from '../datetime';
+import {
+  formatBytes,
+  formatBytesParts,
+  formatDuration,
+  formatSpeed,
+} from '../format';
 
 describe('formatBytes / formatSpeed edge cases', () => {
   it('handles sub-byte interpolated values and keeps whole bytes as integers', () => {
@@ -24,5 +30,24 @@ describe('formatBytes / formatSpeed edge cases', () => {
       value: '1.00',
       unit: 'MB',
     });
+  });
+});
+
+describe('durations', () => {
+  it('carries a rounded-up second into the next unit', () => {
+    expect(formatDuration(59.4)).toBe('59.4s');
+    expect(formatDuration(59.6)).toBe('1m');
+    expect(formatDuration(119.6)).toBe('2m');
+    expect(formatDuration(3599.7)).toBe('1h');
+    expect(formatLocalizedDuration(119.6)).toBe('2m');
+  });
+
+  it('shows seconds from an hour on only when asked', () => {
+    expect(formatDuration(3725)).toBe('1h 2m');
+    expect(formatDuration(3605, { showSeconds: true })).toBe('1h 5s');
+    expect(formatLocalizedDuration(3725)).toBe('1h 2m');
+    expect(formatLocalizedDuration(3605, 'en', { showSeconds: true })).toBe(
+      '1h 5s',
+    );
   });
 });

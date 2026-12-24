@@ -1,7 +1,7 @@
 /**
  * Log file browser component with date range filtering and download capabilities.
  */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { motion } from 'motion/react';
@@ -10,6 +10,7 @@ import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import type { DateRange } from 'react-day-picker';
 import { queryKeys } from '@/api/query-keys';
+import { fetchAllPages } from '@/server/all-pages';
 import { listLogFiles, getLogsDownloadUrl } from '@/server/functions/logging';
 import type { LogFileInfo } from '@/api/schemas/logging';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,6 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { toast } from 'sonner';
 import {
   FileText,
   Download,
@@ -36,7 +36,8 @@ import {
   X,
   Loader2,
 } from 'lucide-react';
-import { errorMessage } from '@/lib/api-error';
+import { staggerDelay } from '@/lib/animation';
+import { saveUrl, toastSave } from '@/lib/save-file';
 import { cn } from '@/lib/utils';
 import { formatBytes } from '@/lib/format';
 import { formatDate } from '@/lib/datetime';
@@ -54,13 +55,7 @@ const SHORT_DATE: Intl.DateTimeFormatOptions = {
   day: '2-digit',
 };
 
-/**
- * Streams the log archive for a date range to disk via a token-authenticated
- * anchor navigation, so the browser writes the zip body directly instead of
- * buffering it in the JS heap. The download attribute keeps an error response
- * as a file download instead of navigating the app to the raw error body.
- */
-async function startArchiveDownload(from?: string, to?: string) {
+async function archiveUrl(from?: string, to?: string): Promise<string> {
   const { token } = await getLogsDownloadUrl();
 
   const url = new URL(
@@ -70,13 +65,37 @@ async function startArchiveDownload(from?: string, to?: string) {
   url.searchParams.set('token', token);
   if (from) url.searchParams.set('from', from);
   if (to) url.searchParams.set('to', to);
+  return url.toString();
+}
 
-  const link = document.createElement('a');
-  link.href = url.toString();
-  link.download = '';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+/** Saves the log archive for a date range. */
+async function saveArchive(from?: string, to?: string): Promise<string | null> {
+  // A link works once, so checking it and following it take one each.
+  const checkUrl = await archiveUrl(from, to);
+  const url = await archiveUrl(from, to);
+  return await saveUrl(url, '', checkUrl);
+}
+
+/** One day's log, which is split into several files once it grows large. */
+interface LogDay {
+  date: string;
+  sizeBytes: number;
+  files: LogFileInfo[];
+}
+
+/** Groups files by day, keeping the order the days first appear in. */
+function groupByDay(files: LogFileInfo[]): LogDay[] {
+  const days = new Map<string, LogDay>();
+  for (const file of files) {
+    let day = days.get(file.date);
+    if (!day) {
+      day = { date: file.date, sizeBytes: 0, files: [] };
+      days.set(file.date, day);
+    }
+    day.sizeBytes += file.size_bytes;
+    day.files.push(file);
+  }
+  return [...days.values()];
 }
 
 export function LogFileBrowser() {
@@ -85,23 +104,27 @@ export function LogFileBrowser() {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isDownloadingArchive, setIsDownloadingArchive] = useState(false);
 
-  // The API expects fixed machine dates (YYYY-MM-DD), not localized ones.
+  // The API expects fixed machine dates (YYYY-MM-DD), not localized ones. While
+  // only the first day of a range is picked, the range is that one day, as the
+  // button shows it.
   const fromDate = dateRange?.from
     ? format(dateRange.from, 'yyyy-MM-dd')
     : undefined;
-  const toDate = dateRange?.to ? format(dateRange.to, 'yyyy-MM-dd') : undefined;
+  const toDate = dateRange?.to ? format(dateRange.to, 'yyyy-MM-dd') : fromDate;
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const {
+    data: files,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: queryKeys.logging.files(fromDate, toDate),
     queryFn: () =>
-      listLogFiles({
-        data: {
-          from: fromDate,
-          to: toDate,
-          limit: 100,
-        },
-      }),
+      fetchAllPages((page) =>
+        listLogFiles({ data: { from: fromDate, to: toDate, ...page } }),
+      ),
   });
+  const days = useMemo(() => groupByDay(files ?? []), [files]);
 
   const clearDateRange = useCallback(() => {
     setDateRange(undefined);
@@ -110,49 +133,33 @@ export function LogFileBrowser() {
   // Download all logs as an archive
   const handleDownloadArchive = useCallback(async () => {
     setIsDownloadingArchive(true);
-    try {
-      await startArchiveDownload(fromDate, toDate);
-      // Anchor downloads do not expose response or completion status. The
-      // browser download UI owns progress after navigation is dispatched.
-      toast.info(i18n._(msg`Downloading...`));
-    } catch (error: unknown) {
-      console.error('Download failed:', error);
-      toast.error(errorMessage(error, i18n._(msg`Failed to download logs`)));
-    } finally {
-      setIsDownloadingArchive(false);
-    }
+    await toastSave(i18n, saveArchive(fromDate, toDate));
+    setIsDownloadingArchive(false);
   }, [fromDate, toDate, i18n]);
 
-  // A single day's file is the archive for that day.
-  const handleDownloadFile = useCallback(
-    async (file: LogFileInfo) => {
-      try {
-        await startArchiveDownload(file.date, file.date);
-        toast.success(i18n._(msg`Downloading ${file.filename}`));
-      } catch (error: unknown) {
-        toast.error(errorMessage(error, i18n._(msg`Failed to download file`)));
-      }
-    },
+  // The archive endpoint selects by date only, so a day is the smallest
+  // download there is.
+  const handleDownloadDay = useCallback(
+    (date: string) => void toastSave(i18n, saveArchive(date, date)),
     [i18n],
   );
 
-  // Calculate total size
-  const totalSize = data?.items?.reduce((sum, f) => sum + f.size_bytes, 0) || 0;
+  const totalSize = days.reduce((sum, day) => sum + day.sizeBytes, 0);
 
   return (
     <SettingsCard
       title={<Trans>Log Files</Trans>}
       badge={
-        data && (
+        files && (
           <SettingsCountBadge>
-            {data.total} <Trans>files</Trans>
+            {files.length} <Trans>files</Trans>
           </SettingsCountBadge>
         )
       }
       description={
         <Trans>
-          Browse and download application log files. Filter by date range or
-          download all.
+          Browse application log files and download them as a zip, by day, by
+          date range or all at once.
         </Trans>
       }
       icon={Archive}
@@ -187,6 +194,9 @@ export function LogFileBrowser() {
             <PopoverContent className="w-auto p-0" align="end">
               <Calendar
                 mode="range"
+                // Without this the first click already completes a one-day
+                // range, and the popover would close on it.
+                resetOnSelect
                 selected={dateRange}
                 onSelect={(range) => {
                   setDateRange(range);
@@ -219,7 +229,7 @@ export function LogFileBrowser() {
           <Button
             size="sm"
             onClick={handleDownloadArchive}
-            disabled={isDownloadingArchive || !data?.items?.length}
+            disabled={isDownloadingArchive || !files?.length}
             className="h-9 gap-2"
           >
             {isDownloadingArchive ? (
@@ -233,7 +243,7 @@ export function LogFileBrowser() {
       }
     >
       {/* Summary Stats */}
-      {data && data.items.length > 0 && (
+      {days.length > 0 && (
         <div className="flex items-center gap-4 mb-4 p-3 rounded-lg bg-muted/20 border border-border/30">
           <div className="flex items-center gap-2 text-sm">
             <HardDrive className="h-4 w-4 text-muted-foreground" />
@@ -277,13 +287,13 @@ export function LogFileBrowser() {
               <Skeleton className="h-8 w-8 rounded" />
             </div>
           ))
-        ) : error && !data ? (
+        ) : error && !files ? (
           <QueryError
             title={<Trans>Failed to load log files</Trans>}
             error={error}
             onRetry={() => void refetch()}
           />
-        ) : data?.items?.length === 0 ? (
+        ) : days.length === 0 ? (
           <ListPanelEmpty
             icon={FileText}
             title={<Trans>No log files found</Trans>}
@@ -294,38 +304,49 @@ export function LogFileBrowser() {
             }
           />
         ) : (
-          data?.items?.map((file, index) => (
+          days.map((day, index) => (
             <motion.div
-              key={file.filename}
+              key={day.date}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.03 }}
-              className="group/file flex items-center justify-between p-3 rounded-lg border border-border/40 bg-muted/20 hover:bg-muted/40 transition-colors"
+              transition={{ delay: staggerDelay(index, 0.03) }}
+              className="group/day flex items-start justify-between gap-3 p-3 rounded-lg border border-border/40 bg-muted/20 hover:bg-muted/40 transition-colors"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-start gap-3 min-w-0">
                 <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary/10 text-primary shrink-0">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-mono text-sm font-medium truncate">
-                    {file.filename}
-                  </p>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <span>{file.date}</span>
-                    <span className="flex items-center gap-1">
+                  <p className="flex items-center gap-3 text-sm font-medium">
+                    {day.date}
+                    <span className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
                       <HardDrive className="h-3 w-3" />
-                      {formatBytes(file.size_bytes)}
+                      {formatBytes(day.sizeBytes)}
                     </span>
-                  </div>
+                  </p>
+                  <ul className="text-xs text-muted-foreground">
+                    {day.files.map((file) => (
+                      <li key={file.filename} className="flex gap-3">
+                        <span className="font-mono truncate">
+                          {file.filename}
+                        </span>
+                        {day.files.length > 1 && (
+                          <span className="shrink-0">
+                            {formatBytes(file.size_bytes)}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
 
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => handleDownloadFile(file)}
-                className="opacity-60 group-hover/file:opacity-100 group-focus-within/file:opacity-100 focus-visible:opacity-100 transition-opacity h-9 w-9"
-                title={i18n._(msg`Download ${file.filename}`)}
+                onClick={() => handleDownloadDay(day.date)}
+                className="shrink-0 opacity-60 group-hover/day:opacity-100 group-focus-within/day:opacity-100 focus-visible:opacity-100 transition-opacity h-9 w-9"
+                title={i18n._(msg`Download all logs of ${day.date} as a zip`)}
               >
                 <Download className="h-4 w-4" />
               </Button>

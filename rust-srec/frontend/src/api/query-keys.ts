@@ -68,6 +68,7 @@ const workflows = {
   list: (params: object) => [...workflows.all, 'list', params] as const,
   infinite: (params: object) => [...workflows.all, 'infinite', params] as const,
   detail: (id: string) => [...workflows.all, 'detail', id] as const,
+  byName: (name: string) => [...workflows.all, 'by-name', name] as const,
 };
 
 const recipes = {

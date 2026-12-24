@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -91,10 +91,14 @@ export function PresetEditor({
     defaultValues: buildInitialValues(initialData),
   });
 
+  // An untouched form follows what the server returns. Once edited, it keeps the edits when the
+  // same preset is read again, and only another preset replaces them.
+  const filledId = useRef(initialData?.id);
   useEffect(() => {
-    if (initialData) {
-      form.reset(buildInitialValues(initialData));
-    }
+    if (!initialData) return;
+    if (filledId.current === initialData.id && form.formState.isDirty) return;
+    filledId.current = initialData.id;
+    form.reset(buildInitialValues(initialData));
   }, [initialData, form]);
 
   const currentProcessor = form.watch('processor');

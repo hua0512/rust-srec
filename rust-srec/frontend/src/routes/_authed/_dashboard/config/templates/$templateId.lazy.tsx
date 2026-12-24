@@ -65,7 +65,7 @@ function EditTemplatePage() {
     );
   }
 
-  if (error || !template) {
+  if (!template) {
     return (
       <DetailLoadError
         title={<Trans>Error loading template</Trans>}

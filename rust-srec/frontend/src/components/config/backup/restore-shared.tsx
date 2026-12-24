@@ -25,22 +25,6 @@ const STAT_CHANGE_COLORS: Record<StatChange, string> = {
 };
 
 /**
- * Triggers a browser file download from an in-memory Blob.
- * Delays revoking the object URL because older Safari versions can abort the
- * download if the URL is revoked synchronously after `.click()`.
- */
-export function triggerFileDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/**
  * Invalidate every query root that a configuration import or cloud restore can write.
  * Imports are not broadcast on the live event stream, so this is the only refresh these views get.
  */
@@ -112,10 +96,14 @@ function StatItem({
   );
 }
 
-/** Structured change breakdown and restart notice shown after a local or cloud restore succeeds. */
+/**
+ * Structured change breakdown, the backend's warnings, and a restart notice, shown after a local
+ * or cloud restore succeeds.
+ */
 export function ImportResultSummary({ result }: { result: ImportResult }) {
   const { i18n } = useLingui();
   const stats = result.stats;
+  const warnings = result.warnings ?? [];
   const allZero = Object.values(stats).every((val) => (val ?? 0) === 0);
 
   return (
@@ -267,6 +255,21 @@ export function ImportResultSummary({ result }: { result: ImportResult }) {
           </div>
         )}
       </div>
+
+      {warnings.length > 0 && (
+        <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-4 text-amber-700 dark:text-amber-300">
+          <p className="text-sm font-semibold">
+            <Trans>Some settings were not restored as saved</Trans>
+          </p>
+          <ul className="mt-1 max-h-40 list-disc space-y-1 overflow-y-auto pl-4 text-xs leading-relaxed">
+            {warnings.map((warning) => (
+              <li key={warning} className="wrap-anywhere">
+                {warning}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="rounded-lg bg-orange-500/10 border border-orange-500/20 p-4 mt-2">
         <div className="flex gap-3">

@@ -11,8 +11,7 @@ import {
   StreamSelectionConfigObjectSchema,
   DanmuStatisticsObjectSchema,
   DanmuStatisticsOverrideSchema,
-  DownloadRetryPolicyObjectSchema,
-  DownloadRetryPolicyReadSchema,
+  DownloadRetryPolicySchema,
   MonitoringCountOverrideSchema,
   MonitoringDelayOverrideSchema,
   jsonTextField,
@@ -57,7 +56,7 @@ export const TemplateSchema = z.object({
   ),
   download_retry_policy: jsonTextField(
     'download_retry_policy',
-    DownloadRetryPolicyReadSchema,
+    DownloadRetryPolicySchema,
   ),
   proxy_route: ProxyRouteSchema.optional(),
   pipeline: jsonTextField('pipeline', DagPipelineDefinitionSchema),
@@ -109,7 +108,7 @@ export const CreateTemplateRequestSchema = z.object({
   stream_selection_config:
     StreamSelectionConfigObjectSchema.nullable().optional(),
   danmu_statistics: DanmuStatisticsOverrideSchema,
-  download_retry_policy: DownloadRetryPolicyObjectSchema.nullable().optional(),
+  download_retry_policy: DownloadRetryPolicySchema.nullable().optional(),
   /** Omitted on create inherits; omitted on update keeps the stored route. */
   proxy_route: ProxyRouteSchema.optional(),
   pipeline: DagPipelineDefinitionSchema.nullable().optional(),

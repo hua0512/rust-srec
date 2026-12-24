@@ -10,7 +10,7 @@
 
 import type { ClientSessionData, SessionData } from '../utils/session';
 import { sanitizeClientSession, isValidSession } from '../utils/session';
-import { useAppSession } from '../utils/session.server';
+import { getAppSession } from '../utils/session.server';
 import { BASE_URL } from '../utils/env';
 import { joinUrlPath } from '../lib/url';
 import { ACCOUNT_DISABLED_CODE } from '../lib/api-error';
@@ -148,7 +148,7 @@ async function applyOutcomeToSession({
   currentSessionData,
   outcome,
 }: {
-  session: Awaited<ReturnType<typeof useAppSession>>;
+  session: Awaited<ReturnType<typeof getAppSession>>;
   currentSessionData: SessionData;
   outcome: RefreshOutcome;
 }) {
@@ -184,7 +184,7 @@ async function applyOutcomeToSession({
  * a later call can retry.
  */
 export async function refreshAuthTokenGlobal(): Promise<TokenRefreshResult> {
-  const session = await useAppSession();
+  const session = await getAppSession();
   const currentData = session.data;
   if (!isValidSession(currentData)) {
     await session.clear();
@@ -448,7 +448,7 @@ async function performRefresh({
  * @returns ClientSessionData if authenticated, null if not authenticated
  */
 export async function ensureValidToken(): Promise<ClientSessionData | null> {
-  const session = await useAppSession();
+  const session = await getAppSession();
   const token = session.data.token;
   const username = session.data.username;
 
@@ -486,7 +486,7 @@ export async function ensureValidToken(): Promise<ClientSessionData | null> {
     }
 
     // Re-read session to get updated data
-    const updatedSession = await useAppSession();
+    const updatedSession = await getAppSession();
     const updatedData = updatedSession.data;
 
     // Type guard: ensure we have all required fields

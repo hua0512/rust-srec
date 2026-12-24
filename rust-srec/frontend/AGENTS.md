@@ -7,6 +7,7 @@ One TanStack Start codebase ships twice: SSR for the web (`src/router.tsx`) and 
 ## CONVENTIONS
 
 - API calls go through server functions in `src/server/functions/`.
+- Save files to disk only through `src/lib/save-file.ts`. A browser never confirms a save, and the desktop window reports each one through its download handler (`../src-tauri/src/file_saves.rs`).
 - Follow the shadcn/ui patterns in `src/components/ui/`, with `cn()` for class merging.
 - Lint and format with **oxlint** and **oxfmt**, not ESLint.
 - Never hand-edit generated files: `src/routeTree.gen.ts`, `src/api/proto/gen/*_pb.ts` (from `../proto` through `buf.gen.yaml`) and the compiled `src/locales/*/messages.ts`.

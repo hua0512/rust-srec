@@ -263,6 +263,11 @@ impl From<CoreError> for ApiError {
                 ApiError::new(StatusCode::CONFLICT, "PRESET_IN_USE", err.to_string())
                     .with_details(details)
             }
+            CoreError::EngineInUse { ref users, .. } => {
+                let details = serde_json::json!({ "references": users });
+                ApiError::new(StatusCode::CONFLICT, "ENGINE_IN_USE", err.to_string())
+                    .with_details(details)
+            }
             CoreError::Io(e) => {
                 tracing::error!("IO error: {}", e);
                 ApiError::internal("IO error occurred")

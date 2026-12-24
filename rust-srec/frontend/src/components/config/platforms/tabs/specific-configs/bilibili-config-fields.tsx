@@ -1,11 +1,6 @@
-import { get } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-} from '@/components/ui/form';
+import { FormControl, FormDescription, FormItem } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import {
   Select,
   SelectContent,
@@ -67,14 +62,7 @@ export function BilibiliConfigFields<TFieldValues extends FieldValues>({
         </ConfigSectionHeading>
 
         <div className="grid gap-6">
-          <FormField
-            // A controller retains its initial default as a fallback for undefined resets.
-            // Recreate it when saved defaults change so clearing an override stays unset.
-            key={
-              JSON.stringify(
-                get(form.formState.defaultValues, `${fieldName}.quality`),
-              ) ?? 'unset'
-            }
+          <InheritableFormField
             control={form.control}
             name={configPath<TFieldValues>(fieldName, 'quality')}
             render={({ field }) => {

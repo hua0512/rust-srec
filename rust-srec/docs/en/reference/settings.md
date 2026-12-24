@@ -54,7 +54,7 @@ longer than what is tracked.
 | `max_concurrent_uploads` | Max simultaneous uploads, rclone, rship, Baidu Netdisk, Aliyun Drive, and CloudDrive2 combined | `3` |
 | `max_concurrent_cpu_jobs` | Max concurrent CPU-intensive tasks | `0` (Auto) |
 | `max_concurrent_io_jobs` | Max concurrent I/O-intensive tasks such as moves and copies, not counting uploads | `8` (0 = Auto) |
-| `default_download_engine` | Name of the [engine configuration](../concepts/engines.md) used for recording | `default-mesio` (the built-in Mesio configuration) |
+| `default_download_engine` | ID of the [engine configuration](../concepts/engines.md) used for recording, or `mesio`, `ffmpeg` or `streamlink` for the built-in engine; an engine's name is accepted and stored as its ID | `default-mesio` (the built-in Mesio configuration) |
 | `default_extractor` | Default extractor (`auto` or `streamlink`) used to resolve stream URLs unless overridden per platform, template, or streamer | `auto` (when unset/`null`) |
 | `queue_freshness_threshold_ms` | Milliseconds; when a recording has been waiting for a free slot longer than this, rust-srec re-checks the streamer to refresh stream URLs and headers before starting. Useful on platforms whose signed URLs expire within minutes. Set to `0` to refresh on every queue wait. | `60000` (60 s) |
 | `pipeline_cpu_job_timeout_secs` | Longest a single CPU-bound pipeline job may run before it is cancelled (minimum `1`) | `3600` |

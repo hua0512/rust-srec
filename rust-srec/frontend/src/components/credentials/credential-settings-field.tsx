@@ -37,6 +37,8 @@ function sameSelection(
         right.strategy === left.strategy &&
         right.failover === left.failover &&
         right.max_attempts === left.max_attempts &&
+        (right.anonymous_fallback ?? false) ===
+          (left.anonymous_fallback ?? false) &&
         right.credential_ids.length === left.credential_ids.length &&
         right.credential_ids.every(
           (id, index) => id === left.credential_ids[index],

@@ -99,10 +99,11 @@ export function PlatformAccountsSection({
       // The list was stale: show what the backend says still uses it.
       const references =
         type === 'delete' ? profileReferencesFromConflict(error) : undefined;
-      if (references) {
-        setDeleting({ ...profile, references });
-        void invalidate();
-      } else toast.error(error.message);
+      if (references) setDeleting({ ...profile, references });
+      else toast.error(error.message);
+      // An edit is refused unless it names the account's current version, which a background
+      // token refresh moves on too.
+      void invalidate();
     },
   });
   const { copy } = useCopyToClipboard();

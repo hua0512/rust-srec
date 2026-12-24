@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { msg } from '@lingui/core/macro';
 import { zodText } from '@/lib/zod-i18n';
 import {
+  DanmuStatisticsFormSchema,
   DanmuStatisticsObjectSchema,
   MAX_CHECK_DELAY_MS,
   MIN_OFFLINE_CHECK_COUNT,
@@ -112,7 +113,7 @@ export const GlobalConfigFormSchema = z.object({
   max_concurrent_uploads: z.number(),
   streamer_check_delay_ms: z.number().int().min(1).max(MAX_CHECK_DELAY_MS),
 
-  danmu_statistics: DanmuStatisticsObjectSchema.nullable().optional(),
+  danmu_statistics: DanmuStatisticsFormSchema,
   proxy_route: ProxyRouteSchema,
 
   offline_check_delay_ms: z.number().int().min(1).max(MAX_CHECK_DELAY_MS),

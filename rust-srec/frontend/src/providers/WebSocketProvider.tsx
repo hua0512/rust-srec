@@ -32,6 +32,7 @@ import {
   UploadTerminalStatus,
 } from '@/api/proto/gen/download_progress_pb.js';
 import { useAuthedWebSocket } from '@/hooks/use-authed-websocket';
+import { useProgressFlush } from '@/hooks/use-progress-flush';
 import { WebSocketContext } from './WebSocketContext';
 import {
   StreamerCheckHistoryEntrySchema,
@@ -46,15 +47,6 @@ import type {
 } from '@/api/schemas/streamer';
 import { invalidateCredentialAttention } from '@/api/credential-profiles';
 import { invalidateBigoNotificationStatus } from '@/api/platform-configs';
-
-/**
- * How long progress ticks are held before they reach the stores. Every active
- * download and upload reports about once a second, each at its own moment, so
- * applying them one by one re-renders and re-lays-out the page once per
- * message. Collecting them into one update per window keeps each figure at its
- * one-second cadence while the page updates only a couple of times a second.
- */
-export const PROGRESS_FLUSH_MS = 500;
 
 /** Longest a finished segment waits before its session's lists are re-read. */
 const SEGMENT_REFRESH_MS = 30_000;
@@ -336,15 +328,11 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     new Map<string, UploadProgressInput>(),
   );
   const pendingJobProgressRef = useRef(new Map<string, UploadProgressInput>());
-  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-
-  const flushProgress = useCallback(() => {
-    if (flushTimerRef.current !== undefined) {
-      clearTimeout(flushTimerRef.current);
-      flushTimerRef.current = undefined;
-    }
+  const {
+    schedule: scheduleProgressFlush,
+    flush: flushProgress,
+    cancel: cancelProgressFlush,
+  } = useProgressFlush(() => {
     const metrics = [...pendingMetricsRef.current.values()];
     const uploads = [...pendingUploadProgressRef.current.values()];
     const jobs = [...pendingJobProgressRef.current.values()];
@@ -354,38 +342,14 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     if (metrics.length > 0) upsertMetricsBatch(metrics);
     if (uploads.length > 0) upsertUploadProgressBatch(uploads);
     if (jobs.length > 0) useUploadStore.getState().upsertJobProgressBatch(jobs);
-  }, [upsertMetricsBatch, upsertUploadProgressBatch]);
-
-  // A hidden page (a background tab, or the desktop window minimised to the
-  // tray, often for hours) shows nothing, so its ticks wait for the page to
-  // become visible instead of re-rendering every progress card twice a
-  // second. Other events still apply the held ticks first.
-  const scheduleProgressFlush = useCallback(() => {
-    if (flushTimerRef.current === undefined && !document.hidden) {
-      flushTimerRef.current = setTimeout(flushProgress, PROGRESS_FLUSH_MS);
-    }
-  }, [flushProgress]);
-
-  useEffect(() => {
-    const onVisibilityChange = () => {
-      if (!document.hidden) flushProgress();
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () =>
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-  }, [flushProgress]);
+  });
 
   const dropPendingProgress = useCallback(() => {
-    if (flushTimerRef.current !== undefined) {
-      clearTimeout(flushTimerRef.current);
-      flushTimerRef.current = undefined;
-    }
+    cancelProgressFlush();
     pendingMetricsRef.current.clear();
     pendingUploadProgressRef.current.clear();
     pendingJobProgressRef.current.clear();
-  }, []);
-
-  useEffect(() => dropPendingProgress, [dropPendingProgress]);
+  }, [cancelProgressFlush]);
 
   // Sessions with a finished segment whose page lists are due a re-read.
   const segmentRefreshTimersRef = useRef(

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import type { CredentialSelection } from '@/api/schemas/credential-profiles';
 import { CredentialSelectionEditor } from '../credential-selection-editor';
+import { chooseOption } from '@/test/render';
 import { accountDetail, renderCredentials } from './credential-test-utils';
 
 const pool: CredentialSelection = {
@@ -64,4 +65,19 @@ it('names a pool entry whose profile no longer exists without its raw ID', () =>
     ...pool,
     credential_ids: ['account-a'],
   });
+});
+
+it('keeps the pool options when only its strategy changes', async () => {
+  const tuned: CredentialSelection = {
+    ...pool,
+    failover: false,
+    max_attempts: 7,
+    anonymous_fallback: true,
+  };
+  const onChange = renderEditor(vi.fn(), tuned);
+  await chooseOption(
+    screen.getByLabelText('Account selection'),
+    'Round-robin pool',
+  );
+  expect(onChange).toHaveBeenCalledWith({ ...tuned, strategy: 'round_robin' });
 });

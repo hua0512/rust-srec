@@ -3,8 +3,10 @@ import { createStart } from '@tanstack/react-start';
 import { BackendApiError } from './lib/api-error';
 import { csrfMiddleware } from './integrations/csrf/csrf-middleware';
 import { linguiMiddleware } from './integrations/lingui/lingui-middleware';
+import { pageCacheMiddleware } from './integrations/page/page-cache-middleware';
 import { sidebarMiddleware } from './integrations/sidebar/sidebar-middleware';
 import { themeMiddleware } from './integrations/theme/theme-middleware';
+import { serverFnFetch } from './lib/server-fn-fetch';
 
 /**
  * Carries a `BackendApiError` thrown by a server function to the browser
@@ -28,9 +30,11 @@ const backendApiErrorAdapter = createSerializationAdapter({
 export const startInstance = createStart(() => {
   return {
     serializationAdapters: [backendApiErrorAdapter],
+    serverFns: { fetch: serverFnFetch },
     // CSRF first, so a rejected call runs none of the others.
     requestMiddleware: [
       csrfMiddleware,
+      pageCacheMiddleware,
       linguiMiddleware,
       themeMiddleware,
       sidebarMiddleware,

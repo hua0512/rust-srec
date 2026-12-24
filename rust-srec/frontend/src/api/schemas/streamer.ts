@@ -10,8 +10,7 @@ import {
   StreamSelectionConfigObjectSchema,
   DanmuStatisticsObjectSchema,
   DanmuStatisticsOverrideSchema,
-  DownloadRetryPolicyObjectSchema,
-  DownloadRetryPolicyReadSchema,
+  DownloadRetryPolicySchema,
   MAX_CHECK_DELAY_MS,
   MIN_OFFLINE_CHECK_COUNT,
   MIN_OVERRIDE_CHECK_DELAY_MS,
@@ -91,7 +90,7 @@ export const StreamerSpecificConfigSchema = z.object({
   download_retry_policy: z
     .preprocess(
       decodeJsonText('download_retry_policy'),
-      DownloadRetryPolicyObjectSchema.nullable().optional(),
+      DownloadRetryPolicySchema.nullable().optional(),
     )
     .nullable()
     .optional(),
@@ -213,13 +212,6 @@ const monitoringOverrideRead = (min: number, max?: number) => {
  */
 export const StreamerSpecificConfigReadSchema =
   StreamerSpecificConfigSchema.extend({
-    download_retry_policy: z
-      .preprocess(
-        decodeJsonText('download_retry_policy'),
-        DownloadRetryPolicyReadSchema.nullable().optional(),
-      )
-      .nullable()
-      .optional(),
     extractor: extractorSelectionRead({ trim: false }),
     streamer_check_delay_ms: monitoringOverrideRead(
       MIN_OVERRIDE_CHECK_DELAY_MS,
@@ -232,6 +224,12 @@ export const StreamerSpecificConfigReadSchema =
     ),
   });
 
+/** An override the backend applies even when it is empty, so an empty one is sent as unset. */
+const TextOverrideSchema = z
+  .string()
+  .nullish()
+  .overwrite((value) => (value === '' ? null : value));
+
 // Form-specific schema without preprocessors for proper type inference with react-hook-form
 export const StreamerSpecificConfigFormSchema = z.object({
   credential_selection: CredentialSelectionSchema.optional(),
@@ -239,18 +237,18 @@ export const StreamerSpecificConfigFormSchema = z.object({
     StreamSelectionConfigObjectSchema.nullable().optional(),
   proxy_route: ProxyRouteSchema.optional(),
   danmu_statistics: DanmuStatisticsOverrideSchema,
-  download_retry_policy: DownloadRetryPolicyObjectSchema.nullable().optional(),
+  download_retry_policy: DownloadRetryPolicySchema.nullable().optional(),
   pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   session_complete_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   paired_segment_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
-  output_folder: z.string().nullable().optional(),
-  output_filename_template: z.string().nullable().optional(),
-  output_file_format: z.string().nullable().optional(),
+  output_folder: TextOverrideSchema,
+  output_filename_template: TextOverrideSchema,
+  output_file_format: TextOverrideSchema,
   min_segment_size_bytes: z.number().nullable().optional(),
   max_download_duration_secs: z.number().nullable().optional(),
   max_part_size_bytes: z.number().nullable().optional(),
   record_danmu: z.boolean().nullable().optional(),
-  download_engine: z.string().nullable().optional(),
+  download_engine: TextOverrideSchema,
   extractor: ExtractorSelectionSchema.nullable().optional(),
   platform_extras: PlatformOptionsFormSchema,
   streamer_check_delay_ms: MonitoringDelayOverrideSchema,

@@ -4420,12 +4420,12 @@ async fn pipeline_dry_run_preview_resolves_effective_and_draft_stages_without_cr
     assert_eq!(paired_stage["steps"][1]["processor"], "ass_burnin");
     assert_eq!(paired_stage["steps"][1]["run_count"], 2);
 
-    // Stage 3: receives Stage 1's leaf outputs (2 remux mp4 + 2 xml = 4 files), matching
-    // `PipelineCoordinator`. The original 2 flv plus Stage 2's 2 ass and 2 burnin mp4 stay on disk.
+    // Stage 3: receives Stage 1's leaf outputs (2 remux mp4 + 2 xml) and Stage 2's 2 burnin mp4,
+    // matching `PipelineCoordinator`. The original 2 flv and Stage 2's intermediate 2 ass stay on disk.
     let session_stage = &preview["stages"][2];
     assert_eq!(session_stage["stage"], "session");
     assert_eq!(session_stage["invocations"], 1);
-    assert_eq!(session_stage["steps"][0]["run_count"], 4);
+    assert_eq!(session_stage["steps"][0]["run_count"], 6);
     assert_eq!(
         session_stage["steps"][0]["destination"],
         "gdrive:/rec/bilibili/PreviewStreamer/2025-11"
@@ -4433,12 +4433,12 @@ async fn pipeline_dry_run_preview_resolves_effective_and_draft_stages_without_cr
     assert_eq!(session_stage["steps"][0]["removes_local"], true);
     assert_eq!(
         preview["uploaded"],
-        json!([{ "destination": "gdrive:/rec/bilibili/PreviewStreamer/2025-11", "count": 4 }])
+        json!([{ "destination": "gdrive:/rec/bilibili/PreviewStreamer/2025-11", "count": 6 }])
     );
     assert_eq!(
         preview["removed_local"],
         json!([
-            { "kind": "video", "format": "mp4", "count": 2 },
+            { "kind": "video", "format": "mp4", "count": 4 },
             { "kind": "chat", "format": "xml", "count": 2 },
         ])
     );
@@ -4446,7 +4446,6 @@ async fn pipeline_dry_run_preview_resolves_effective_and_draft_stages_without_cr
         preview["kept_local"],
         json!([
             { "kind": "video", "format": "flv", "count": 2 },
-            { "kind": "video", "format": "mp4", "count": 2 },
             { "kind": "subtitle", "format": "ass", "count": 2 },
         ])
     );

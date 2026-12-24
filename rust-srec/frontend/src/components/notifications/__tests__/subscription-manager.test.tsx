@@ -63,6 +63,23 @@ describe('SubscriptionManager', () => {
     expect(checkboxes()[1]).toBeChecked();
   });
 
+  it('cannot save before the saved subscriptions have loaded', async () => {
+    vi.mocked(getSubscriptions).mockRejectedValueOnce(
+      new Error('backend down'),
+    );
+    renderWithProviders(
+      <SubscriptionManager channel={channel} open onOpenChange={() => {}} />,
+    );
+
+    expect(await screen.findByText('backend down')).toBeInTheDocument();
+    expect(saveButton()).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() => expect(checkboxes()[0]).toBeChecked());
+    expect(saveButton()).toBeEnabled();
+  });
+
   it('neither counts nor saves a subscription the catalog no longer offers', async () => {
     vi.mocked(getSubscriptions).mockResolvedValue([
       'stream_online',

@@ -4,21 +4,23 @@ import type { z } from 'zod';
 type DanmuStatistics = z.infer<typeof DanmuStatisticsObjectSchema>;
 
 const UNSET_DANMU_STATISTICS = Object.fromEntries(
-  Object.keys(DanmuStatisticsObjectSchema.shape).map((key) => [key, undefined]),
+  Object.keys(DanmuStatisticsObjectSchema.shape).map((key) => [key, null]),
 ) as DanmuStatistics;
 
 /**
  * The form value a layer's danmu statistics start from: the stored settings, with every other key
- * present but `undefined`.
+ * present as `null`, which the form schemas drop.
  *
- * The statistics inputs register fields inside this object, and react-hook-form writes each one
- * into the form values. Under a `null` object that value is `null`, which the schema rejects and
- * which blocks saving the whole form. Under an object missing the key it is a new `undefined` key,
- * and since react-hook-form compares key counts, the form reads as changed from the moment the card
- * renders, including straight after a save. Declaring every key up front avoids both.
+ * The statistics inputs register fields inside this object. A key it lacks would be added when its
+ * input renders, and since react-hook-form compares key counts, the form would read as changed from
+ * that moment on, including straight after a save.
+ *
+ * A stored object that leaves `enabled` out collects statistics, so its form value says so.
  */
 export function danmuStatisticsFormValue(
   value: DanmuStatistics | null | undefined,
 ): DanmuStatistics {
-  return { ...UNSET_DANMU_STATISTICS, ...value };
+  return value
+    ? { ...UNSET_DANMU_STATISTICS, ...value, enabled: value.enabled ?? true }
+    : { ...UNSET_DANMU_STATISTICS };
 }

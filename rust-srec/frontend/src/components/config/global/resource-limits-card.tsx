@@ -62,7 +62,7 @@ export const ResourceLimitsCard = memo(() => {
               </ConfigFieldLabel>
               <FormControl>
                 <InputWithUnit
-                  unitType="duration"
+                  unitType="whole-seconds"
                   value={field.value}
                   onChange={field.onChange}
                   placeholder={i18n._(msg`Unlimited`)}

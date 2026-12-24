@@ -151,7 +151,7 @@ Cookies、刷新令牌、访问令牌以及 SOOP 登录信息都保存在归属�
 - 内置引擎类型字符串（`ffmpeg`、`streamlink`、`mesio`）
 - 存放在 `engine_configuration` 表中的自定义引擎配置 ID
 
-两者都匹配不上时，会回退到下载管理器的默认引擎。
+请求中也可以传入引擎配置的名称，保存时会换成其 ID，因此之后重命名引擎不影响已有设置。`default_download_engine` 和 `engines_override` 的键同样适用。引用不存在的引擎会返回 `422`；仍被设置使用的引擎无法删除。以前保存的设置如果引用了已不存在的引擎，会回退到内置的 Mesio 引擎。
 
 ### `extractor` {#extractor}
 

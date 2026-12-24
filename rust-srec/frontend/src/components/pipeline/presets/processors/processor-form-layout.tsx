@@ -612,6 +612,9 @@ export function ProcessorListField({
   );
 }
 
+/** Stands for a value of the form `{ custom: name }` in {@link ProcessorSelectField}. */
+const CUSTOM_OPTION = '__custom__';
+
 interface ProcessorSelectOption {
   value: string;
   label: ReactNode;
@@ -632,7 +635,16 @@ export function ProcessorSelectField({
 }) {
   const ctx = useProcessorFormContext();
   const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
-  const watchedValue = useWatch({ control, name }) as string | null | undefined;
+  const value: unknown = useWatch({ control, name });
+  // Some enums also take a name of the user's own, stored as `{ custom: name }`. It cannot be
+  // entered here, only kept or replaced.
+  const customName =
+    typeof value === 'object' && value !== null && 'custom' in value
+      ? String(value.custom)
+      : null;
+  const shownOptions = customName
+    ? [{ value: CUSTOM_OPTION, label: customName }, ...options]
+    : options;
 
   return (
     <ProcessorFilterField fieldKeys={[fieldKey]}>
@@ -646,14 +658,23 @@ export function ProcessorSelectField({
               hint={hint}
               fieldKey={fieldKey}
             />
-            <Select onValueChange={field.onChange} value={watchedValue ?? ''}>
+            <Select
+              onValueChange={field.onChange}
+              value={
+                customName
+                  ? CUSTOM_OPTION
+                  : typeof value === 'string'
+                    ? value
+                    : ''
+              }
+            >
               <FormControl>
                 <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
                   <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
               </FormControl>
               <SelectContent className={CONFIG_SELECT_CONTENT}>
-                {options.map((option) => (
+                {shownOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>

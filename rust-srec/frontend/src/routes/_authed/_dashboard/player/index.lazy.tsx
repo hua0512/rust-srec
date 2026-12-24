@@ -6,7 +6,6 @@ import React, {
   Suspense,
   useCallback,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   createDirectDownload,
@@ -19,6 +18,7 @@ import type { DirectStreamFormat, ParseUrlResponse } from '@/api/schemas';
 import { errorMessage } from '@/lib/api-error';
 import { mergeHeadersCaseInsensitive } from '@/lib/direct-download-headers';
 import { normalizeStreamerUrl } from '@/lib/url';
+import { resolveStreamUrl } from '@/components/player/resolve-stream';
 import { UrlInputForm } from '@/components/player/url-input-form';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,10 +35,11 @@ import {
 import { Maximize2, Minimize2, Video, Plus, Loader2 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
-import { msg } from '@lingui/core/macro';
+import { msg, plural } from '@lingui/core/macro';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
+import type { BatchFailure } from '@/components/shared/batch-failure-list';
 import { AmbientBackground } from '@/components/shared/detail-page';
 import { CreateFab } from '@/components/shared/page-actions';
 import {
@@ -61,6 +62,17 @@ const PlayerCard = React.lazy(() =>
 export const Route = createLazyFileRoute('/_authed/_dashboard/player/')({
   component: PlayerPage,
 });
+
+/**
+ * What Escape closes before it leaves immersive mode: an open dialog, popover,
+ * menu or select, or a player that fills the window. The mobile sidebar's
+ * drawer is a dialog that stays in the page while closed.
+ */
+const ESCAPE_LAYERS =
+  '[role="dialog"]:not([data-drawer="closed"]), [role="menu"], [role="listbox"], .art-fullscreen-web';
+
+/** Failed URLs named in a toast. */
+const TOASTED_FAILURES = 3;
 
 interface PlayerInstance {
   id: string;
@@ -126,12 +138,17 @@ function PlayerPage() {
   const autoPlayProcessed = useRef<string | null>(null);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsImmersive(false);
+    if (!isImmersive) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.querySelector(ESCAPE_LAYERS)) {
+        return;
+      }
+      setIsImmersive(false);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    // In the capture phase, before the layer's own handler has closed it.
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isImmersive]);
 
   const parseSingleMutation = useMutation({
     mutationFn: (data: ParseRequest & { url: string }) => parseUrl({ data }),
@@ -180,54 +197,6 @@ function PlayerPage() {
       }));
       return parseUrlBatch({ data: requests });
     },
-    onSuccess: (responses, variables) => {
-      const newPlayers: PlayerInstance[] = [];
-      let skippedCount = 0;
-
-      responses.forEach((response, index) => {
-        const url = variables.urls[index];
-
-        // Check for duplicates in existing players or current batch
-        const isDuplicate =
-          players.some((p) => p.title === url) ||
-          newPlayers.some((p) => p.title === url);
-
-        if (isDuplicate) {
-          skippedCount++;
-          return;
-        }
-
-        if (response.success && parsedMedia(response)) {
-          const firstStream = selectInitialStream(parsedMedia(response));
-          if (firstStream) {
-            newPlayers.push(
-              makePlayer(
-                `${Date.now()}-${index}`,
-                url || `Stream ${index + 1}`,
-                variables,
-                response,
-                firstStream,
-              ),
-            );
-          }
-        }
-      });
-
-      if (newPlayers.length > 0) {
-        setPlayers((prev) => [...prev, ...newPlayers]);
-        toast.success(
-          i18n._(msg`${newPlayers.length} stream(s) added successfully`),
-        );
-      }
-
-      if (skippedCount > 0) {
-        toast.warning(i18n._(msg`Skipped ${skippedCount} duplicate stream(s)`));
-      } else if (newPlayers.length === 0 && responses.length > 0) {
-        // Nothing added and not just because of duplicates (e.g. all failed)
-        if (skippedCount === 0)
-          toast.error(i18n._(msg`No playable streams found`));
-      }
-    },
     onError: (error) => {
       toast.error(
         i18n._(
@@ -236,6 +205,95 @@ function PlayerPage() {
       );
     },
   });
+
+  /** Adds what a batch parse found and returns the URLs that failed. */
+  const addBatch = (
+    responses: ParseUrlResponse[],
+    request: ParseRequest & { urls: string[] },
+  ): BatchFailure[] => {
+    const newPlayers: PlayerInstance[] = [];
+    const failures: BatchFailure[] = [];
+    let skippedCount = 0;
+
+    request.urls.forEach((url, index) => {
+      // Check for duplicates in existing players or current batch
+      if (
+        players.some((p) => p.title === url) ||
+        newPlayers.some((p) => p.title === url)
+      ) {
+        skippedCount++;
+        return;
+      }
+
+      const response = responses[index];
+      const media = response?.success ? parsedMedia(response) : undefined;
+      const firstStream = media ? selectInitialStream(media) : undefined;
+      if (firstStream) {
+        newPlayers.push(
+          makePlayer(
+            `${Date.now()}-${index}`,
+            url,
+            request,
+            response,
+            firstStream,
+          ),
+        );
+      } else {
+        failures.push({
+          url,
+          error:
+            response?.error ||
+            i18n._(
+              media
+                ? msg`No playable stream found in response`
+                : msg`Failed to parse URL`,
+            ),
+        });
+      }
+    });
+
+    if (newPlayers.length > 0) {
+      setPlayers((prev) => [...prev, ...newPlayers]);
+      toast.success(
+        i18n._(msg`${newPlayers.length} stream(s) added successfully`),
+      );
+    }
+    if (skippedCount > 0) {
+      toast.warning(i18n._(msg`Skipped ${skippedCount} duplicate stream(s)`));
+    }
+    if (failures.length > 0) {
+      toast.error(
+        i18n._(
+          msg`${plural(failures.length, {
+            one: '# URL could not be added',
+            other: '# URLs could not be added',
+          })}`,
+        ),
+        {
+          // The form lists them all, unless it was closed in the meantime.
+          description: failures
+            .slice(0, TOASTED_FAILURES)
+            .map((failure) => failure.url)
+            .join('\n'),
+          descriptionClassName: 'whitespace-pre-line break-all',
+        },
+      );
+    }
+    return failures;
+  };
+
+  const handleSubmitBatch = async (
+    request: ParseRequest & { urls: string[] },
+  ) => {
+    try {
+      const responses = await parseBatchMutation.mutateAsync(request);
+      const failures = addBatch(responses, request);
+      if (failures.length === 0) setIsAddStreamOpen(false);
+      return failures;
+    } catch {
+      return null;
+    }
+  };
 
   // Auto-play from URL parameter
   const parseSingle = parseSingleMutation.mutate;
@@ -304,7 +362,7 @@ function PlayerPage() {
   };
 
   const directDownloadMutation = useMutation({
-    mutationFn: (player: PlayerInstance) => {
+    mutationFn: async (player: PlayerInstance) => {
       const mergedHeaders = mergeHeadersCaseInsensitive(
         player.currentStream.headers,
         player.headers,
@@ -321,9 +379,16 @@ function PlayerPage() {
         player.response.media_info.title.trim()
           ? player.response.media_info.title.trim()
           : undefined;
+      const url = player.currentStream.data
+        ? await resolveStreamUrl({
+            sourceUrl: player.title,
+            streamData: player.currentStream.data,
+            headers: mergedHeaders,
+          })
+        : player.currentStream.url;
       return createDirectDownload({
         data: {
-          url: player.currentStream.url,
+          url,
           name: displayTitle,
           format: directFormat,
           headers: mergedHeaders,
@@ -370,7 +435,6 @@ function PlayerPage() {
 
   const playerGrid = (
     <motion.div
-      key={isImmersive ? 'immersive' : 'standard'}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ delay: 0.2 }}
@@ -408,7 +472,6 @@ function PlayerPage() {
             onRefreshSource={() => handleRefreshSource(player)}
             onDownload={
               !player.response.playback &&
-              Boolean(player.currentStream.url.trim()) &&
               (player.currentStream.format?.toLowerCase() === 'flv' ||
                 player.currentStream.format?.toLowerCase() === 'hls')
                 ? () => directDownloadMutation.mutate(player)
@@ -428,7 +491,10 @@ function PlayerPage() {
     <div className="relative overflow-x-hidden selection:bg-primary/20">
       <AmbientBackground />
 
-      <div className="relative z-10 w-full pb-20">
+      {/* The immersive grid covers the header and sidebar from inside this
+          element, so it stays the same grid and its players keep playing. A
+          z-index here would hold it below them. */}
+      <div className={cn('relative w-full pb-20', !isImmersive && 'z-10')}>
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -474,11 +540,7 @@ function PlayerPage() {
 
         {/* Players Grid */}
         {players.length > 0 ? (
-          isImmersive ? (
-            createPortal(playerGrid, document.body)
-          ) : (
-            playerGrid
-          )
+          playerGrid
         ) : isLoading ? (
           <motion.div
             key="loading"
@@ -560,10 +622,7 @@ function PlayerPage() {
                   parseSingleMutation.mutate(data);
                   setIsAddStreamOpen(false);
                 }}
-                onSubmitBatch={(data) => {
-                  parseBatchMutation.mutate(data);
-                  setIsAddStreamOpen(false);
-                }}
+                onSubmitBatch={handleSubmitBatch}
                 isLoading={isLoading}
               />
             </div>

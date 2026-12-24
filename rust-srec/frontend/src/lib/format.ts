@@ -85,6 +85,25 @@ export function formatBytes(
 }
 
 /**
+ * The units a duration is written in: days, hours and minutes, with seconds
+ * only under an hour unless `showSeconds` is set. Rounded to whole seconds
+ * before it is split, so 119.6 s carries into 2 minutes instead of leaving
+ * 60 seconds behind.
+ */
+export function durationUnits(
+  seconds: number,
+  { showSeconds = false }: { showSeconds?: boolean } = {},
+): { days: number; hours: number; minutes: number; seconds: number } {
+  const total = Math.round(seconds);
+  return {
+    days: Math.floor(total / 86400),
+    hours: Math.floor((total % 86400) / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+    seconds: total < 3600 || showSeconds ? total % 60 : 0,
+  };
+}
+
+/**
  * Format duration in seconds to human-readable string
  * Supports milliseconds, seconds, minutes, hours, and days
  */
@@ -115,23 +134,18 @@ export function formatDuration(
   }
 
   // Verbose mode: show multiple units
-  if (seconds < 60) {
+  if (Math.round(seconds) < 60) {
     return `${seconds.toFixed(decimals)}s`;
   }
 
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const mins = Math.floor((seconds % 3600) / 60);
-  const secs = Math.round(seconds % 60);
-
+  const units = durationUnits(seconds, { showSeconds });
   const parts: string[] = [];
-  if (days > 0) parts.push(`${days}d`);
-  if (hours > 0) parts.push(`${hours}h`);
-  if (mins > 0) parts.push(`${mins}m`);
-  // Show seconds if less than 1 hour total OR if showSeconds is enabled
-  if ((seconds < 3600 || showSeconds) && secs > 0) parts.push(`${secs}s`);
+  if (units.days > 0) parts.push(`${units.days}d`);
+  if (units.hours > 0) parts.push(`${units.hours}h`);
+  if (units.minutes > 0) parts.push(`${units.minutes}m`);
+  if (units.seconds > 0) parts.push(`${units.seconds}s`);
 
-  return parts.join(' ') || nullValue;
+  return parts.join(' ');
 }
 
 /**

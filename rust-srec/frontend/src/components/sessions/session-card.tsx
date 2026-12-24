@@ -20,6 +20,7 @@ import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { formatBytes, formatTimecode } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { errorMessage } from '@/lib/api-error';
 import { getMediaUrl, getProxiedUrl } from '@/lib/url';
 import { formatDate, formatLocalizedDuration } from '@/lib/datetime';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
@@ -142,7 +143,7 @@ export const SessionCard = memo(
         void router.invalidate();
       } catch (error) {
         console.error('Failed to delete session:', error);
-        toast.error(i18n._(msg`Failed to delete session`));
+        toast.error(errorMessage(error, i18n._(msg`Failed to delete session`)));
       }
     };
 

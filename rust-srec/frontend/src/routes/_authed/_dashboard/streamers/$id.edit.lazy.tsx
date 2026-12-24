@@ -18,6 +18,7 @@ import {
   listSessions,
   updateStreamer,
 } from '@/server/functions';
+import { DetailLoadError } from '@/components/shared/detail-page';
 import { StreamerEditor } from '@/components/streamers/streamer-editor';
 import { StreamerHeader } from '@/components/streamers/edit/streamer-header';
 import { ActiveDownloadCard } from '@/components/streamers/edit/active-download-card';
@@ -48,7 +49,11 @@ function EditStreamerPage() {
   const goBack = useGoBack('/streamers');
   const queryClient = useQueryClient();
 
-  const { data: streamer, isLoading } = useQuery({
+  const {
+    data: streamer,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: queryKeys.streamers.detail(id),
     queryFn: () => getStreamer({ data: id }),
   });
@@ -103,8 +108,22 @@ function EditStreamerPage() {
     [streamer],
   );
 
-  if (isLoading || !streamer) {
+  if (isLoading) {
     return <EditStreamerSkeleton />;
+  }
+
+  if (!streamer) {
+    return (
+      <DetailLoadError
+        title={<Trans>Error loading streamer</Trans>}
+        error={error}
+        notFound={<Trans>Streamer not found</Trans>}
+        back={{
+          to: '/streamers',
+          label: <Trans>Back to streamers</Trans>,
+        }}
+      />
+    );
   }
 
   return (

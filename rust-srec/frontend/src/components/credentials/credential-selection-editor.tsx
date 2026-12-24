@@ -190,16 +190,18 @@ export function CredentialSelectionEditor({
         ? [value.credential_id]
         : [];
   const changeMode = (mode: string) => {
+    const strategy = mode === 'round_robin' ? 'round_robin' : 'priority';
     if (mode === 'inherit' || mode === 'none') onChange({ mode });
     else if (mode === 'fixed')
       onChange({ mode, credential_id: ids[0] ?? profiles[0]?.id ?? '' });
+    else if (value?.mode === 'pool') onChange({ ...value, strategy });
     else
       onChange({
         mode: 'pool',
         credential_ids: ids.length
           ? ids
           : profiles.slice(0, 1).map(({ id }) => id),
-        strategy: mode === 'round_robin' ? 'round_robin' : 'priority',
+        strategy,
         failover: true,
         max_attempts: 3,
       });

@@ -2,11 +2,15 @@ import {
   STAGES,
   type DagPipelineDefinition,
   type DagStepDefinition,
+  type JobPreset,
   type PipelinePreset,
   type PipelineRecipe,
+  type PipelineStep,
   type Stage,
 } from '@/api/schemas';
+import { simulateSteps } from '@/components/pipeline/file-simulation';
 import { isCloudDrive2Destination } from '@/components/pipeline/presets/processor-schemas';
+import type { PipelineFile } from '@/components/pipeline/processor-file-effects';
 import {
   appendStep,
   createStepId,
@@ -90,40 +94,62 @@ export function detectLinkedRecipe(
 }
 
 /**
+ * Where a workflow belongs when several run one after the other in a stage:
+ * those that make a video first, so that the others work with it, and those
+ * that do not hand a video on last.
+ */
+function chainRank(
+  step: DagStepDefinition,
+  recipes: readonly PipelineRecipe[],
+  presets: readonly JobPreset[],
+): number {
+  const video: PipelineFile = { kind: 'video' };
+  const { outputs } = simulateSteps([step], [video], {
+    presets,
+    workflows: workflowsFromRecipes(recipes),
+    parts: 'all',
+    files: [video],
+    runs: [],
+  });
+  const videos = outputs.filter((file) => file.kind === 'video');
+  if (videos.length === 0) return 2;
+  return videos.some((file) => file !== video && !file.copyOf) ? 0 : 1;
+}
+
+/**
  * Builds the three-stage DAG steps for applying one or more recipes.
  *
  * Applying a single recipe links it directly (`workflow` step per defined stage)
  * so future edits to the recipe's workflows propagate. Combining multiple
- * recipes merges their stage workflows in order, skipping duplicate references.
+ * recipes chains their stage workflows, skipping duplicate references, in the
+ * order that lets each one receive the video it works on.
  */
 export function planRecipeApplication(
   selectedRecipes: readonly PipelineRecipe[],
+  presets: readonly JobPreset[],
 ): RecipeApplicationPlan {
-  const stages: StageStepsMap = {
-    segment: [],
-    paired: [],
-    session: [],
-  };
-  const seenPerStage: Record<Stage, Set<string>> = {
-    segment: new Set(),
-    paired: new Set(),
-    session: new Set(),
-  };
-
-  for (const recipe of selectedRecipes) {
-    for (const stage of STAGES) {
-      const workflowName = recipeWorkflowForStage(recipe, stage);
-      if (!workflowName || seenPerStage[stage].has(workflowName)) continue;
-      seenPerStage[stage].add(workflowName);
-      stages[stage] = appendStep(
-        stages[stage],
-        linkedWorkflowStep(workflowName),
+  const stageSteps = (stage: Stage): DagStepDefinition[] => {
+    const names = selectedRecipes.flatMap(
+      (recipe) => recipeWorkflowForStage(recipe, stage) ?? [],
+    );
+    return [...new Set(names)]
+      .map((name) => {
+        const step = linkedWorkflowStep(name);
+        return { step, rank: chainRank(step, selectedRecipes, presets) };
+      })
+      .sort((a, b) => a.rank - b.rank)
+      .reduce<DagStepDefinition[]>(
+        (steps, { step }) => appendStep(steps, step),
+        [],
       );
-    }
-  }
+  };
 
   return {
-    stages,
+    stages: {
+      segment: stageSteps('segment'),
+      paired: stageSteps('paired'),
+      session: stageSteps('session'),
+    },
     requiresDanmu: selectedRecipes.some(
       (recipe) => recipe.requires_danmu || Boolean(recipe.paired_workflow),
     ),
@@ -270,38 +296,160 @@ export interface WizardPlanResult {
 }
 
 /**
- * Translates plain-language wizard choices into clean, valid three-stage DAG
- * steps with safe dependency ordering (e.g. thumbnails run after a destructive
- * transcode so they never race for the original file, and cloud uploads run at
- * stream end after merging).
+ * The step that sends the finished files to the chosen storage. Without a
+ * destination it follows the built-in preset of that storage in `presets`.
  */
-export function buildWizardPlan(answers: WizardAnswers): WizardPlanResult {
+function storageStep(
+  { storage, storageDestination }: WizardAnswers,
+  removesLocal: boolean,
+  presets: readonly JobPreset[],
+): PipelineStep | null {
+  const dest = storageDestination.trim();
+  const destinationConfig = (preset: string): Record<string, unknown> =>
+    dest
+      ? { destination_root: dest }
+      : presets.find((candidate) => candidate.name === preset)?.config;
+  switch (storage) {
+    case 'local':
+      return null;
+    case 'rclone':
+      return dest
+        ? {
+            type: 'inline',
+            processor: 'rclone',
+            config: {
+              operation: removesLocal ? 'move' : 'copy',
+              destination_root: dest,
+            },
+          }
+        : {
+            type: 'preset',
+            name: removesLocal ? 'upload_and_delete' : 'upload',
+          };
+    case 'rship':
+      return dest || removesLocal
+        ? {
+            type: 'inline',
+            processor: 'rship',
+            config: {
+              ...destinationConfig('rship_upload'),
+              operation: removesLocal ? 'move' : 'copy',
+            },
+          }
+        : { type: 'preset', name: 'rship_upload' };
+    case 'baidupcs':
+    case 'aliyunpan':
+      return dest || removesLocal
+        ? {
+            type: 'inline',
+            processor: storage,
+            config: {
+              ...destinationConfig(`${storage}_upload`),
+              remove_source_after_upload: removesLocal,
+            },
+          }
+        : { type: 'preset', name: `${storage}_upload` };
+    case 'clouddrive2':
+      // CloudDrive2 has no destination that works for everyone: the built-in
+      // preset's folder exists only on a drive named "115".
+      return {
+        type: 'inline',
+        processor: 'clouddrive2',
+        config: {
+          remove_source_after_upload: removesLocal,
+          destination_root: dest,
+        },
+      };
+    case 'folder':
+      return dest
+        ? {
+            type: 'inline',
+            processor: 'copy_move',
+            config: {
+              operation: removesLocal ? 'move' : 'copy',
+              destination: dest,
+            },
+          }
+        : { type: 'preset', name: removesLocal ? 'move' : 'copy' };
+  }
+}
+
+/** These clients would fail, or upload to the top folder of the drive. */
+function lacksDestination(step: PipelineStep): boolean {
+  if (step.type !== 'inline') return false;
+  if (!['rship', 'baidupcs', 'aliyunpan'].includes(step.processor)) {
+    return false;
+  }
+  const config = step.config as { destination_root?: string };
+  return !config.destination_root?.trim();
+}
+
+/**
+ * Translates plain-language wizard choices into three-stage DAG steps.
+ *
+ * Two rules decide the order. A step that reads a file never runs next to one
+ * that may delete it. And the thumbnail and audio steps do not hand on the
+ * video they read, so whatever needs the video after them also depends on the
+ * step that made it.
+ */
+export function buildWizardPlan(
+  answers: WizardAnswers,
+  presets: readonly JobPreset[],
+): WizardPlanResult {
   const segment: DagStepDefinition[] = [];
   const paired: DagStepDefinition[] = [];
   const session: DagStepDefinition[] = [];
 
-  const dest = answers.storageDestination.trim();
+  /** Appends the chosen extras to `steps` and returns their ids. */
+  const addExtras = (steps: DagStepDefinition[], dependsOn: string[]) => {
+    const extras: DagStepDefinition[] = [];
+    if (answers.thumbnail) {
+      extras.push({
+        id: 'thumbnail',
+        step: { type: 'preset', name: 'thumbnail' },
+        depends_on: dependsOn,
+      });
+    }
+    if (answers.audioMp3) {
+      extras.push({
+        id: 'audio',
+        step: { type: 'preset', name: 'audio_mp3' },
+        depends_on: dependsOn,
+      });
+    }
+    steps.push(...extras);
+    return extras.map((step) => step.id);
+  };
+  /** Appends the step that stores the files, unless they stay on this disk. */
+  const addStorage = (
+    steps: DagStepDefinition[],
+    dependsOn: string[],
+    id = answers.storage === 'folder' ? 'copy_move' : 'upload',
+    removesLocal = answers.deleteAfterUpload,
+  ) => {
+    const step = storageStep(answers, removesLocal, presets);
+    if (step) steps.push({ id, step, depends_on: dependsOn });
+  };
 
-  // --- Stage 1: Every part ---
-  // Skip Stage 1 container/codec conversion when burn-in is chosen: Stage 2
-  // encodes the paired video in one pass using the requested codec (`libx264`
-  // or `libx265`) instead of transcoding twice.
-  let segmentVideoStepId: string | null = null;
+  const hasExtras = answers.thumbnail || answers.audioMp3;
+  const merges = answers.format === 'merge_mp4';
+  const burnsIn = answers.chat === 'burn_in';
 
-  if (answers.format === 'mp4' && answers.chat !== 'burn_in') {
-    segmentVideoStepId = 'remux';
+  // --- Convert every part ---
+  // Burn-in encodes the video itself, with the requested codec, so converting
+  // it before would only encode it twice.
+  if (answers.format === 'mp4' && !burnsIn) {
     segment.push({
-      id: segmentVideoStepId,
+      id: 'remux',
       step: {
         type: 'preset',
         name: answers.deleteOriginals ? 'remux_clean' : 'remux',
       },
       depends_on: [],
     });
-  } else if (answers.format === 'h265' && answers.chat !== 'burn_in') {
-    segmentVideoStepId = 'compress';
+  } else if (answers.format === 'h265' && !burnsIn) {
     segment.push({
-      id: segmentVideoStepId,
+      id: 'compress',
       step: answers.deleteOriginals
         ? {
             type: 'inline',
@@ -323,62 +471,29 @@ export function buildWizardPlan(answers: WizardAnswers): WizardPlanResult {
     });
   }
 
-  // Run extras after any destructive video transform to avoid concurrent-read races.
-  const extraDeps = segmentVideoStepId ? [segmentVideoStepId] : [];
-  if (answers.thumbnail) {
-    segment.push({
-      id: 'thumbnail',
-      step: { type: 'preset', name: 'thumbnail' },
-      depends_on: extraDeps,
-    });
-  }
-  if (answers.audioMp3) {
-    segment.push({
-      id: 'audio',
-      step: { type: 'preset', name: 'audio_mp3' },
-      depends_on: extraDeps,
-    });
-  }
+  const danmuToAss: PipelineStep = answers.deleteOriginals
+    ? {
+        type: 'inline',
+        processor: 'danmaku_factory',
+        config: {
+          delete_source_xml_on_success: true,
+        },
+      }
+    : { type: 'preset', name: 'danmu_to_ass' };
 
   if (answers.chat === 'ass') {
-    // Chain after existing Stage 1 leaves (which all pass skipped chat files
-    // through) so destructive cleanup never races a parallel sibling root.
-    const dependedOn = new Set(
-      segment.flatMap((step) => step.depends_on ?? []),
-    );
-    const segmentLeaves = segment
-      .filter((step) => !dependedOn.has(step.id))
-      .map((step) => step.id);
     segment.push({
       id: 'danmu_to_ass',
-      step: answers.deleteOriginals
-        ? {
-            type: 'inline',
-            processor: 'danmaku_factory',
-            config: {
-              delete_source_xml_on_success: true,
-            },
-          }
-        : { type: 'preset', name: 'danmu_to_ass' },
-      depends_on: segmentLeaves,
+      step: danmuToAss,
+      depends_on: segment.map((step) => step.id),
     });
   }
 
-  // --- Stage 2: Part + chat ready ---
-  if (answers.chat === 'burn_in') {
-    paired.push({
-      id: 'danmu_to_ass',
-      step: answers.deleteOriginals
-        ? {
-            type: 'inline',
-            processor: 'danmaku_factory',
-            config: {
-              delete_source_xml_on_success: true,
-            },
-          }
-        : { type: 'preset', name: 'danmu_to_ass' },
-      depends_on: [],
-    });
+  if (burnsIn) {
+    paired.push({ id: 'danmu_to_ass', step: danmuToAss, depends_on: [] });
+    // Burn-in hands on everything it receives, so the extras go before it. A
+    // merged video gets them once, at the end.
+    const extras = merges ? [] : addExtras(paired, ['danmu_to_ass']);
     const burnH265 = answers.format === 'h265';
     paired.push({
       id: 'ass_burnin',
@@ -406,144 +521,57 @@ export function buildWizardPlan(answers: WizardAnswers): WizardPlanResult {
               },
             }
           : { type: 'preset', name: 'ass_burnin' },
-      depends_on: ['danmu_to_ass'],
+      depends_on: ['danmu_to_ass', ...extras],
     });
   }
 
-  // --- Stage 3: Stream ended ---
-  let sessionUpstream: string[] = [];
-
-  if (answers.format === 'merge_mp4') {
+  if (merges) {
     session.push({
       id: 'merge',
-      step: answers.deleteOriginals
-        ? {
-            type: 'inline',
-            processor: 'merge',
-            config: {
-              format: 'mp4',
-              faststart: true,
-              overwrite: true,
-              remove_input_on_success: true,
-              passthrough_non_video: true,
-            },
-          }
-        : { type: 'preset', name: 'merge' },
-      depends_on: [],
-    });
-    sessionUpstream = ['merge'];
-  }
-
-  if (answers.storage === 'rclone') {
-    session.push({
-      id: 'upload',
-      step: dest
-        ? {
-            type: 'inline',
-            processor: 'rclone',
-            config: {
-              operation: answers.deleteAfterUpload ? 'move' : 'copy',
-              destination_root: dest,
-            },
-          }
-        : {
-            type: 'preset',
-            name: answers.deleteAfterUpload ? 'upload_and_delete' : 'upload',
-          },
-      depends_on: sessionUpstream,
-    });
-  } else if (answers.storage === 'rship') {
-    session.push({
-      id: 'upload',
-      step:
-        dest || answers.deleteAfterUpload
-          ? {
-              type: 'inline',
-              processor: 'rship',
-              config: {
-                operation: answers.deleteAfterUpload ? 'move' : 'copy',
-                ...(dest ? { destination_root: dest } : {}),
-              },
-            }
-          : { type: 'preset', name: 'rship_upload' },
-      depends_on: sessionUpstream,
-    });
-  } else if (answers.storage === 'baidupcs') {
-    session.push({
-      id: 'upload',
-      step:
-        dest || answers.deleteAfterUpload
-          ? {
-              type: 'inline',
-              processor: 'baidupcs',
-              config: {
-                remove_source_after_upload: answers.deleteAfterUpload,
-                ...(dest ? { destination_root: dest } : {}),
-              },
-            }
-          : { type: 'preset', name: 'baidupcs_upload' },
-      depends_on: sessionUpstream,
-    });
-  } else if (answers.storage === 'aliyunpan') {
-    session.push({
-      id: 'upload',
-      step:
-        dest || answers.deleteAfterUpload
-          ? {
-              type: 'inline',
-              processor: 'aliyunpan',
-              config: {
-                remove_source_after_upload: answers.deleteAfterUpload,
-                ...(dest ? { destination_root: dest } : {}),
-              },
-            }
-          : { type: 'preset', name: 'aliyunpan_upload' },
-      depends_on: sessionUpstream,
-    });
-  } else if (answers.storage === 'clouddrive2') {
-    // CloudDrive2 has no destination that works for everyone: the built-in
-    // preset's folder exists only on a drive named "115".
-    session.push({
-      id: 'upload',
       step: {
         type: 'inline',
-        processor: 'clouddrive2',
+        processor: 'merge',
         config: {
-          remove_source_after_upload: answers.deleteAfterUpload,
-          destination_root: dest,
+          format: 'mp4',
+          faststart: true,
+          overwrite: true,
+          remove_input_on_success: answers.deleteOriginals,
+          passthrough_non_video: true,
         },
       },
-      depends_on: sessionUpstream,
+      depends_on: [],
     });
+    addStorage(session, ['merge', ...addExtras(session, ['merge'])]);
+  } else if (burnsIn || !hasExtras) {
+    addStorage(session, []);
+  } else if (answers.storage === 'local' || segment.length > 0) {
+    // The last step so far hands on the video. Storing the files in the same
+    // stage is the only way to send the video together with its extras.
+    const video = segment.slice(-1).map((step) => step.id);
+    addStorage(segment, [...video, ...addExtras(segment, video)]);
   } else if (answers.storage === 'folder') {
-    session.push({
-      id: 'copy_move',
-      step: dest
-        ? {
-            type: 'inline',
-            processor: 'copy_move',
-            config: {
-              operation: answers.deleteAfterUpload ? 'move' : 'copy',
-              destination: dest,
-            },
-          }
-        : {
-            type: 'preset',
-            name: answers.deleteAfterUpload ? 'move' : 'copy',
-          },
-      depends_on: sessionUpstream,
-    });
+    // Made from the copies, the extras end up next to them.
+    addStorage(session, []);
+    addExtras(session, ['copy_move']);
+  } else {
+    // Nothing before the upload hands on the video, so the upload does. A
+    // second one then sends the extras, and only it removes local files.
+    addStorage(session, [], 'upload', false);
+    addStorage(
+      session,
+      ['upload', ...addExtras(session, ['upload'])],
+      'upload_extras',
+    );
   }
-
-  const requiresDanmu = answers.chat !== 'ignore';
-  const isEmpty =
-    segment.length === 0 && paired.length === 0 && session.length === 0;
 
   return {
     stages: { segment, paired, session },
-    requiresDanmu,
-    isEmpty,
+    requiresDanmu: answers.chat !== 'ignore',
+    isEmpty:
+      segment.length === 0 && paired.length === 0 && session.length === 0,
     destinationInvalid:
-      answers.storage === 'clouddrive2' && !isCloudDrive2Destination(dest),
+      answers.storage === 'clouddrive2'
+        ? !isCloudDrive2Destination(answers.storageDestination.trim())
+        : [...segment, ...session].some(({ step }) => lacksDestination(step)),
   };
 }

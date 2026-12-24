@@ -5,6 +5,7 @@
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::Path;
 use tokio::fs;
 use tokio::time::sleep;
@@ -16,6 +17,7 @@ use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
     JobLogEntry, Needs, ProcessorContract, Produces, SkipReason, SkippedInput,
 };
+use srec_core::utils::fs::path_dedup_key;
 
 /// Default maximum retry attempts for locked files.
 fn default_max_retries() -> u32 {
@@ -38,6 +40,12 @@ pub struct DeleteConfig {
     /// Uses exponential backoff: delay * 2^attempt
     #[serde(default = "default_retry_delay_ms")]
     pub retry_delay_ms: u64,
+
+    /// Also delete files the paired-segment pipeline made. Defaults to false,
+    /// so a session-complete step that clears away the recordings keeps the
+    /// videos made from them.
+    #[serde(default)]
+    pub include_paired_outputs: bool,
 }
 
 impl Default for DeleteConfig {
@@ -45,6 +53,7 @@ impl Default for DeleteConfig {
         Self {
             max_retries: default_max_retries(),
             retry_delay_ms: default_retry_delay_ms(),
+            include_paired_outputs: false,
         }
     }
 }
@@ -73,6 +82,26 @@ impl DeleteProcessor {
         ) || error.to_string().to_lowercase().contains("being used")
             || error.to_string().to_lowercase().contains("locked")
             || error.to_string().to_lowercase().contains("busy")
+    }
+
+    /// The inputs the paired-segment pipeline made, which stay unless the
+    /// config includes them.
+    fn kept_inputs(input: &ProcessorInput, config: &DeleteConfig) -> HashSet<String> {
+        if config.include_paired_outputs {
+            return HashSet::new();
+        }
+        let paired: HashSet<String> = input
+            .manifest
+            .iter()
+            .flat_map(|manifest| manifest.paired_inputs())
+            .map(path_dedup_key)
+            .collect();
+        input
+            .inputs
+            .iter()
+            .filter(|path| paired.contains(&path_dedup_key(path)))
+            .cloned()
+            .collect()
     }
 
     /// Attempt to delete a file with retry logic for locked files.
@@ -176,8 +205,32 @@ impl Processor for DeleteProcessor {
             ));
         }
 
+        let kept = Self::kept_inputs(input, &config);
+        if !kept.is_empty() {
+            let msg = format!(
+                "Keeping {} files made by the paired-segment pipeline",
+                kept.len()
+            );
+            info!("{}", msg);
+            logs.push(JobLogEntry::info(msg));
+        }
+        let mut skipped: Vec<SkippedInput> = Vec::with_capacity(kept.len());
+        let mut targets: Vec<&String> = Vec::with_capacity(input.inputs.len());
+        for path in &input.inputs {
+            if kept.contains(path) {
+                skipped.push(SkippedInput::new(
+                    path.as_str(),
+                    SkipReason::KeptPairedOutput,
+                    false,
+                ));
+            } else {
+                targets.push(path);
+            }
+        }
+
         // Single-input jobs report per-file metadata and deletion logs.
-        if let [file_path] = input.inputs.as_slice() {
+        if let ([file_path], true) = (targets.as_slice(), kept.is_empty()) {
+            let file_path: &str = file_path;
             let path = Path::new(file_path);
 
             let start_msg = format!("Deleting file: {}", file_path);
@@ -206,9 +259,9 @@ impl Processor for DeleteProcessor {
                         })
                         .to_string(),
                     ),
-                    succeeded_inputs: vec![file_path.clone()],
+                    succeeded_inputs: vec![file_path.to_string()],
                     skipped_inputs: vec![SkippedInput::new(
-                        file_path.as_str(),
+                        file_path,
                         SkipReason::FileNotFound,
                         false,
                     )],
@@ -243,7 +296,7 @@ impl Processor for DeleteProcessor {
                         ),
                         input_size_bytes: file_size,
                         output_size_bytes: Some(0),
-                        succeeded_inputs: vec![file_path.clone()],
+                        succeeded_inputs: vec![file_path.to_string()],
                         logs,
                         ..Default::default()
                     })
@@ -265,16 +318,16 @@ impl Processor for DeleteProcessor {
         //
         // Note: avoid per-file success log entries to prevent unbounded log growth for very large
         // batches (session-complete can include many files).
-        let start_msg = format!("Deleting {} files", input.inputs.len());
+        let start_msg = format!("Deleting {} files", targets.len());
         info!("{}", start_msg);
         logs.push(JobLogEntry::info(start_msg));
 
         let mut succeeded = 0usize;
-        let mut missing: Vec<SkippedInput> = Vec::new();
+        let mut missing = 0usize;
         let mut failed: Vec<(String, String)> = Vec::new();
         let mut total_input_size: u64 = 0;
 
-        for file_path in &input.inputs {
+        for file_path in &targets {
             let path = Path::new(file_path);
 
             // A stat failure fails only this input, matching the
@@ -286,12 +339,13 @@ impl Processor for DeleteProcessor {
                     let msg = format!("Failed to check file: {}: {}", file_path, error);
                     warn!("{}", msg);
                     logs.push(JobLogEntry::error(msg));
-                    failed.push((file_path.clone(), error.to_string()));
+                    failed.push((file_path.to_string(), error.to_string()));
                     continue;
                 }
             };
             if !exists {
-                missing.push(SkippedInput::new(
+                missing += 1;
+                skipped.push(SkippedInput::new(
                     file_path.as_str(),
                     SkipReason::FileNotFound,
                     false,
@@ -311,7 +365,7 @@ impl Processor for DeleteProcessor {
                     succeeded = succeeded.saturating_add(1);
                 }
                 Err(error) => {
-                    failed.push((file_path.clone(), error.to_string()));
+                    failed.push((file_path.to_string(), error.to_string()));
                 }
             }
         }
@@ -321,7 +375,8 @@ impl Processor for DeleteProcessor {
             "status": if failed.is_empty() { "deleted" } else { "failed" },
             "total": input.inputs.len(),
             "deleted": succeeded,
-            "skipped_missing": missing.len(),
+            "kept": kept.len(),
+            "skipped_missing": missing,
             "failed": failed.len(),
         });
 
@@ -332,7 +387,7 @@ impl Processor for DeleteProcessor {
                 input_size_bytes: Some(total_input_size),
                 output_size_bytes: Some(0),
                 succeeded_inputs: input.inputs.clone(),
-                skipped_inputs: missing,
+                skipped_inputs: skipped,
                 logs,
                 ..Default::default()
             })
@@ -340,9 +395,9 @@ impl Processor for DeleteProcessor {
             let mut msg = format!(
                 "Failed to delete {} of {} files (deleted {}, skipped_missing {})",
                 failed.len(),
-                input.inputs.len(),
+                targets.len(),
                 succeeded,
-                missing.len()
+                missing
             );
             // Include a small number of examples for debuggability without exploding the error string.
             const MAX_EXAMPLES: usize = 5;
@@ -393,6 +448,58 @@ mod tests {
             serde_json::from_str(output.metadata.as_ref().unwrap()).unwrap();
         assert_eq!(metadata["status"], "skipped");
         assert_eq!(metadata["reason"], "file_not_found");
+    }
+
+    #[tokio::test]
+    async fn files_the_paired_pipeline_made_are_kept_unless_included() {
+        use srec_core::domain::processor::{ManifestScope, ManifestSegment, PipelineInputManifest};
+
+        let dir = TempDir::new().unwrap();
+        let path = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
+        let manifest = PipelineInputManifest::new(
+            "session",
+            "streamer",
+            ManifestScope::Session,
+            vec![ManifestSegment {
+                segment_index: 0,
+                video: vec![path("part.mp4")],
+                danmu: Vec::new(),
+                paired: vec![path("part_burnin.mp4")],
+            }],
+        );
+        for (config, burned_is_kept) in [
+            (None, true),
+            (Some(r#"{"include_paired_outputs": true}"#), false),
+        ] {
+            for name in ["part.mp4", "part_burnin.mp4"] {
+                fs::write(path(name), name).await.unwrap();
+            }
+            let input = ProcessorInput {
+                inputs: vec![path("part.mp4"), path("part_burnin.mp4")],
+                config: config.map(str::to_owned),
+                manifest: Some(std::sync::Arc::new(manifest.clone())),
+                ..Default::default()
+            };
+            let output = DeleteProcessor::new()
+                .process(&input, &ProcessorContext::noop("test"))
+                .await
+                .unwrap();
+
+            assert!(!dir.path().join("part.mp4").exists());
+            assert_eq!(dir.path().join("part_burnin.mp4").exists(), burned_is_kept);
+            assert_eq!(
+                output
+                    .skipped_inputs
+                    .iter()
+                    .map(|skipped| (skipped.path.clone(), skipped.reason))
+                    .collect::<Vec<_>>(),
+                if burned_is_kept {
+                    vec![(path("part_burnin.mp4"), SkipReason::KeptPairedOutput)]
+                } else {
+                    Vec::new()
+                }
+            );
+        }
     }
 
     #[tokio::test]

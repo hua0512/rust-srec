@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import {
@@ -25,34 +25,10 @@ import { NotificationChannel } from '@/api/schemas';
 import { Trans } from '@lingui/react/macro';
 import { msg, plural, t } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import type { I18n } from '@lingui/core';
 import { priorityLabel } from '@/lib/priority';
-import { eventTypeLabel } from '@/lib/notification-event-types';
-import {
-  Loader2,
-  BellRing,
-  Check,
-  Search,
-  Filter,
-  Radio,
-  Download,
-  CheckCircle2,
-  XCircle,
-  FileVideo,
-  FileCheck,
-  Ban,
-  AlertOctagon,
-  Workflow,
-  CheckSquare,
-  XSquare,
-  MessageSquare,
-  MessageSquareOff,
-  MinusCircle,
-  ZapOff,
-  HardDrive,
-  Cpu,
-  AlertTriangle,
-} from 'lucide-react';
+import { eventTypeLabel, eventTypeMeta } from '@/lib/notification-event-types';
+import { QueryError } from '@/components/shared/query-error';
+import { Loader2, BellRing, Check, Search, Filter } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { motion } from 'motion/react';
 
@@ -61,159 +37,6 @@ interface SubscriptionManagerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
-const getEventIcon = (eventType: string) => {
-  switch (eventType) {
-    // Stream
-    case 'stream_online':
-      return { icon: Radio, color: 'text-green-500', bg: 'bg-green-500/10' };
-    case 'stream_offline':
-      return { icon: Radio, color: 'text-slate-400', bg: 'bg-slate-500/10' };
-
-    // Download
-    case 'download_started':
-      return { icon: Download, color: 'text-blue-500', bg: 'bg-blue-500/10' };
-    case 'download_completed':
-      return {
-        icon: CheckCircle2,
-        color: 'text-green-500',
-        bg: 'bg-green-500/10',
-      };
-    case 'download_error':
-      return { icon: XCircle, color: 'text-red-500', bg: 'bg-red-500/10' };
-    case 'segment_started':
-      return {
-        icon: FileVideo,
-        color: 'text-indigo-400',
-        bg: 'bg-indigo-500/10',
-      };
-    case 'segment_completed':
-      return {
-        icon: FileCheck,
-        color: 'text-indigo-500',
-        bg: 'bg-indigo-500/10',
-      };
-    case 'download_cancelled':
-      return { icon: Ban, color: 'text-orange-500', bg: 'bg-orange-500/10' };
-    case 'download_rejected':
-      return { icon: AlertOctagon, color: 'text-red-500', bg: 'bg-red-500/10' };
-    case 'danmu_disconnected':
-      return {
-        icon: MessageSquareOff,
-        color: 'text-amber-500',
-        bg: 'bg-amber-500/10',
-      };
-    case 'danmu_reconnected':
-      return {
-        icon: MessageSquare,
-        color: 'text-green-500',
-        bg: 'bg-green-500/10',
-      };
-
-    // Pipeline
-    case 'pipeline_started':
-      return { icon: Workflow, color: 'text-blue-500', bg: 'bg-blue-500/10' };
-    case 'pipeline_completed':
-      return {
-        icon: CheckSquare,
-        color: 'text-green-500',
-        bg: 'bg-green-500/10',
-      };
-    case 'pipeline_failed':
-      return { icon: XSquare, color: 'text-red-500', bg: 'bg-red-500/10' };
-    case 'pipeline_cancelled':
-      return {
-        icon: MinusCircle,
-        color: 'text-orange-500',
-        bg: 'bg-orange-500/10',
-      };
-
-    // System
-    case 'fatal_error':
-      return { icon: ZapOff, color: 'text-red-600', bg: 'bg-red-600/10' };
-    case 'out_of_space':
-      return { icon: HardDrive, color: 'text-red-600', bg: 'bg-red-600/10' };
-    case 'output_path_inaccessible':
-      // Distinct shade from `out_of_space` so users can tell them apart at
-      // a glance: `out_of_space` is a proactive warning (still running),
-      // `output_path_inaccessible` means the filesystem is actually
-      // unwritable (recordings are blocked).
-      return { icon: HardDrive, color: 'text-red-700', bg: 'bg-red-700/10' };
-    case 'gpu_unavailable':
-      // GPU-themed icon distinct from disk red so the System Health page
-      // and notification center are visually distinguishable.
-      return { icon: Cpu, color: 'text-purple-500', bg: 'bg-purple-500/10' };
-    case 'pipeline_queue_warning':
-      return {
-        icon: AlertTriangle,
-        color: 'text-yellow-500',
-        bg: 'bg-yellow-500/10',
-      };
-    default:
-      return { icon: BellRing, color: 'text-gray-400', bg: 'bg-gray-500/10' };
-  }
-};
-
-const getEventDescription = (eventType: string, i18n: I18n) => {
-  switch (eventType) {
-    case 'stream_online':
-      return i18n._(msg`Receive a notification when a streamer goes live.`);
-    case 'stream_offline':
-      return i18n._(msg`Receive a notification when a stream ends.`);
-    case 'download_started':
-      return i18n._(msg`Triggered when a new download recording begins.`);
-    case 'download_completed':
-      return i18n._(msg`Triggered when a download successfully completes.`);
-    case 'download_error':
-      return i18n._(msg`Triggered when a download fails with an error.`);
-    case 'segment_started':
-      return i18n._(msg`Triggered when a new file segment is created.`);
-    case 'segment_completed':
-      return i18n._(msg`Triggered when a file segment is finished.`);
-    case 'download_cancelled':
-      return i18n._(msg`Triggered when a download is manually cancelled.`);
-    case 'download_rejected':
-      return i18n._(
-        msg`Triggered when a download is rejected (e.g., circuit breaker).`,
-      );
-    case 'danmu_disconnected':
-      return i18n._(
-        msg`Triggered when a recording has been without its chat connection for 5 minutes. The video keeps recording.`,
-      );
-    case 'danmu_reconnected':
-      return i18n._(msg`Triggered when chat works again after such an outage.`);
-    case 'pipeline_started':
-      return i18n._(msg`Triggered when a post-processing pipeline job starts.`);
-    case 'pipeline_completed':
-      return i18n._(msg`Triggered when a pipeline job finishes successfully.`);
-    case 'pipeline_failed':
-      return i18n._(msg`Triggered when a pipeline job fails.`);
-    case 'pipeline_cancelled':
-      return i18n._(msg`Triggered when a pipeline job is cancelled.`);
-    case 'fatal_error':
-      return i18n._(msg`Critical system errors or streamer failures.`);
-    case 'out_of_space':
-      return i18n._(msg`Alerts when disk space is running low.`);
-    case 'output_path_inaccessible':
-      return i18n._(
-        msg`Critical alert when the recording output filesystem becomes unwritable and recordings cannot continue.`,
-      );
-    case 'gpu_unavailable':
-      return i18n._(
-        msg`Critical alert when the GPU becomes unavailable to the container (most often the NVIDIA Container Toolkit cgroup-v2 issue), so NVENC remux/transcode jobs would fail.`,
-      );
-    case 'pipeline_queue_warning':
-      return i18n._(msg`Warning when the processing queue gets too long.`);
-    case 'pipeline_queue_critical':
-      return i18n._(msg`Critical alert when the processing queue is full.`);
-    case 'system_startup':
-      return i18n._(msg`Triggered when the application starts up.`);
-    case 'system_shutdown':
-      return i18n._(msg`Triggered when the application shuts down.`);
-    default:
-      return '';
-  }
-};
 
 export function SubscriptionManager({
   channel,
@@ -227,14 +50,23 @@ export function SubscriptionManager({
   const [searchQuery, setSearchQuery] = useState('');
 
   // Fetch event types (available options)
-  const { data: eventTypes, isLoading: isLoadingTypes } = useQuery({
+  const {
+    data: eventTypes,
+    error: typesError,
+    refetch: refetchTypes,
+  } = useQuery({
     queryKey: queryKeys.notifications.eventTypes(),
     queryFn: () => listEventTypes(),
     staleTime: Infinity,
   });
 
   // Fetch current subscriptions for the channel
-  const { data: currentSubs, isLoading: isLoadingSubs } = useQuery({
+  const {
+    data: currentSubs,
+    error: subsError,
+    isFetching: isFetchingSubs,
+    refetch: refetchSubs,
+  } = useQuery({
     queryKey: queryKeys.notifications.subscriptions(channel?.id),
     queryFn: () => getSubscriptions({ data: channel!.id }),
     enabled: !!channel && open,
@@ -243,21 +75,26 @@ export function SubscriptionManager({
   // The dialog owns the selection from the moment the saved subscriptions
   // arrive: adopting them again would discard choices the user has not saved
   // yet, and the query refetches on its own whenever the window regains focus.
-  const adoptedChannelId = useRef<string | null>(null);
+  //
+  // Saving replaces the whole stored set, so nothing may be saved for a
+  // channel whose set was never adopted, and a set cached from an earlier
+  // visit is not adopted while a newer answer is on its way or failed.
+  const [adoptedChannelId, setAdoptedChannelId] = useState<string | null>(null);
+  const adopted = !!channel && adoptedChannelId === channel.id;
+  const savedSubs = isFetchingSubs || subsError ? undefined : currentSubs;
   useEffect(() => {
     if (!open || !channel) {
-      adoptedChannelId.current = null;
+      setAdoptedChannelId(null);
       setSelectedEvents([]);
       return;
     }
-    if (adoptedChannelId.current === channel.id || !currentSubs || !eventTypes)
-      return;
-    adoptedChannelId.current = channel.id;
+    if (adoptedChannelId === channel.id || !savedSubs || !eventTypes) return;
+    setAdoptedChannelId(channel.id);
     // A stored subscription to an event the catalog no longer offers has no
     // checkbox, so it is not counted as selected and saving drops it.
     const offered = new Set(eventTypes.map((type) => type.event_type));
-    setSelectedEvents(currentSubs.filter((name) => offered.has(name)));
-  }, [open, channel, currentSubs, eventTypes]);
+    setSelectedEvents(savedSubs.filter((name) => offered.has(name)));
+  }, [open, channel, savedSubs, eventTypes, adoptedChannelId]);
 
   const mutation = useMutation({
     mutationFn: (events: string[]) =>
@@ -309,14 +146,14 @@ export function SubscriptionManager({
   };
 
   const handleSave = () => {
-    if (channel) {
+    if (adopted) {
       mutation.mutate(selectedEvents);
     }
   };
 
   if (!channel) return null;
 
-  const isLoading = isLoadingTypes || isLoadingSubs;
+  const loadError = typesError ?? subsError;
 
   // Matches against the translated label as well as the API's English one, so searching works
   // both in the language on screen and by the term someone read in the docs or logs.
@@ -353,7 +190,17 @@ export function SubscriptionManager({
           </DialogDescription>
         </DialogHeader>
 
-        {isLoading ? (
+        {!adopted && loadError ? (
+          <QueryError
+            className="my-4"
+            title={<Trans>Failed to load subscriptions</Trans>}
+            error={loadError}
+            onRetry={() => {
+              if (typesError) void refetchTypes();
+              if (subsError) void refetchSubs();
+            }}
+          />
+        ) : !adopted ? (
           <div className="space-y-4 py-6 px-1">
             <div className="space-y-2">
               <Skeleton className="h-10 w-full rounded-lg" />
@@ -416,8 +263,8 @@ export function SubscriptionManager({
                 ) : (
                   filteredEventTypes?.map((type) => {
                     const isSelected = selectedEvents.includes(type.event_type);
-                    const iconConfig = getEventIcon(type.event_type);
-                    const IconComponent = iconConfig.icon;
+                    const meta = eventTypeMeta(type.event_type);
+                    const IconComponent = meta.icon;
                     const labelId = `${labelIdPrefix}-${type.event_type}`;
                     return (
                       <div
@@ -442,10 +289,8 @@ export function SubscriptionManager({
                           className={`transition-all duration-200 ${isSelected ? 'data-[state=checked]:bg-primary data-[state=checked]:border-primary' : ''}`}
                         />
 
-                        <div className={`p-2 rounded-lg ${iconConfig.bg}`}>
-                          <IconComponent
-                            className={`h-4 w-4 ${iconConfig.color}`}
-                          />
+                        <div className={`p-2 rounded-lg ${meta.bg}`}>
+                          <IconComponent className={`h-4 w-4 ${meta.color}`} />
                         </div>
 
                         <div className="flex-1 space-y-1">
@@ -454,7 +299,7 @@ export function SubscriptionManager({
                               id={labelId}
                               className={`font-medium cursor-pointer transition-colors ${isSelected ? 'text-primary' : 'text-foreground'}`}
                             >
-                              {i18n._(eventTypeLabel(type.event_type))}
+                              {i18n._(meta.label)}
                             </Label>
                             <Badge
                               variant="outline"
@@ -466,9 +311,11 @@ export function SubscriptionManager({
                           <p className="text-xs text-muted-foreground/80 leading-relaxed font-mono">
                             {type.event_type}
                           </p>
-                          <p className="text-xs text-muted-foreground/60 leading-relaxed">
-                            {getEventDescription(type.event_type, i18n)}
-                          </p>
+                          {meta.description && (
+                            <p className="text-xs text-muted-foreground/60 leading-relaxed">
+                              {i18n._(meta.description)}
+                            </p>
+                          )}
                         </div>
                       </div>
                     );
@@ -498,7 +345,7 @@ export function SubscriptionManager({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={mutation.isPending || isLoading}
+            disabled={mutation.isPending || !adopted}
             className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20"
           >
             {mutation.isPending && (

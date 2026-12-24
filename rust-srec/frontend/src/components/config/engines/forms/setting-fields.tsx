@@ -19,6 +19,7 @@ import {
   FormItem,
   FormMessage,
 } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import { Input } from '@/components/ui/input';
 import { InputWithUnit } from '@/components/ui/input-with-unit';
 import { ListInput } from '@/components/ui/list-input';
@@ -360,6 +361,10 @@ function describeSeconds(i18n: I18n, seconds: unknown): string {
 /**
  * The input of a `SettingInput`, bound to a registered field. Other props, such as the id and ARIA
  * attributes `FormControl` adds, reach the input.
+ *
+ * An emptied input reports `''`. An engine's field stores that as unset. In an override it stays
+ * a custom value, so the input is not taken away while its text is replaced, and the override
+ * schemas refuse to save it.
  */
 function SettingInputControl({
   field,
@@ -380,9 +385,9 @@ function SettingInputControl({
         aria-labelledby={props['aria-labelledby']}
         aria-describedby={props['aria-describedby']}
         aria-invalid={props['aria-invalid']}
-        value={field.value ?? null}
-        onChange={field.onChange}
-        unitType="duration"
+        value={field.value === '' ? null : field.value}
+        onChange={(seconds) => field.onChange(seconds ?? '')}
+        unitType="whole-seconds"
         placeholder={placeholder}
         className="bg-background/50"
         inputClassName="font-mono"
@@ -397,12 +402,6 @@ function SettingInputControl({
         {...field}
         pickerMode={pathPicker}
         onPickValue={field.onChange}
-        // A cleared text field is unset, not empty text, which a path setting would keep.
-        onChange={(event) =>
-          field.onChange(
-            event.target.value === '' ? undefined : event.target.value,
-          )
-        }
         value={field.value ?? ''}
         className={cn(CONFIG_INPUT, 'font-mono')}
         placeholder={placeholder}
@@ -414,14 +413,6 @@ function SettingInputControl({
       type={kind === 'number' ? 'number' : 'text'}
       {...props}
       {...field}
-      // A cleared text field is unset, not empty text, which a path setting would keep.
-      onChange={(event) =>
-        field.onChange(
-          kind === 'text' && event.target.value === ''
-            ? undefined
-            : event.target.value,
-        )
-      }
       value={field.value ?? ''}
       className={cn(CONFIG_INPUT, 'font-mono')}
       placeholder={placeholder}
@@ -460,7 +451,7 @@ export function SettingInput({
 
   if (!isOverride) {
     return (
-      <FormField
+      <InheritableFormField
         name={name}
         render={({ field }) => (
           <FormItem className="space-y-2">
@@ -581,7 +572,7 @@ export function SettingSwitch({
     // A switch has no empty state to name the default in, so it names it once changed.
     const changed = typeof value === 'boolean' && value !== fallback;
     return (
-      <FormField
+      <InheritableFormField
         name={name}
         render={({ field }) => (
           <FormItem
@@ -1185,10 +1176,11 @@ export function DisableableDurationField({
 }) {
   const { i18n } = useLingui();
   const labelId = React.useId();
+  const defaultPlaceholder = useDefaultPlaceholder();
   const { isOverride, inherited, setField } = useEngineOverride();
-  const raw = useSettingValue(name) as unknown;
-  // An emptied input holds `''`, which is unset, not disabled.
-  const value = raw === '' ? undefined : raw;
+  // An emptied input holds `''`: still custom, so it is not taken away while its text is replaced.
+  // Saved like that, an engine uses the default; an override is refused.
+  const value = useSettingValue(name);
   const custom = value !== undefined && value !== null;
 
   let control: React.ReactNode;
@@ -1258,13 +1250,16 @@ export function DisableableDurationField({
             typeof value === 'number' || typeof value === 'string' ? value : ''
           }
           aria-labelledby={labelId}
-          onChange={(e) =>
-            setField(name, e.target.value === '' ? undefined : e.target.value)
-          }
+          onChange={(e) => setField(name, e.target.value)}
           className={cn(CONFIG_INPUT, 'font-mono')}
-          placeholder={String(seed)}
+          placeholder={
+            isOverride
+              ? undefined
+              : defaultPlaceholder(describeValue(i18n, fallback))
+          }
         />
       )}
+      <FieldError name={name} />
       <OverrideDescription>
         {description}
         {isOverride && (

@@ -1,6 +1,6 @@
 import { formatDistanceToNow, type Locale } from 'date-fns';
 import { enUS, zhCN } from 'date-fns/locale';
-import { formatDuration } from './format';
+import { durationUnits, formatDuration } from './format';
 
 /**
  * Locale-aware date, relative time and duration formatting.
@@ -178,20 +178,7 @@ export function formatLocalizedDuration(
     });
   }
 
-  // Rounded before splitting so that 119.6 s carries into "2m", not "1m 60s".
-  const total = Math.round(seconds);
-  const days = Math.floor(total / 86400);
-  const hours = Math.floor((total % 86400) / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-
-  const duration: Record<string, number> = {};
-  if (days > 0) duration.days = days;
-  if (hours > 0) duration.hours = hours;
-  if (minutes > 0) duration.minutes = minutes;
-  if ((total < 3600 || showSeconds) && secs > 0) duration.seconds = secs;
-
-  if (Object.keys(duration).length === 0) return formatDuration(seconds);
-
-  return getDurationFormatter(durationFormat, locale).format(duration);
+  return getDurationFormatter(durationFormat, locale).format(
+    durationUnits(seconds, { showSeconds }),
+  );
 }

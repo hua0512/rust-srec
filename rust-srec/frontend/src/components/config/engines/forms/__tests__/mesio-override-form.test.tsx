@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -161,6 +167,32 @@ describe('Mesio template override', () => {
     expect(saved()).toEqual({});
   });
 
+  it('keeps an emptied custom value in place, and refuses to save it', async () => {
+    const { form } = mountOverride({
+      hls: {
+        base: { user_agent: 'custom agent' },
+        output_config: { live_max_overall_stall_duration_ms: 5000 },
+      },
+    });
+    openTab(/^HLS/);
+    openSection('HTTP connection');
+    openSection('Gaps and stalls');
+
+    const userAgent = screen.getByRole('textbox', { name: 'User Agent' });
+    const stall = screen.getByRole('spinbutton', {
+      name: 'Max Stall Duration (ms)',
+    });
+    for (const input of [userAgent, stall]) {
+      fireEvent.change(input, { target: { value: '' } });
+      expect(input).toBeInTheDocument();
+    }
+
+    await act(() => form.handleSubmit(vi.fn())());
+    expect(
+      screen.getAllByText('Enter a value, or choose another option'),
+    ).toHaveLength(2);
+  });
+
   it('keeps the rest of a reset group reset when one field changes', async () => {
     const { saved } = mountOverride(
       { hls: null },
@@ -311,7 +343,15 @@ describe('Mesio engine settings', () => {
     });
     openTab(/^HLS/);
     openSection('HTTP connection');
+    const connectTimeout = () =>
+      screen.getByRole('spinbutton', { name: 'Connect Timeout (ms)' });
+    expect(connectTimeout()).toHaveValue(7000);
     fireEvent.click(screen.getByRole('button', { name: 'Restore defaults' }));
+    // An input that is shown again must not bring the saved value back.
+    openTab(/^FLV/);
+    openTab(/^HLS/);
+    openSection('HTTP connection');
+    expect(connectTimeout()).toHaveValue(null);
     expect(saved().hls).not.toHaveProperty('base');
     expect(saved().hls.fetcher_config.max_segment_retries).toBe(9);
     expect(

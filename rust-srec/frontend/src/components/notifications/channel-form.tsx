@@ -55,6 +55,7 @@ import { TelegramForm } from './forms/telegram-form';
 import { TelegramPreview } from './forms/telegram-preview';
 import { AUTH_DEFAULTS, WebhookForm } from './forms/webhook-form';
 import { cn } from '@/lib/utils';
+import { storedMinPriority } from '@/lib/priority';
 import { removeEmpty } from '@/lib/format';
 import {
   CONFIG_INPUT,
@@ -226,6 +227,9 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
       const settings: Record<string, unknown> = {
         ...DEFAULT_SETTINGS[channel.channel_type],
         ...stored,
+        // Not the type's default: a new channel starts with that, while a
+        // stored one without a value is delivered to from Normal up.
+        min_priority: storedMinPriority(stored.min_priority),
       };
       if (channel.channel_type === 'Webhook') {
         settings.auth = webhookFormAuth(stored.auth);

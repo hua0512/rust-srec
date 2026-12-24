@@ -41,7 +41,7 @@ export const DouyinConfigSchema = z
   .strict();
 
 /**
- * What the extractor assumes for a Douyin option that no configuration layer sets.
+ * What the extractor assumes for the Douyin switches that no configuration layer sets.
  *
  * Mirrors the extractor's own fallbacks so the platform editor can show the effective value
  * instead of an unset switch. Display only: the override layers leave an unset option absent.
@@ -49,7 +49,6 @@ export const DouyinConfigSchema = z
 export const DOUYIN_CONFIG_DISPLAY_DEFAULTS = {
   force_origin_quality: false,
   double_screen: true,
-  ttwid_management_mode: 'global',
   force_mobile_api: false,
   skip_interactive_games: true,
   batch_detection: false,
@@ -237,6 +236,49 @@ export const PLATFORM_CONFIG_SCHEMAS = {
   weibo: WeiboConfigSchema,
   redbook: RedBookConfigSchema,
 } as const;
+
+/** Options the recorder reads for every platform, also where the platform's form has no field. */
+const CommonPlatformOptions = {
+  end_stream_on_danmu_stream_closed: z.boolean().nullable().optional(),
+  split_on_title_change: z.boolean().nullable().optional(),
+  batch_detection: z.boolean().nullable().optional(),
+  // Read when the Streamlink extractor looks up the stream, which any platform can select.
+  streamlink: z
+    .object({
+      binary_path: z.string().nullable().optional(),
+      quality: z.string().nullable().optional(),
+      extra_args: z.array(z.string()).nullable().optional(),
+    })
+    .strict()
+    .nullable()
+    .optional(),
+};
+
+/** Second names the extractors read for an option that has a field under its first name. */
+const PlatformOptionAliases: Record<string, z.ZodRawShape> = {
+  bigo: { password: z.string().nullable().optional() },
+  douyu: { onlyAudio: z.boolean().nullable().optional() },
+};
+
+/**
+ * The options the raw JSON editor accepts for a platform. Unknown keys of a known platform are
+ * refused: they are typing mistakes, or account fields such as `ttwid` and `device_id`, which the
+ * server only takes from credential profiles.
+ */
+export function rawPlatformOptionsSchema(
+  platformName: string | undefined,
+): z.ZodType<Record<string, unknown>> {
+  const key = platformName?.toLowerCase();
+  if (!key || !Object.hasOwn(PLATFORM_CONFIG_SCHEMAS, key)) {
+    return z.record(z.string(), z.unknown());
+  }
+  const schema: z.ZodObject =
+    PLATFORM_CONFIG_SCHEMAS[key as keyof typeof PLATFORM_CONFIG_SCHEMAS];
+  return schema.extend({
+    ...CommonPlatformOptions,
+    ...PlatformOptionAliases[key],
+  });
+}
 
 // Union of all platform configs
 export const AllPlatformConfigsSchema = z.union([

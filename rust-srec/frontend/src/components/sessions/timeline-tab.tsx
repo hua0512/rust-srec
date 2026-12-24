@@ -21,6 +21,7 @@ import type {
   SessionEventPayload,
   TerminalCauseDto,
 } from '@/api/schemas/session';
+import { staggerDelay } from '@/lib/animation';
 import { formatDate } from '@/lib/datetime';
 
 // --- Unified timeline entry model ---
@@ -394,7 +395,10 @@ function EntryBody({ entry }: { entry: TimelineEntry }) {
 }
 
 interface TimelineTabProps {
-  session: Pick<z.infer<typeof SessionSchema>, 'titles' | 'events'>;
+  session: Pick<
+    z.infer<typeof SessionSchema>,
+    'titles' | 'events' | 'end_time'
+  >;
 }
 
 export function TimelineTab({ session }: TimelineTabProps) {
@@ -429,14 +433,14 @@ export function TimelineTab({ session }: TimelineTabProps) {
           <div className="space-y-12">
             {entries.map((entry, i) => {
               const isLast = i === entries.length - 1;
-              const isLive = isLast && entry.kind !== 'session_ended';
+              const isLive = isLast && session.end_time == null;
 
               return (
                 <motion.div
                   key={`${entry.kind}-${entry.timestamp}-${i}`}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.1 }}
+                  transition={{ delay: staggerDelay(i, 0.1) }}
                   className={cn(
                     'relative flex flex-col md:flex-row gap-8 md:gap-0 items-start md:items-center group',
                     i % 2 === 0 ? 'md:flex-row-reverse' : '',

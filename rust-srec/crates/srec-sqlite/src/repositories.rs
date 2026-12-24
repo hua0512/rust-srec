@@ -10,6 +10,7 @@ pub mod config_retirement;
 pub mod credential_profiles;
 pub mod credential_selections;
 pub mod direct_download;
+pub mod engines;
 pub mod filter;
 pub mod monitor_outbox;
 pub mod notification;

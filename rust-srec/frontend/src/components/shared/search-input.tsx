@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
-import { useEffect, useState, memo } from 'react';
+import { useEffect, useRef, useState, memo } from 'react';
 
 interface SearchInputProps {
   defaultValue?: string;
@@ -22,26 +22,41 @@ export const SearchInput = memo(
     const [value, setValue] = useState(defaultValue);
     const [isComposing, setIsComposing] = useState(false);
 
-    // Sync internal value with defaultValue (e.g., when clearing filters)
-    useEffect(() => {
-      if (!isComposing && value !== defaultValue) {
-        setValue(defaultValue);
+    // `defaultValue` answers every search with a delay, as the page applies it
+    // through the URL. Only a value that was not sent from here, such as
+    // cleared filters, may replace what the user has typed in the meantime.
+    const [applied, setApplied] = useState(defaultValue);
+    const [sent, setSent] = useState<string[]>([]);
+    if (applied !== defaultValue) {
+      setApplied(defaultValue);
+      const answered = sent.indexOf(defaultValue);
+      if (answered >= 0) {
+        setSent(sent.slice(answered + 1));
+      } else {
+        setSent([]);
+        if (!isComposing) setValue(defaultValue);
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [defaultValue]);
+    }
+
+    const search = (text: string) => {
+      if (text !== defaultValue) setSent((earlier) => [...earlier, text]);
+      onSearch(text);
+    };
+    // Pages that render on every progress message pass a new callback each
+    // time, which must not start the wait below over.
+    const latestSearch = useRef(search);
+    useEffect(() => {
+      latestSearch.current = search;
+    });
 
     // Handle debounced search
     useEffect(() => {
-      if (isComposing) return;
+      if (isComposing || value === defaultValue) return;
 
-      const timer = setTimeout(() => {
-        if (value !== defaultValue) {
-          onSearch(value);
-        }
-      }, 400);
+      const timer = setTimeout(() => latestSearch.current(value), 400);
 
       return () => clearTimeout(timer);
-    }, [value, isComposing, onSearch, defaultValue]);
+    }, [value, isComposing, defaultValue]);
 
     return (
       <div className={`relative w-full ${className}`}>
@@ -64,7 +79,7 @@ export const SearchInput = memo(
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !isComposing) {
-              onSearch(value);
+              search(value);
             }
           }}
           className="pl-9 h-9 bg-muted/40 border-border/50 focus:bg-background transition-colors"

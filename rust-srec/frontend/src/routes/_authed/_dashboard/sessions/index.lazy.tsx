@@ -41,12 +41,15 @@ import { Button } from '@/components/ui/button';
 import { AnimatePresence } from 'motion/react';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import { SearchInput } from '@/components/shared/search-input';
+import { useAccessToken } from '@/hooks/use-access-token';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import { useListPagination } from '@/hooks/use-list-pagination';
 import { useBatchSelection } from '@/hooks/use-batch-selection';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { errorMessage } from '@/lib/api-error';
+import type { Session } from '@/api/schemas/session';
 import { formatDate } from '@/lib/datetime';
 import { COMPACT_CARD_GRID } from '@/lib/grid';
 
@@ -54,6 +57,8 @@ const SHORT_DATE: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: '2-digit',
 };
+
+const NO_SESSIONS: Session[] = [];
 
 export const Route = createLazyFileRoute('/_authed/_dashboard/sessions/')({
   component: SessionsPage,
@@ -65,7 +70,7 @@ type SessionTimeRange = NonNullable<SessionsSearch['timeRange']>;
 
 function SessionsPage() {
   const search = Route.useSearch();
-  const { user } = Route.useRouteContext();
+  const accessToken = useAccessToken();
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -198,9 +203,14 @@ function SessionsPage() {
     to: search.to ? new Date(search.to) : undefined,
   };
 
+  // Until a changed filter or page answers, the cards are those of the last
+  // one. None of them may join the selection, whose scope is already the new
+  // one.
+  const { isPlaceholderData } = query;
+  const sessions = query.data?.items ?? NO_SESSIONS;
   const pageIds = useMemo(
-    () => (query.data?.items || []).map((session) => session.id),
-    [query.data?.items],
+    () => (isPlaceholderData ? [] : sessions).map((session) => session.id),
+    [isPlaceholderData, sessions],
   );
 
   const {
@@ -242,7 +252,18 @@ function SessionsPage() {
     },
     onError: (error) => {
       console.error('Failed to delete sessions:', error);
-      toast.error(i18n._(msg`Failed to delete sessions`));
+      const message = errorMessage(
+        error,
+        i18n._(msg`Failed to delete sessions`),
+      );
+      // One session that is live or still being processed refuses the whole
+      // batch. The reply names it by an id that the cards do not show.
+      const blocking = sessions.find((session) => message.includes(session.id));
+      toast.error(message, {
+        description:
+          blocking &&
+          [blocking.streamer_name, blocking.title].filter(Boolean).join(' - '),
+      });
     },
   });
 
@@ -413,14 +434,23 @@ function SessionsPage() {
               </Card>
             ))}
           </div>
-        ) : query.data?.items && query.data.items.length > 0 ? (
-          <SessionList
-            sessions={query.data.items}
-            token={user?.token?.access_token}
-            selectionMode={selectionMode}
-            selectedIds={selectedIds}
-            onSelectionChange={handleSelectionChange}
-          />
+        ) : sessions.length > 0 ? (
+          <div
+            className={cn(
+              'transition-opacity duration-200',
+              isPlaceholderData && 'opacity-60',
+            )}
+            aria-busy={isPlaceholderData}
+            inert={isPlaceholderData}
+          >
+            <SessionList
+              sessions={sessions}
+              token={accessToken}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              onSelectionChange={handleSelectionChange}
+            />
+          </div>
         ) : hasActiveFilters ? (
           <PageEmptyState
             icon={SearchX}

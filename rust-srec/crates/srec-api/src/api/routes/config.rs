@@ -12,7 +12,9 @@ use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiPath};
 use crate::api::models::{GlobalConfigResponse, PlatformConfigResponse, UpdateGlobalConfigRequest};
 use crate::api::server::AppState;
+use crate::database::models::job::DagPipelineDefinition;
 use crate::database::models::{GlobalConfigDbModel, PlatformConfigDbModel, RetentionDays};
+use srec_core::domain::step_routes::PIPELINE_FIELDS;
 
 #[derive(Clone)]
 pub struct ConfigRouteState {
@@ -225,6 +227,50 @@ pub(crate) fn reject_proxy_config(value: Option<&serde_json::Value>) -> ApiResul
     Ok(())
 }
 
+/// The pipelines of one scope: the field each is set under and its document.
+pub(super) type ScopePipelines = Vec<(String, serde_json::Value)>;
+
+/// The pipelines a scope keeps in its own columns, in the order of
+/// [`PIPELINE_FIELDS`]. Text that is not JSON holds no pipeline.
+pub(super) fn column_pipelines(columns: [Option<&str>; 3]) -> ScopePipelines {
+    PIPELINE_FIELDS
+        .into_iter()
+        .zip(columns)
+        .filter_map(|(field, text)| Some((field.to_owned(), serde_json::from_str(text?).ok()?)))
+        .collect()
+}
+
+/// The pipelines a configuration document keeps under [`PIPELINE_FIELDS`].
+/// `path` prefixes their names in errors.
+pub(super) fn document_pipelines(path: &str, document: &serde_json::Value) -> ScopePipelines {
+    PIPELINE_FIELDS
+        .into_iter()
+        .filter_map(|field| Some((format!("{path}{field}"), document.get(field)?.clone())))
+        .collect()
+}
+
+/// Refuses a pipeline that could never run: one whose steps wait for each
+/// other in a loop, or for a step that is missing. A pipeline `stored`
+/// already holds is not checked, so a scope with such a pipeline keeps
+/// accepting changes to its other settings.
+pub(super) fn check_pipelines(
+    requested: &ScopePipelines,
+    stored: &ScopePipelines,
+) -> ApiResult<()> {
+    for pipeline in requested {
+        let (field, document) = pipeline;
+        if document.is_null() || stored.contains(pipeline) {
+            continue;
+        }
+        let definition: DagPipelineDefinition = serde_json::from_value(document.clone())
+            .map_err(|error| ApiError::validation(format!("Invalid {field}: {error}")))?;
+        definition
+            .validate_setting()
+            .map_err(|error| ApiError::validation(format!("Invalid {field}: {error}")))?;
+    }
+    Ok(())
+}
+
 fn platform_i64(field: &'static str, value: Option<u64>) -> ApiResult<Option<i64>> {
     value
         .map(|value| {
@@ -383,6 +429,28 @@ pub async fn update_global_config(
     // Get current config to apply partial updates
     let mut config = config_service.get_global_config().await?;
 
+    check_pipelines(
+        &column_pipelines([
+            request
+                .pipeline
+                .as_ref()
+                .and_then(serde_json::Value::as_str),
+            request
+                .session_complete_pipeline
+                .as_ref()
+                .and_then(serde_json::Value::as_str),
+            request
+                .paired_segment_pipeline
+                .as_ref()
+                .and_then(serde_json::Value::as_str),
+        ]),
+        &column_pipelines([
+            config.pipeline.as_deref(),
+            config.session_complete_pipeline.as_deref(),
+            config.paired_segment_pipeline.as_deref(),
+        ]),
+    )?;
+
     let mut updated_fields: Vec<&'static str> = Vec::new();
 
     debug!(
@@ -481,6 +549,8 @@ pub async fn update_global_config(
         updated_fields = %updated_fields_summary,
         "Global configuration updated successfully via API"
     );
+    // The write stores an engine's id where the request gave its name.
+    let config = config_service.get_global_config().await?;
     let route = config_service
         .proxy_route_of(&crate::database::repositories::proxies::RouteOwner::Global)
         .await?;
@@ -710,6 +780,19 @@ pub async fn replace_platform_config(
     )
     .map_err(ApiError::bad_request)?;
 
+    check_pipelines(
+        &column_pipelines([
+            request.pipeline.as_deref(),
+            request.session_complete_pipeline.as_deref(),
+            request.paired_segment_pipeline.as_deref(),
+        ]),
+        &column_pipelines([
+            stored.pipeline.as_deref(),
+            stored.session_complete_pipeline.as_deref(),
+            stored.paired_segment_pipeline.as_deref(),
+        ]),
+    )?;
+
     // Build the full config model from request
     let config = PlatformConfigDbModel {
         id: request.id,
@@ -770,6 +853,8 @@ pub async fn replace_platform_config(
         "Platform configuration replaced successfully"
     );
 
+    // The write stores an engine's id where the request gave its name.
+    let config = config_service.get_platform_config(&id).await?;
     Ok(Json(platform_response(config_service, config).await?))
 }
 

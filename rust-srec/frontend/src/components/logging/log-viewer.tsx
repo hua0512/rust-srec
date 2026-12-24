@@ -2,8 +2,6 @@
  * Real-time log viewer component that consumes the log streaming WebSocket.
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouteContext } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { msg, plural, t } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
@@ -16,7 +14,6 @@ import {
   type LogEvent,
 } from '@/api/proto/gen/log_event_pb.js';
 import { fromBinary } from '@bufbuild/protobuf';
-import { sessionQueryOptions } from '@/api/session';
 import { Button } from '@/components/ui/button';
 import { SettingsCard } from '@/components/config/settings-card';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +36,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAccessToken } from '@/hooks/use-access-token';
 import { useAuthedWebSocket } from '@/hooks/use-authed-websocket';
 import {
   LogLevelIcon,
@@ -156,13 +154,7 @@ export function LogViewer() {
   const isPausedRef = useRef(false);
   const pausedLogsRef = useRef<DisplayLogEvent[]>([]);
 
-  const { user: routeUser } = useRouteContext({ from: '/_authed' });
-  const { data: sessionData } = useQuery({
-    ...sessionQueryOptions,
-    enabled: typeof window !== 'undefined',
-    initialData: routeUser ?? null,
-  });
-  const accessToken = sessionData?.token?.access_token;
+  const accessToken = useAccessToken();
 
   const cancelFlush = useCallback(() => {
     if (flushTimeoutRef.current !== undefined) {

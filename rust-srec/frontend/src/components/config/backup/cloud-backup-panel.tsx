@@ -263,7 +263,7 @@ export function CloudBackupPanel() {
     );
   }
 
-  if (statusQuery.error || !status) {
+  if (!status) {
     return (
       <SettingsCard
         title={<Trans>Encrypted Cloud Backup</Trans>}

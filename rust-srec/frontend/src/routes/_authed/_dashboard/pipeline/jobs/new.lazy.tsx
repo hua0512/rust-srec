@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
 import type { I18n } from '@lingui/core';
 import { useLingui } from '@lingui/react';
-import { Trans } from '@lingui/react/macro';
+import { Plural, Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -21,8 +21,10 @@ import {
 } from 'lucide-react';
 
 import { queryKeys } from '@/api/query-keys';
+import { fetchAllPages } from '@/server/all-pages';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Card } from '@/components/ui/card';
 import {
   Form,
@@ -47,16 +49,29 @@ import {
 import { PipelineWorkflowEditor } from '@/components/pipeline/workflows/pipeline-workflow-editor';
 import { DagStepDefinition } from '@/api/schemas';
 
+const INPUT_PATHS_PLACEHOLDER = 'C:\\path1.flv\nC:\\path2.flv';
+
+/** The paths in `text`, one per line, because a path may contain any other separator. */
+function parseInputPaths(text: string): string[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+}
+
 // Zod stores validation messages as plain strings, so they are resolved
 // against the active catalog when the schema is built.
-export const buildCreatePipelineSchema = (i18n: I18n) =>
+const buildCreatePipelineSchema = (i18n: I18n) =>
   z.object({
     name: z.string().min(1, i18n._(msg`Pipeline name is required`)),
     session_id: z.string().min(1, i18n._(msg`Session ID is required`)),
     streamer_id: z.string().min(1, i18n._(msg`Streamer ID is required`)),
     input_paths: z
-      .array(z.string())
-      .min(1, i18n._(msg`At least one input path is required`)),
+      .string()
+      .refine(
+        (text) => parseInputPaths(text).length > 0,
+        i18n._(msg`At least one input path is required`),
+      ),
     steps: z.array(z.any()).min(1, i18n._(msg`Add at least one step`)),
   });
 
@@ -84,7 +99,7 @@ function CreatePipelineJobPage() {
       name: '',
       session_id: '',
       streamer_id: '',
-      input_paths: [],
+      input_paths: '',
       steps: [],
     },
   });
@@ -94,9 +109,12 @@ function CreatePipelineJobPage() {
     queryFn: () => listSessions({ data: { limit: 100 } }),
   });
 
-  const { data: streamersData } = useQuery({
-    queryKey: queryKeys.streamers.list({ limit: 100 }),
-    queryFn: () => listStreamers({ data: { limit: 100 } }),
+  const { data: streamers } = useQuery({
+    queryKey: queryKeys.streamers.list({ all: true }),
+    queryFn: () =>
+      fetchAllPages(({ limit, offset }) =>
+        listStreamers({ data: { limit, page: offset / limit + 1 } }),
+      ),
   });
 
   const createMutation = useMutation({
@@ -104,7 +122,7 @@ function CreatePipelineJobPage() {
       const formattedPayload = {
         session_id: values.session_id,
         streamer_id: values.streamer_id,
-        input_paths: values.input_paths,
+        input_paths: parseInputPaths(values.input_paths),
         dag: {
           name: values.name,
           steps: values.steps,
@@ -249,7 +267,7 @@ function CreatePipelineJobPage() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="backdrop-blur-xl bg-background/90">
-                            {streamersData?.items.map((streamer) => (
+                            {streamers?.map((streamer) => (
                               <SelectItem key={streamer.id} value={streamer.id}>
                                 {streamer.name}
                               </SelectItem>
@@ -301,25 +319,22 @@ function CreatePipelineJobPage() {
                       <FormItem>
                         <FormLabel className="flex items-center gap-2">
                           <Video className="h-3.5 w-3.5 text-muted-foreground" />
-                          <Trans>Input Paths (comma separated)</Trans>
+                          <Trans>Input Paths (one per line)</Trans>
                         </FormLabel>
                         <FormControl>
-                          <Input
-                            placeholder={i18n._(msg`C:\path1.flv,C:\path2.flv`)}
-                            value={field.value.join(',')}
-                            onChange={(e) =>
-                              field.onChange(
-                                e.target.value
-                                  .split(',')
-                                  .map((s) => s.trim())
-                                  .filter((s) => s !== ''),
-                              )
-                            }
-                            className="bg-background/50 border-border/60"
+                          <Textarea
+                            rows={4}
+                            placeholder={INPUT_PATHS_PLACEHOLDER}
+                            {...field}
+                            className="font-mono text-xs bg-background/50 border-border/60"
                           />
                         </FormControl>
                         <p className="text-[0.8rem] text-muted-foreground mt-1">
-                          <Trans>Separate multiple paths with commas.</Trans>
+                          <Plural
+                            value={parseInputPaths(field.value).length}
+                            one="# file"
+                            other="# files"
+                          />
                         </p>
                         <FormMessage />
                       </FormItem>

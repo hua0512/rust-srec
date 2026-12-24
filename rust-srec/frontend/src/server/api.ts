@@ -2,7 +2,7 @@ import { refreshAuthTokenGlobal } from './tokenRefresh';
 
 import { BASE_URL } from '../utils/env';
 import { joinUrlPath } from '../lib/url';
-import { useAppSession } from '../utils/session.server';
+import { getAppSession } from '../utils/session.server';
 
 import {
   BackendApiError,
@@ -105,7 +105,7 @@ async function throwBackendError(response: Response): Promise<never> {
   }
 
   if (response.status === 403 && hasPasswordChangeRequiredCode(errorBody)) {
-    const session = await useAppSession();
+    const session = await getAppSession();
     const data = session.data;
     if (isValidSession(data) && !data.mustChangePassword) {
       await session.update({ ...data, mustChangePassword: true });
@@ -124,7 +124,7 @@ export const fetchBackend = async <T = any>(
   endpoint: string,
   { timeoutMs = BACKEND_TIMEOUT_MS, ...init }: FetchBackendInit = {},
 ): Promise<T> => {
-  const session = await useAppSession();
+  const session = await getAppSession();
   const token = session.data.token?.access_token;
 
   const headers = new Headers(init.headers);

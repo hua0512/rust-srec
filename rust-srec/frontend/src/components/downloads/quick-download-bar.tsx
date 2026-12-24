@@ -38,6 +38,10 @@ import {
 } from '@/components/config/shared/proxy-route-picker';
 import { HeadersEditor } from '@/components/downloads/headers-editor';
 import {
+  BatchFailureList,
+  type BatchFailure,
+} from '@/components/shared/batch-failure-list';
+import {
   MAX_CUSTOM_HEADERS,
   buildCustomHeaders,
   countFilledQuickHeaders,
@@ -61,7 +65,6 @@ import { queryKeys } from '@/api/query-keys';
 import {
   INHERIT_ROUTE,
   type DirectStreamFormat,
-  type ProbeDirectDownloadResponse,
   type ProxyRoute,
 } from '@/api/schemas';
 
@@ -84,7 +87,10 @@ export function QuickDownloadBar({
 
   const [url, setUrl] = useState('');
   const [batchUrls, setBatchUrls] = useState('');
+  const [batchFailures, setBatchFailures] = useState<BatchFailure[]>([]);
   const [name, setName] = useState('');
+  /** The name the last probe filled in, which only fits the URL it probed. */
+  const [suggestedName, setSuggestedName] = useState('');
   const [format, setFormat] = useState<DirectStreamFormat>('auto');
   const [quickHeaders, setQuickHeaders] = useState<QuickHeaderValues>({});
   const [headerRows, setHeaderRows] = useState<CustomHeaderRow[]>([]);
@@ -98,8 +104,6 @@ export function QuickDownloadBar({
   const [pipelinePresetId, setPipelinePresetId] =
     useState<string>(NONE_SENTINEL);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [probeResult, setProbeResult] =
-    useState<ProbeDirectDownloadResponse | null>(null);
 
   const loadAdvancedData = optionsOpen || batchOpen;
 
@@ -164,7 +168,9 @@ export function QuickDownloadBar({
   const resetForm = () => {
     setUrl('');
     setBatchUrls('');
+    setBatchFailures([]);
     setName('');
+    setSuggestedName('');
     setFormat('auto');
     setQuickHeaders({});
     setHeaderRows([]);
@@ -176,7 +182,7 @@ export function QuickDownloadBar({
     setMaxSegmentDurationSecs('');
     setMaxSegmentSizeMb('');
     setPipelinePresetId(NONE_SENTINEL);
-    setProbeResult(null);
+    probeMutation.reset();
   };
 
   const handleEngineChange = (nextEngineId: string) => {
@@ -250,18 +256,36 @@ export function QuickDownloadBar({
         },
       });
     },
-    onSuccess: (data) => {
-      setProbeResult(data);
-      if (!name.trim() && data.suggested_name) {
-        setName(data.suggested_name);
-      }
-      toast.success(i18n._(msg`Detected ${data.format.toUpperCase()} stream`));
-    },
-    onError: (err) => {
-      setProbeResult(null);
-      toast.error(errorMessage(err, i18n._(msg`Failed to probe stream URL`)));
-    },
   });
+  const probeResult = probeMutation.data;
+
+  // The outcome is handled per call rather than on the mutation, so that a
+  // probe still running when `reset` detaches it is dropped.
+  const probe = () =>
+    probeMutation.mutate(undefined, {
+      onSuccess: (data) => {
+        if (data.suggested_name) {
+          setName((current) =>
+            current.trim() ? current : data.suggested_name,
+          );
+          setSuggestedName(data.suggested_name);
+        }
+        toast.success(
+          i18n._(msg`Detected ${data.format.toUpperCase()} stream`),
+        );
+      },
+      onError: (err) => {
+        toast.error(errorMessage(err, i18n._(msg`Failed to probe stream URL`)));
+      },
+    });
+
+  const handleUrlChange = (next: string) => {
+    setUrl(next);
+    probeMutation.reset();
+    if (name === suggestedName) setName('');
+    setSuggestedName('');
+    if (batchOpen) onBatchOpenChange(false);
+  };
 
   const createSingleMutation = useMutation({
     mutationFn: () =>
@@ -299,15 +323,20 @@ export function QuickDownloadBar({
     },
     onSuccess: (res) => {
       void invalidateDirectDownloadQueries(queryClient);
-      if (res.failed === 0) {
-        toast.success(i18n._(msg`Started ${res.succeeded} download(s)`));
-      } else {
+      if (res.failed > 0) {
+        // The rejected URLs stay in the box with the options they were sent
+        // with, ready to be corrected and started again.
+        const failures = res.results.filter((result) => !result.success);
+        setBatchFailures(failures);
+        setBatchUrls(failures.map((failure) => failure.url).join('\n'));
         toast.warning(
           i18n._(
             msg`Started ${res.succeeded} download(s), ${res.failed} failed`,
           ),
         );
+        return;
       }
+      toast.success(i18n._(msg`Started ${res.succeeded} download(s)`));
       resetForm();
       onBatchOpenChange(false);
       setOptionsOpen(false);
@@ -370,11 +399,7 @@ export function QuickDownloadBar({
               msg`Paste an FLV or HLS (M3U8) stream URL and press Enter...`,
             )}
             value={url}
-            onChange={(e) => {
-              setUrl(e.target.value);
-              if (probeResult) setProbeResult(null);
-              if (batchOpen) onBatchOpenChange(false);
-            }}
+            onChange={(e) => handleUrlChange(e.target.value)}
             disabled={isSubmitting}
             className="h-10 pl-9 pr-24 font-mono text-xs bg-background/80"
           />
@@ -409,7 +434,7 @@ export function QuickDownloadBar({
             className="h-10 flex-1 sm:flex-initial gap-1.5 px-3"
             onClick={() => {
               if (!validateHeadersBeforeRequest()) return;
-              probeMutation.mutate();
+              probe();
             }}
             disabled={
               batchOpen ||
@@ -507,7 +532,7 @@ export function QuickDownloadBar({
               variant="ghost"
               size="icon"
               className="h-6 w-6 text-muted-foreground hover:text-foreground"
-              onClick={() => setProbeResult(null)}
+              onClick={() => probeMutation.reset()}
               aria-label={i18n._(msg`Close probe details`)}
             >
               <X className="h-3.5 w-3.5" />
@@ -589,10 +614,14 @@ export function QuickDownloadBar({
               'https://example.com/stream1.flv\nhttps://example.com/stream2.m3u8'
             }
             value={batchUrls}
-            onChange={(e) => setBatchUrls(e.target.value)}
+            onChange={(e) => {
+              setBatchUrls(e.target.value);
+              setBatchFailures([]);
+            }}
             disabled={isSubmitting}
             className="font-mono text-xs bg-background/80"
           />
+          <BatchFailureList failures={batchFailures} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
               <Trans>{parsedBatchCount} URL(s) ready</Trans>

@@ -26,6 +26,11 @@ Import supports two modes:
 - `merge` updates matching entities and keeps entities absent from the file.
 - `replace` removes existing managed configuration not present in the import. Treat this as destructive and test it on a disposable instance first. Action presets and workflows that a kept post-processing stage still names stay, and the import result lists them as warnings.
 
+Backups name the download engines that settings use. Backups made by earlier releases can hold the
+ID an engine had on the installation that made them. When an engine is neither in the file nor on
+this installation, the import resets that setting (the global default becomes Mesio, other settings
+inherit) and lists it as a warning.
+
 Import also supports two cross-device safety options:
 
 - **Keep current output folder** (`preserve_output_folder`, on by default in the web interface; `false` by default in the API): retains this installation's global **Output Folder** instead of overwriting it with the path stored in the backup, preventing broken paths when migrating between operating systems or Docker containers. Platform, template and streamer output-folder overrides in the backup are still imported; when `RUST_SREC_OUTPUT_ROOTS` is configured, any imported output folder outside those roots is rejected before writes begin.

@@ -22,7 +22,7 @@ Each post-processing step runs one action:
 | `clouddrive2` | **Upload** | Upload to any drive mounted in CloudDrive2, through CloudDrive2's own API | `destination_root`, `time_anchor`, `max_retries`, `remove_source_after_upload` |
 | `copy_move` | **Copy or move** | Copies or moves local files | `operation`, `destination`, `time_anchor`, `overwrite`, `exclude_patterns` |
 | `metadata` | **Embed metadata** | Embeds metadata tags into the media file with FFmpeg | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
-| `delete` | **Delete** | Deletes the files it receives, that is, the outputs of the steps it depends on | `max_retries`, `retry_delay_ms` |
+| `delete` | **Delete** | Deletes the files it receives, that is, the outputs of the steps it depends on. Under **Stream ended** it keeps files made under **Part + chat ready** unless `include_paired_outputs` is on | `max_retries`, `retry_delay_ms`, `include_paired_outputs` |
 | `execute` | **Run command** | Runs a program or custom shell command | `program`, `args` or `command`, `scan_output_dir`, `scan_extension` |
 
 FFmpeg-based actions use `FFMPEG_PATH` when it is set, and the external-tool actions read their own [path variables](./environment.md#external-tools).
@@ -58,15 +58,21 @@ The `merge` processor (aliases: `concat`, `join`) concatenates multiple video pa
 | `passthrough_non_video` | Forward non-video companion files (such as `.xml` chat, `.ass` subtitles or `.jpg` thumbnails) alongside the merged video to downstream steps. | `true` |
 | `extra_args` | Additional FFmpeg arguments appended before the output path. | `[]` |
 
-Videos are ordered by their recording segment order from the session manifest (matching remuxed copies by file stem when needed), with any additional videos following in input order. 
+Videos are ordered by their recording segment order from the session manifest (a version that an earlier step made, such as a converted or tagged copy, is recognised by its file name), with any additional videos following in input order. When the **Part + chat ready** stage made a video from a part, such as a burned-in copy, `merge` joins that video and leaves the part's other videos out: they are neither passed on nor deleted. If the stage made several videos from one part, the first one is used.
+
 Because `-c copy` does not re-encode, `merge` first checks with `ffprobe` that every part fits the first one. It does not merge when:
 
-- a part has audio or video that the first part lacks, or its tracks are in a different order;
+- a part has audio or video that the first part lacks;
 - the video or audio codec, the audio sample rate or the AAC profile changes;
 - the HEVC settings change (for example with the resolution) and the part does not repeat them inside the video;
-- only some of the parts are MPEG-TS files.
+- only some of the parts are MPEG-TS files;
+- the tracks of the parts are in a different order or timed differently, and none of the parts is an MP4 file with all the tracks.
 
-The job then completes as **Done — nothing to do** (`tracks_differ`), its log names the part and the reason, every part is kept even when `remove_input_on_success` is enabled, and the inputs pass through to downstream steps. Re-encode the parts to the same format first if you need a single file. A part without audio after a first part with audio can still be merged. If the parts cannot be checked, for example because `ffprobe` is missing, they are merged and the source files are kept.
+If one of the parts is such an MP4 file, `merge` first copies the parts whose track order or timing differs into temporary MP4 files that match it, for example when only some parts have chat burned in or the frame rate changes. This does not re-encode anything, but needs free space for the copies next to the output until the merge ends.
+
+When the videos made by **Part + chat ready** cannot be joined, for example because a part without chat has no burned-in copy and was recorded in another codec, `merge` tries the parts' own recordings instead. If those fit, it joins them and passes the videos it could not use on to downstream steps.
+
+If nothing fits, the job completes as **Done — nothing to do** (`tracks_differ`), its log names the part and the reason, every part is kept even when `remove_input_on_success` is enabled, and the inputs pass through to downstream steps. Re-encode the parts to the same format first if you need a single file. A part without audio after a first part with audio can still be merged. If the parts cannot be checked, for example because `ffprobe` is missing, they are merged and the source files are kept.
 
 When a session has only one video part, `merge` does not launch FFmpeg: the job completes as **Done — nothing to do** (`single_input`), keeps the original file untouched (never deleting it even when `remove_input_on_success` is enabled), and passes the inputs through to downstream steps.
 
@@ -113,7 +119,7 @@ Use `program` and `args` to run an executable directly, without a shell:
 
 Workflow steps receive no output paths, so `{output}`, `{outputN}` and `{outputs_json}` are empty there. Name the file in the arguments and set `scan_output_dir` (which accepts the same placeholders) so the file is handed to the next step: files that were not in the directory before the command started and were modified after it started are the step's outputs. Without a scan directory the inputs pass through unchanged. The step's size metrics and its list of succeeded inputs cover every input it received and every output it detected, and a scan directory that cannot be read fails the step instead of reporting no outputs.
 
-`program` is a fixed executable name on `PATH` or an executable path; it does not expand placeholders. Each `args` entry is one argument, including an empty string. Arguments support the same file, metadata, JSON-array, and time placeholders as `command`. Under **Part + chat ready** and **Stream ended**, `{manifest_json}` expands to the JSON session pairing (which danmu file belongs to which video, per segment); elsewhere it expands to `null`. Inserted values stay literal: quotes, spaces, shell operators, environment-variable references, and further placeholder text are not interpreted. Do not add shell quotes around an argument. The called program still interprets its own options.
+`program` is a fixed executable name on `PATH` or an executable path; it does not expand placeholders. Each `args` entry is one argument, including an empty string. Arguments support the same file, metadata, JSON-array, and time placeholders as `command`. Under **Part + chat ready** and **Stream ended**, `{manifest_json}` expands to the JSON session pairing (which danmu file belongs to which video, per segment, and under **Stream ended** a `paired` list of the files **Part + chat ready** made from it); elsewhere it expands to `null`. Inserted values stay literal: quotes, spaces, shell operators, environment-variable references, and further placeholder text are not interpreted. Do not add shell quotes around an argument. The called program still interprets its own options.
 
 Omitting `args` passes no arguments. Use either `program` with optional `args`, or `command`; combining them fails the step. On Windows, `program` rejects `.bat` and `.cmd` files because Windows would run them through a shell. Use `command` for batch scripts. Both modes retain output-directory scanning, pipeline output handling, timeouts, and process cleanup.
 

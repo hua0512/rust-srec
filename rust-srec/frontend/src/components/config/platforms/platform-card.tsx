@@ -6,7 +6,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Trans } from '@lingui/react/macro';
+import { useQuery } from '@tanstack/react-query';
 import { Activity, Cookie, Tv, Edit, Timer } from 'lucide-react';
+import { engineLabel, enginesQueryOptions } from '@/api/engines';
 import { PlatformConfigSchema } from '@/api/schemas';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
@@ -42,6 +44,7 @@ function formatDelay(ms: number | null | undefined) {
 export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
   const Icon = getPlatformIcon(platform.name);
   const colorClass = getPlatformColor(platform.name);
+  const { data: engines } = useQuery(enginesQueryOptions);
 
   return (
     <DecoratedCard>
@@ -124,7 +127,7 @@ export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
               size="md"
               className="col-span-2"
               label={<Trans>Engine</Trans>}
-              value={platform.download_engine}
+              value={engineLabel(platform.download_engine, engines)}
               mono
             />
           )}

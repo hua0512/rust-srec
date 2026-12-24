@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { get, useFormContext } from 'react-hook-form';
 import type { FieldValues, Path } from 'react-hook-form';
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
@@ -32,17 +31,9 @@ function BatchDetectionFlag<TFieldValues extends FieldValues>({
   showPremiumRequirement = false,
 }: BatchDetectionFlagProps<TFieldValues>) {
   const { i18n } = useLingui();
-  const { formState } = useFormContext();
   const sentenceGap = i18n.locale.startsWith('zh') ? '' : ' ';
   return (
     <FlagFormField
-      // Controllers retain their initial default when reset to undefined.
-      // Recreate the non-inherited switch when saved defaults change so resets stay in sync.
-      key={
-        inherited
-          ? undefined
-          : (JSON.stringify(get(formState.defaultValues, name)) ?? 'unset')
-      }
       fieldName={name}
       inherited={inherited}
       disabled={disabled}

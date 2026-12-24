@@ -6,6 +6,7 @@ import {
   isValidStreamerUrl,
   normalizeStreamerUrl,
   safeRedirectPath,
+  withoutSessionToken,
 } from '../url';
 
 describe('safeRedirectPath', () => {
@@ -166,5 +167,25 @@ describe('normalizeStreamerUrl and isValidStreamerUrl', () => {
   ])('normalizes %s -> %s (valid=%s)', (input, expected, valid) => {
     expect(normalizeStreamerUrl(input)).toBe(expected);
     expect(isValidStreamerUrl(input)).toBe(valid);
+  });
+});
+
+describe('withoutSessionToken', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('drops only the token this app adds to its backend URLs', () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'http://recorder.lan/sub/api');
+    expect(withoutSessionToken('/api/media/1/content?token=a&download=1')).toBe(
+      '/api/media/1/content?download=1',
+    );
+    expect(
+      withoutSessionToken('http://recorder.lan/sub/api/media/1?a=1&token=b'),
+    ).toBe('http://recorder.lan/sub/api/media/1?a=1');
+    for (const url of [
+      'https://cdn.example/live.flv?token=a',
+      '//cdn.example/live.flv?token=a',
+    ]) {
+      expect(withoutSessionToken(url)).toBe(url);
+    }
   });
 });

@@ -63,8 +63,17 @@ server {
     gzip_proxied expired no-cache no-store private auth;
     gzip_types text/plain text/css text/xml text/javascript application/x-javascript application/xml application/javascript application/json;
 
+    # Some calls contact a streaming platform or a notification service, and the
+    # app waits up to 310 s for them (PLATFORM_BACKEND_TIMEOUT_MS). They send
+    # nothing until they are done, so both locations need the longer limit: the
+    # web interface calls through `/`, a desktop app through `/api/`.
+    proxy_read_timeout 330s;
+
     # Proxy root to Node.js SSR server
     location / {
+        # A configuration import that the backend still accepts (10 MB) is sent
+        # here in the server functions' encoding, which more than doubles it.
+        client_max_body_size 30m;
         proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
@@ -79,6 +88,8 @@ server {
 
     # API proxy - backend URL is configurable via environment variable
     location /api/ {
+        # The backend's own limit (ApiServerConfig::body_limit).
+        client_max_body_size 10m;
         proxy_pass ${BACKEND_URL};
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;

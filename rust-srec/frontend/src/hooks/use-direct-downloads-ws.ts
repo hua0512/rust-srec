@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useAuthedWebSocket,
   type WebSocketStatus,
 } from '@/hooks/use-authed-websocket';
+import { useProgressFlush } from '@/hooks/use-progress-flush';
 import {
   DirectDownloadWsMessageSchema,
   type DirectDownload,
@@ -18,9 +19,14 @@ export interface DirectDownloadLiveMetrics {
   segments_completed: number;
 }
 
+type LiveMetrics = Readonly<Record<string, DirectDownloadLiveMetrics>>;
+
+const NO_METRICS: LiveMetrics = {};
+
 export interface UseDirectDownloadsWsResult {
   status: WebSocketStatus;
-  liveMetrics: Readonly<Record<string, DirectDownloadLiveMetrics>>;
+  /** Figures of the active downloads; empty while the socket is down. */
+  liveMetrics: LiveMetrics;
   activeSpeedBytesPerSec: number;
 }
 
@@ -43,9 +49,17 @@ export function useDirectDownloadsWs(
   accessToken: string | undefined,
 ): UseDirectDownloadsWsResult {
   const queryClient = useQueryClient();
-  const [liveMetrics, setLiveMetrics] = useState<
-    Record<string, DirectDownloadLiveMetrics>
-  >({});
+  const [liveMetrics, setLiveMetrics] = useState(NO_METRICS);
+
+  // Progress ticks waiting for the next flush, the latest per download. Each
+  // carries every figure, so a newer one replaces an older one.
+  const pendingRef = useRef(new Map<string, DirectDownloadLiveMetrics>());
+  const { schedule, flush, cancel } = useProgressFlush(() => {
+    if (pendingRef.current.size === 0) return;
+    const ticks = Object.fromEntries(pendingRef.current);
+    pendingRef.current.clear();
+    setLiveMetrics((prev) => ({ ...prev, ...ticks }));
+  });
 
   const onMessage = useCallback(
     (event: MessageEvent) => {
@@ -61,13 +75,16 @@ export function useDirectDownloadsWs(
       if (!parsed.success) return;
 
       const msg = parsed.data;
+      // Any other event first applies the ticks received before it, so events
+      // take effect in the order the server sent them.
+      if (msg.type !== 'progress') flush();
       switch (msg.type) {
         case 'snapshot': {
-          const next: Record<string, DirectDownloadLiveMetrics> = {};
-          for (const item of msg.active) {
-            next[item.id] = toMetrics(item);
-          }
-          setLiveMetrics(next);
+          setLiveMetrics(
+            Object.fromEntries(
+              msg.active.map((item) => [item.id, toMetrics(item)]),
+            ),
+          );
           // Reconcile transitions that occurred before the socket connected or while disconnected.
           void invalidateDirectDownloadQueries(queryClient);
           break;
@@ -98,16 +115,14 @@ export function useDirectDownloadsWs(
           break;
         }
         case 'progress': {
-          setLiveMetrics((prev) => ({
-            ...prev,
-            [msg.id]: {
-              bytes_downloaded: msg.bytes_downloaded,
-              duration_secs: msg.duration_secs,
-              media_duration_secs: msg.media_duration_secs,
-              speed_bytes_per_sec: msg.speed_bytes_per_sec,
-              segments_completed: msg.segments_completed,
-            },
-          }));
+          pendingRef.current.set(msg.id, {
+            bytes_downloaded: msg.bytes_downloaded,
+            duration_secs: msg.duration_secs,
+            media_duration_secs: msg.media_duration_secs,
+            speed_bytes_per_sec: msg.speed_bytes_per_sec,
+            segments_completed: msg.segments_completed,
+          });
+          schedule();
           break;
         }
         case 'deleted': {
@@ -121,19 +136,27 @@ export function useDirectDownloadsWs(
         }
       }
     },
-    [queryClient],
+    [queryClient, flush, schedule],
   );
 
-  const onDisconnect = useCallback(() => {
-    setLiveMetrics({});
-  }, []);
+  // Without the socket the page polls, and figures kept from before the drop
+  // would hide the polled ones. A new connection opens with a full snapshot.
+  const dropMetrics = useCallback(() => {
+    cancel();
+    pendingRef.current.clear();
+    setLiveMetrics(NO_METRICS);
+  }, [cancel]);
 
   const { status } = useAuthedWebSocket({
     accessToken,
     path: '/direct-downloads/ws',
     debugLabel: 'DirectDownloadsWS',
     onMessage,
-    onDisconnect,
+    onDisconnect: dropMetrics,
+    onUnexpectedClose: () => {
+      dropMetrics();
+      void invalidateDirectDownloadQueries(queryClient);
+    },
   });
 
   const activeSpeedBytesPerSec = useMemo(

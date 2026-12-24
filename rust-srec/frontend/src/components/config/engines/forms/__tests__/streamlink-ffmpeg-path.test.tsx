@@ -41,6 +41,16 @@ describe('Streamlink FFmpeg path field', () => {
     expect(saved()).not.toHaveProperty('ffmpeg_path');
   });
 
+  it('clears a saved path', () => {
+    const saved = renderEngine({ quality: 'best', ffmpeg_path: '/opt/ffmpeg' });
+    const input = screen.getByLabelText('FFmpeg Path');
+
+    fireEvent.change(input, { target: { value: '' } });
+
+    expect(input).toHaveValue('');
+    expect(saved()).not.toHaveProperty('ffmpeg_path');
+  });
+
   it.each([
     ['C:\\Media Tools\\ffmpeg.exe', 'C:\\Media Tools\\ffmpeg.exe'],
     // A null path is unset, which also uses the environment.

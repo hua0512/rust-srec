@@ -104,7 +104,7 @@ function EditWorkflowPage() {
     );
   }
 
-  if (error || !workflow) {
+  if (!workflow) {
     return (
       <DetailLoadError
         title={<Trans>Error loading workflow</Trans>}

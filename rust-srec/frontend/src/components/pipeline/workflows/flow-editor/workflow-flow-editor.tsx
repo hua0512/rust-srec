@@ -26,13 +26,15 @@ import {
   type NodeChangeset,
 } from '@xyflow/react';
 import reactFlowStylesheet from '@xyflow/react/dist/style.css?url';
+import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 import { LayoutGrid } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { GraphViewport } from '../../graph-shared';
 import type { DagStepDefinition, Stage, ValidationIssue } from '@/api/schemas';
-import { resolveStepDetails } from '@/components/pipeline/pipeline-outcome';
+import { resolveStepDetails } from '@/components/pipeline/file-simulation';
 import {
   getPipelineStepDisplayName,
   summarizePresetConfig,
@@ -194,7 +196,6 @@ interface WorkflowFlowEditorProps {
   steps: DagStepDefinition[];
   onUpdateSteps: (steps: DagStepDefinition[]) => void;
   onEditStep?: (id: string) => void;
-  onRemoveStep?: (id: string) => void;
   onReplaceStep?: (id: string) => void;
   stage?: Stage;
   issues?: ValidationIssue[];
@@ -205,7 +206,6 @@ const WorkflowFlowEditorInner = memo(
     steps,
     onUpdateSteps,
     onEditStep,
-    onRemoveStep,
     onReplaceStep,
     stage,
     issues,
@@ -270,16 +270,23 @@ const WorkflowFlowEditorInner = memo(
       return map;
     }, [issues]);
 
-    // Memoized remove handler to avoid creating new functions on every render
     const handleRemoveStep = useCallback(
-      (id: string) => {
-        if (onRemoveStep) {
-          onRemoveStep(id);
-        } else {
-          onUpdateSteps(removeStep(steps, id));
-        }
+      (id: string) => onUpdateSteps(removeStep(steps, id)),
+      [steps, onUpdateSteps],
+    );
+
+    // A node deleted with the keyboard is a removed step. React Flow would take the node and its
+    // edges off the canvas instead, which cuts the steps after it loose, or changes no step at all
+    // when only the Start edge leads to the node.
+    const handleBeforeDelete = useCallback(
+      async ({ nodes: removed }: { nodes: Node[] }) => {
+        if (removed.length === 0) return true;
+        onUpdateSteps(
+          removed.reduce((next, node) => removeStep(next, node.id), steps),
+        );
+        return false;
       },
-      [steps, onUpdateSteps, onRemoveStep],
+      [steps, onUpdateSteps],
     );
 
     const handleAddDependency = useCallback(
@@ -499,6 +506,7 @@ const WorkflowFlowEditorInner = memo(
         if (
           !params.source ||
           !params.target ||
+          params.source === params.target ||
           params.source === START_NODE_ID ||
           params.target === START_NODE_ID
         ) {
@@ -514,9 +522,18 @@ const WorkflowFlowEditorInner = memo(
           return;
         }
 
-        onUpdateSteps(addStepDependency(steps, params.target, params.source));
+        const next = addStepDependency(steps, params.target, params.source);
+        if (next === steps) {
+          toast.error(
+            i18n._(
+              msg`Not linked, because these steps would wait for each other.`,
+            ),
+          );
+          return;
+        }
+        onUpdateSteps(next);
       },
-      [edges, steps, onUpdateSteps],
+      [edges, i18n, steps, onUpdateSteps],
     );
 
     const onEdgeDelete = useCallback(
@@ -570,6 +587,7 @@ const WorkflowFlowEditorInner = memo(
             onNodesChange={handleNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onBeforeDelete={handleBeforeDelete}
             onEdgesDelete={onEdgeDelete}
             nodeTypes={nodeTypes}
             defaultEdgeOptions={defaultEdgeOptions}

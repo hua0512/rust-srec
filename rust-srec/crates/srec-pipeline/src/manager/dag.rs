@@ -17,13 +17,14 @@ enum CompletionTarget {
     },
     Paired {
         session_id: String,
+        segment_index: u32,
     },
 }
 
 impl CompletionTarget {
     fn session_id(&self) -> &str {
         match self {
-            Self::Segment { session_id, .. } | Self::Paired { session_id } => session_id,
+            Self::Segment { session_id, .. } | Self::Paired { session_id, .. } => session_id,
         }
     }
 }
@@ -113,6 +114,7 @@ impl PipelineManager {
         } else if let Some((_, ctx)) = self.paired_dag_contexts.remove(&completion.dag_id) {
             CompletionTarget::Paired {
                 session_id: ctx.session_id,
+                segment_index: ctx.segment_index,
             }
         } else {
             return self.completion_target_from_dag_row(completion).await;
@@ -183,7 +185,12 @@ impl PipelineManager {
         let source = match segment_source {
             DagSegmentSource::Video => SourceType::Video,
             DagSegmentSource::Danmu => SourceType::Danmu,
-            DagSegmentSource::Paired => return Some(CompletionTarget::Paired { session_id }),
+            DagSegmentSource::Paired => {
+                return Some(CompletionTarget::Paired {
+                    session_id,
+                    segment_index: super::recovery::dag_segment_index(&dag)?,
+                });
+            }
             DagSegmentSource::SessionComplete => {
                 trace!(
                     dag_id = %completion.dag_id,
@@ -265,13 +272,29 @@ impl PipelineManager {
                     }
                 }
             }
-            CompletionTarget::Paired { session_id } => {
+            CompletionTarget::Paired {
+                session_id,
+                segment_index,
+            } => {
                 if succeeded {
-                    trace!(dag_id = %dag_id, session_id = %session_id, "Paired-segment DAG completed");
-                    PipelineCoordinationEvent::PairedDagCompleted { session_id }
+                    trace!(
+                        dag_id = %dag_id,
+                        session_id = %session_id,
+                        segment_index = %segment_index,
+                        leaf_outputs = %leaf_outputs.len(),
+                        "Paired-segment DAG completed"
+                    );
+                    PipelineCoordinationEvent::PairedDagCompleted {
+                        session_id,
+                        segment_index,
+                        outputs: leaf_outputs.into_iter().map(PathBuf::from).collect(),
+                    }
                 } else {
                     trace!(dag_id = %dag_id, session_id = %session_id, "Paired-segment DAG failed");
-                    PipelineCoordinationEvent::PairedDagFailed { session_id }
+                    PipelineCoordinationEvent::PairedDagFailed {
+                        session_id,
+                        segment_index,
+                    }
                 }
             }
         };
@@ -328,11 +351,27 @@ impl PipelineManager {
             "Entered run_session_complete_pipeline"
         );
 
-        // Skip if pipeline has no steps configured
-        if pipeline_def.is_empty() {
-            debug!(
+        let mut segments = outputs.manifest_segments();
+        super::inputs::settle_paired_segments(&mut segments, &outputs.paired_outputs).await;
+        let (input_paths, manifest) = super::inputs::build_pipeline_inputs(
+            &outputs.session_id,
+            &outputs.streamer_id,
+            ManifestScope::Session,
+            segments,
+        );
+
+        let skip_reason = if pipeline_def.is_empty() {
+            Some("no steps configured")
+        } else if input_paths.is_empty() {
+            Some("the paired-segment pipelines left no files")
+        } else {
+            None
+        };
+        if let Some(reason) = skip_reason {
+            info!(
                 session_id = %outputs.session_id,
-                "Skipping session-complete pipeline: no steps configured"
+                reason,
+                "Skipping session-complete pipeline"
             );
             complete &= self
                 .mark_session_complete_dispatched(&outputs.session_id)
@@ -345,13 +384,6 @@ impl PipelineManager {
             );
             return complete;
         }
-
-        let (input_paths, manifest) = super::inputs::build_pipeline_inputs(
-            &outputs.session_id,
-            &outputs.streamer_id,
-            ManifestScope::Session,
-            outputs.manifest_segments(),
-        );
 
         info!(
             session_id = %outputs.session_id,
@@ -499,6 +531,7 @@ impl PipelineManager {
                 self.pipeline_coordinator
                     .apply_event(PipelineCoordinationEvent::PairedDagFailed {
                         session_id: outputs.session_id.clone(),
+                        segment_index: outputs.segment_index,
                     }),
                 false,
             );

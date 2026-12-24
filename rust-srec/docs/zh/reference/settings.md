@@ -48,7 +48,7 @@
 | `max_concurrent_uploads` | 最大同时上传任务数，rclone、rship、百度网盘、阿里云盘与 CloudDrive2 上传合计 | `3` |
 | `max_concurrent_cpu_jobs` | 最大并发 CPU 密集型任务数 | `0`（自动） |
 | `max_concurrent_io_jobs` | 最大并发 I/O 密集型任务数（如移动、复制），不含上传 | `8`（`0` 表示自动） |
-| `default_download_engine` | 录制使用的[引擎配置](../concepts/engines.md)名称 | `default-mesio`（内置的 Mesio 配置） |
+| `default_download_engine` | 录制使用的[引擎配置](../concepts/engines.md) ID，或用 `mesio`、`ffmpeg`、`streamlink` 选择内置引擎；也可以传入引擎名称，保存时会换成其 ID | `default-mesio`（内置的 Mesio 配置） |
 | `default_extractor` | 默认用于解析流地址的提取器（`auto` 或 `streamlink`），可在平台、模板或主播层级覆盖 | `auto`（未设置或 `null` 时） |
 | `queue_freshness_threshold_ms` | 排队等待刷新阈值（毫秒）。当某项录制在并发队列中等待时间超过该阈值时，rust-srec 会在开录前重新检查主播，以刷新流地址和请求头；对签名 URL 会在几分钟内过期的平台尤其有用。设为 `0` 表示每次排队等待都会刷新。 | `60000`（60 秒） |
 | `pipeline_cpu_job_timeout_secs` | 单个 CPU 密集型处理管道任务的最长运行时间，超时即取消（最小 `1`） | `3600` |

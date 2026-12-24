@@ -15,6 +15,7 @@ mod deep_link;
 mod desktop_media;
 mod desktop_notifications;
 mod desktop_settings;
+mod file_saves;
 mod i18n;
 mod json_file;
 mod lifecycle;
@@ -149,6 +150,7 @@ async fn create_main_window_and_fallback(
             .min_inner_size(f64::from(MIN_WINDOW_WIDTH), f64::from(MIN_WINDOW_HEIGHT))
             .visible(false)
             .initialization_script(init_script)
+            .on_download(file_saves::handler())
             .build()
         {
             Ok(window) => {
@@ -817,6 +819,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             boot_error::open_desktop_recovery_location,
             desktop_media::open_directory_in_explorer,
+            desktop_media::open_direct_download_in_player,
             desktop_media::open_recording_in_player,
             desktop_settings::open_recordings_folder,
             desktop_settings::get_desktop_settings,

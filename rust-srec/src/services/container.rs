@@ -553,6 +553,18 @@ impl ServiceContainer {
         Ok((media.file_type, path))
     }
 
+    /// The path of one output file of a direct download.
+    pub async fn direct_download_file_path(
+        &self,
+        id: &str,
+        index: usize,
+    ) -> Result<std::path::PathBuf> {
+        Ok(self
+            .direct_downloads
+            .resolve_output_file_path(id, index)
+            .await?)
+    }
+
     /// Snapshot the number of active recordings and their aggregate throughput.
     pub fn active_recording_summary(&self) -> ActiveRecordingSummary {
         let downloads = self.download_manager.get_active_downloads();

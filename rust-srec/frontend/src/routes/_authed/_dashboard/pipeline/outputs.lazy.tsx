@@ -115,7 +115,7 @@ function PipelineOutputsPage() {
     placeholderData: keepPreviousData,
   });
 
-  const outputs = outputsData?.items || [];
+  const outputs = useMemo(() => outputsData?.items ?? [], [outputsData]);
   const totalOutputs = outputsData?.total || 0;
 
   // `Intl.NumberFormat` rather than `i18n.number`, which Lingui v6 deprecates.

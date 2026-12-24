@@ -1,11 +1,7 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { useWatch } from 'react-hook-form';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-} from '@/components/ui/form';
+import { FormControl, FormDescription, FormItem } from '@/components/ui/form';
+import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import { Input } from '@/components/ui/input';
 import { Trans } from '@lingui/react/macro';
 import { FlagFormField } from '@/components/ui/flag-form-field';
@@ -20,19 +16,13 @@ import {
   ConfigSectionHeading,
   CONFIG_DESCRIPTION,
   CONFIG_INPUT,
-  CONFIG_SELECT_CONTENT,
-  CONFIG_SELECT_TRIGGER,
 } from '@/components/config/shared/config-field';
 import { configPath } from '@/components/config/shared/form-path';
-import { useDefaultPlaceholder } from '@/hooks/use-default-placeholder';
-import { NumberInput } from '@/components/ui/number-input';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  OptionSelectField,
+  useUnsetOptionLabel,
+} from '@/components/config/shared/option-select-field';
+import { NumberInput } from '@/components/ui/number-input';
 
 interface DouyuConfigFieldsProps<TFieldValues extends FieldValues> {
   form: UseFormReturn<TFieldValues>;
@@ -47,7 +37,7 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
   inherited = false,
 }: DouyuConfigFieldsProps<TFieldValues>) {
   const { i18n } = useLingui();
-  const defaultPlaceholder = useDefaultPlaceholder();
+  const unsetLabel = useUnsetOptionLabel(inherited);
   const apiMode = useWatch({
     control: form.control,
     name: configPath<TFieldValues>(fieldName, 'api_mode'),
@@ -56,10 +46,6 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
     control: form.control,
     name: configPath<TFieldValues>(fieldName, 'only_audio'),
   });
-  // A template or streamer layer leaves a blank field to the layer above it;
-  // the platform layer falls back to the extractor's own default instead.
-  const unsetPlaceholder = (fallback: string | number) =>
-    inherited ? i18n._(msg`Inherited`) : defaultPlaceholder(fallback);
 
   return (
     <div className="space-y-12">
@@ -71,85 +57,41 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
 
         <div className="grid gap-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <FormField
+            <OptionSelectField
               control={form.control}
               name={configPath<TFieldValues>(fieldName, 'api_mode')}
-              render={({ field }) => (
-                <FormItem>
-                  <ConfigFieldLabel accent="indigo" className="mb-3">
-                    <Trans>Extraction Method</Trans>
-                  </ConfigFieldLabel>
-                  <Select
-                    value={field.value ?? 'unset'}
-                    onValueChange={(value) =>
-                      field.onChange(value === 'unset' ? null : value)
-                    }
-                  >
-                    <FormControl>
-                      <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent className={CONFIG_SELECT_CONTENT}>
-                      <SelectItem value="unset">
-                        {unsetPlaceholder('App')}
-                      </SelectItem>
-                      <SelectItem value="app">
-                        <Trans>Android App</Trans>
-                      </SelectItem>
-                      <SelectItem value="web">
-                        <Trans>Web (deprecated)</Trans>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormDescription className={CONFIG_DESCRIPTION}>
-                    <Trans>
-                      App uses anonymous playback. Web is retained for
-                      compatibility. Audio only always uses Web.
-                    </Trans>
-                  </FormDescription>
-                </FormItem>
-              )}
+              label={<Trans>Extraction Method</Trans>}
+              description={
+                <Trans>
+                  App uses anonymous playback. Web is retained for
+                  compatibility. Audio only always uses Web.
+                </Trans>
+              }
+              unsetLabel={unsetLabel('App')}
+              options={[
+                { value: 'app', label: <Trans>Android App</Trans> },
+                { value: 'web', label: <Trans>Web (deprecated)</Trans> },
+              ]}
             />
-            <FormField
+            <OptionSelectField
               control={form.control}
               name={configPath<TFieldValues>(fieldName, 'codec')}
-              render={({ field }) => (
-                <FormItem>
-                  <ConfigFieldLabel accent="indigo" className="mb-3">
-                    <Trans>Preferred Video Codec</Trans>
-                  </ConfigFieldLabel>
-                  <Select
-                    value={field.value ?? 'unset'}
-                    onValueChange={(value) =>
-                      field.onChange(value === 'unset' ? null : value)
-                    }
-                  >
-                    <FormControl>
-                      <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent className={CONFIG_SELECT_CONTENT}>
-                      <SelectItem value="unset">
-                        {unsetPlaceholder('AVC')}
-                      </SelectItem>
-                      <SelectItem value="avc">AVC (H.264)</SelectItem>
-                      <SelectItem value="hevc">HEVC (H.265)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormDescription className={CONFIG_DESCRIPTION}>
-                    <Trans>
-                      Prefer HEVC when available, with AVC fallback. Ignored for
-                      audio only.
-                    </Trans>
-                  </FormDescription>
-                </FormItem>
-              )}
+              label={<Trans>Preferred Video Codec</Trans>}
+              description={
+                <Trans>
+                  Prefer HEVC when available, with AVC fallback. Ignored for
+                  audio only.
+                </Trans>
+              }
+              unsetLabel={unsetLabel('AVC')}
+              options={[
+                { value: 'avc', label: 'AVC (H.264)' },
+                { value: 'hevc', label: 'HEVC (H.265)' },
+              ]}
             />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <FormField
+            <InheritableFormField
               control={form.control}
               name={configPath<TFieldValues>(fieldName, 'cdn')}
               render={({ field }) => (
@@ -163,14 +105,11 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
                   </ConfigFieldLabel>
                   <FormControl>
                     <Input
-                      placeholder={unsetPlaceholder(
+                      placeholder={unsetLabel(
                         apiMode === 'web' || onlyAudio ? 'ws-h5' : 'hw',
                       )}
                       {...field}
                       value={field.value ?? ''}
-                      // Null rather than an empty string, which the extractor
-                      // would read as a CDN preference of its own.
-                      onChange={(e) => field.onChange(e.target.value || null)}
                       className={CONFIG_INPUT}
                     />
                   </FormControl>
@@ -183,7 +122,7 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
                 </FormItem>
               )}
             />
-            <FormField
+            <InheritableFormField
               control={form.control}
               name={configPath<TFieldValues>(fieldName, 'rate')}
               render={({ field }) => (
@@ -197,6 +136,9 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
                       form={form}
                       value={field.value}
                       onChange={field.onChange}
+                      unsetLabel={unsetLabel(
+                        `${i18n._(msg`Original / Blu-ray`)} (0)`,
+                      )}
                       className="h-11 shadow-sm"
                     />
                   </FormControl>
@@ -252,7 +194,7 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
                 fallback: '14',
               },
             ].map(({ key, label, fallback }) => (
-              <FormField
+              <InheritableFormField
                 key={key}
                 control={form.control}
                 name={configPath<TFieldValues>(fieldName, key)}
@@ -265,8 +207,7 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
                       <Input
                         {...field}
                         value={field.value ?? ''}
-                        placeholder={unsetPlaceholder(fallback)}
-                        onChange={(e) => field.onChange(e.target.value || null)}
+                        placeholder={unsetLabel(fallback)}
                         className={CONFIG_INPUT}
                       />
                     </FormControl>
@@ -274,42 +215,16 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
                 )}
               />
             ))}
-            <FormField
+            <OptionSelectField
               control={form.control}
               name={configPath<TFieldValues>(fieldName, 'device_id_mode')}
-              render={({ field }) => (
-                <FormItem>
-                  <ConfigFieldLabel accent="indigo" className="mb-3">
-                    <Trans>Device ID source</Trans>
-                  </ConfigFieldLabel>
-                  <Select
-                    value={field.value ?? 'unset'}
-                    onValueChange={(value) =>
-                      field.onChange(value === 'unset' ? null : value)
-                    }
-                  >
-                    <FormControl>
-                      <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent className={CONFIG_SELECT_CONTENT}>
-                      <SelectItem value="unset">
-                        {unsetPlaceholder(i18n._(msg`Local generation`))}
-                      </SelectItem>
-                      <SelectItem value="local">
-                        <Trans>Local generation</Trans>
-                      </SelectItem>
-                      <SelectItem value="server">
-                        <Trans>Server registration</Trans>
-                      </SelectItem>
-                      <SelectItem value="default">
-                        <Trans>Fixed fallback</Trans>
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormItem>
-              )}
+              label={<Trans>Device ID source</Trans>}
+              unsetLabel={unsetLabel(i18n._(msg`Local generation`))}
+              options={[
+                { value: 'local', label: <Trans>Local generation</Trans> },
+                { value: 'server', label: <Trans>Server registration</Trans> },
+                { value: 'default', label: <Trans>Fixed fallback</Trans> },
+              ]}
             />
           </div>
           <FormDescription>
@@ -345,7 +260,7 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
             checked={(value) => !!value}
           />
 
-          <FormField
+          <InheritableFormField
             control={form.control}
             name={configPath<TFieldValues>(fieldName, 'request_retries')}
             render={({ field }) => (
@@ -362,10 +277,7 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
                     field={field}
                     min={0}
                     step={1}
-                    placeholder={unsetPlaceholder(3)}
-                    // Null rather than an absent key: the config resolver only
-                    // lets a stated null override a legacy flat template value.
-                    onChange={(value) => field.onChange(value ?? null)}
+                    placeholder={unsetLabel(3)}
                     className={cn(CONFIG_INPUT, 'max-w-[120px]')}
                   />
                 </FormControl>

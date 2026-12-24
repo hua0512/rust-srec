@@ -3,7 +3,7 @@ import type { SessionData } from './session';
 import {
   resolveCookieSecurity,
   resolveSessionSecret,
-  useAppSession,
+  getAppSession,
 } from './session.server';
 
 // Models what Start's cookie helpers do per request: reads see the cookies the
@@ -97,7 +97,7 @@ describe('resolveCookieSecurity', () => {
   });
 });
 
-describe('useAppSession', () => {
+describe('getAppSession', () => {
   const token = {
     access_token: 'access',
     refresh_token: 'refresh',
@@ -135,26 +135,26 @@ describe('useAppSession', () => {
   });
 
   it('shares an update with later reads in the same request', async () => {
-    const session = await useAppSession();
+    const session = await getAppSession();
     expect(session.data.username).toBeUndefined();
 
     await session.update(login);
 
-    const reread = await useAppSession();
+    const reread = await getAppSession();
     expect(reread.data.username).toBe('alice');
     expect(reread.data.token?.refresh_token).toBe('refresh');
   });
 
   it('stores the latest update for the next request', async () => {
-    const first = await useAppSession();
+    const first = await getAppSession();
     await first.update(login);
 
     startRequest();
-    const second = await useAppSession();
+    const second = await getAppSession();
     await second.update({ ...login, mustChangePassword: true });
 
     startRequest();
-    const third = await useAppSession();
+    const third = await getAppSession();
     expect(third.data).toMatchObject({
       username: 'alice',
       mustChangePassword: true,
@@ -162,42 +162,42 @@ describe('useAppSession', () => {
   });
 
   it('clears the cookie-backed session', async () => {
-    const first = await useAppSession();
+    const first = await getAppSession();
     await first.update(login);
 
     startRequest();
-    const logout = await useAppSession();
+    const logout = await getAppSession();
     await logout.clear();
 
     startRequest();
-    const after = await useAppSession();
+    const after = await getAppSession();
     expect(after.data.username).toBeUndefined();
   });
 
   it('signs in again after a sign-out in the same request', async () => {
-    const first = await useAppSession();
+    const first = await getAppSession();
     await first.update(login);
 
     startRequest();
-    const session = await useAppSession();
+    const session = await getAppSession();
     await session.clear();
     await session.update({ ...login, username: 'bob' });
 
     startRequest();
-    const after = await useAppSession();
+    const after = await getAppSession();
     expect(after.data.username).toBe('bob');
   });
 
   // Sealing is asynchronous, so a cookie write that finishes after a sign-out
   // must not put the signed-out session back.
   it('keeps a sign-out made while an update is still sealing', async () => {
-    const session = await useAppSession();
+    const session = await getAppSession();
     const pendingUpdate = session.update(login);
     await session.clear();
     await pendingUpdate;
 
     startRequest();
-    const after = await useAppSession();
+    const after = await getAppSession();
     expect(after.data.username).toBeUndefined();
   });
 
@@ -212,7 +212,7 @@ describe('useAppSession', () => {
     browserCookies.set('srec_session', legacyCookie);
     startRequest();
 
-    const session = await useAppSession();
+    const session = await getAppSession();
     expect(session.data).toEqual({
       username: 'alice',
       token: {

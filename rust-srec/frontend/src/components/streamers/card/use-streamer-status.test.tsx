@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { CredentialBlock, Streamer } from '@/api/schemas/streamer';
 import type { QueuedEntry } from '@/store/downloads';
@@ -141,6 +141,30 @@ describe('useStreamerStatus credential blocks', () => {
     expect(text(status(streamer({ state: 'NOT_FOUND' })).label)).toBe(
       'Streamer not found',
     );
+  });
+});
+
+describe('useStreamerStatus pause', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('counts down in an open tooltip', () => {
+    vi.useFakeTimers();
+    const paused = status(
+      streamer({
+        credential_blocked: null,
+        disabled_until: new Date(Date.now() + 30 * 60_000).toISOString(),
+      }),
+    );
+    const { container } = renderWithProviders(paused.tooltip);
+    expect(container).toHaveTextContent('in 30 minutes');
+
+    act(() => {
+      vi.advanceTimersByTime(10 * 60_000);
+    });
+
+    expect(container).toHaveTextContent('in 20 minutes');
   });
 });
 
