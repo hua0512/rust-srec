@@ -82,7 +82,7 @@ export function FilterChip({
       <Icon className="h-4 w-4" />
       <span className="whitespace-nowrap">{label}</span>
       {count !== undefined && (
-        <span className="tabular-nums opacity-70">{count}</span>
+        <span className="font-normal tabular-nums">{count}</span>
       )}
     </button>
   );

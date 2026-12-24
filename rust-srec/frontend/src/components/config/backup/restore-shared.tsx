@@ -85,7 +85,7 @@ function StatItem({
         <Badge
           variant="outline"
           className={cn(
-            'border-0 bg-background/50 font-mono text-xs',
+            'border-none bg-background/50 font-mono text-xs',
             STAT_CHANGE_COLORS[type],
           )}
         >

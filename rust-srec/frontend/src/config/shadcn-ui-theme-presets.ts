@@ -15,8 +15,8 @@ export const shadcnThemePresets: Record<string, ThemePreset> = {
         popover: 'oklch(1 0 0)',
         'popover-foreground': 'oklch(0.141 0.005 285.823)',
 
-        primary: 'oklch(0.646 0.222 41.116)',
-        'primary-foreground': 'oklch(0.98 0.016 73.684)',
+        primary: 'oklch(0.575 0.202 39)',
+        'primary-foreground': 'oklch(1 0 0)',
 
         secondary: 'oklch(0.967 0.001 286.375)',
         'secondary-foreground': 'oklch(0.21 0.006 285.885)',
@@ -42,8 +42,8 @@ export const shadcnThemePresets: Record<string, ThemePreset> = {
 
         sidebar: 'oklch(1 0 0)',
         'sidebar-foreground': 'oklch(0.141 0.005 285.823)',
-        'sidebar-primary': 'oklch(0.646 0.222 41.116)',
-        'sidebar-primary-foreground': 'oklch(0.98 0.016 73.684)',
+        'sidebar-primary': 'oklch(0.575 0.202 39)',
+        'sidebar-primary-foreground': 'oklch(1 0 0)',
         'sidebar-accent': 'oklch(0.967 0.001 286.375)',
         'sidebar-accent-foreground': 'oklch(0.21 0.006 285.885)',
         'sidebar-border': 'oklch(0.92 0.004 286.32)',
@@ -62,8 +62,9 @@ export const shadcnThemePresets: Record<string, ThemePreset> = {
         popover: 'oklch(0.21 0.006 285.885)',
         'popover-foreground': 'oklch(0.985 0 0)',
 
-        primary: 'oklch(0.705 0.213 47.604)',
-        'primary-foreground': 'oklch(0.98 0.016 73.684)',
+        primary: 'oklch(0.575 0.202 39)',
+        'primary-text': 'oklch(0.705 0.213 47.604)',
+        'primary-foreground': 'oklch(1 0 0)',
 
         secondary: 'oklch(0.274 0.006 286.033)',
         'secondary-foreground': 'oklch(0.985 0 0)',
@@ -90,7 +91,7 @@ export const shadcnThemePresets: Record<string, ThemePreset> = {
         sidebar: 'oklch(0.141 0.005 285.823)',
         'sidebar-foreground': 'oklch(0.985 0 0)',
         'sidebar-primary': 'oklch(0.705 0.213 47.604)',
-        'sidebar-primary-foreground': 'oklch(0.98 0.016 73.684)',
+        'sidebar-primary-foreground': 'oklch(1 0 0)',
         'sidebar-accent': 'oklch(0.274 0.006 286.033)',
         'sidebar-accent-foreground': 'oklch(0.985 0 0)',
         'sidebar-border': 'oklch(1 0 0 / 10%)',

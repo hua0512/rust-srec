@@ -423,28 +423,28 @@ function PipelineJobsPage() {
               title={<Trans>Processing</Trans>}
               value={stats?.processing_count}
               loading={isStatsLoading}
-              color="text-blue-500"
+              color="text-blue-600 dark:text-blue-400"
               icon={<Activity className="h-4 w-4 text-blue-500" />}
             />
             <StatCard
               title={<Trans>Completed</Trans>}
               value={stats?.completed_count}
               loading={isStatsLoading}
-              color="text-green-500"
+              color="text-green-600 dark:text-green-400"
               icon={<CheckCircle2 className="h-4 w-4 text-green-500" />}
             />
             <StatCard
               title={<Trans>Failed</Trans>}
               value={stats?.failed_count}
               loading={isStatsLoading}
-              color="text-red-500"
+              color="text-red-600 dark:text-red-400"
               icon={<XCircle className="h-4 w-4 text-red-500" />}
             />
             <StatCard
               title={<Trans>Avg. Duration</Trans>}
               value={stats?.avg_duration_secs}
               loading={isStatsLoading}
-              color="text-purple-500"
+              color="text-purple-600 dark:text-purple-400"
               icon={<Timer className="h-4 w-4 text-purple-500" />}
               formatValue={(secs) => formatLocalizedDuration(secs, i18n.locale)}
             />

@@ -68,3 +68,19 @@ it('selects no streamer of the previous filter while the next one loads', async 
   expect(screen.getByText('New').closest('[inert]')).toBeNull();
   await waitFor(() => expect(selectPage).toBeEnabled());
 });
+
+it('suggests changing filters only when a filter is active', async () => {
+  vi.mocked(listStreamers).mockResolvedValue({
+    items: [],
+    total: 0,
+    limit: 24,
+    offset: 0,
+  });
+  search.current = {};
+  const { rerender } = renderWithProviders(<Page />);
+  expect(await screen.findByText('No streamers yet')).toBeInTheDocument();
+
+  search.current = { state: 'LIVE' };
+  rerender(<Page />);
+  expect(await screen.findByText('No streamers found')).toBeInTheDocument();
+});

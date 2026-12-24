@@ -132,6 +132,14 @@ function StreamersPage() {
     Number(exceptionalStates.length > 0) +
     Number(sortOption !== 'default');
 
+  const hasActiveFilters =
+    debouncedSearch !== '' ||
+    platformFilter !== 'all' ||
+    templateFilter !== 'all' ||
+    stateFilter !== 'all' ||
+    priorityFilter !== 'all' ||
+    exceptionalStates.length > 0;
+
   // Handlers — selecting a primary state clears exceptional-state checkboxes and
   // vice versa (the two feed the same `state` query arg); every filter change
   // resets to the first page via `page: undefined`.
@@ -344,7 +352,7 @@ function StreamersPage() {
             <Select value={platformFilter} onValueChange={handlePlatformChange}>
               <SelectTrigger
                 aria-label={i18n._(msg`Platform`)}
-                className={`h-8 w-full rounded-full border-0 px-2.5 shadow-none transition-colors hover:bg-background/60 focus-visible:ring-2 sm:w-40 ${
+                className={`h-8 w-full rounded-full border-none px-2.5 shadow-none transition-colors hover:bg-background/60 focus-visible:ring-2 sm:w-40 ${
                   platformFilter === 'all'
                     ? 'text-muted-foreground dark:bg-transparent'
                     : 'bg-background text-foreground shadow-xs dark:bg-background'
@@ -378,7 +386,7 @@ function StreamersPage() {
             <Select value={templateFilter} onValueChange={handleTemplateChange}>
               <SelectTrigger
                 aria-label={i18n._(msg`Template`)}
-                className={`h-8 w-full rounded-full border-0 px-2.5 shadow-none transition-colors hover:bg-background/60 focus-visible:ring-2 sm:w-40 ${
+                className={`h-8 w-full rounded-full border-none px-2.5 shadow-none transition-colors hover:bg-background/60 focus-visible:ring-2 sm:w-40 ${
                   templateFilter === 'all'
                     ? 'text-muted-foreground dark:bg-transparent'
                     : 'bg-background text-foreground shadow-xs dark:bg-background'
@@ -684,12 +692,25 @@ function StreamersPage() {
             <PageEmptyState
               key="empty"
               icon={Users}
-              title={<Trans>No streamers found</Trans>}
+              title={
+                hasActiveFilters ? (
+                  <Trans>No streamers found</Trans>
+                ) : (
+                  <Trans>No streamers yet</Trans>
+                )
+              }
               help={
-                <Trans>
-                  Try adjusting your search or filters, or add a new streamer to
-                  start monitoring.
-                </Trans>
+                hasActiveFilters ? (
+                  <Trans>
+                    Try adjusting your search or filters, or add a new streamer
+                    to start monitoring.
+                  </Trans>
+                ) : (
+                  <Trans>
+                    Paste the address of a channel to record it whenever it goes
+                    live.
+                  </Trans>
+                )
               }
               action={
                 <Button

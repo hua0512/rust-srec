@@ -131,6 +131,22 @@ describe('ThemeSettingsSync', () => {
     expect(darkBlock).not.toContain('--primary');
   });
 
+  it('never leaves the default theme text color in another theme', () => {
+    // styles.css sets --primary-text for the default dark theme, so every other
+    // source of --primary has to replace it.
+    const darkBlock = () =>
+      styleEl()!.textContent!.split(':root:root.dark{')[1];
+
+    seedPersistedSettings({ preset: 'blue' });
+    render(<ThemeSettingsSync />);
+    const primary = /--primary:([^;]+);/.exec(darkBlock())![1];
+    expect(darkBlock()).toContain(`--primary-text:${primary};`);
+
+    useThemeSettings.getState().setPreset('orange');
+    useThemeSettings.getState().setOverride('--primary', '#ff00aa', 'dark');
+    expect(darkBlock()).toContain('--primary-text:#ff00aa;');
+  });
+
   it('rehydrates when another tab writes the settings key', () => {
     render(<ThemeSettingsSync />);
     expect(styleEl()).toBeNull(); // pristine

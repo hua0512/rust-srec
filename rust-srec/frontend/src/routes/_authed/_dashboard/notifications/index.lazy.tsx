@@ -290,7 +290,7 @@ function NotificationsPage() {
                       <Badge
                         variant={internalActive ? 'default' : 'secondary'}
                         className={cn(
-                          'text-[10px] font-bold uppercase tracking-wider px-2 py-0 h-5 border-none shadow-none',
+                          'text-[11px] font-semibold uppercase tracking-wider px-2 py-0 h-5 border-none shadow-none',
                           internalActive
                             ? 'bg-primary/20 text-primary hover:bg-primary/30'
                             : 'bg-muted/30 text-muted-foreground',
@@ -309,7 +309,7 @@ function NotificationsPage() {
                           <Trans>Browser Notifications</Trans>
                         )}
                       </h3>
-                      <div className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground/60">
+                      <div className="text-[11px] uppercase tracking-wider font-medium text-muted-foreground">
                         <Trans>Internal</Trans>
                       </div>
                     </div>

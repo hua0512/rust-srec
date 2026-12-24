@@ -50,7 +50,7 @@ the pipeline jobs. Re-run it after UI changes and commit the updated images.
 1. The backend starts with `AUTH_DISABLED=true` on a temporary SQLite database.
    The first start applies migrations, `seed.mjs` writes the demo data, and a
    second start loads it.
-   Streamers on Chinese platforms get Chinese chat words and gift names, and
+   Streamers on Chinese platforms get Chinese chat phrases and gift names, and
    the chat statistics and player shots show such a stream in the Chinese
    captures.
 2. `seed.mjs` then submits pipeline workflows through the REST API. Remux and

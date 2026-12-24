@@ -40,7 +40,6 @@ import {
   CardHeaderRow,
   CardIconTile,
   CardMenuButton,
-  CardMetaFooter,
   DecoratedCard,
 } from '@/components/shared/decorated-card';
 import { formatRelativeTime } from '@/lib/datetime';
@@ -186,7 +185,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
           <>
             <Badge
               variant={statusConfig.badgeVariant}
-              className="py-0 h-6 text-[10px] sm:text-xs"
+              className="py-0 h-6 text-[11px] sm:text-xs"
             >
               {statusLabel}
             </Badge>
@@ -304,7 +303,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
       />
 
       <CardContent className="relative pb-4 flex-1 z-10">
-        <p className="text-[10px] sm:text-xs text-muted-foreground/80 mb-3 sm:mb-4 leading-relaxed font-light truncate">
+        <p className="text-xs text-muted-foreground mb-3 sm:mb-4 leading-relaxed truncate">
           <Trans>Created</Trans>{' '}
           {mounted
             ? formatRelativeTime(new Date(pipeline.created_at), i18n.locale)
@@ -318,7 +317,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/50 border">
             <Layers className="h-3 w-3 text-muted-foreground" />
-            <span className="text-[10px] font-medium">
+            <span className="text-[11px] font-medium">
               {t(
                 i18n,
               )`${plural(pipeline.total_steps, { one: '# step', other: '# steps' })}`}
@@ -327,7 +326,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
           {pipeline.completed_steps > 0 && (
             <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-green-500/10 border border-green-500/20">
               <CheckCircle2 className="h-3 w-3 text-green-500" />
-              <span className="text-[10px] font-medium text-green-600 dark:text-green-400">
+              <span className="text-[11px] font-medium text-green-700 dark:text-green-400">
                 {t(
                   i18n,
                 )`${plural(pipeline.completed_steps, { one: '# done', other: '# done' })}`}
@@ -337,7 +336,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
           {nothingToDo > 0 && (
             <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted border border-border">
               <CircleDashed className="h-3 w-3 text-muted-foreground" />
-              <span className="text-[10px] font-medium text-muted-foreground">
+              <span className="text-[11px] font-medium text-muted-foreground">
                 {t(
                   i18n,
                 )`${plural(nothingToDo, { one: '# had nothing to do', other: '# had nothing to do' })}`}
@@ -347,7 +346,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
           {pipeline.failed_steps > 0 && (
             <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-red-500/10 border border-red-500/20">
               <XCircle className="h-3 w-3 text-red-500" />
-              <span className="text-[10px] font-medium text-red-600 dark:text-red-400">
+              <span className="text-[11px] font-medium text-red-700 dark:text-red-400">
                 {t(
                   i18n,
                 )`${plural(pipeline.failed_steps, { one: '# failed', other: '# failed' })}`}
@@ -367,23 +366,12 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
         {/* Failed indicator */}
         {isFailed && (
           <div className="mt-3 p-2 rounded-md bg-red-500/10 border border-red-500/20">
-            <p className="text-[10px] text-red-500 line-clamp-2">
+            <p className="text-[11px] text-red-700 dark:text-red-400 line-clamp-2">
               <Trans>Pipeline has failed jobs. Click to view details.</Trans>
             </p>
           </div>
         )}
       </CardContent>
-
-      <CardMetaFooter>
-        <span className="font-mono opacity-50">
-          {t(
-            i18n,
-          )`${plural(pipeline.total_steps, { one: '# step', other: '# steps' })}`}
-        </span>
-        <span className="font-mono opacity-50">
-          {(pipeline.progress_percent || 0).toFixed(1)}%
-        </span>
-      </CardMetaFooter>
     </DecoratedCard>
   );
 }, arePropsEqual);

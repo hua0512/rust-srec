@@ -73,7 +73,7 @@ export function EditableCombobox({
     <div
       {...containerProps}
       className={cn(
-        'flex h-10 overflow-hidden rounded-xl border border-border/50 bg-background/50 transition-all focus-within:border-ring focus-within:bg-background focus-within:ring-[3px] focus-within:ring-ring/50',
+        'flex h-10 overflow-hidden rounded-xl border border-border/50 bg-background/50 transition-all focus-within:border-ring focus-within:bg-background focus-within:ring-[3px] focus-within:ring-ring/50 has-aria-invalid:border-destructive',
         className,
       )}
     >
@@ -93,7 +93,7 @@ export function EditableCombobox({
           onInputChange(nextValue);
         }}
         placeholder={placeholder}
-        className="h-full flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:border-0 focus-visible:ring-0"
+        className="h-full flex-1 rounded-none border-none bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
       />
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>

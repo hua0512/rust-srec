@@ -170,10 +170,15 @@ async function capturePage(page, base, shot, theme, locale, seed) {
     ])`,
   );
   await sleep(shot.settle ?? 1500);
-  // `clip` crops the capture to one element, such as a dialog.
+  // `clip` crops the capture to one element, such as a dialog, in whole
+  // pixels: the frame around it takes its viewport size from the crop.
   const clip = shot.clip
     ? await page.eval(
-        `(() => { const r = document.querySelector(${JSON.stringify(shot.clip)}).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, scale: 1 }; })()`,
+        `(() => {
+          const r = document.querySelector(${JSON.stringify(shot.clip)}).getBoundingClientRect();
+          const x = Math.ceil(r.x), y = Math.ceil(r.y);
+          return { x, y, width: Math.floor(r.right) - x, height: Math.floor(r.bottom) - y, scale: 1 };
+        })()`,
       )
     : undefined;
   const { data } = await page.send('Page.captureScreenshot', { format: 'png', clip });
@@ -376,6 +381,10 @@ async function main() {
       console.log('wrote social-preview.png');
     }
     page.close();
+  } catch (err) {
+    // With --keep the servers stay up after a failure, so report it now.
+    if (opts.keep) console.error(err);
+    throw err;
   } finally {
     await browser?.close();
     browser = undefined;

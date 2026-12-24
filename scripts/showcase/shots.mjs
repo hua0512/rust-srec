@@ -22,11 +22,11 @@ const loaded = (selector) =>
 
 const PRELUDE = 'const sleep = (ms) => new Promise((r) => setTimeout(r, ms));';
 
-// Scrolls the element whose text is `text` to the top of the viewport.
-const scrollToHeading = (text, offset = 96) => `${PRELUDE}
-  const el = [...document.querySelectorAll('main h1, main h2, main h3, main [data-slot=card-title]')]
-    .find((e) => e.textContent.trim() === ${JSON.stringify(text)});
-  if (!el) throw new Error('heading not found: ' + ${JSON.stringify(text)});
+// Scrolls the innermost element whose text is `text` to the top of the viewport.
+const scrollToText = (text, offset = 96) => `${PRELUDE}
+  const el = [...document.querySelectorAll('main *')]
+    .findLast((e) => e.textContent.trim() === ${JSON.stringify(text)});
+  if (!el) throw new Error('text not found: ' + ${JSON.stringify(text)});
   const scroller = (() => {
     for (let p = el.parentElement; p; p = p.parentElement) {
       const o = getComputedStyle(p).overflowY;
@@ -58,7 +58,7 @@ export const SHOTS = [
     title: { en: 'Session', 'zh-CN': '会话' },
     ready: ({ locale }) =>
       `${loaded('main [data-slot=card]')} && !!document.querySelector('main button[aria-label="${TEXT[locale].play}"]')`,
-    prepare: ({ locale }) => scrollToHeading(TEXT[locale].sessionPreview),
+    prepare: ({ locale }) => scrollToText(TEXT[locale].sessionPreview),
   },
   {
     name: 'danmu-stats',
@@ -66,7 +66,7 @@ export const SHOTS = [
     path: featuredSession,
     title: { en: 'Session', 'zh-CN': '会话' },
     ready: loaded('main svg.recharts-surface'),
-    prepare: ({ locale }) => scrollToHeading(TEXT[locale].danmuStatistics),
+    prepare: ({ locale }) => scrollToText(TEXT[locale].danmuStatistics),
     settle: 2500,
   },
   {

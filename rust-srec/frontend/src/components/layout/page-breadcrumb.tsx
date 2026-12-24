@@ -10,6 +10,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { cn } from '@/lib/utils';
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,6 +43,14 @@ export function PageBreadcrumb() {
   // parameter) have the same segments.
   const pathSegments = page?.pathname.split('/').filter(Boolean) ?? [];
   const routeSegments = page?.fullPath.split('/').filter(Boolean) ?? [];
+
+  const hasPage = (index: number) =>
+    `/${routeSegments.slice(0, index + 1).join('/')}` in routesByPath;
+  // Phones have room for the current page and the nearest page above it.
+  const lastIndex = pathSegments.length - 1;
+  const parentIndex = pathSegments
+    .map((_, index) => index < lastIndex && hasPage(index))
+    .lastIndexOf(true);
 
   const BREADCRUMB_NAME_MAP: Record<string, ReactNode> = {
     dashboard: <Trans>Dashboard</Trans>,
@@ -85,9 +94,9 @@ export function PageBreadcrumb() {
   };
 
   return (
-    <Breadcrumb className="hidden sm:block">
-      <BreadcrumbList>
-        <BreadcrumbItem>
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="flex-nowrap sm:flex-wrap">
+        <BreadcrumbItem className="hidden sm:inline-flex">
           <BreadcrumbLink asChild>
             <Link to="/dashboard">
               <Trans>Home</Trans>
@@ -95,24 +104,36 @@ export function PageBreadcrumb() {
           </BreadcrumbLink>
         </BreadcrumbItem>
         {pathSegments.map((segment, index) => {
-          const isLast = index === pathSegments.length - 1;
+          const isLast = index === lastIndex;
           const href = `/${pathSegments.slice(0, index + 1).join('/')}`;
-          const hasPage =
-            `/${routeSegments.slice(0, index + 1).join('/')}` in routesByPath;
           const breadcrumbName = BREADCRUMB_NAME_MAP[segment] ?? (
             <SegmentLabel segment={segment} />
           );
 
           return (
             <Fragment key={href}>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
+              <BreadcrumbSeparator
+                className={cn(
+                  !(isLast && parentIndex >= 0) && 'hidden sm:block',
+                )}
+              />
+              <BreadcrumbItem
+                className={cn(
+                  'min-w-0',
+                  // The current page gives up space only after its parent: even a
+                  // fraction of a pixel less would cut its name off.
+                  !isLast && 'shrink-[9999]',
+                  !isLast && index !== parentIndex && 'hidden sm:inline-flex',
+                )}
+              >
                 {isLast ? (
-                  <BreadcrumbPage>{breadcrumbName}</BreadcrumbPage>
-                ) : !hasPage ? (
+                  <BreadcrumbPage className="truncate">
+                    {breadcrumbName}
+                  </BreadcrumbPage>
+                ) : !hasPage(index) ? (
                   breadcrumbName
                 ) : (
-                  <BreadcrumbLink asChild>
+                  <BreadcrumbLink asChild className="truncate">
                     <Link to={href}>{breadcrumbName}</Link>
                   </BreadcrumbLink>
                 )}

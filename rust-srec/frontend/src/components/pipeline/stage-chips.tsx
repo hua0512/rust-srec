@@ -24,13 +24,13 @@ export function StageChips({
         <Badge
           key={stage}
           variant="outline"
-          className="h-4 px-1.5 text-[9px] font-medium text-muted-foreground"
+          className="h-5 px-1.5 text-[11px] font-medium text-muted-foreground"
         >
           {i18n._(STAGE_LABELS[stage])}
         </Badge>
       ))}
       {stages.includes('segment') && skipsAtSegment.length > 0 && (
-        <span className="text-[9px] text-muted-foreground/70">
+        <span className="text-[11px] text-muted-foreground">
           <Trans>Skips {formatKinds(i18n, skipsAtSegment)} files</Trans>
         </span>
       )}

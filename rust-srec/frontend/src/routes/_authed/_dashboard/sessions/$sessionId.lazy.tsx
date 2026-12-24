@@ -592,7 +592,7 @@ function SessionDetailPage() {
                       seekRequest={playingTarget?.seekRequest}
                       danmuUrl={playingDanmuUrl}
                       onRemove={() => setPlayingTarget(null)}
-                      className="w-full h-auto border-0 rounded-none bg-card shadow-none"
+                      className="w-full h-auto border-none rounded-none bg-card shadow-none"
                       contentClassName="min-h-0 flex-none aspect-video w-full"
                     />
                   </Suspense>

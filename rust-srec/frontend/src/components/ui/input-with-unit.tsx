@@ -198,7 +198,7 @@ export function InputWithUnit({
   return (
     <div
       className={cn(
-        'flex h-10 items-center rounded-lg border border-border/70 bg-background/80 shadow-none ring-offset-background transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50',
+        'flex h-10 items-center rounded-lg border border-border/70 bg-background/80 shadow-none ring-offset-background transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 has-aria-invalid:border-destructive',
         className,
       )}
       {...props}
@@ -206,7 +206,7 @@ export function InputWithUnit({
       <Input
         type="number"
         className={cn(
-          'h-full min-w-0 flex-1 rounded-r-none border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0',
+          'h-full min-w-0 flex-1 rounded-r-none border-none bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent',
           inputClassName,
         )}
         // A label or description given to the component names the number it edits.
@@ -223,7 +223,7 @@ export function InputWithUnit({
       />
       <div className="h-4 w-[1px] bg-border shrink-0" />
       <Select value={currentUnitValue} onValueChange={handleUnitChange}>
-        <SelectTrigger className="h-full w-auto shrink-0 gap-1 rounded-l-none border-0 px-2.5 shadow-none hover:bg-muted/50 focus:ring-0 focus:ring-offset-0">
+        <SelectTrigger className="h-full w-auto shrink-0 gap-1 rounded-l-none border-none px-2.5 shadow-none hover:bg-muted/50 focus:ring-0 focus:ring-offset-0">
           <SelectValue placeholder={i18n._(msg`Unit`)} />
         </SelectTrigger>
         <SelectContent align="end">

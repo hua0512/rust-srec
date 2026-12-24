@@ -103,7 +103,11 @@
 - Fixed the speeds of direct downloads freezing when the live connection is lost, durations being shown as `1m 60s` and long lists appearing seconds late.
 - Fixed streamer cards showing outdated times in their tooltips, and batch actions reaching streamers of the previous filter while the new list was loading.
 - Fixed the chosen language being forgotten after 30 days, and a theme change sometimes being undone.
-- Fixed breadcrumbs linking to pages that do not exist, and **Downloads** and **Recipes** not being translated in them.
+- Fixed breadcrumbs linking to pages that do not exist, and **Downloads** and **Recipes** not being translated in them. On phones, the header now also shows the current page and a link to the one above it.
+- Fixed hard-to-read text: the buttons of the default theme are a deeper orange, so their white labels stand out, and the small text on **Notification Events**, **Jobs**, **Workflows**, **Action presets**, **Platforms** and **Outputs** is larger and has more contrast. **View Details** on a notification event no longer appears only on hover.
+- Fixed platform cards cutting off the names of their settings. They now also show the interval that a platform inherits, such as `Default (60s)`.
+- Fixed **Preferred Qualities** and similar fields showing a second box inside the field, and the tabs of a streamer filling much of the screen on phones.
+- Fixed **Streamers** suggesting to change the filters when no streamer has been added yet.
 
 ## Monitoring and maintenance
 

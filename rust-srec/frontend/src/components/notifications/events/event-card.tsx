@@ -28,8 +28,8 @@ const getPriorityStyles = (priority: number) => {
       bg: 'bg-orange-500/5 dark:bg-orange-500/10',
       border: 'border-orange-500/20 group-hover:border-orange-500/40',
       badge:
-        'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20',
-      icon: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
+        'bg-orange-500/10 text-orange-800 dark:text-orange-400 border-orange-500/20',
+      icon: 'bg-orange-500/10 text-orange-700 dark:text-orange-400',
       glow: 'group-hover:shadow-[0_0_20px_rgba(249,115,22,0.15)]',
       flare: 'from-orange-500/20 to-transparent',
     };
@@ -39,8 +39,8 @@ const getPriorityStyles = (priority: number) => {
       bg: 'bg-blue-500/5 dark:bg-blue-500/10',
       border: 'border-blue-500/20 group-hover:border-blue-500/40',
       badge:
-        'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-      icon: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+        'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20',
+      icon: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
       glow: 'group-hover:shadow-[0_0_20px_rgba(59,130,246,0.15)]',
       flare: 'from-blue-500/20 to-transparent',
     };
@@ -50,8 +50,8 @@ const getPriorityStyles = (priority: number) => {
       bg: 'bg-slate-500/5 dark:bg-slate-500/10',
       border: 'border-slate-500/20 group-hover:border-slate-500/40',
       badge:
-        'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
-      icon: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
+        'bg-slate-500/10 text-slate-700 dark:text-slate-400 border-slate-500/20',
+      icon: 'bg-slate-500/10 text-slate-700 dark:text-slate-400',
       glow: 'group-hover:shadow-[0_0_20px_rgba(100,116,139,0.15)]',
       flare: 'from-slate-500/20 to-transparent',
     };
@@ -85,7 +85,7 @@ export const EventCard = memo(({ event, onViewDetails }: EventCardProps) => {
         styles.border,
         styles.glow,
         event.priority >= 7 && styles.bg,
-        event.read ? 'opacity-70 grayscale-[0.2]' : 'ring-1 ring-primary/5',
+        !event.read && 'ring-1 ring-primary/5',
       )}
     >
       {/* Background Flare */}
@@ -118,7 +118,7 @@ export const EventCard = memo(({ event, onViewDetails }: EventCardProps) => {
               <Badge
                 variant="outline"
                 className={cn(
-                  'text-[9px] font-bold uppercase tracking-widest px-1.5 h-4 border-none shadow-none',
+                  'text-[11px] font-semibold uppercase tracking-wider px-1.5 h-5 border-none shadow-none',
                   styles.badge,
                 )}
               >
@@ -132,16 +132,16 @@ export const EventCard = memo(({ event, onViewDetails }: EventCardProps) => {
         </div>
 
         <div className="flex flex-col items-end gap-1">
-          <span className="text-[10px] font-bold text-muted-foreground/60 tabular-nums tracking-tighter uppercase">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {formatRelativeTime(new Date(event.created_at), i18n.locale)}
           </span>
           {event.streamer_id ? (
-            <div className="flex items-center gap-1 text-[9px] font-medium text-muted-foreground/40 bg-muted/20 px-1.5 py-0.5 rounded-full border border-border/10">
+            <div className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground bg-muted/20 px-1.5 py-0.5 rounded-full border border-border/10">
               <Globe className="h-2.5 w-2.5" />
               <span className="truncate max-w-20">{event.streamer_id}</span>
             </div>
           ) : (
-            <div className="flex items-center gap-1 text-[9px] font-medium text-muted-foreground/30 bg-muted/10 px-1.5 py-0.5 rounded-full">
+            <div className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground bg-muted/10 px-1.5 py-0.5 rounded-full">
               <Activity className="h-2.5 w-2.5" />
               <Trans>SYSTEM</Trans>
             </div>
@@ -149,19 +149,19 @@ export const EventCard = memo(({ event, onViewDetails }: EventCardProps) => {
         </div>
       </div>
 
-      <div className="flex-1 space-y-4">
+      <div className="flex flex-1 flex-col justify-between gap-2">
         <div className="relative">
           <PayloadPreview payload={event.payload} />
         </div>
 
-        <div className="flex items-center justify-end pt-2 opacity-100 md:opacity-0 md:translate-y-2 md:group-hover:opacity-100 md:group-hover:translate-y-0 md:group-focus-within:opacity-100 md:group-focus-within:translate-y-0 transition-all duration-300">
+        <div className="flex justify-end">
           <Button
             size="sm"
             variant="ghost"
             onClick={() => onViewDetails(event)}
-            className="h-8 gap-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-primary/10 hover:text-primary"
+            className="-mr-2 -mb-2 h-8 gap-2 rounded-xl text-xs font-medium hover:bg-primary/10 hover:text-primary"
           >
-            <Trans>Interact</Trans>
+            <Trans>View Details</Trans>
             <Link2 className="h-3 w-3" />
           </Button>
         </div>

@@ -96,7 +96,7 @@ export function IoFlowChip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border border-border/50 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-md border border-border/50 bg-muted/40 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground whitespace-nowrap',
         className,
       )}
     >

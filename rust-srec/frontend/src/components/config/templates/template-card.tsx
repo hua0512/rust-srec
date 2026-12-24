@@ -134,7 +134,7 @@ export function TemplateCard({ template, onEdit, onClone }: TemplateCardProps) {
           title={template.name}
           subtitle={
             template.stream_selection_config && (
-              <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
+              <div className="flex items-center gap-1 text-blue-700 dark:text-blue-400">
                 <Filter className="w-3 h-3" />
                 <span>
                   <Trans>Filters</Trans>
@@ -176,7 +176,7 @@ export function TemplateCard({ template, onEdit, onClone }: TemplateCardProps) {
               value={
                 (template.download_engine &&
                   engineLabel(template.download_engine, engines)) || (
-                  <span className="opacity-50">
+                  <span className="text-muted-foreground">
                     <Trans>default</Trans>
                   </span>
                 )
@@ -188,7 +188,7 @@ export function TemplateCard({ template, onEdit, onClone }: TemplateCardProps) {
               label={<Trans>Format</Trans>}
               value={
                 template.output_file_format || (
-                  <span className="opacity-50">
+                  <span className="text-muted-foreground">
                     <Trans>default</Trans>
                   </span>
                 )
@@ -209,7 +209,7 @@ export function TemplateCard({ template, onEdit, onClone }: TemplateCardProps) {
                     {streamersLabel}
                   </Link>
                 ) : (
-                  <span className="opacity-50">
+                  <span className="text-muted-foreground">
                     <Trans>No streamers</Trans>
                   </span>
                 )
@@ -227,12 +227,10 @@ export function TemplateCard({ template, onEdit, onClone }: TemplateCardProps) {
         </CardContent>
 
         <CardMetaFooter>
-          <span className="opacity-50">
+          <span>
             {formatDate(i18n.locale, new Date(template.updated_at || 0))}
           </span>
-          <span className="font-mono opacity-50">
-            #{template.id.slice(0, 8)}
-          </span>
+          <span className="font-mono">#{template.id.slice(0, 8)}</span>
         </CardMetaFooter>
       </DecoratedCard>
 

@@ -14,7 +14,7 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. placeholder {0}: pipeline.session_id.substring(0, 8)
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:313
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:312
 msgid " - Session: {0}"
 msgstr " - Session: {0}"
 
@@ -146,7 +146,7 @@ msgid "{0, plural, one {# component needs attention} other {# components need at
 msgstr "{0, plural, one {# component needs attention} other {# components need attention}}"
 
 #. placeholder {0}: pipeline.completed_steps
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:331
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:330
 msgid "{0, plural, one {# done} other {# done}}"
 msgstr "{0, plural, one {# done} other {# done}}"
 
@@ -161,7 +161,7 @@ msgid "{0, plural, one {# failed upload} other {# failed uploads}}"
 msgstr "{0, plural, one {# failed upload} other {# failed uploads}}"
 
 #. placeholder {0}: pipeline.failed_steps
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:351
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:350
 msgid "{0, plural, one {# failed} other {# failed}}"
 msgstr "{0, plural, one {# failed} other {# failed}}"
 
@@ -237,8 +237,7 @@ msgstr "{0, plural, one {# selected} other {# selected}}"
 #. placeholder {0}: steps.length
 #. placeholder {0}: workflowInfo.dag.steps.length
 #: src/components/config/shared/pipeline-stage-card.tsx:275
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:321
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:543
 #: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
@@ -594,7 +593,7 @@ msgstr "{multiThreadStreams} streams"
 msgid "{name} fixing is off, so these settings have no effect."
 msgstr "{name} fixing is off, so these settings have no effect."
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:341
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:340
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:287
 msgid "{nothingToDo, plural, one {# had nothing to do} other {# had nothing to do}}"
 msgstr "{nothingToDo, plural, one {# had nothing to do} other {# had nothing to do}}"
@@ -713,11 +712,11 @@ msgstr "{succeeded, plural, one {Processed # pipeline} other {Processed # pipeli
 msgid "{succeeded, plural, one {Processed # pipeline} other {Processed # pipelines}}; {failed} failed"
 msgstr "{succeeded, plural, one {Processed # pipeline} other {Processed # pipelines}}; {failed} failed"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:269
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:277
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}"
 msgstr "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:276
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:284
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}; {failed} failed"
 msgstr "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}; {failed} failed"
 
@@ -959,7 +958,7 @@ msgid "A recording keeps using the account it started with."
 msgstr "A recording keeps using the account it started with."
 
 #. placeholder {0}: template.name
-#: src/components/config/templates/template-card.tsx:272
+#: src/components/config/templates/template-card.tsx:270
 msgid "A streamer that used \"{0}\" is still being removed. Try again in a moment."
 msgstr "A streamer that used \"{0}\" is still being removed. Try again in a moment."
 
@@ -1083,7 +1082,7 @@ msgstr "Account unavailable"
 msgid "Accounts"
 msgstr "Accounts"
 
-#: src/components/config/platforms/platform-card.tsx:80
+#: src/components/config/platforms/platform-card.tsx:102
 msgctxt "platform badge"
 msgid "Accounts"
 msgstr "Accounts"
@@ -1128,7 +1127,7 @@ msgstr "Action is required"
 #: src/components/config/backup/restore-shared.tsx:183
 #: src/components/config/backup/restore-shared.tsx:188
 #: src/components/config/backup/restore-shared.tsx:193
-#: src/components/layout/page-breadcrumb.tsx:77
+#: src/components/layout/page-breadcrumb.tsx:86
 #: src/components/pipeline/workflows/step-library.tsx:752
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:88
@@ -1419,8 +1418,8 @@ msgid "Add stream room and Web UI quick-open links below cards."
 msgstr "Add stream room and Web UI quick-open links below cards."
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:841
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:700
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:716
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:721
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:737
 msgid "Add Streamer"
 msgstr "Add Streamer"
 
@@ -1624,7 +1623,7 @@ msgstr "All files from stream"
 msgid "All Levels"
 msgstr "All Levels"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:368
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:376
 msgid "All Platforms"
 msgstr "All Platforms"
 
@@ -1640,7 +1639,7 @@ msgstr "All selected accounts need a new login. Log in again to one of them or r
 msgid "All stream files"
 msgstr "All stream files"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:402
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:410
 msgid "All Templates"
 msgstr "All Templates"
 
@@ -1794,7 +1793,7 @@ msgstr "Any header change splits whenever the stream header bytes change, which 
 msgid "Any language"
 msgstr "Any language"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:489
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:497
 msgid "Any priority"
 msgstr "Any priority"
 
@@ -1810,7 +1809,7 @@ msgstr "API key created"
 msgid "API key revoked"
 msgstr "API key revoked"
 
-#: src/components/layout/page-breadcrumb.tsx:66
+#: src/components/layout/page-breadcrumb.tsx:75
 #: src/components/sidebar/settings-menu.tsx:103
 #: src/components/sidebar/user-menu.tsx:123
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:157
@@ -1853,7 +1852,7 @@ msgstr "App uses anonymous playback. Web is retained for compatibility. Audio on
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/components/layout/page-breadcrumb.tsx:72
+#: src/components/layout/page-breadcrumb.tsx:81
 #: src/components/sidebar/settings-menu.tsx:135
 msgid "Appearance & Language"
 msgstr "Appearance & Language"
@@ -1951,7 +1950,7 @@ msgid "Arctic · Polar night"
 msgstr "Arctic · Polar night"
 
 #. placeholder {0}: template.name
-#: src/components/config/templates/template-card.tsx:277
+#: src/components/config/templates/template-card.tsx:275
 msgid "Are you sure you want to delete the template \"{0}\"? This action cannot be undone."
 msgstr "Are you sure you want to delete the template \"{0}\"? This action cannot be undone."
 
@@ -2394,7 +2393,7 @@ msgstr "Background"
 msgid "Backoff Multiplier"
 msgstr "Backoff Multiplier"
 
-#: src/components/layout/page-breadcrumb.tsx:62
+#: src/components/layout/page-breadcrumb.tsx:71
 msgid "Backup"
 msgstr "Backup"
 
@@ -2868,7 +2867,7 @@ msgstr "Bytes"
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:168
 #: src/components/config/engines/engines-panel.tsx:308
 #: src/components/config/global/backup-restore-card.tsx:439
-#: src/components/config/templates/template-card.tsx:286
+#: src/components/config/templates/template-card.tsx:284
 #: src/components/credentials/delete-profile-dialog.tsx:146
 #: src/components/downloads/quick-download-bar.tsx:607
 #: src/components/downloads/retry-download-dialog.tsx:378
@@ -2881,9 +2880,9 @@ msgstr "Bytes"
 #: src/components/pipeline/interrupted-output-list.tsx:259
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:118
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:176
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:223
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:246
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:287
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:222
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:245
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:286
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:97
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:63
 #: src/components/pipeline/presets/editor/preset-hero.tsx:385
@@ -2919,7 +2918,7 @@ msgstr "Cancel Execution"
 msgid "Cancel Pipeline"
 msgstr "Cancel Pipeline"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:229
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:228
 msgid "Cancel Pipeline?"
 msgstr "Cancel Pipeline?"
 
@@ -3030,7 +3029,7 @@ msgstr "CDN"
 msgid "Change"
 msgstr "Change"
 
-#: src/components/layout/page-breadcrumb.tsx:53
+#: src/components/layout/page-breadcrumb.tsx:62
 #: src/components/sidebar/user-menu.tsx:129
 #: src/routes/_authed/change-password.lazy.tsx:163
 #: src/routes/_authed/change-password.lazy.tsx:279
@@ -3385,7 +3384,7 @@ msgstr "Cleanup"
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:263
 #: src/components/sidebar/mode-toggle.tsx:209
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:220
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:459
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:467
 msgid "Clear"
 msgstr "Clear"
 
@@ -3484,7 +3483,7 @@ msgstr "Cloning..."
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:587
 #: src/components/config/global/backup-restore-card.tsx:430
-#: src/components/config/templates/template-card.tsx:253
+#: src/components/config/templates/template-card.tsx:251
 #: src/components/credentials/delete-profile-dialog.tsx:123
 #: src/components/notifications/browser-channel-dialog.tsx:206
 #: src/components/notifications/desktop-channel-dialog.tsx:231
@@ -4374,7 +4373,7 @@ msgstr "CQ (Constant Quality)"
 
 #: src/components/config/engines/engine-editor.tsx:216
 #: src/components/config/templates/template-editor.tsx:209
-#: src/components/layout/page-breadcrumb.tsx:83
+#: src/components/layout/page-breadcrumb.tsx:92
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:531
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:404
@@ -4518,7 +4517,7 @@ msgid "Create your own editable copy of \"{0}\" without changing the built-in pr
 msgstr "Create your own editable copy of \"{0}\" without changing the built-in preset."
 
 #: src/components/config/backup/restore-shared.tsx:68
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:308
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:307
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:295
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:557
 msgid "Created"
@@ -4864,7 +4863,7 @@ msgstr "Danmaku (Live Stream Full Archive)"
 msgid "Danmaku to ASS Subtitles"
 msgstr "Danmaku to ASS Subtitles"
 
-#: src/components/config/platforms/platform-card.tsx:70
+#: src/components/config/platforms/platform-card.tsx:92
 #: src/components/config/shared-config-editor.tsx:406
 msgid "Danmu"
 msgstr "Danmu"
@@ -4923,7 +4922,7 @@ msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "Dark"
 
-#: src/components/layout/page-breadcrumb.tsx:47
+#: src/components/layout/page-breadcrumb.tsx:56
 #: src/lib/menu-list.ts:48
 msgid "Dashboard"
 msgstr "Dashboard"
@@ -4986,19 +4985,19 @@ msgstr "Decryption Keys"
 msgid "Decrypts MPEG-DASH and HLS fMP4 streams using keys you provide. Applies to both DASH and HLS downloads."
 msgstr "Decrypts MPEG-DASH and HLS fMP4 streams using keys you provide. Applies to both DASH and HLS downloads."
 
-#: src/components/config/platforms/platform-card.tsx:39
 #: src/components/config/templates/template-card.tsx:180
 #: src/components/config/templates/template-card.tsx:192
 msgid "default"
 msgstr "default"
 
+#: src/components/config/platforms/platform-card.tsx:66
 #: src/components/pipeline/presets/processors/video-encoding.ts:66
 #: src/components/pipeline/presets/processors/video-encoding.ts:82
 #: src/components/pipeline/presets/processors/video-encoding.ts:90
 #: src/components/pipeline/presets/processors/video-encoding.ts:96
 #: src/components/pipeline/presets/processors/video-encoding.ts:105
 #: src/components/player/stream-info-card.tsx:47
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:528
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:536
 msgid "Default"
 msgstr "Default"
 
@@ -5008,6 +5007,7 @@ msgid "Default"
 msgstr "Default"
 
 #: src/components/config/engines/forms/setting-fields.tsx:103
+#: src/components/config/platforms/platform-card.tsx:68
 msgid "Default ({fallback})"
 msgstr "Default ({fallback})"
 
@@ -5124,7 +5124,7 @@ msgstr "Delay between the re-checks used to confirm a streamer has really gone o
 #: src/components/config/backup/cloud-backup-panel.tsx:1028
 #: src/components/config/engines/engines-panel.tsx:314
 #: src/components/config/templates/template-card.tsx:164
-#: src/components/config/templates/template-card.tsx:295
+#: src/components/config/templates/template-card.tsx:293
 #: src/components/credentials/account-row.tsx:312
 #: src/components/credentials/delete-profile-dialog.tsx:153
 #: src/components/downloads/download-card.tsx:296
@@ -5134,8 +5134,8 @@ msgstr "Delay between the re-checks used to confirm a streamer has really gone o
 #: src/components/notifications/channel-card.tsx:184
 #: src/components/pipeline/interrupted-output-list.tsx:200
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:182
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:267
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:293
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:266
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:292
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:106
 #: src/components/pipeline/outputs/output-batch-action-bar.tsx:62
 #: src/components/pipeline/outputs/output-card.tsx:239
@@ -5232,7 +5232,7 @@ msgstr "Delete originals after converting"
 msgid "Delete outputs?"
 msgstr "Delete outputs?"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:275
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:274
 msgid "Delete Pipeline?"
 msgstr "Delete Pipeline?"
 
@@ -5307,7 +5307,7 @@ msgstr "Delete Source XML"
 msgid "Delete streamer"
 msgstr "Delete streamer"
 
-#: src/components/config/templates/template-card.tsx:268
+#: src/components/config/templates/template-card.tsx:266
 msgid "Delete Template"
 msgstr "Delete Template"
 
@@ -5462,7 +5462,7 @@ msgstr "Description is managed by the system"
 msgid "Deselect All"
 msgstr "Deselect All"
 
-#: src/components/layout/page-breadcrumb.tsx:69
+#: src/components/layout/page-breadcrumb.tsx:78
 #: src/components/sidebar/settings-menu.tsx:142
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:191
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:521
@@ -5957,7 +5957,7 @@ msgstr "Downloading"
 msgid "Downloading..."
 msgstr "Downloading..."
 
-#: src/components/layout/page-breadcrumb.tsx:60
+#: src/components/layout/page-breadcrumb.tsx:69
 #: src/lib/menu-list.ts:72
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:402
 msgid "Downloads"
@@ -6234,11 +6234,11 @@ msgstr "Earlier files are still being finalized, so the cut was not made. Record
 msgid "Earlier steps pass no files on, so it receives nothing to work on."
 msgstr "Earlier steps pass no files on, so it receives nothing to work on."
 
-#: src/components/config/platforms/platform-card.tsx:93
+#: src/components/config/platforms/platform-card.tsx:115
 #: src/components/config/templates/template-card.tsx:152
 #: src/components/credentials/account-row.tsx:232
 #: src/components/credentials/account-row.tsx:290
-#: src/components/layout/page-breadcrumb.tsx:84
+#: src/components/layout/page-breadcrumb.tsx:93
 #: src/components/logging/module-log-levels-card.tsx:1326
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:106
@@ -6420,7 +6420,7 @@ msgstr "Endpoint"
 msgid "Endpoint Configuration"
 msgstr "Endpoint Configuration"
 
-#: src/components/config/platforms/platform-card.tsx:129
+#: src/components/config/platforms/platform-card.tsx:146
 #: src/components/config/templates/template-card.tsx:175
 msgid "Engine"
 msgstr "Engine"
@@ -6474,7 +6474,7 @@ msgstr "Engine, Output & Workflow"
 #: src/components/config/backup/restore-shared.tsx:155
 #: src/components/config/engines/engines-panel.tsx:361
 #: src/components/config/templates/template-editor.tsx:251
-#: src/components/layout/page-breadcrumb.tsx:63
+#: src/components/layout/page-breadcrumb.tsx:72
 #: src/components/sidebar/settings-menu.tsx:85
 msgid "Engines"
 msgstr "Engines"
@@ -6678,7 +6678,7 @@ msgstr "Event Type"
 msgid "Event Types"
 msgstr "Event Types"
 
-#: src/components/layout/page-breadcrumb.tsx:58
+#: src/components/layout/page-breadcrumb.tsx:67
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:207
 msgid "Events"
 msgstr "Events"
@@ -6716,7 +6716,7 @@ msgstr "Example output"
 msgid "Examples:"
 msgstr "Examples:"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:555
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:563
 msgid "Exceptional states"
 msgstr "Exceptional states"
 
@@ -6772,7 +6772,7 @@ msgstr "Execution Settings"
 msgid "Execution time (default)"
 msgstr "Execution time (default)"
 
-#: src/components/layout/page-breadcrumb.tsx:74
+#: src/components/layout/page-breadcrumb.tsx:83
 msgid "Executions"
 msgstr "Executions"
 
@@ -7248,7 +7248,7 @@ msgstr "Failed to load recipes"
 msgid "Failed to load sessions"
 msgstr "Failed to load sessions"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:630
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:638
 msgid "Failed to load streamers"
 msgstr "Failed to load streamers"
 
@@ -7304,7 +7304,7 @@ msgstr "Failed to probe stream URL"
 msgid "Failed to process selected pipelines"
 msgstr "Failed to process selected pipelines"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:281
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:289
 msgid "Failed to process selected streamers"
 msgstr "Failed to process selected streamers"
 
@@ -7782,7 +7782,7 @@ msgstr "Filtering, Paid Events & Stats"
 
 #: src/components/config/shared-config-editor.tsx:342
 #: src/components/config/templates/template-card.tsx:140
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:437
 msgid "Filters"
 msgstr "Filters"
 
@@ -8223,7 +8223,7 @@ msgstr "Gift items"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:106
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:108
-#: src/components/layout/page-breadcrumb.tsx:73
+#: src/components/layout/page-breadcrumb.tsx:82
 #: src/components/pipeline/review/review-entry-card.tsx:91
 #: src/components/pipeline/step-in-use-dialog.tsx:110
 #: src/components/proxies/proxy-references.tsx:82
@@ -8482,7 +8482,7 @@ msgstr "Headers ({0})"
 msgid "Headers & Proxy"
 msgstr "Headers & Proxy"
 
-#: src/components/layout/page-breadcrumb.tsx:81
+#: src/components/layout/page-breadcrumb.tsx:90
 msgid "Health"
 msgstr "Health"
 
@@ -8534,7 +8534,7 @@ msgstr "Hide web page preview cards in text notifications."
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:107
 #: src/components/streamers/streamer-batch-action-bar.tsx:172
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:492
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:500
 msgid "High"
 msgstr "High"
 
@@ -8643,7 +8643,7 @@ msgid "HLS stream fixing pipeline"
 msgstr "HLS stream fixing pipeline"
 
 #: src/components/default-catch-boundary.tsx:108
-#: src/components/layout/page-breadcrumb.tsx:93
+#: src/components/layout/page-breadcrumb.tsx:102
 msgid "Home"
 msgstr "Home"
 
@@ -9054,10 +9054,6 @@ msgctxt "highlight-sort"
 msgid "Intensity"
 msgstr "Intensity"
 
-#: src/components/notifications/events/event-card.tsx:164
-msgid "Interact"
-msgstr "Interact"
-
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:221
 msgid "Interactive 24-hour timeline selection."
 msgstr "Interactive 24-hour timeline selection."
@@ -9202,7 +9198,7 @@ msgstr "Job retry initiated"
 msgid "Job Timeouts"
 msgstr "Job Timeouts"
 
-#: src/components/layout/page-breadcrumb.tsx:75
+#: src/components/layout/page-breadcrumb.tsx:84
 #: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:458
 msgid "Jobs"
@@ -9280,7 +9276,7 @@ msgstr "Keep original"
 msgid "Keep recording in the background when you close the main window instead of quitting."
 msgstr "Keep recording in the background when you close the main window instead of quitting."
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:240
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:239
 msgid "Keep Running"
 msgstr "Keep Running"
 
@@ -9380,7 +9376,7 @@ msgid "Label"
 msgstr "Label"
 
 #: src/components/config/appearance/language-settings-card.tsx:68
-#: src/components/layout/page-breadcrumb.tsx:68
+#: src/components/layout/page-breadcrumb.tsx:77
 msgid "Language"
 msgstr "Language"
 
@@ -9565,7 +9561,7 @@ msgstr "level {level}"
 #: src/components/config/license/license-panel.tsx:305
 #: src/components/config/license/license-panel.tsx:329
 #: src/components/config/license/license-panel.tsx:426
-#: src/components/layout/page-breadcrumb.tsx:64
+#: src/components/layout/page-breadcrumb.tsx:73
 #: src/components/sidebar/settings-menu.tsx:120
 msgid "License"
 msgstr "License"
@@ -9911,7 +9907,7 @@ msgstr "Logged out of Aliyun Drive"
 msgid "Logged out of Baidu Netdisk"
 msgstr "Logged out of Baidu Netdisk"
 
-#: src/components/layout/page-breadcrumb.tsx:67
+#: src/components/layout/page-breadcrumb.tsx:76
 #: src/components/sidebar/settings-menu.tsx:108
 msgid "Logging"
 msgstr "Logging"
@@ -9936,7 +9932,7 @@ msgstr "Login failed"
 msgid "Login invalid"
 msgstr "Login invalid"
 
-#: src/components/layout/page-breadcrumb.tsx:52
+#: src/components/layout/page-breadcrumb.tsx:61
 msgid "Logs"
 msgstr "Logs"
 
@@ -9976,7 +9972,7 @@ msgstr "Lotus & Great Wave"
 #: src/components/player/player-card.tsx:359
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:498
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:506
 msgid "Low"
 msgstr "Low"
 
@@ -10060,7 +10056,7 @@ msgstr "Manage transfer tasks"
 msgid "Manage where system notifications are sent"
 msgstr "Manage where system notifications are sent"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:298
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:306
 msgid "Manage your monitored channels and downloads"
 msgstr "Manage your monitored channels and downloads"
 
@@ -10527,8 +10523,8 @@ msgstr "More actions for {0}"
 msgid "More actions for {displayName}"
 msgstr "More actions for {displayName}"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:420
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:445
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:428
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:453
 msgid "More filters"
 msgstr "More filters"
 
@@ -10723,7 +10719,7 @@ msgstr "Name"
 msgid "Name (Optional)"
 msgstr "Name (Optional)"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:534
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:542
 msgid "Name A-Z"
 msgstr "Name A-Z"
 
@@ -10746,7 +10742,7 @@ msgstr "Name autofilled successfully"
 msgid "Name is required"
 msgstr "Name is required"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:537
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:545
 msgid "Name Z-A"
 msgstr "Name Z-A"
 
@@ -10839,7 +10835,7 @@ msgstr "Never backed up"
 msgid "Never silent (always alert)"
 msgstr "Never silent (always alert)"
 
-#: src/components/layout/page-breadcrumb.tsx:82
+#: src/components/layout/page-breadcrumb.tsx:91
 msgid "New"
 msgstr "New"
 
@@ -11305,7 +11301,7 @@ msgstr "No specialized options available for this platform."
 msgid "No Steps Added"
 msgstr "No Steps Added"
 
-#: src/components/pipeline/workflows/workflow-card.tsx:163
+#: src/components/pipeline/workflows/workflow-card.tsx:158
 msgid "No steps defined"
 msgstr "No steps defined"
 
@@ -11318,9 +11314,13 @@ msgstr "No steps defined here — recordings follow the platform or global post-
 msgid "No streamers"
 msgstr "No streamers"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:687
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:697
 msgid "No streamers found"
 msgstr "No streamers found"
+
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:699
+msgid "No streamers yet"
+msgstr "No streamers yet"
 
 #: src/components/pipeline/skip-reasons.ts:12
 msgid "No subtitle file matches this video."
@@ -11339,7 +11339,7 @@ msgid "No talker data"
 msgstr "No talker data"
 
 #: src/components/streamers/streamer-batch-action-bar.tsx:128
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:405
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:413
 msgid "No template assigned"
 msgstr "No template assigned"
 
@@ -11436,7 +11436,7 @@ msgstr "Nordic · Frosted glass"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:110
 #: src/components/streamers/streamer-batch-action-bar.tsx:174
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:495
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:503
 msgid "Normal"
 msgstr "Normal"
 
@@ -11639,7 +11639,7 @@ msgstr "Notification Retention"
 msgid "Notification Service"
 msgstr "Notification Service"
 
-#: src/components/layout/page-breadcrumb.tsx:57
+#: src/components/layout/page-breadcrumb.tsx:66
 #: src/lib/menu-list.ts:132
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:96
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:195
@@ -11760,7 +11760,7 @@ msgstr "OFFLINE"
 
 #: src/components/config/global/network-system-card.tsx:102
 #: src/components/config/global/network-system-card.tsx:105
-#: src/components/config/platforms/platform-card.tsx:112
+#: src/components/config/platforms/platform-card.tsx:132
 #: src/components/config/shared/monitoring-check-card.tsx:97
 msgid "Offline Check"
 msgstr "Offline Check"
@@ -12068,7 +12068,7 @@ msgstr "Outline Opacity (0–255)"
 msgid "Outline Width (0–4)"
 msgstr "Outline Width (0–4)"
 
-#: src/components/config/platforms/platform-card.tsx:120
+#: src/components/config/platforms/platform-card.tsx:140
 #: src/components/config/shared-config-editor.tsx:358
 #: src/components/config/templates/template-card.tsx:221
 msgid "Output"
@@ -12149,7 +12149,7 @@ msgstr "Output retention (days)"
 msgid "Output Settings"
 msgstr "Output Settings"
 
-#: src/components/layout/page-breadcrumb.tsx:76
+#: src/components/layout/page-breadcrumb.tsx:85
 #: src/components/sessions/overview-tab.tsx:167
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:448
@@ -12460,6 +12460,10 @@ msgstr "Paste cookies"
 msgid "Paste shadcn/ui or tweakcn CSS variables for light and dark modes."
 msgstr "Paste shadcn/ui or tweakcn CSS variables for light and dark modes."
 
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:709
+msgid "Paste the address of a channel to record it whenever it goes live."
+msgstr "Paste the address of a channel to record it whenever it goes live."
+
 #: src/components/layout/themes/import-modal.tsx:78
 msgid "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 msgstr "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
@@ -12597,7 +12601,7 @@ msgid "Pick one or more ready-made recipes, or answer a few quick questions to b
 msgstr "Pick one or more ready-made recipes, or answer a few quick questions to build a tailored plan."
 
 #: src/components/config/shared-config-editor.tsx:422
-#: src/components/layout/page-breadcrumb.tsx:56
+#: src/components/layout/page-breadcrumb.tsx:65
 #: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:95
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1408
@@ -12626,7 +12630,7 @@ msgstr "Pipeline failed"
 msgid "Pipeline finished"
 msgstr "Pipeline finished"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:371
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:370
 msgid "Pipeline has failed jobs. Click to view details."
 msgstr "Pipeline has failed jobs. Click to view details."
 
@@ -12712,8 +12716,8 @@ msgstr "platform"
 #: src/components/config/shared/pipeline-scope-strip.tsx:249
 #: src/components/notifications/events/payload-preview.tsx:48
 #: src/components/streamers/config/streamer-identity-fields.tsx:177
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:346
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:362
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:354
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:370
 msgid "Platform"
 msgstr "Platform"
 
@@ -12776,7 +12780,7 @@ msgstr "Platform URL extractors"
 
 #: src/components/config/backup/restore-shared.tsx:161
 #: src/components/config/templates/template-editor.tsx:262
-#: src/components/layout/page-breadcrumb.tsx:70
+#: src/components/layout/page-breadcrumb.tsx:79
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
 #: src/components/sidebar/settings-menu.tsx:75
@@ -12826,7 +12830,7 @@ msgstr "Playback Error"
 msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "Playback stalled while seeking. Retry to reload the video."
 
-#: src/components/layout/page-breadcrumb.tsx:59
+#: src/components/layout/page-breadcrumb.tsx:68
 #: src/lib/menu-list.ts:110
 msgid "Player"
 msgstr "Player"
@@ -13172,7 +13176,7 @@ msgstr "Prioritize specific streaming protocols. Press Enter to add."
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:97
 #: src/components/streamers/streamer-batch-action-bar.tsx:158
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:467
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:475
 msgid "Priority"
 msgstr "Priority"
 
@@ -13181,11 +13185,11 @@ msgstr "Priority"
 msgid "Priority Filter"
 msgstr "Priority Filter"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:540
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:548
 msgid "Priority high-low"
 msgstr "Priority high-low"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:543
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:551
 msgid "Priority low-high"
 msgstr "Priority low-high"
 
@@ -13270,7 +13274,7 @@ msgstr "Progress Update Bytes"
 msgid "Progress Update Interval (ms)"
 msgstr "Progress Update Interval (ms)"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:362
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:361
 msgid "Progress:"
 msgstr "Progress:"
 
@@ -13297,7 +13301,7 @@ msgstr "Protection Settings"
 msgid "Protocol Settings"
 msgstr "Protocol Settings"
 
-#: src/components/layout/page-breadcrumb.tsx:65
+#: src/components/layout/page-breadcrumb.tsx:74
 #: src/components/proxies/proxies-panel.tsx:244
 #: src/components/sidebar/settings-menu.tsx:98
 msgid "Proxies"
@@ -13593,7 +13597,7 @@ msgstr "Recent Recordings"
 msgid "Recent Sessions"
 msgstr "Recent Sessions"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:531
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:539
 msgid "Recently updated"
 msgstr "Recently updated"
 
@@ -13618,7 +13622,7 @@ msgstr "recipes"
 #: src/components/config/backup/restore-shared.tsx:220
 #: src/components/config/backup/restore-shared.tsx:225
 #: src/components/config/shared/pipeline-recipe-bar.tsx:153
-#: src/components/layout/page-breadcrumb.tsx:78
+#: src/components/layout/page-breadcrumb.tsx:87
 #: src/components/pipeline/step-in-use-dialog.tsx:115
 #: src/lib/menu-list.ts:83
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:105
@@ -13809,7 +13813,7 @@ msgstr "Redbook Batch Detection"
 msgid "Referer"
 msgstr "Referer"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:448
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:456
 msgid "Refine and sort streamers"
 msgstr "Refine and sort streamers"
 
@@ -14492,7 +14496,7 @@ msgstr "Reusable recording, engine, and post-processing presets shared across st
 msgid "Review recorded streams and manage archives"
 msgstr "Review recorded streams and manage archives"
 
-#: src/components/layout/page-breadcrumb.tsx:80
+#: src/components/layout/page-breadcrumb.tsx:89
 #: src/components/pipeline/review/review-setups-notice.tsx:42
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:42
 msgid "Review setups"
@@ -15077,7 +15081,7 @@ msgstr "Search sessions..."
 msgid "Search streamer..."
 msgstr "Search streamer..."
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:306
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:314
 msgid "Search streamers..."
 msgstr "Search streamers..."
 
@@ -15159,7 +15163,7 @@ msgid "Segments downloaded at once."
 msgstr "Segments downloaded at once."
 
 #: src/components/shared/page-actions.tsx:67
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:608
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:616
 msgid "Select"
 msgstr "Select"
 
@@ -15285,7 +15289,7 @@ msgstr "Select sessions"
 msgid "Select strategy"
 msgstr "Select strategy"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:599
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:607
 msgid "Select streamers"
 msgstr "Select streamers"
 
@@ -15465,7 +15469,7 @@ msgstr "Session started. Additional details are unavailable."
 msgid "Session thumbnail"
 msgstr "Session thumbnail"
 
-#: src/components/layout/page-breadcrumb.tsx:48
+#: src/components/layout/page-breadcrumb.tsx:57
 #: src/lib/menu-list.ts:66
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:275
@@ -15520,8 +15524,8 @@ msgstr "Setting up another device or restoring? Unlock your existing cloud backu
 
 #: src/components/filters/FilterDialog.tsx:265
 #: src/components/layout/app-sidebar.tsx:98
-#: src/components/layout/page-breadcrumb.tsx:49
-#: src/components/layout/page-breadcrumb.tsx:51
+#: src/components/layout/page-breadcrumb.tsx:58
+#: src/components/layout/page-breadcrumb.tsx:60
 #: src/components/sidebar/settings-menu.tsx:156
 #: src/lib/menu-list.ts:127
 msgid "Settings"
@@ -15634,7 +15638,7 @@ msgstr "Show QR code"
 msgid "Show Sender Names"
 msgstr "Show Sender Names"
 
-#: src/components/config/templates/template-card.tsx:260
+#: src/components/config/templates/template-card.tsx:258
 msgid "Show streamers"
 msgstr "Show streamers"
 
@@ -15663,7 +15667,7 @@ msgstr "Sign in by scanning a QR code with the platform's app. Nothing to copy o
 msgid "Sign in to the server before using the stream proxy."
 msgstr "Sign in to the server before using the stream proxy."
 
-#: src/components/layout/page-breadcrumb.tsx:54
+#: src/components/layout/page-breadcrumb.tsx:63
 #: src/components/sidebar/user-menu.tsx:140
 msgid "Sign out"
 msgstr "Sign out"
@@ -15896,7 +15900,7 @@ msgctxt "license-network-route"
 msgid "Soon"
 msgstr "Soon"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:506
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:514
 msgid "Sort by"
 msgstr "Sort by"
 
@@ -16128,7 +16132,7 @@ msgstr "Starts with the name of a drive as CloudDrive2 lists it, such as /115/Re
 msgid "Startup & Window"
 msgstr "Startup & Window"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:546
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:554
 msgid "State"
 msgstr "State"
 
@@ -16387,7 +16391,7 @@ msgstr "Streamer {name}"
 
 #: src/components/config/global/network-system-card.tsx:68
 #: src/components/config/global/network-system-card.tsx:71
-#: src/components/config/platforms/platform-card.tsx:105
+#: src/components/config/platforms/platform-card.tsx:125
 #: src/components/config/shared/monitoring-check-card.tsx:71
 msgid "Streamer Check"
 msgstr "Streamer Check"
@@ -16445,7 +16449,7 @@ msgctxt "terminal-cause"
 msgid "Streamer Offline"
 msgstr "Streamer Offline"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:710
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:731
 msgid "Streamer pagination"
 msgstr "Streamer pagination"
 
@@ -16461,12 +16465,12 @@ msgstr "Streamer updated successfully"
 #: src/components/config/backup/restore-shared.tsx:134
 #: src/components/config/backup/restore-shared.tsx:139
 #: src/components/config/global/backup-restore-card.tsx:238
-#: src/components/layout/page-breadcrumb.tsx:50
+#: src/components/layout/page-breadcrumb.tsx:59
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
 #: src/lib/menu-list.ts:60
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:297
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:305
 msgid "Streamers"
 msgstr "Streamers"
 
@@ -16668,7 +16672,7 @@ msgstr "Sync passphrase"
 msgid "Sync passphrase updated"
 msgstr "Sync passphrase updated"
 
-#: src/components/layout/page-breadcrumb.tsx:61
+#: src/components/layout/page-breadcrumb.tsx:70
 #: src/components/sidebar/mode-toggle.tsx:57
 #: src/lib/menu-list.ts:118
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:97
@@ -16767,8 +16771,8 @@ msgstr "TB"
 #: src/components/config/shared/pipeline-scope-strip.tsx:264
 #: src/components/streamers/config/streamer-recording-fields.tsx:59
 #: src/components/streamers/streamer-batch-action-bar.tsx:115
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:380
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:396
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:388
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:404
 msgid "Template"
 msgstr "Template"
 
@@ -16789,7 +16793,7 @@ msgstr "Template cloned successfully"
 msgid "Template created successfully"
 msgstr "Template created successfully"
 
-#: src/components/config/templates/template-card.tsx:245
+#: src/components/config/templates/template-card.tsx:243
 msgid "Template in use"
 msgstr "Template in use"
 
@@ -16812,7 +16816,7 @@ msgstr "Template updated successfully"
 #: src/components/config/backup/restore-shared.tsx:113
 #: src/components/config/backup/restore-shared.tsx:118
 #: src/components/config/backup/restore-shared.tsx:123
-#: src/components/layout/page-breadcrumb.tsx:71
+#: src/components/layout/page-breadcrumb.tsx:80
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
 #: src/components/sidebar/settings-menu.tsx:80
@@ -17378,7 +17382,7 @@ msgstr "This token is limited to the folder {rootDir}. Uploads through a token l
 msgid "This tool was not found on the server."
 msgstr "This tool was not found on the server."
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:232
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:231
 msgid "This will cancel all pending and processing jobs in this pipeline."
 msgstr "This will cancel all pending and processing jobs in this pipeline."
 
@@ -17391,7 +17395,7 @@ msgstr "This will permanently delete {selectedCount} streamers. This action cann
 msgid "This will permanently delete the notification channel \"{0}\"."
 msgstr "This will permanently delete the notification channel \"{0}\"."
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:278
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:277
 msgid "This will permanently delete the pipeline and all its associated jobs and logs. This action cannot be undone."
 msgstr "This will permanently delete the pipeline and all its associated jobs and logs. This action cannot be undone."
 
@@ -17648,7 +17652,7 @@ msgstr "Topic ID must be a whole number"
 msgid "Topic ID must be greater than zero"
 msgstr "Topic ID must be greater than zero"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:314
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:322
 msgid "total"
 msgstr "total"
 
@@ -17866,7 +17870,7 @@ msgstr "Try adjusting your filters or limit"
 msgid "Try adjusting your search or filters"
 msgstr "Try adjusting your search or filters"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:689
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:704
 msgid "Try adjusting your search or filters, or add a new streamer to start monitoring."
 msgstr "Try adjusting your search or filters, or add a new streamer to start monitoring."
 
@@ -17891,7 +17895,7 @@ msgstr "Try adjusting your status filter or search query."
 msgid "Try again"
 msgstr "Try again"
 
-#: src/components/config/templates/template-card.tsx:293
+#: src/components/config/templates/template-card.tsx:291
 #: src/components/default-catch-boundary.tsx:102
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:86
 msgid "Try Again"
@@ -18506,7 +18510,7 @@ msgstr "Username is required"
 #: src/components/config/backup/restore-shared.tsx:231
 #: src/components/config/backup/restore-shared.tsx:236
 #: src/components/config/backup/restore-shared.tsx:241
-#: src/components/layout/page-breadcrumb.tsx:55
+#: src/components/layout/page-breadcrumb.tsx:64
 msgid "Users"
 msgstr "Users"
 
@@ -18763,7 +18767,8 @@ msgstr "View Danmu"
 msgid "View Detailed Logs & Outputs"
 msgstr "View Detailed Logs & Outputs"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:210
+#: src/components/notifications/events/event-card.tsx:164
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:209
 #: src/components/sessions/session-card.tsx:341
 msgid "View Details"
 msgstr "View Details"
@@ -19071,7 +19076,7 @@ msgstr "workflows"
 #: src/components/config/backup/restore-shared.tsx:199
 #: src/components/config/backup/restore-shared.tsx:204
 #: src/components/config/backup/restore-shared.tsx:209
-#: src/components/layout/page-breadcrumb.tsx:79
+#: src/components/layout/page-breadcrumb.tsx:88
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:755
 #: src/lib/menu-list.ts:93

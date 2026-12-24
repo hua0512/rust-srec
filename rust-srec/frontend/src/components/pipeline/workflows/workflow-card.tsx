@@ -120,7 +120,7 @@ export function WorkflowCard({
       />
       <CardContent className="relative pb-4 flex-1 z-10">
         {description && (
-          <p className="text-xs text-muted-foreground/80 line-clamp-2 mb-4 leading-relaxed font-light">
+          <p className="text-xs text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
             {description}
           </p>
         )}
@@ -145,12 +145,7 @@ export function WorkflowCard({
                 }
               >
                 <StepIcon className="h-3 w-3" />
-                {id && (
-                  <span className="text-[9px] font-mono opacity-50 mr-0.5 border-r border-current/20 pr-1 leading-none h-2.5 flex items-center">
-                    {id}
-                  </span>
-                )}
-                <span className="text-[10px] font-medium truncate max-w-[80px]">
+                <span className="text-[11px] font-medium truncate max-w-44">
                   {step.type === 'preset'
                     ? getJobPresetName({ id: step.name, name: step.name }, i18n)
                     : stepName}
@@ -159,7 +154,7 @@ export function WorkflowCard({
             );
           })}
           {steps.length === 0 && (
-            <span className="italic opacity-40 text-xs text-center w-full py-2">
+            <span className="italic text-muted-foreground text-xs text-center w-full py-2">
               <Trans>No steps defined</Trans>
             </span>
           )}
@@ -170,12 +165,11 @@ export function WorkflowCard({
           </div>
         )}
       </CardContent>
-      <CardMetaFooter className="gap-2">
-        <StageChips stages={workflow.compatible_stages} />
-        <span className="font-mono opacity-50 ml-auto shrink-0">
-          #{workflow.id.slice(0, 8)}
-        </span>
-      </CardMetaFooter>
+      {workflow.compatible_stages && workflow.compatible_stages.length > 0 && (
+        <CardMetaFooter>
+          <StageChips stages={workflow.compatible_stages} />
+        </CardMetaFooter>
+      )}
     </DecoratedCard>
   );
 }

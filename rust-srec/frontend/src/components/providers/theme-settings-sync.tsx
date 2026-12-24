@@ -19,10 +19,13 @@ import {
   type ThemeSettingsSnapshot,
 } from '@/store/theme-settings';
 
-function withSidebarVars(vars: Record<string, string>): Record<string, string> {
+function withDerivedVars(vars: Record<string, string>): Record<string, string> {
   const next = { ...vars };
 
+  // The stylesheet defines these for the default theme, so a theme that leaves
+  // one out would otherwise show the default theme's color.
   const fallbacks: Record<string, string> = {
+    'primary-text': 'primary',
     sidebar: 'background',
     'sidebar-foreground': 'foreground',
     'sidebar-primary': 'primary',
@@ -62,18 +65,22 @@ function resolveVars(
       : allThemePresets[presetKey].styles[modeKey]
   ) as Record<string, string>;
 
-  const resolved = withSidebarVars(baseVars);
+  const resolved = withDerivedVars(baseVars);
   if (isImported && baseVars['font-sans'] && !resolved['theme-font-sans']) {
     resolved['theme-font-sans'] = baseVars['font-sans'];
   }
   if (settings.radius) {
     resolved.radius = settings.radius;
   }
-  return {
-    ...resolved,
+  const overrides = {
     ...settings.overrides,
     ...settings.modeOverrides?.[modeKey],
   };
+  // A custom primary color applies to text and icons too.
+  if (overrides.primary !== undefined) {
+    resolved['primary-text'] = overrides.primary;
+  }
+  return { ...resolved, ...overrides };
 }
 
 /**

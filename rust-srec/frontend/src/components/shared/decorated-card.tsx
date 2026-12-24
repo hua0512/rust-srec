@@ -109,7 +109,7 @@ export function CardHeaderRow({
           {title}
         </CardTitle>
         {subtitle != null && subtitle !== false && (
-          <div className="flex min-w-0 items-center gap-2 text-[10px] uppercase tracking-wider font-semibold text-muted-foreground/60">
+          <div className="flex min-w-0 items-center gap-2 text-[11px] uppercase tracking-wider font-medium text-muted-foreground">
             {typeof subtitle === 'string' ? (
               <span className="truncate" title={subtitle}>
                 {subtitle}
@@ -135,7 +135,7 @@ export function CardMenuButton({
       variant="ghost"
       size="icon"
       className={cn(
-        'h-8 w-8 -mr-2 text-muted-foreground/40 hover:text-foreground transition-colors',
+        'h-8 w-8 -mr-2 text-muted-foreground hover:text-foreground transition-colors',
         className,
       )}
       {...props}
@@ -156,7 +156,7 @@ export function CardMetaFooter({
   return (
     <CardFooter
       className={cn(
-        'relative pt-0 text-[10px] text-muted-foreground flex justify-between items-center z-10 border-t border-border/40 mt-auto px-6 py-3 bg-muted/10',
+        'relative pt-0 text-[11px] text-muted-foreground flex justify-between items-center z-10 border-t border-border/40 mt-auto px-6 py-3 bg-muted/10',
         className,
       )}
       {...props}

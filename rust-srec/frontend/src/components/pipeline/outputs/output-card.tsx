@@ -130,7 +130,7 @@ export function OutputCard({
             everything after this column is shrink-0 so it never gets squeezed.
             Deliberately not `uppercase`: that renders the translated type label
             as VIDEO / THUMBNAIL, which is exactly the raw `file_type` value. */}
-        <div className="flex-1 min-w-0 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground/70">
+        <div className="flex-1 min-w-0 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
           <span className="shrink-0">{i18n._(typeMeta.label)}</span>
           <span aria-hidden className="shrink-0 opacity-40">
             ·
@@ -269,7 +269,7 @@ export function OutputCard({
         {/* The directory only: the file name is the title above, and a
             single truncated line cannot clip a wrapped line in half. */}
         <p
-          className="text-[11px] text-muted-foreground/80 truncate font-mono bg-muted/30 px-2 py-1.5 rounded-md"
+          className="text-[11px] text-muted-foreground truncate font-mono bg-muted/30 px-2 py-1.5 rounded-md"
           title={output.file_path}
         >
           {directory}
@@ -281,7 +281,7 @@ export function OutputCard({
           <HardDrive className="h-3.5 w-3.5 text-muted-foreground" />
           {formatBytes(output.file_size_bytes)}
         </span>
-        <span className="font-mono text-muted-foreground/60 truncate">
+        <span className="font-mono text-muted-foreground truncate">
           <Trans>Session {sessionLabel}</Trans>
         </span>
       </CardFooter>

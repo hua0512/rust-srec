@@ -14,7 +14,7 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. placeholder {0}: pipeline.session_id.substring(0, 8)
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:313
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:312
 msgid " - Session: {0}"
 msgstr " - 会话：{0}"
 
@@ -146,7 +146,7 @@ msgid "{0, plural, one {# component needs attention} other {# components need at
 msgstr "{0, plural, other {# 项组件需要关注}}"
 
 #. placeholder {0}: pipeline.completed_steps
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:331
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:330
 msgid "{0, plural, one {# done} other {# done}}"
 msgstr "{0, plural, other {# 已完成}}"
 
@@ -161,7 +161,7 @@ msgid "{0, plural, one {# failed upload} other {# failed uploads}}"
 msgstr "{0, plural, other {# 个上传失败}}"
 
 #. placeholder {0}: pipeline.failed_steps
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:351
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:350
 msgid "{0, plural, one {# failed} other {# failed}}"
 msgstr "{0, plural, other {# 失败}}"
 
@@ -237,8 +237,7 @@ msgstr "{0, plural, other {已选 # 项}}"
 #. placeholder {0}: steps.length
 #. placeholder {0}: workflowInfo.dag.steps.length
 #: src/components/config/shared/pipeline-stage-card.tsx:275
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:321
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:543
 #: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
@@ -594,7 +593,7 @@ msgstr "{multiThreadStreams} 线程"
 msgid "{name} fixing is off, so these settings have no effect."
 msgstr "{name} 修复已关闭，这些设置不会生效。"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:341
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:340
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:287
 msgid "{nothingToDo, plural, one {# had nothing to do} other {# had nothing to do}}"
 msgstr "{nothingToDo, plural, other {# 个无需处理}}"
@@ -713,11 +712,11 @@ msgstr "{succeeded, plural, other {已处理 # 个流水线}}"
 msgid "{succeeded, plural, one {Processed # pipeline} other {Processed # pipelines}}; {failed} failed"
 msgstr "{succeeded, plural, other {已处理 # 个流水线}}；{failed} 个失败"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:269
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:277
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}"
 msgstr "{succeeded, plural, other {已处理 # 个主播}}"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:276
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:284
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}; {failed} failed"
 msgstr "{succeeded, plural, other {已处理 # 个主播}}；{failed} 个失败"
 
@@ -959,7 +958,7 @@ msgid "A recording keeps using the account it started with."
 msgstr "一次录制会一直使用开始时的账号。"
 
 #. placeholder {0}: template.name
-#: src/components/config/templates/template-card.tsx:272
+#: src/components/config/templates/template-card.tsx:270
 msgid "A streamer that used \"{0}\" is still being removed. Try again in a moment."
 msgstr "使用“{0}”的主播仍在删除中，请稍后重试。"
 
@@ -1083,7 +1082,7 @@ msgstr "账号不可用"
 msgid "Accounts"
 msgstr "账号列表"
 
-#: src/components/config/platforms/platform-card.tsx:80
+#: src/components/config/platforms/platform-card.tsx:102
 msgctxt "platform badge"
 msgid "Accounts"
 msgstr "账号"
@@ -1128,7 +1127,7 @@ msgstr "请选择操作"
 #: src/components/config/backup/restore-shared.tsx:183
 #: src/components/config/backup/restore-shared.tsx:188
 #: src/components/config/backup/restore-shared.tsx:193
-#: src/components/layout/page-breadcrumb.tsx:77
+#: src/components/layout/page-breadcrumb.tsx:86
 #: src/components/pipeline/workflows/step-library.tsx:752
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:88
@@ -1419,8 +1418,8 @@ msgid "Add stream room and Web UI quick-open links below cards."
 msgstr "在卡片底部添加直播间与 Web 界面快捷跳转按钮。"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:841
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:700
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:716
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:721
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:737
 msgid "Add Streamer"
 msgstr "添加主播"
 
@@ -1624,7 +1623,7 @@ msgstr "本场直播的全部文件"
 msgid "All Levels"
 msgstr "所有级别"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:368
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:376
 msgid "All Platforms"
 msgstr "所有平台"
 
@@ -1640,7 +1639,7 @@ msgstr "所选账号都需要重新登录。请重新登录其中一个，或替
 msgid "All stream files"
 msgstr "整场直播的全部文件"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:402
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:410
 msgid "All Templates"
 msgstr "所有模板"
 
@@ -1794,7 +1793,7 @@ msgstr "“任何头部变化”会在流头部字节变化时分割，较安全
 msgid "Any language"
 msgstr "任意语言"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:489
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:497
 msgid "Any priority"
 msgstr "任意优先级"
 
@@ -1810,7 +1809,7 @@ msgstr "API 密钥已创建"
 msgid "API key revoked"
 msgstr "API 密钥已吊销"
 
-#: src/components/layout/page-breadcrumb.tsx:66
+#: src/components/layout/page-breadcrumb.tsx:75
 #: src/components/sidebar/settings-menu.tsx:103
 #: src/components/sidebar/user-menu.tsx:123
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:157
@@ -1853,7 +1852,7 @@ msgstr "App 使用匿名播放。Web 为兼容旧配置而保留。仅音频始�
 msgid "Appearance"
 msgstr "外观"
 
-#: src/components/layout/page-breadcrumb.tsx:72
+#: src/components/layout/page-breadcrumb.tsx:81
 #: src/components/sidebar/settings-menu.tsx:135
 msgid "Appearance & Language"
 msgstr "外观与语言"
@@ -1951,7 +1950,7 @@ msgid "Arctic · Polar night"
 msgstr "极地 · 极夜冰蓝"
 
 #. placeholder {0}: template.name
-#: src/components/config/templates/template-card.tsx:277
+#: src/components/config/templates/template-card.tsx:275
 msgid "Are you sure you want to delete the template \"{0}\"? This action cannot be undone."
 msgstr "确定要删除模板“{0}”吗？此操作无法撤销。"
 
@@ -2394,7 +2393,7 @@ msgstr "后台"
 msgid "Backoff Multiplier"
 msgstr "退避倍率"
 
-#: src/components/layout/page-breadcrumb.tsx:62
+#: src/components/layout/page-breadcrumb.tsx:71
 msgid "Backup"
 msgstr "备份"
 
@@ -2868,7 +2867,7 @@ msgstr "字节"
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:168
 #: src/components/config/engines/engines-panel.tsx:308
 #: src/components/config/global/backup-restore-card.tsx:439
-#: src/components/config/templates/template-card.tsx:286
+#: src/components/config/templates/template-card.tsx:284
 #: src/components/credentials/delete-profile-dialog.tsx:146
 #: src/components/downloads/quick-download-bar.tsx:607
 #: src/components/downloads/retry-download-dialog.tsx:378
@@ -2881,9 +2880,9 @@ msgstr "字节"
 #: src/components/pipeline/interrupted-output-list.tsx:259
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:118
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:176
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:223
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:246
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:287
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:222
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:245
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:286
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:97
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:63
 #: src/components/pipeline/presets/editor/preset-hero.tsx:385
@@ -2919,7 +2918,7 @@ msgstr "取消执行"
 msgid "Cancel Pipeline"
 msgstr "取消处理管道"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:229
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:228
 msgid "Cancel Pipeline?"
 msgstr "取消处理管道？"
 
@@ -3030,7 +3029,7 @@ msgstr "CDN"
 msgid "Change"
 msgstr "更改"
 
-#: src/components/layout/page-breadcrumb.tsx:53
+#: src/components/layout/page-breadcrumb.tsx:62
 #: src/components/sidebar/user-menu.tsx:129
 #: src/routes/_authed/change-password.lazy.tsx:163
 #: src/routes/_authed/change-password.lazy.tsx:279
@@ -3385,7 +3384,7 @@ msgstr "清理"
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:263
 #: src/components/sidebar/mode-toggle.tsx:209
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:220
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:459
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:467
 msgid "Clear"
 msgstr "清空"
 
@@ -3484,7 +3483,7 @@ msgstr "正在克隆..."
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:587
 #: src/components/config/global/backup-restore-card.tsx:430
-#: src/components/config/templates/template-card.tsx:253
+#: src/components/config/templates/template-card.tsx:251
 #: src/components/credentials/delete-profile-dialog.tsx:123
 #: src/components/notifications/browser-channel-dialog.tsx:206
 #: src/components/notifications/desktop-channel-dialog.tsx:231
@@ -4374,7 +4373,7 @@ msgstr "CQ (恒定质量)"
 
 #: src/components/config/engines/engine-editor.tsx:216
 #: src/components/config/templates/template-editor.tsx:209
-#: src/components/layout/page-breadcrumb.tsx:83
+#: src/components/layout/page-breadcrumb.tsx:92
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:531
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:404
@@ -4518,7 +4517,7 @@ msgid "Create your own editable copy of \"{0}\" without changing the built-in pr
 msgstr "创建“{0}”的可编辑副本，不会改动内置预设。"
 
 #: src/components/config/backup/restore-shared.tsx:68
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:308
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:307
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:295
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:557
 msgid "Created"
@@ -4864,7 +4863,7 @@ msgstr "弹幕转 ASS（直播全量归档）"
 msgid "Danmaku to ASS Subtitles"
 msgstr "弹幕转 ASS 字幕"
 
-#: src/components/config/platforms/platform-card.tsx:70
+#: src/components/config/platforms/platform-card.tsx:92
 #: src/components/config/shared-config-editor.tsx:406
 msgid "Danmu"
 msgstr "弹幕"
@@ -4923,7 +4922,7 @@ msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "暗景"
 
-#: src/components/layout/page-breadcrumb.tsx:47
+#: src/components/layout/page-breadcrumb.tsx:56
 #: src/lib/menu-list.ts:48
 msgid "Dashboard"
 msgstr "仪表盘"
@@ -4986,19 +4985,19 @@ msgstr "解密密钥"
 msgid "Decrypts MPEG-DASH and HLS fMP4 streams using keys you provide. Applies to both DASH and HLS downloads."
 msgstr "使用你提供的密钥解密 MPEG-DASH 和 HLS fMP4 流。同时应用于 DASH 和 HLS 下载。"
 
-#: src/components/config/platforms/platform-card.tsx:39
 #: src/components/config/templates/template-card.tsx:180
 #: src/components/config/templates/template-card.tsx:192
 msgid "default"
 msgstr "默认"
 
+#: src/components/config/platforms/platform-card.tsx:66
 #: src/components/pipeline/presets/processors/video-encoding.ts:66
 #: src/components/pipeline/presets/processors/video-encoding.ts:82
 #: src/components/pipeline/presets/processors/video-encoding.ts:90
 #: src/components/pipeline/presets/processors/video-encoding.ts:96
 #: src/components/pipeline/presets/processors/video-encoding.ts:105
 #: src/components/player/stream-info-card.tsx:47
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:528
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:536
 msgid "Default"
 msgstr "默认"
 
@@ -5008,6 +5007,7 @@ msgid "Default"
 msgstr "默认"
 
 #: src/components/config/engines/forms/setting-fields.tsx:103
+#: src/components/config/platforms/platform-card.tsx:68
 msgid "Default ({fallback})"
 msgstr "默认（{fallback}）"
 
@@ -5124,7 +5124,7 @@ msgstr "用于确认主播确实已下播的复查之间的间隔。"
 #: src/components/config/backup/cloud-backup-panel.tsx:1028
 #: src/components/config/engines/engines-panel.tsx:314
 #: src/components/config/templates/template-card.tsx:164
-#: src/components/config/templates/template-card.tsx:295
+#: src/components/config/templates/template-card.tsx:293
 #: src/components/credentials/account-row.tsx:312
 #: src/components/credentials/delete-profile-dialog.tsx:153
 #: src/components/downloads/download-card.tsx:296
@@ -5134,8 +5134,8 @@ msgstr "用于确认主播确实已下播的复查之间的间隔。"
 #: src/components/notifications/channel-card.tsx:184
 #: src/components/pipeline/interrupted-output-list.tsx:200
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:182
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:267
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:293
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:266
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:292
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:106
 #: src/components/pipeline/outputs/output-batch-action-bar.tsx:62
 #: src/components/pipeline/outputs/output-card.tsx:239
@@ -5232,7 +5232,7 @@ msgstr "转换成功后删除原文件"
 msgid "Delete outputs?"
 msgstr "删除产物？"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:275
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:274
 msgid "Delete Pipeline?"
 msgstr "删除处理管道？"
 
@@ -5307,7 +5307,7 @@ msgstr "删除源 XML 文件"
 msgid "Delete streamer"
 msgstr "删除主播"
 
-#: src/components/config/templates/template-card.tsx:268
+#: src/components/config/templates/template-card.tsx:266
 msgid "Delete Template"
 msgstr "删除模板"
 
@@ -5462,7 +5462,7 @@ msgstr "描述由系统管理"
 msgid "Deselect All"
 msgstr "取消全选"
 
-#: src/components/layout/page-breadcrumb.tsx:69
+#: src/components/layout/page-breadcrumb.tsx:78
 #: src/components/sidebar/settings-menu.tsx:142
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:191
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:521
@@ -5957,7 +5957,7 @@ msgstr "下载中"
 msgid "Downloading..."
 msgstr "下载中..."
 
-#: src/components/layout/page-breadcrumb.tsx:60
+#: src/components/layout/page-breadcrumb.tsx:69
 #: src/lib/menu-list.ts:72
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:402
 msgid "Downloads"
@@ -6234,11 +6234,11 @@ msgstr "之前的文件仍在收尾，本次未分段，录制仍在继续。"
 msgid "Earlier steps pass no files on, so it receives nothing to work on."
 msgstr "前面的步骤不会把文件传下去，所以它拿不到任何可处理的文件。"
 
-#: src/components/config/platforms/platform-card.tsx:93
+#: src/components/config/platforms/platform-card.tsx:115
 #: src/components/config/templates/template-card.tsx:152
 #: src/components/credentials/account-row.tsx:232
 #: src/components/credentials/account-row.tsx:290
-#: src/components/layout/page-breadcrumb.tsx:84
+#: src/components/layout/page-breadcrumb.tsx:93
 #: src/components/logging/module-log-levels-card.tsx:1326
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:106
@@ -6420,7 +6420,7 @@ msgstr "端点"
 msgid "Endpoint Configuration"
 msgstr "端点配置"
 
-#: src/components/config/platforms/platform-card.tsx:129
+#: src/components/config/platforms/platform-card.tsx:146
 #: src/components/config/templates/template-card.tsx:175
 msgid "Engine"
 msgstr "引擎"
@@ -6474,7 +6474,7 @@ msgstr "引擎、输出与工作流"
 #: src/components/config/backup/restore-shared.tsx:155
 #: src/components/config/engines/engines-panel.tsx:361
 #: src/components/config/templates/template-editor.tsx:251
-#: src/components/layout/page-breadcrumb.tsx:63
+#: src/components/layout/page-breadcrumb.tsx:72
 #: src/components/sidebar/settings-menu.tsx:85
 msgid "Engines"
 msgstr "引擎列表"
@@ -6678,7 +6678,7 @@ msgstr "事件类型"
 msgid "Event Types"
 msgstr "事件类型"
 
-#: src/components/layout/page-breadcrumb.tsx:58
+#: src/components/layout/page-breadcrumb.tsx:67
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:207
 msgid "Events"
 msgstr "事件"
@@ -6716,7 +6716,7 @@ msgstr "示例输出"
 msgid "Examples:"
 msgstr "示例："
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:555
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:563
 msgid "Exceptional states"
 msgstr "异常状态"
 
@@ -6772,7 +6772,7 @@ msgstr "执行设置"
 msgid "Execution time (default)"
 msgstr "执行时间（默认）"
 
-#: src/components/layout/page-breadcrumb.tsx:74
+#: src/components/layout/page-breadcrumb.tsx:83
 msgid "Executions"
 msgstr "执行记录"
 
@@ -7248,7 +7248,7 @@ msgstr "加载配方失败"
 msgid "Failed to load sessions"
 msgstr "加载录制会话失败"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:630
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:638
 msgid "Failed to load streamers"
 msgstr "加载主播失败"
 
@@ -7304,7 +7304,7 @@ msgstr "探测流链接失败"
 msgid "Failed to process selected pipelines"
 msgstr "处理所选流水线失败"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:281
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:289
 msgid "Failed to process selected streamers"
 msgstr "处理所选主播失败"
 
@@ -7782,7 +7782,7 @@ msgstr "过滤、付费卡片与统计图表"
 
 #: src/components/config/shared-config-editor.tsx:342
 #: src/components/config/templates/template-card.tsx:140
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:437
 msgid "Filters"
 msgstr "过滤器"
 
@@ -8223,7 +8223,7 @@ msgstr "礼物数"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:106
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:108
-#: src/components/layout/page-breadcrumb.tsx:73
+#: src/components/layout/page-breadcrumb.tsx:82
 #: src/components/pipeline/review/review-entry-card.tsx:91
 #: src/components/pipeline/step-in-use-dialog.tsx:110
 #: src/components/proxies/proxy-references.tsx:82
@@ -8482,7 +8482,7 @@ msgstr "请求头 ({0})"
 msgid "Headers & Proxy"
 msgstr "请求头与代理"
 
-#: src/components/layout/page-breadcrumb.tsx:81
+#: src/components/layout/page-breadcrumb.tsx:90
 msgid "Health"
 msgstr "健康"
 
@@ -8534,7 +8534,7 @@ msgstr "在文字通知中隐藏网页链接预览卡片。"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:107
 #: src/components/streamers/streamer-batch-action-bar.tsx:172
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:492
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:500
 msgid "High"
 msgstr "高"
 
@@ -8643,7 +8643,7 @@ msgid "HLS stream fixing pipeline"
 msgstr "HLS 流修复管道"
 
 #: src/components/default-catch-boundary.tsx:108
-#: src/components/layout/page-breadcrumb.tsx:93
+#: src/components/layout/page-breadcrumb.tsx:102
 msgid "Home"
 msgstr "主页"
 
@@ -9054,10 +9054,6 @@ msgctxt "highlight-sort"
 msgid "Intensity"
 msgstr "按热度"
 
-#: src/components/notifications/events/event-card.tsx:164
-msgid "Interact"
-msgstr "查看详情"
-
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:221
 msgid "Interactive 24-hour timeline selection."
 msgstr "24小时交互式时间线选择。"
@@ -9202,7 +9198,7 @@ msgstr "已开始重试处理任务"
 msgid "Job Timeouts"
 msgstr "任务超时"
 
-#: src/components/layout/page-breadcrumb.tsx:75
+#: src/components/layout/page-breadcrumb.tsx:84
 #: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:458
 msgid "Jobs"
@@ -9280,7 +9276,7 @@ msgstr "保留原格式"
 msgid "Keep recording in the background when you close the main window instead of quitting."
 msgstr "点击主窗口关闭按钮时隐藏到后台继续录制，而不是直接退出。"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:240
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:239
 msgid "Keep Running"
 msgstr "保持运行"
 
@@ -9380,7 +9376,7 @@ msgid "Label"
 msgstr "名称"
 
 #: src/components/config/appearance/language-settings-card.tsx:68
-#: src/components/layout/page-breadcrumb.tsx:68
+#: src/components/layout/page-breadcrumb.tsx:77
 msgid "Language"
 msgstr "语言"
 
@@ -9565,7 +9561,7 @@ msgstr "级别 {level}"
 #: src/components/config/license/license-panel.tsx:305
 #: src/components/config/license/license-panel.tsx:329
 #: src/components/config/license/license-panel.tsx:426
-#: src/components/layout/page-breadcrumb.tsx:64
+#: src/components/layout/page-breadcrumb.tsx:73
 #: src/components/sidebar/settings-menu.tsx:120
 msgid "License"
 msgstr "许可证"
@@ -9911,7 +9907,7 @@ msgstr "已退出阿里云盘登录"
 msgid "Logged out of Baidu Netdisk"
 msgstr "已退出百度网盘"
 
-#: src/components/layout/page-breadcrumb.tsx:67
+#: src/components/layout/page-breadcrumb.tsx:76
 #: src/components/sidebar/settings-menu.tsx:108
 msgid "Logging"
 msgstr "日志"
@@ -9936,7 +9932,7 @@ msgstr "登录失败"
 msgid "Login invalid"
 msgstr "登录失效"
 
-#: src/components/layout/page-breadcrumb.tsx:52
+#: src/components/layout/page-breadcrumb.tsx:61
 msgid "Logs"
 msgstr "日志"
 
@@ -9976,7 +9972,7 @@ msgstr "浮世绘 · 神奈川浪"
 #: src/components/player/player-card.tsx:359
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:498
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:506
 msgid "Low"
 msgstr "低"
 
@@ -10060,7 +10056,7 @@ msgstr "管理传输任务"
 msgid "Manage where system notifications are sent"
 msgstr "管理系统通知发送到哪里"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:298
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:306
 msgid "Manage your monitored channels and downloads"
 msgstr "管理你监控的主播及录制"
 
@@ -10527,8 +10523,8 @@ msgstr "{0} 的更多操作"
 msgid "More actions for {displayName}"
 msgstr "{displayName} 的更多操作"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:420
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:445
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:428
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:453
 msgid "More filters"
 msgstr "更多筛选"
 
@@ -10723,7 +10719,7 @@ msgstr "名称"
 msgid "Name (Optional)"
 msgstr "名称（可选）"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:534
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:542
 msgid "Name A-Z"
 msgstr "名称 A-Z"
 
@@ -10746,7 +10742,7 @@ msgstr "名称自动填充成功"
 msgid "Name is required"
 msgstr "必须填写名称"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:537
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:545
 msgid "Name Z-A"
 msgstr "名称 Z-A"
 
@@ -10839,7 +10835,7 @@ msgstr "尚未备份"
 msgid "Never silent (always alert)"
 msgstr "从不静音（始终提醒）"
 
-#: src/components/layout/page-breadcrumb.tsx:82
+#: src/components/layout/page-breadcrumb.tsx:91
 msgid "New"
 msgstr "新建"
 
@@ -11305,7 +11301,7 @@ msgstr "此平台没有可用的专门选项。"
 msgid "No Steps Added"
 msgstr "未添加步骤"
 
-#: src/components/pipeline/workflows/workflow-card.tsx:163
+#: src/components/pipeline/workflows/workflow-card.tsx:158
 msgid "No steps defined"
 msgstr "未定义步骤"
 
@@ -11318,9 +11314,13 @@ msgstr "此处未定义步骤——录制文件将沿用平台或全局的后处
 msgid "No streamers"
 msgstr "无主播"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:687
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:697
 msgid "No streamers found"
 msgstr "未找到主播"
+
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:699
+msgid "No streamers yet"
+msgstr "还没有主播"
 
 #: src/components/pipeline/skip-reasons.ts:12
 msgid "No subtitle file matches this video."
@@ -11339,7 +11339,7 @@ msgid "No talker data"
 msgstr "暂无发言用户数据"
 
 #: src/components/streamers/streamer-batch-action-bar.tsx:128
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:405
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:413
 msgid "No template assigned"
 msgstr "未分配模板"
 
@@ -11436,7 +11436,7 @@ msgstr "北欧 · 液态毛玻璃"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:110
 #: src/components/streamers/streamer-batch-action-bar.tsx:174
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:495
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:503
 msgid "Normal"
 msgstr "正常"
 
@@ -11639,7 +11639,7 @@ msgstr "通知保留"
 msgid "Notification Service"
 msgstr "通知服务"
 
-#: src/components/layout/page-breadcrumb.tsx:57
+#: src/components/layout/page-breadcrumb.tsx:66
 #: src/lib/menu-list.ts:132
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:96
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:195
@@ -11760,7 +11760,7 @@ msgstr "离线"
 
 #: src/components/config/global/network-system-card.tsx:102
 #: src/components/config/global/network-system-card.tsx:105
-#: src/components/config/platforms/platform-card.tsx:112
+#: src/components/config/platforms/platform-card.tsx:132
 #: src/components/config/shared/monitoring-check-card.tsx:97
 msgid "Offline Check"
 msgstr "离线检查"
@@ -12068,7 +12068,7 @@ msgstr "描边不透明度（0–255）"
 msgid "Outline Width (0–4)"
 msgstr "描边宽度（0–4）"
 
-#: src/components/config/platforms/platform-card.tsx:120
+#: src/components/config/platforms/platform-card.tsx:140
 #: src/components/config/shared-config-editor.tsx:358
 #: src/components/config/templates/template-card.tsx:221
 msgid "Output"
@@ -12149,7 +12149,7 @@ msgstr "输出保留时间（天）"
 msgid "Output Settings"
 msgstr "输出设置"
 
-#: src/components/layout/page-breadcrumb.tsx:76
+#: src/components/layout/page-breadcrumb.tsx:85
 #: src/components/sessions/overview-tab.tsx:167
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:448
@@ -12460,6 +12460,10 @@ msgstr "粘贴 Cookie"
 msgid "Paste shadcn/ui or tweakcn CSS variables for light and dark modes."
 msgstr "粘贴包含浅色和深色模式的 shadcn/ui 或 tweakcn CSS 变量。"
 
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:709
+msgid "Paste the address of a channel to record it whenever it goes live."
+msgstr "粘贴频道地址，开播时会自动录制。"
+
 #: src/components/layout/themes/import-modal.tsx:78
 msgid "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 msgstr "在下方粘贴你的 CSS 主题。请同时包含 <0>:root</0>（浅色模式）和 <1>.dark</1>（深色模式）部分，并使用 <2>--primary</2>、<3>--background</3> 等 CSS 变量。主题会在浅色和深色模式之间自动切换。"
@@ -12597,7 +12601,7 @@ msgid "Pick one or more ready-made recipes, or answer a few quick questions to b
 msgstr "选择一个或多个现成配方，或回答几个简单问题自动生成专属方案。"
 
 #: src/components/config/shared-config-editor.tsx:422
-#: src/components/layout/page-breadcrumb.tsx:56
+#: src/components/layout/page-breadcrumb.tsx:65
 #: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:95
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1408
@@ -12626,7 +12630,7 @@ msgstr "管道失败"
 msgid "Pipeline finished"
 msgstr "管道完成"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:371
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:370
 msgid "Pipeline has failed jobs. Click to view details."
 msgstr "处理管道中有失败的处理任务。点击查看详情。"
 
@@ -12712,8 +12716,8 @@ msgstr "平台"
 #: src/components/config/shared/pipeline-scope-strip.tsx:249
 #: src/components/notifications/events/payload-preview.tsx:48
 #: src/components/streamers/config/streamer-identity-fields.tsx:177
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:346
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:362
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:354
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:370
 msgid "Platform"
 msgstr "平台"
 
@@ -12776,7 +12780,7 @@ msgstr "平台 URL 提取器"
 
 #: src/components/config/backup/restore-shared.tsx:161
 #: src/components/config/templates/template-editor.tsx:262
-#: src/components/layout/page-breadcrumb.tsx:70
+#: src/components/layout/page-breadcrumb.tsx:79
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
 #: src/components/sidebar/settings-menu.tsx:75
@@ -12826,7 +12830,7 @@ msgstr "播放错误"
 msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "跳转时播放停滞。请重试以重新加载视频。"
 
-#: src/components/layout/page-breadcrumb.tsx:59
+#: src/components/layout/page-breadcrumb.tsx:68
 #: src/lib/menu-list.ts:110
 msgid "Player"
 msgstr "播放器"
@@ -13172,7 +13176,7 @@ msgstr "优先选择特定流媒体协议。按 Enter 添加。"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:97
 #: src/components/streamers/streamer-batch-action-bar.tsx:158
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:467
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:475
 msgid "Priority"
 msgstr "优先级"
 
@@ -13181,11 +13185,11 @@ msgstr "优先级"
 msgid "Priority Filter"
 msgstr "优先级过滤器"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:540
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:548
 msgid "Priority high-low"
 msgstr "优先级从高到低"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:543
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:551
 msgid "Priority low-high"
 msgstr "优先级从低到高"
 
@@ -13270,7 +13274,7 @@ msgstr "进度更新字节数"
 msgid "Progress Update Interval (ms)"
 msgstr "进度更新间隔（毫秒）"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:362
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:361
 msgid "Progress:"
 msgstr "进度："
 
@@ -13297,7 +13301,7 @@ msgstr "保护设置"
 msgid "Protocol Settings"
 msgstr "协议设置"
 
-#: src/components/layout/page-breadcrumb.tsx:65
+#: src/components/layout/page-breadcrumb.tsx:74
 #: src/components/proxies/proxies-panel.tsx:244
 #: src/components/sidebar/settings-menu.tsx:98
 msgid "Proxies"
@@ -13593,7 +13597,7 @@ msgstr "近期录播"
 msgid "Recent Sessions"
 msgstr "最近录制会话"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:531
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:539
 msgid "Recently updated"
 msgstr "最近更新"
 
@@ -13618,7 +13622,7 @@ msgstr "个配方"
 #: src/components/config/backup/restore-shared.tsx:220
 #: src/components/config/backup/restore-shared.tsx:225
 #: src/components/config/shared/pipeline-recipe-bar.tsx:153
-#: src/components/layout/page-breadcrumb.tsx:78
+#: src/components/layout/page-breadcrumb.tsx:87
 #: src/components/pipeline/step-in-use-dialog.tsx:115
 #: src/lib/menu-list.ts:83
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:105
@@ -13809,7 +13813,7 @@ msgstr "小红书批量检测"
 msgid "Referer"
 msgstr "Referer"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:448
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:456
 msgid "Refine and sort streamers"
 msgstr "筛选并排序主播"
 
@@ -14492,7 +14496,7 @@ msgstr "供多位主播复用的录制、引擎和后处理配置模板。"
 msgid "Review recorded streams and manage archives"
 msgstr "查看录制内容并管理归档"
 
-#: src/components/layout/page-breadcrumb.tsx:80
+#: src/components/layout/page-breadcrumb.tsx:89
 #: src/components/pipeline/review/review-setups-notice.tsx:42
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:42
 msgid "Review setups"
@@ -15077,7 +15081,7 @@ msgstr "搜索录制会话..."
 msgid "Search streamer..."
 msgstr "搜索主播..."
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:306
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:314
 msgid "Search streamers..."
 msgstr "搜索主播..."
 
@@ -15159,7 +15163,7 @@ msgid "Segments downloaded at once."
 msgstr "同时下载的分段数。"
 
 #: src/components/shared/page-actions.tsx:67
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:608
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:616
 msgid "Select"
 msgstr "选择"
 
@@ -15285,7 +15289,7 @@ msgstr "选择录制会话"
 msgid "Select strategy"
 msgstr "选择策略"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:599
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:607
 msgid "Select streamers"
 msgstr "选择主播"
 
@@ -15465,7 +15469,7 @@ msgstr "会话已启动。其他详细信息不可用。"
 msgid "Session thumbnail"
 msgstr "会话缩略图"
 
-#: src/components/layout/page-breadcrumb.tsx:48
+#: src/components/layout/page-breadcrumb.tsx:57
 #: src/lib/menu-list.ts:66
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:275
@@ -15520,8 +15524,8 @@ msgstr "正在迁移新设备或恢复配置？使用你的同步口令或恢复
 
 #: src/components/filters/FilterDialog.tsx:265
 #: src/components/layout/app-sidebar.tsx:98
-#: src/components/layout/page-breadcrumb.tsx:49
-#: src/components/layout/page-breadcrumb.tsx:51
+#: src/components/layout/page-breadcrumb.tsx:58
+#: src/components/layout/page-breadcrumb.tsx:60
 #: src/components/sidebar/settings-menu.tsx:156
 #: src/lib/menu-list.ts:127
 msgid "Settings"
@@ -15634,7 +15638,7 @@ msgstr "显示二维码"
 msgid "Show Sender Names"
 msgstr "显示发言者昵称"
 
-#: src/components/config/templates/template-card.tsx:260
+#: src/components/config/templates/template-card.tsx:258
 msgid "Show streamers"
 msgstr "查看主播"
 
@@ -15663,7 +15667,7 @@ msgstr "使用平台 App 扫描二维码登录，无需复制粘贴。"
 msgid "Sign in to the server before using the stream proxy."
 msgstr "使用直播代理前，请先登录服务器。"
 
-#: src/components/layout/page-breadcrumb.tsx:54
+#: src/components/layout/page-breadcrumb.tsx:63
 #: src/components/sidebar/user-menu.tsx:140
 msgid "Sign out"
 msgstr "退出登录"
@@ -15896,7 +15900,7 @@ msgctxt "license-network-route"
 msgid "Soon"
 msgstr "即将推出"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:506
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:514
 msgid "Sort by"
 msgstr "排序方式"
 
@@ -16128,7 +16132,7 @@ msgstr "以 CloudDrive2 中显示的云盘名称开头，例如 /115/Recordings�
 msgid "Startup & Window"
 msgstr "启动与窗口"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:546
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:554
 msgid "State"
 msgstr "状态"
 
@@ -16387,7 +16391,7 @@ msgstr "主播 {name}"
 
 #: src/components/config/global/network-system-card.tsx:68
 #: src/components/config/global/network-system-card.tsx:71
-#: src/components/config/platforms/platform-card.tsx:105
+#: src/components/config/platforms/platform-card.tsx:125
 #: src/components/config/shared/monitoring-check-card.tsx:71
 msgid "Streamer Check"
 msgstr "主播检查"
@@ -16445,7 +16449,7 @@ msgctxt "terminal-cause"
 msgid "Streamer Offline"
 msgstr "主播离线"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:710
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:731
 msgid "Streamer pagination"
 msgstr "主播分页"
 
@@ -16461,12 +16465,12 @@ msgstr "主播更新成功"
 #: src/components/config/backup/restore-shared.tsx:134
 #: src/components/config/backup/restore-shared.tsx:139
 #: src/components/config/global/backup-restore-card.tsx:238
-#: src/components/layout/page-breadcrumb.tsx:50
+#: src/components/layout/page-breadcrumb.tsx:59
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
 #: src/lib/menu-list.ts:60
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:297
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:305
 msgid "Streamers"
 msgstr "主播"
 
@@ -16668,7 +16672,7 @@ msgstr "同步口令"
 msgid "Sync passphrase updated"
 msgstr "同步口令已更新"
 
-#: src/components/layout/page-breadcrumb.tsx:61
+#: src/components/layout/page-breadcrumb.tsx:70
 #: src/components/sidebar/mode-toggle.tsx:57
 #: src/lib/menu-list.ts:118
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:97
@@ -16767,8 +16771,8 @@ msgstr "TB"
 #: src/components/config/shared/pipeline-scope-strip.tsx:264
 #: src/components/streamers/config/streamer-recording-fields.tsx:59
 #: src/components/streamers/streamer-batch-action-bar.tsx:115
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:380
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:396
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:388
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:404
 msgid "Template"
 msgstr "模板"
 
@@ -16789,7 +16793,7 @@ msgstr "模板克隆成功"
 msgid "Template created successfully"
 msgstr "模板创建成功"
 
-#: src/components/config/templates/template-card.tsx:245
+#: src/components/config/templates/template-card.tsx:243
 msgid "Template in use"
 msgstr "模板正在使用中"
 
@@ -16812,7 +16816,7 @@ msgstr "模板更新成功"
 #: src/components/config/backup/restore-shared.tsx:113
 #: src/components/config/backup/restore-shared.tsx:118
 #: src/components/config/backup/restore-shared.tsx:123
-#: src/components/layout/page-breadcrumb.tsx:71
+#: src/components/layout/page-breadcrumb.tsx:80
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
 #: src/components/sidebar/settings-menu.tsx:80
@@ -17378,7 +17382,7 @@ msgstr "此令牌只能访问文件夹 {rootDir}。通过限定文件夹的令�
 msgid "This tool was not found on the server."
 msgstr "服务器上未找到该工具。"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:232
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:231
 msgid "This will cancel all pending and processing jobs in this pipeline."
 msgstr "这将取消此处理管道中所有待处理和处理中的任务。"
 
@@ -17391,7 +17395,7 @@ msgstr "这将永久删除 {selectedCount} 个主播。此操作无法撤销。"
 msgid "This will permanently delete the notification channel \"{0}\"."
 msgstr "这将永久删除通知渠道“{0}”。"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:278
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:277
 msgid "This will permanently delete the pipeline and all its associated jobs and logs. This action cannot be undone."
 msgstr "这将永久删除处理管道及其关联的所有任务和日志。此操作无法撤销。"
 
@@ -17648,7 +17652,7 @@ msgstr "话题 ID 必须为整数"
 msgid "Topic ID must be greater than zero"
 msgstr "话题 ID 必须大于 0"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:314
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:322
 msgid "total"
 msgstr "总计"
 
@@ -17866,7 +17870,7 @@ msgstr "尝试调整过滤器或限制"
 msgid "Try adjusting your search or filters"
 msgstr "尝试调整搜索或过滤器"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:689
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:704
 msgid "Try adjusting your search or filters, or add a new streamer to start monitoring."
 msgstr "尝试调整搜索或过滤器，或添加新主播以开始监控。"
 
@@ -17891,7 +17895,7 @@ msgstr "尝试调整状态筛选条件或搜索关键词。"
 msgid "Try again"
 msgstr "重试"
 
-#: src/components/config/templates/template-card.tsx:293
+#: src/components/config/templates/template-card.tsx:291
 #: src/components/default-catch-boundary.tsx:102
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:86
 msgid "Try Again"
@@ -18506,7 +18510,7 @@ msgstr "必须填写用户名"
 #: src/components/config/backup/restore-shared.tsx:231
 #: src/components/config/backup/restore-shared.tsx:236
 #: src/components/config/backup/restore-shared.tsx:241
-#: src/components/layout/page-breadcrumb.tsx:55
+#: src/components/layout/page-breadcrumb.tsx:64
 msgid "Users"
 msgstr "用户"
 
@@ -18763,7 +18767,8 @@ msgstr "查看弹幕"
 msgid "View Detailed Logs & Outputs"
 msgstr "查看详细日志与输出"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:210
+#: src/components/notifications/events/event-card.tsx:164
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:209
 #: src/components/sessions/session-card.tsx:341
 msgid "View Details"
 msgstr "查看详情"
@@ -19071,7 +19076,7 @@ msgstr "工作流"
 #: src/components/config/backup/restore-shared.tsx:199
 #: src/components/config/backup/restore-shared.tsx:204
 #: src/components/config/backup/restore-shared.tsx:209
-#: src/components/layout/page-breadcrumb.tsx:79
+#: src/components/layout/page-breadcrumb.tsx:88
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:755
 #: src/lib/menu-list.ts:93

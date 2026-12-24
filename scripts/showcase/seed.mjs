@@ -62,12 +62,45 @@ export const CHAT_USERS = [
   'moonlit_otter', 'pixel_pilot', '小鱼干', 'cosmic_toast', 'driftwood', '风铃草',
   'nebula_cat', 'quietstorm', 'tea_and_code', '晚风', 'lumen_fan', 'paper_crane',
 ];
-// Streamers on Chinese platforms get Chinese chat words and gift names.
+// Streamers on Chinese platforms get Chinese chat phrases and gift names.
 const CHINESE_PLATFORMS = new Set(['huya', 'bilibili', 'douyin', 'douyu', 'acfun']);
-const CHAT_WORDS = [
+const CHAT_PHRASES = [
   ['GG', 'hype', 'clip it', 'lol', 'POG', 'nice', 'gl hf', 'wow', 'first', 'encore'],
   ['哈哈哈', '666', '好听', '来了', '晚上好', '加油', '好看', '冲', '下次见', '牛'],
 ];
+
+/**
+ * The highlights the recorder would keep for a chat curve: the busiest minute
+ * and the busiest one well away from it, in the order they happened.
+ */
+function highlights(rate, phrases) {
+  const SPREAD = 2;
+  const busiest = (slots) => slots.reduce((a, b) => (b.count > a.count ? b : a));
+  const inner = rate.slice(SPREAD, -SPREAD);
+  const main = busiest(inner);
+  const apart = 45 * MIN;
+  const other = inner.filter((slot) => Math.abs(slot.ts - main.ts) > apart);
+  const baseline = [...rate].sort((a, b) => a.count - b.count)[Math.floor(rate.length / 2)].count;
+  return [main, ...(other.length > 0 ? [busiest(other)] : [])]
+    .sort((a, b) => a.ts - b.ts)
+    .map((peak) => {
+      const span = rate.filter((slot) => Math.abs(slot.ts - peak.ts) <= SPREAD * MIN);
+      const messages = span.reduce((sum, slot) => sum + slot.count, 0);
+      return {
+        start_ts: span[0].ts,
+        end_ts: span.at(-1).ts + MIN,
+        peak_ts: peak.ts,
+        kind: peak === main ? 'mixed' : 'chat',
+        peak_rate_per_min: peak.count,
+        baseline_rate_per_min: baseline,
+        message_count: messages,
+        unique_senders: Math.round(messages * 0.4),
+        gift_count: peak === main ? Math.round(messages * 0.08) : 0,
+        top_phrases: phrases.slice(0, 3).map((text, i) => ({ text, count: Math.round(messages * (0.12 / (i + 1))) })),
+        sample_messages: phrases.slice(0, 3),
+      };
+    });
+}
 
 function avatar(name, [c0, c1]) {
   const initial = [...name][0].toUpperCase();
@@ -111,8 +144,8 @@ export async function seedDatabase({ dbPath, outputDir, now = Date.now() }) {
   const insertDanmu = db.prepare(
     `INSERT INTO danmu_statistics (id, session_id, total_danmus, unique_talkers, chat_count,
        gift_count, duration_secs, start_time, end_time, rate_bucket_secs,
-       danmu_rate_timeseries, top_talkers, top_gifters, top_gifts, word_frequency)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       danmu_rate_timeseries, top_talkers, top_gifters, top_gifts, top_phrases, highlights)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const insertCheck = db.prepare(
     `INSERT INTO streamer_check_history (streamer_id, checked_at, duration_ms, outcome,
@@ -171,16 +204,17 @@ export async function seedDatabase({ dbPath, outputDir, now = Date.now() }) {
       session.thumbnail = thumb;
       insertOutput.run(`out-${id}-t`, id, thumb, 'THUMBNAIL', 48_000, Math.round(end));
 
-      // Chat statistics: an evening-shaped curve with a mid-stream peak.
+      // Chat statistics: an evening-shaped curve with two bursts.
       const bucket = 60;
       const buckets = Math.floor(duration / 1000 / bucket);
       const chinese = CHINESE_PLATFORMS.has(s.platform);
-      const words = CHAT_WORDS[chinese ? 1 : 0];
+      const chatPhrases = CHAT_PHRASES[chinese ? 1 : 0];
       const rate = [];
       let total = 0;
       for (let b = 0; b < buckets; b++) {
         const x = b / buckets;
-        const shape = Math.sin(Math.PI * x) ** 0.6 + 0.6 * Math.exp(-((x - 0.62) ** 2) / 0.004);
+        const burst = (at, size) => size * Math.exp(-((x - at) ** 2) / 0.002);
+        const shape = 0.7 * Math.sin(Math.PI * x) ** 0.6 + burst(0.22, 0.9) + burst(0.62, 1.3);
         const c = Math.round((20 + 70 * shape) * (0.75 + random() * 0.5));
         total += c;
         rate.push({ ts: Math.round(start + b * bucket * 1000), count: c });
@@ -191,7 +225,7 @@ export async function seedDatabase({ dbPath, outputDir, now = Date.now() }) {
       const gifters = CHAT_USERS.slice(3, 9).map((u, i) => ({
         user_id: `g${i}`, username: u, message_count: Math.round(60 / (i + 1) + random() * 10), error: 0,
       }));
-      const freq = words.map((w, i) => ({ word: w, count: Math.round(total * (0.08 / (i + 1)) + random() * 40), error: 0 }));
+      const phrases = chatPhrases.map((text, i) => ({ text, count: Math.round(total * (0.08 / (i + 1)) + random() * 40), error: 0 }));
       const gifts = [
         { name: chinese ? '火箭' : 'Rocket', count: 12 + Math.round(random() * 20) },
         { name: chinese ? '星星' : 'Star', count: 80 + Math.round(random() * 120) },
@@ -200,7 +234,8 @@ export async function seedDatabase({ dbPath, outputDir, now = Date.now() }) {
       insertDanmu.run(
         danmuId, id, total, 600 + Math.round(random() * 900), Math.round(total * 0.93),
         Math.round(total * 0.07), Math.round(duration / 1000), Math.round(start), Math.round(end), bucket,
-        JSON.stringify(rate), JSON.stringify(talkers), JSON.stringify(gifters), JSON.stringify(gifts), JSON.stringify(freq),
+        JSON.stringify(rate), JSON.stringify(talkers), JSON.stringify(gifters), JSON.stringify(gifts), JSON.stringify(phrases),
+        JSON.stringify(highlights(rate, chatPhrases)),
       );
       end = start - (8 + random() * 30) * HOUR;
     }

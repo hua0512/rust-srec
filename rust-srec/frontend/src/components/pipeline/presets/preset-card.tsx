@@ -88,7 +88,7 @@ export function PresetCard({
             {builtIn && (
               <Badge
                 variant="secondary"
-                className="h-4 px-1.5 text-[9px] font-medium gap-0.5"
+                className="h-5 px-1.5 text-[11px] font-medium gap-1"
               >
                 <Sparkles className="h-2.5 w-2.5" />
                 <Trans>Built-in</Trans>
@@ -154,9 +154,9 @@ export function PresetCard({
         }
       />
       <CardContent className="relative pb-4 flex-1 z-10 space-y-3">
-        <div className="text-xs text-muted-foreground/80 line-clamp-2 leading-relaxed min-h-[2.5em]">
+        <div className="text-xs text-muted-foreground line-clamp-2 leading-relaxed min-h-[2.5em]">
           {description || (
-            <span className="italic opacity-40 text-xs">
+            <span className="italic text-xs">
               <Trans>No description.</Trans>
             </span>
           )}
@@ -179,9 +179,7 @@ export function PresetCard({
           stages={contract?.checked ? contract.stages : undefined}
           skipsAtSegment={contract?.skips_at_segment}
         />
-        <span className="font-mono opacity-50 ml-auto shrink-0">
-          #{preset.processor}
-        </span>
+        <span className="font-mono ml-auto shrink-0">#{preset.processor}</span>
       </CardMetaFooter>
     </DecoratedCard>
   );

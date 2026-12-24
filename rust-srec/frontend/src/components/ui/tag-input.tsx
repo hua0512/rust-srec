@@ -55,7 +55,7 @@ export function TagInput({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2',
+        'flex flex-wrap items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 has-aria-invalid:border-destructive',
         className,
       )}
     >
@@ -89,7 +89,7 @@ export function TagInput({
           }
           props.onBlur?.(e);
         }}
-        className="flex-1 bg-transparent border-0 p-0 h-6 focus-visible:ring-0 focus-visible:ring-offset-0 min-w-[120px]"
+        className="h-6 min-w-[120px] flex-1 border-none bg-transparent p-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
         placeholder={value.length === 0 ? placeholder : ''}
       />
     </div>

@@ -21,11 +21,11 @@ export function SiteHeader() {
       data-slot="site-header"
       className="sticky top-0 z-15 w-full [background-color:var(--header-surface)] border-solid [border-bottom-width:var(--card-border-width,1px)] [border-color:var(--header-border)] [backdrop-filter:var(--header-backdrop,none)]"
     >
-      <div className="px-4 sm:px-8 flex h-14 items-center">
-        <div className="flex items-center space-x-4 lg:space-x-0">
+      <div className="px-4 sm:px-8 flex h-14 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center space-x-3 sm:space-x-4 lg:space-x-0">
           {isMobile ? (
             <Button
-              className="h-8"
+              className="h-8 shrink-0"
               variant="outline"
               size="icon"
               onClick={toggleSidebar}
@@ -38,7 +38,7 @@ export function SiteHeader() {
           ) : null}
           <PageBreadcrumb />
         </div>
-        <div className="flex flex-1 items-center justify-end gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
           <CredentialAttentionIndicator />
           <StalledOperationsIndicator />
           <InterruptedOutputsIndicator />

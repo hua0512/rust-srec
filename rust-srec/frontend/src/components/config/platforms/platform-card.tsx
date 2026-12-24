@@ -5,11 +5,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import type { ReactNode } from 'react';
+import { msg } from '@lingui/core/macro';
+import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, Cookie, Tv, Edit, Timer } from 'lucide-react';
+import { Cookie, Tv, Edit } from 'lucide-react';
 import { engineLabel, enginesQueryOptions } from '@/api/engines';
+import { queryKeys } from '@/api/query-keys';
 import { PlatformConfigSchema } from '@/api/schemas';
+import { getGlobalConfig } from '@/server/functions/config';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
 import {
@@ -17,12 +22,10 @@ import {
   getPlatformIcon,
 } from '@/components/pipeline/constants';
 import { formatPlatformName } from '@/lib/platform';
-import { CardField } from '@/components/shared/card-field';
 import {
   CardHeaderRow,
   CardIconTile,
   CardMenuButton,
-  CardMetaFooter,
   DecoratedCard,
 } from '@/components/shared/decorated-card';
 
@@ -31,25 +34,44 @@ interface PlatformCardProps {
   onEdit: () => void;
 }
 
-function formatDelay(ms: number | null | undefined) {
-  return ms != null ? (
-    `${Number((ms / 1000).toFixed(1))}s`
-  ) : (
-    <span className="opacity-50">
-      <Trans>default</Trans>
-    </span>
+function formatSeconds(ms: number) {
+  return `${Number((ms / 1000).toFixed(1))}s`;
+}
+
+/** One "label: value" line; the value truncates and keeps its full text as a tooltip. */
+function DetailRow({ label, value }: { label: ReactNode; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="truncate font-medium text-foreground/90" title={value}>
+        {value}
+      </dd>
+    </div>
   );
 }
 
 export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
   const Icon = getPlatformIcon(platform.name);
   const colorClass = getPlatformColor(platform.name);
+  const { i18n } = useLingui();
   const { data: engines } = useQuery(enginesQueryOptions);
+  const { data: globalConfig } = useQuery({
+    queryKey: queryKeys.config.global(),
+    queryFn: () => getGlobalConfig(),
+  });
+
+  // A platform without its own delay uses the global one.
+  const delayLabel = (own?: number | null, inherited?: number) => {
+    if (own != null) return formatSeconds(own);
+    if (inherited === undefined) return i18n._(msg`Default`);
+    const fallback = formatSeconds(inherited);
+    return i18n._(msg`Default (${fallback})`);
+  };
 
   return (
-    <DecoratedCard>
+    <DecoratedCard className="gap-3 py-4">
       <CardHeaderRow
-        className="px-4 pt-4"
+        className="px-4"
         icon={
           <CardIconTile
             icon={Icon}
@@ -64,7 +86,7 @@ export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
         subtitle={
           <>
             {platform.record_danmu && (
-              <div className="flex items-center gap-1 text-green-600 dark:text-green-400 bg-green-500/10 px-1.5 py-0.5 rounded-full border border-green-500/10">
+              <div className="flex items-center gap-1 text-green-700 dark:text-green-400 bg-green-500/10 px-1.5 py-0.5 rounded-full border border-green-500/10">
                 <Tv className="w-3 h-3" />
                 <span>
                   <Trans>Danmu</Trans>
@@ -74,7 +96,7 @@ export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
             {/* Only a selection that names accounts; inherit/none sign in anonymously. */}
             {(platform.credential_selection?.mode === 'fixed' ||
               platform.credential_selection?.mode === 'pool') && (
-              <div className="flex items-center gap-1 text-orange-600 dark:text-orange-400 bg-orange-500/10 px-1.5 py-0.5 rounded-full border border-orange-500/10">
+              <div className="flex items-center gap-1 text-orange-700 dark:text-orange-400 bg-orange-500/10 px-1.5 py-0.5 rounded-full border border-orange-500/10">
                 <Cookie className="w-3 h-3" />
                 <span>
                   <Trans context="platform badge">Accounts</Trans>
@@ -86,7 +108,7 @@ export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
         actions={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <CardMenuButton className="text-muted-foreground/70" />
+              <CardMenuButton />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem onClick={onEdit}>
@@ -97,48 +119,36 @@ export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
         }
       />
 
-      <CardContent className="relative pb-4 flex-1 z-10 pt-4 px-4">
-        <div className="grid grid-cols-2 gap-3">
-          <CardField
-            size="md"
-            icon={Activity}
+      <CardContent className="relative flex-1 z-10 px-4">
+        <dl className="space-y-2 text-xs">
+          <DetailRow
             label={<Trans>Streamer Check</Trans>}
-            value={formatDelay(platform.streamer_check_delay_ms)}
-            mono
+            value={delayLabel(
+              platform.streamer_check_delay_ms,
+              globalConfig?.streamer_check_delay_ms,
+            )}
           />
-          <CardField
-            size="md"
-            icon={Timer}
+          <DetailRow
             label={<Trans>Offline Check</Trans>}
-            value={formatDelay(platform.offline_check_delay_ms)}
-            mono
+            value={delayLabel(
+              platform.offline_check_delay_ms,
+              globalConfig?.offline_check_delay_ms,
+            )}
           />
           {platform.output_folder && (
-            <CardField
-              size="md"
-              className="col-span-2"
+            <DetailRow
               label={<Trans>Output</Trans>}
               value={platform.output_folder}
-              mono
             />
           )}
           {platform.download_engine && (
-            <CardField
-              size="md"
-              className="col-span-2"
+            <DetailRow
               label={<Trans>Engine</Trans>}
               value={engineLabel(platform.download_engine, engines)}
-              mono
             />
           )}
-        </div>
+        </dl>
       </CardContent>
-
-      <CardMetaFooter className="border-border/30 bg-muted/20">
-        <span className="font-mono opacity-50">
-          #{platform.name.toLowerCase()}
-        </span>
-      </CardMetaFooter>
     </DecoratedCard>
   );
 }

@@ -72,7 +72,7 @@ export const PayloadPreview = memo(({ payload }: { payload: string }) => {
       fields.push({
         label: msg`Path`,
         value: inner.output_path || inner.path,
-        color: 'text-emerald-600 dark:text-emerald-400 font-mono text-[10px]',
+        color: 'text-emerald-700 dark:text-emerald-400 font-mono text-[11px]',
         fullWidth: true,
       });
     }
@@ -100,7 +100,7 @@ export const PayloadPreview = memo(({ payload }: { payload: string }) => {
     // If no fields extracted, show variant name
     if (fields.length === 0 && variant) {
       return (
-        <span className="text-[11px] font-semibold text-muted-foreground/60 uppercase tracking-wider bg-muted/30 px-2 py-0.5 rounded-md">
+        <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider bg-muted/30 px-2 py-0.5 rounded-md">
           {variant.replace(/([A-Z])/g, ' $1').trim()}
         </span>
       );
@@ -114,17 +114,17 @@ export const PayloadPreview = memo(({ payload }: { payload: string }) => {
           <div
             key={idx}
             className={cn(
-              'flex items-baseline gap-1.5 text-[11px] min-w-0',
+              'flex items-baseline gap-1.5 text-xs min-w-0',
               field.fullWidth ? 'col-span-2' : 'col-span-1',
             )}
           >
-            <span className="text-muted-foreground/50 font-medium shrink-0 tabular-nums uppercase text-[9px] tracking-tight">
+            <span className="text-muted-foreground shrink-0 text-[11px]">
               {i18n._(field.label)}:
             </span>
             <span
               className={cn(
                 'truncate leading-tight',
-                field.color || 'text-foreground/70',
+                field.color || 'text-foreground/90',
               )}
             >
               {field.value}

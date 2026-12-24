@@ -21,17 +21,6 @@ interface StreamerTabsProps {
 }
 
 /**
- * Column counts for the stacked mobile rail. Spelled out rather than interpolated so Tailwind's
- * scanner still sees each class.
- */
-const GRID_COLS: Record<number, string> = {
-  1: 'sm:grid-cols-1',
-  2: 'sm:grid-cols-2',
-  3: 'sm:grid-cols-3',
-  4: 'sm:grid-cols-4',
-};
-
-/**
  * Tab shell for the streamer editor.
  *
  * Single source for the rail styling and the per-panel transition, which the create and edit
@@ -48,18 +37,22 @@ export function StreamerTabs({
       className={cn('w-full', className)}
     >
       <TabsList
-        className={cn(
-          // `self-start` matters: Tabs' root is `flex flex-col`, so without it this stretches
-          // to full width and `md:w-auto` never takes effect.
-          'grid h-auto w-full rounded-xl border bg-muted/30 p-1 backdrop-blur-sm md:inline-flex md:w-auto md:self-start md:rounded-full',
-          GRID_COLS[tabs.length] ?? 'sm:grid-cols-3',
-        )}
+        // `self-start` matters: Tabs' root is `flex flex-col`, so without it this stretches
+        // to full width and `md:w-auto` never takes effect.
+        className="flex h-auto w-full justify-start overflow-x-auto no-scrollbar rounded-xl border bg-muted/30 p-1 backdrop-blur-sm md:w-auto md:max-w-full md:self-start md:rounded-full"
       >
         {tabs.map((tab) => (
           <TabsTrigger
             key={tab.value}
             value={tab.value}
-            className="gap-2 rounded-lg px-4 py-2.5 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm md:rounded-full md:px-6"
+            // Reveals a tab that was cut off at the edge; keyboard focus already does.
+            onClick={(event) =>
+              event.currentTarget.scrollIntoView({
+                block: 'nearest',
+                inline: 'nearest',
+              })
+            }
+            className="shrink-0 gap-2 rounded-lg px-4 py-2.5 transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm md:rounded-full md:px-6"
           >
             {tab.icon}
             {tab.label}

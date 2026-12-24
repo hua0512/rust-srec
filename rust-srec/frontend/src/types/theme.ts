@@ -32,6 +32,9 @@ export type ThemeStyleProps = {
   popover: string;
   'popover-foreground': string;
   primary: string;
+  /** Primary-colored text and icons, when `primary` itself is too dark or
+   *  too light to read on the background. Falls back to `primary`. */
+  'primary-text'?: string;
   'primary-foreground': string;
   secondary: string;
   'secondary-foreground': string;
