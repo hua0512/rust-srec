@@ -5,6 +5,7 @@ import type {
   DesktopInitialState,
   HostCommand,
   OpenCommand,
+  OpenTarget,
   ShellCommand,
 } from '@bridge';
 
@@ -41,6 +42,7 @@ export interface CommandActions {
   switchToLocal(): Promise<void>;
   quit(): Promise<void>;
   testNotification(): Promise<void>;
+  takeOpenTarget(): OpenTarget | null;
   localeChanged(locale: string): void;
   dialogParent(): BrowserWindow | undefined;
 }
@@ -96,6 +98,7 @@ export function serveCommands(backend: Backend, actions: CommandActions): void {
     restart_desktop: () => actions.restart(),
     quit_desktop: () => actions.quit(),
     switch_to_local_backend: () => actions.switchToLocal(),
+    take_open_target: () => actions.takeOpenTarget(),
     test_desktop_notifications: () => actions.testNotification(),
     open_desktop_recovery_location: ({ location }) =>
       openPath(location === 'logs' ? logDir() : dataDir()),

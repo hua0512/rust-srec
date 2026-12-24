@@ -52,12 +52,12 @@ async fn follow_recordings(state: Arc<HostState>, container: Arc<ServiceContaine
     let cancellation_token = container.cancellation_token();
 
     let sync_now = || {
-        let summary = container.active_recording_summary();
+        let recordings = container.active_recordings();
         sleep_inhibitor.sync(
             state.desktop_settings().prevent_sleep_while_recording,
-            summary.active_count,
+            recordings.count,
         );
-        state.update_tray(|tray| tray.set_activity(summary));
+        state.update_tray(|tray| tray.set_activity(recordings));
     };
 
     sync_now();

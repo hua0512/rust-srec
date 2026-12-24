@@ -327,27 +327,34 @@ async fn starting_with_the_computer_updates_the_entry_of_earlier_versions() {
     let data_dir = tempfile::tempdir().expect("create data dir");
     let home = tempfile::tempdir().expect("create home dir");
     let entry = home.path().join(".config/autostart/rust-srec.desktop");
+    std::fs::create_dir_all(entry.parent().expect("autostart folder")).expect("create folder");
+    std::fs::write(
+        &entry,
+        "[Desktop Entry]\nExec=/opt/rust-srec_0.1.0.AppImage\n",
+    )
+    .expect("write the entry of an earlier version");
     let mut host = Host::start_with(data_dir.path(), |command| {
         command
             .env("HOME", home.path())
             .args(["--app-path", "/opt/My Apps/rust-srec"]);
     });
 
-    assert_eq!(
-        host.call("set_autostart_enabled", json!({ "enabled": true }))
-            .await,
-        Ok(Value::Bool(true))
-    );
-    let written = std::fs::read_to_string(&entry).expect("read the entry");
-    assert!(
-        written.contains("Exec=\"/opt/My Apps/rust-srec\""),
-        "{written}"
-    );
+    let names_app = || {
+        std::fs::read_to_string(&entry)
+            .is_ok_and(|entry| entry.contains("Exec=\"/opt/My Apps/rust-srec\""))
+    };
 
-    assert_eq!(
-        host.call("set_autostart_enabled", json!({ "enabled": false }))
-            .await,
-        Ok(Value::Bool(false))
-    );
-    assert!(!entry.exists());
+    let settings = host.call("get_desktop_settings", Value::Null).await;
+    assert_eq!(settings.expect("settings")["autostartEnabled"], true);
+    assert!(names_app());
+
+    for enabled in [false, true] {
+        assert_eq!(
+            host.call("set_autostart_enabled", json!({ "enabled": enabled }))
+                .await,
+            Ok(Value::Bool(enabled))
+        );
+        assert_eq!(names_app(), enabled);
+        assert_eq!(entry.exists(), enabled);
+    }
 }

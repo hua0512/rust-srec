@@ -2,7 +2,7 @@
 
 use std::io;
 
-use auto_launch::{AutoLaunch, AutoLaunchBuilder};
+use auto_launch::{AutoLaunch, AutoLaunchBuilder, WindowsEnableMode};
 
 use crate::host::HostState;
 
@@ -18,6 +18,8 @@ fn entry(state: &HostState) -> Result<AutoLaunch, String> {
     AutoLaunchBuilder::new()
         .set_app_name(ENTRY_NAME)
         .set_app_path(&app_path.to_string_lossy())
+        // An entry for all users could only be removed by an administrator.
+        .set_windows_enable_mode(WindowsEnableMode::CurrentUser)
         .build()
         .map_err(|error| format!("Failed to prepare the autostart entry: {error}"))
 }
@@ -39,6 +41,34 @@ pub(crate) async fn is_enabled(state: &HostState) -> bool {
             false
         }
     }
+}
+
+/// Point an existing entry to this app. Its path changes with the version of an
+/// AppImage and when the app is installed somewhere else.
+pub(crate) async fn refresh(state: &HostState) {
+    if !is_enabled(state).await || already_names_app(state) {
+        return;
+    }
+    if let Err(error) = set_enabled(state, true).await {
+        tracing::warn!(%error, "Failed to update the autostart entry");
+    }
+}
+
+/// macOS may tell the user about a new login item when the file is written, so
+/// one that is right stays as it is.
+#[cfg(target_os = "macos")]
+fn already_names_app(state: &HostState) -> bool {
+    let (Some(home), Some(app_path)) = (std::env::home_dir(), state.app_path.as_deref()) else {
+        return false;
+    };
+    let file = home.join(format!("Library/LaunchAgents/{ENTRY_NAME}.plist"));
+    std::fs::read_to_string(file)
+        .is_ok_and(|entry| entry.contains(&format!("<string>{}</string>", app_path.display())))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn already_names_app(_state: &HostState) -> bool {
+    false
 }
 
 /// Add or remove the login entry and return whether it exists afterwards.

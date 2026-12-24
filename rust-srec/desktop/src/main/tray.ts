@@ -6,9 +6,14 @@ import { iconPath } from './paths';
 /** Two clicks closer together than this are one double-click. */
 const DOUBLE_CLICK_MS = 500;
 
+/** More would push the other items off a small screen. */
+const STREAMER_LIMIT = 10;
+const NAME_LIMIT = 40;
+
 export interface TrayActions {
   toggleWindow(): void;
   openWindow(): void;
+  openStreamer(id: string): void;
   openRecordings(): void;
   openLogs(): void;
   openData(): void;
@@ -23,6 +28,13 @@ export interface TrayActions {
 function trayIcon(name: string): NativeImage {
   const suffix = process.platform === 'linux' ? '-linux' : '';
   return nativeImage.createFromPath(iconPath(`${name}${suffix}.png`));
+}
+
+/** Outside macOS a single `&` underlines the letter after it. */
+function menuText(name: string): string {
+  const short =
+    name.length > NAME_LIMIT ? `${name.slice(0, NAME_LIMIT - 1)}…` : name;
+  return process.platform === 'darwin' ? short : short.replaceAll('&', '&&');
 }
 
 export class AppTray {
@@ -61,7 +73,11 @@ export class AppTray {
       );
     }
     // Replacing the menu closes it while it is open on some desktops.
-    const contents = JSON.stringify([snapshot.status, snapshot.menu]);
+    const contents = JSON.stringify([
+      snapshot.status,
+      snapshot.streamers,
+      snapshot.menu,
+    ]);
     if (contents === this.#menu) return;
     this.#menu = contents;
     const menu = this.#build(snapshot);
@@ -85,10 +101,14 @@ export class AppTray {
     else this.#actions.toggleWindow();
   }
 
-  #build({ status, menu }: TraySnapshot): Menu {
+  #build({ status, streamers, menu }: TraySnapshot): Menu {
     const actions = this.#actions;
     return Menu.buildFromTemplate([
       { label: status, enabled: false },
+      ...streamers.slice(0, STREAMER_LIMIT).map(({ id, name }) => ({
+        label: menuText(name),
+        click: () => actions.openStreamer(id),
+      })),
       { type: 'separator' },
       { label: menu.showHide, click: () => actions.toggleWindow() },
       ...(menu.openRecordings

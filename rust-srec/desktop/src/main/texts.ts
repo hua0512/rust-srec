@@ -15,6 +15,12 @@ const en = {
   stoppedTitle: 'Recording has stopped',
   stoppedBody:
     'Rust-Srec could not keep its recorder running. Open the app to see why.',
+  brokenTitle: 'The window cannot be shown',
+  brokenMessage:
+    'Recordings go on in the background. If loading it again does not help, install Rust-Srec again.',
+  loadAgain: 'Load Again',
+  openLogs: 'Open Logs',
+  quit: 'Quit',
 };
 
 const zhCN: typeof en = {
@@ -30,6 +36,11 @@ const zhCN: typeof en = {
   stay: '留下',
   stoppedTitle: '录制已停止',
   stoppedBody: 'Rust-Srec 无法让录制程序保持运行。请打开应用查看原因。',
+  brokenTitle: '无法显示窗口',
+  brokenMessage: '录制会在后台继续。如果重新加载无效，请重新安装 Rust-Srec。',
+  loadAgain: '重新加载',
+  openLogs: '打开日志',
+  quit: '退出',
 };
 
 let texts = en;

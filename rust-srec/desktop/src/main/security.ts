@@ -1,5 +1,6 @@
 import { session, shell, type WebContents, type WebFrameMain } from 'electron';
 
+import { logProblem } from './log';
 import { originOf, pageUrl } from './paths';
 
 const ALLOWED_PERMISSIONS = new Set([
@@ -45,7 +46,7 @@ export function confineToPage(
 ): void {
   const openInBrowser = (url: string) => {
     openExternal(url).catch((error: unknown) =>
-      console.warn('Did not open a link:', error),
+      logProblem('Did not open a link:', error),
     );
   };
 

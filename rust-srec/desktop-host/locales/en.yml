@@ -9,9 +9,7 @@ tray:
   status:
     idle: "Idle — No active recordings"
     recording_one: "Recording: 1 stream"
-    recording_one_speed: "Recording: 1 stream (%{speed})"
     recording_other: "Recording: %{count} streams"
-    recording_other_speed: "Recording: %{count} streams (%{speed})"
     finalizing: "Finalizing recordings..."
     remote: "Remote: %{host}"
     exiting: "Exiting..."

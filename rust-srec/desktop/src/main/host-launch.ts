@@ -30,9 +30,18 @@ export function withoutAppImage(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return cleaned;
 }
 
-/** The program that starts this app again, also when it runs as an AppImage. */
+/**
+ * The AppImage file this app runs from, if any. Programs that another AppImage
+ * started have its variables too, so the folder has to be this app's.
+ */
+export function appImage(): string | undefined {
+  const { APPDIR: mount, APPIMAGE: file } = process.env;
+  return mount && app.getPath('exe').startsWith(`${mount}/`) ? file : undefined;
+}
+
+/** The program that starts this app again. */
 export function appProgram(): string {
-  return process.env['APPIMAGE'] ?? app.getPath('exe');
+  return appImage() ?? app.getPath('exe');
 }
 
 export function hostLaunch(port: number): HostLaunch {

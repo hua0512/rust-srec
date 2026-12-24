@@ -28,6 +28,8 @@ mod stdio;
 mod test_support;
 mod tool_check;
 mod tray;
+#[cfg(target_os = "linux")]
+mod tray_area;
 mod updates;
 
 rust_i18n::i18n!("locales", fallback = "en");

@@ -4,6 +4,7 @@ import type { BackendState, DesktopInitialState } from '@bridge';
 
 import type { Host, HostExit, HostHandlers } from './host-process';
 import type { HostEvent, HostSettings } from './host-protocol';
+import { logProblem } from './log';
 
 /** Waits before the backend is started again after it ended by itself. */
 const RESTART_DELAYS_MS = [1_000, 2_000, 4_000];
@@ -122,7 +123,7 @@ export class Backend extends EventEmitter<BackendEvents> {
       host.call('shutdown').catch(() => {});
     }
     const timer = setTimeout(() => {
-      console.error('The backend did not stop in time; ending it');
+      logProblem('The backend did not stop in time; ending it');
       host.kill();
     }, STOP_LIMIT_MS);
     await this.#stopped.promise;
@@ -167,7 +168,10 @@ export class Backend extends EventEmitter<BackendEvents> {
         this.#setState({ phase: 'failed', failure: event.payload });
         break;
       case 'drain':
-        this.#setState({ phase: 'closing', ...event.payload });
+        this.#setState({
+          phase: 'closing',
+          activeRecordings: event.payload.activeRecordings,
+        });
         break;
       case 'settings-updated':
         this.#settings = event.payload;
@@ -178,7 +182,7 @@ export class Backend extends EventEmitter<BackendEvents> {
         }
         break;
       case 'fatal':
-        console.error('The backend failed:', event.payload.message);
+        logProblem('The backend failed:', event.payload.message);
         break;
     }
     this.emit('host', event);
@@ -198,7 +202,7 @@ export class Backend extends EventEmitter<BackendEvents> {
     this.#crashes = this.#crashes.filter((at) => now - at < CRASH_WINDOW_MS);
     const delay = RESTART_DELAYS_MS[this.#crashes.length];
     this.#crashes.push(now);
-    console.error(exit.reason);
+    logProblem(exit.reason);
 
     if (delay === undefined) {
       this.#setState({

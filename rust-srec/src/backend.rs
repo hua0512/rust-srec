@@ -34,13 +34,13 @@ pub use crate::notification::{NotificationEvent, NotificationPriority};
 pub use crate::panic_hook::install as install_panic_hook;
 pub use crate::runtime::RuntimeLease;
 pub use crate::server::run as run_server;
-pub use crate::services::ActiveRecordingSummary;
 use crate::services::config_export::ConfigurationExportService;
 use crate::services::config_import::{
     AuthImportTxPort, ConfigurationImportError, ConfigurationImportService,
 };
 use crate::services::container::{DEFAULT_CACHE_TTL, DEFAULT_EVENT_CAPACITY};
 pub use crate::services::legacy_upgrade::run_migrations;
+pub use crate::services::{ActiveRecordings, RecordedStreamer};
 pub use crate::utils::http_client::install_rustls_provider;
 
 #[cfg(test)]

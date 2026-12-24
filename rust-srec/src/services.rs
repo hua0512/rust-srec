@@ -16,4 +16,4 @@ pub(crate) mod notification_bridge;
 pub(crate) mod openlist_connection;
 pub(crate) mod pipeline_ports;
 
-pub use container::{ActiveRecordingSummary, ServiceContainer, ServiceContainerConfig};
+pub use container::{ActiveRecordings, RecordedStreamer, ServiceContainer, ServiceContainerConfig};

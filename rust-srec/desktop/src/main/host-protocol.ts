@@ -27,10 +27,17 @@ export interface Listening {
   notifications: unknown;
 }
 
+/** A streamer that is being recorded. */
+export interface RecordedStreamer {
+  id: string;
+  name: string;
+}
+
 export interface TraySnapshot {
   recording: boolean;
   tooltip: string;
   status: string;
+  streamers: RecordedStreamer[];
   menu: {
     showHide: string;
     /** `null` when recordings are on another machine. */
@@ -70,8 +77,13 @@ export type HostEvent =
   | { event: 'ready' }
   | { event: 'boot-failed'; payload: BootFailurePayload }
   | { event: 'tray'; payload: TraySnapshot }
+  /** Whether the desktop shows tray icons. Only sent on Linux. */
+  | { event: 'tray-area'; payload: { shown: boolean } }
   | { event: 'notify'; payload: HostNotification }
-  | { event: 'drain'; payload: { activeRecordings: number } }
+  | {
+      event: 'drain';
+      payload: { activeRecordings: number; streamers: RecordedStreamer[] };
+    }
   | { event: 'settings-updated'; payload: HostSettings }
   | { event: 'notifications-updated'; payload: unknown }
   | { event: 'update-available'; payload: UpdateNotice }

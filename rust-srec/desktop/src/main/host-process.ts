@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
 
 import { parseHostMessage, type HostEvent } from './host-protocol';
+import { logProblem } from './log';
 
 export interface HostExit {
   /** Why the process ended, for the user's bug report. */
@@ -107,7 +108,7 @@ export class HostProcess implements Host {
   #receive(line: string): void {
     const message = parseHostMessage(line);
     if (!message) {
-      console.warn('Ignored a line that is not a message from the backend');
+      logProblem('Ignored a line that is not a message from the backend');
       return;
     }
     if ('event' in message) {

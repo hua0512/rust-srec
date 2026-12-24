@@ -3,6 +3,7 @@
 //! The ServiceContainer holds references to all application services
 //! and manages their lifecycle.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -86,11 +87,21 @@ pub struct ServiceContainerConfig {
     pub state_dir: Option<PathBuf>,
 }
 
-/// Snapshot of currently active recordings for desktop status and exit guards.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ActiveRecordingSummary {
-    pub active_count: usize,
+/// What is being recorded now, for desktop status and exit guards.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ActiveRecordings {
+    /// Recordings and direct downloads that stopping the backend would end.
+    pub count: usize,
     pub total_speed_bytes_per_sec: u64,
+    /// The streamers being recorded, by name. Direct downloads have none.
+    pub streamers: Vec<RecordedStreamer>,
+}
+
+/// A streamer that is being recorded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecordedStreamer {
+    pub id: String,
+    pub name: String,
 }
 
 impl ServiceContainerConfig {
@@ -565,17 +576,34 @@ impl ServiceContainer {
             .await?)
     }
 
-    /// Snapshot the number of active recordings and their aggregate throughput.
-    pub fn active_recording_summary(&self) -> ActiveRecordingSummary {
+    /// Snapshot the active recordings and their aggregate throughput.
+    pub fn active_recordings(&self) -> ActiveRecordings {
         let downloads = self.download_manager.get_active_downloads();
         let total_speed_bytes_per_sec = downloads
             .iter()
             .map(|download| download.progress.speed_bytes_per_sec)
             .fold(0_u64, u64::saturating_add)
             .saturating_add(self.direct_downloads.total_speed_bytes_per_sec());
-        ActiveRecordingSummary {
-            active_count: downloads.len() + self.direct_downloads.downloading_count(),
+        // Two attempts of one streamer can overlap for a moment.
+        let ids: BTreeSet<&str> = downloads
+            .iter()
+            .map(|download| download.streamer_id.as_str())
+            .collect();
+        let mut streamers: Vec<RecordedStreamer> = ids
+            .into_iter()
+            .map(|id| RecordedStreamer {
+                id: id.to_owned(),
+                name: self
+                    .streamer_manager
+                    .get_streamer(id)
+                    .map_or_else(|| id.to_owned(), |streamer| streamer.name),
+            })
+            .collect();
+        streamers.sort_by_cached_key(|streamer| streamer.name.to_lowercase());
+        ActiveRecordings {
+            count: downloads.len() + self.direct_downloads.downloading_count(),
             total_speed_bytes_per_sec,
+            streamers,
         }
     }
 

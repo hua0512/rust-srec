@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import { app, type DownloadItem, type Session } from 'electron';
 
+import { logProblem } from './log';
+
 /** What the page's `save-file.ts` reads. */
 type FileSave =
   | { status: 'started'; url: string }
@@ -40,7 +42,7 @@ export function saveDownloads(
       fs.mkdirSync(folder, { recursive: true });
       target = freePath(folder, item.getFilename());
     } catch (error) {
-      console.error('Cannot save a file to the Downloads folder:', error);
+      logProblem('Cannot save a file to the Downloads folder:', error);
       event.preventDefault();
       report({ status: 'failed', url });
       return;

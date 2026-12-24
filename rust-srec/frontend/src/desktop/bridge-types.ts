@@ -20,6 +20,12 @@ export interface BootFailurePayload {
   details: string;
 }
 
+/** What a click on a notification or in the tray menu asks to see. */
+export interface OpenTarget {
+  streamerId: string | null;
+  sessionId: string | null;
+}
+
 /** What the backend process is doing. */
 export type BackendState =
   | { phase: 'starting'; stage: BootStage | null }
@@ -76,6 +82,8 @@ export type ShellCommand =
   | 'quit_desktop'
   | 'switch_to_local_backend'
   | 'test_desktop_notifications'
+  /** Returns the waiting `OpenTarget`, if any, and forgets it. */
+  | 'take_open_target'
   /** `{ location: 'data' | 'logs' }` */
   | 'open_desktop_recovery_location'
   /** `{ mode: 'directory' | 'file', defaultPath?: string }` */
@@ -97,7 +105,7 @@ export type DesktopEvent =
   | 'license-link'
   /** Progress of a file the page saves. */
   | 'file-save'
-  /** The user clicked a notification: `{ streamerId, sessionId }`. */
+  /** An `OpenTarget` is waiting. */
   | 'open-target';
 
 /** `window.rustSrecDesktop` */

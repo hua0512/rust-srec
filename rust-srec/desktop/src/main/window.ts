@@ -4,6 +4,7 @@ import { BrowserWindow, dialog, nativeTheme } from 'electron';
 
 import type { DesktopEvent } from '@bridge';
 
+import { logProblem } from './log';
 import { showContextMenus } from './menus';
 import { iconPath, pageUrl } from './paths';
 import { confineToPage } from './security';
@@ -15,14 +16,17 @@ import { text } from './texts';
  */
 const SHOW_LIMIT_MS = 1_500;
 
-/** A page that crashes this often in a row is not loaded again. */
+/** A page that crashes more often within a minute is not loaded again by itself. */
 const RELOAD_LIMIT = 3;
+const CRASH_WINDOW_MS = 60_000;
 
 export interface WindowOptions {
   backendUrl: () => string | null | undefined;
   /** What the close button does: hide the window, or quit the app. */
   onClose: () => void;
   onMinimize: () => void;
+  /** The page cannot be shown. `reload` tries again. */
+  onBroken: () => void;
 }
 
 /** The app's only window. It is created when it is first opened. */
@@ -34,7 +38,8 @@ export class MainWindow {
   #pageReady = false;
   /** The page is being replaced on purpose, so its unsaved edits go. */
   #replacing = false;
-  #crashes = 0;
+  #crashes: number[] = [];
+  #broken = false;
   #showTimer: NodeJS.Timeout | undefined;
 
   constructor(options: WindowOptions) {
@@ -53,6 +58,7 @@ export class MainWindow {
   /** Brings the window to the user. */
   open(): void {
     this.#window ??= this.#create();
+    if (this.#broken) this.reload();
     if (this.#pageReady || this.visible) {
       this.#show();
       return;
@@ -60,6 +66,10 @@ export class MainWindow {
     if (this.#opening) return;
     this.#opening = true;
     this.#showTimer = setTimeout(() => this.#show(), SHOW_LIMIT_MS);
+  }
+
+  minimize(): void {
+    this.#window?.minimize();
   }
 
   hide(): void {
@@ -76,7 +86,6 @@ export class MainWindow {
   /** The page has drawn its first content. */
   pageReady(): void {
     this.#pageReady = true;
-    this.#crashes = 0;
     if (this.#opening) this.#show();
   }
 
@@ -84,6 +93,8 @@ export class MainWindow {
   reload(): void {
     if (!this.#window) return;
     this.#replacing = true;
+    this.#broken = false;
+    this.#crashes = [];
     this.#load(this.#window);
   }
 
@@ -144,9 +155,12 @@ export class MainWindow {
     });
     contents.on('render-process-gone', (_event, { reason }) => {
       if (reason === 'clean-exit') return;
-      console.error('The page ended by itself:', reason);
-      this.#crashes += 1;
-      if (this.#crashes <= RELOAD_LIMIT) this.#load(window);
+      logProblem('The page ended by itself:', reason);
+      const now = Date.now();
+      this.#crashes = this.#crashes.filter((at) => now - at < CRASH_WINDOW_MS);
+      this.#crashes.push(now);
+      if (this.#crashes.length <= RELOAD_LIMIT) this.#load(window);
+      else this.#gaveUp();
     });
 
     this.#load(window);
@@ -155,9 +169,18 @@ export class MainWindow {
 
   #load(window: BrowserWindow): void {
     this.#pageReady = false;
-    window.loadURL(pageUrl()).catch((error: unknown) => {
-      console.error('Could not load the page:', error);
+    window.loadURL(pageUrl()).catch((error: NodeJS.ErrnoException) => {
+      // Loading it again ends an earlier try.
+      if (error.code === 'ERR_ABORTED') return;
+      logProblem('Could not load the page:', error);
+      this.#gaveUp();
     });
+  }
+
+  /** Behind the user's back this waits until the window is opened again. */
+  #gaveUp(): void {
+    this.#broken = true;
+    if (this.visible || this.#opening) this.#options.onBroken();
   }
 
   #show(): void {

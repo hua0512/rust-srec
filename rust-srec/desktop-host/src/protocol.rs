@@ -11,6 +11,7 @@ use std::fs::File;
 use std::io::{self, BufRead, BufReader, Write};
 use std::time::Duration;
 
+use rust_srec::backend::ActiveRecordings;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
@@ -18,7 +19,7 @@ use tokio::sync::{mpsc, oneshot};
 use crate::boot_error::{BootFailure, BootStage};
 use crate::desktop_notifications::{DesktopNotification, DesktopNotificationConfig};
 use crate::desktop_settings::{BackendMode, DesktopSettings};
-use crate::tray::TraySnapshot;
+use crate::tray::{StreamerEntry, TraySnapshot};
 use crate::updates::UpdateNotice;
 
 /// Messages waiting for the shell to read them. The largest regular sender is
@@ -64,6 +65,24 @@ pub(crate) struct Listening {
     pub(crate) notifications: DesktopNotificationConfig,
 }
 
+/// The recordings that are not finished yet.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Drain {
+    /// Counts direct downloads as well.
+    pub(crate) active_recordings: usize,
+    pub(crate) streamers: Vec<StreamerEntry>,
+}
+
+impl From<&ActiveRecordings> for Drain {
+    fn from(recordings: &ActiveRecordings) -> Self {
+        Self {
+            active_recordings: recordings.count,
+            streamers: recordings.streamers.iter().map(Into::into).collect(),
+        }
+    }
+}
+
 #[derive(Debug, Serialize)]
 #[serde(
     tag = "event",
@@ -84,11 +103,16 @@ pub(crate) enum Event {
     BootFailed(BootFailure),
     /// What the tray icon shows. Sent only when something in it changed.
     Tray(TraySnapshot),
-    Notify(DesktopNotification),
-    /// Recordings are being finalized; the process exits when that is done.
-    Drain {
-        active_recordings: usize,
+    /// Whether the desktop shows tray icons. Linux only; elsewhere it always
+    /// does.
+    #[cfg(target_os = "linux")]
+    TrayArea {
+        shown: bool,
     },
+    Notify(DesktopNotification),
+    /// The process is finishing these recordings and exits when that is done.
+    /// Sent again when one is finished.
+    Drain(Drain),
     SettingsUpdated(DesktopSettings),
     NotificationsUpdated(DesktopNotificationConfig),
     UpdateAvailable(UpdateNotice),

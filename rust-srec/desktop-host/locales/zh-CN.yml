@@ -9,9 +9,7 @@ tray:
   status:
     idle: "空闲 — 无正在进行的录制"
     recording_one: "正在录制：1 个直播流"
-    recording_one_speed: "正在录制：1 个直播流 (%{speed})"
     recording_other: "正在录制：%{count} 个直播流"
-    recording_other_speed: "正在录制：%{count} 个直播流 (%{speed})"
     finalizing: "正在保存录制…"
     remote: "远程：%{host}"
     exiting: "正在退出…"

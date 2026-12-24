@@ -1,7 +1,7 @@
 //! What the tray icon shows. This process decides the texts and state, the
 //! shell draws them.
 
-use rust_srec::backend::ActiveRecordingSummary;
+use rust_srec::backend::{ActiveRecordings, RecordedStreamer};
 use serde::Serialize;
 
 use crate::host::{HostState, lock};
@@ -31,83 +31,61 @@ fn format_speed_bytes_per_sec(bytes_per_sec: u64) -> String {
     }
 }
 
-macro_rules! format_recording_summary {
-    (
-        $locale:expr,
-        $summary:expr,
-        $idle:literal,
-        $one:literal,
-        $one_speed:literal,
-        $other:literal,
-        $other_speed:literal
-    ) => {
-        match ($summary.active_count, $summary.total_speed_bytes_per_sec) {
-            (0, _) => t_str_in!($locale, $idle),
-            (1, 0) => t_str_in!($locale, $one),
-            (1, speed) => {
-                let speed = format_speed_bytes_per_sec(speed);
-                t_str_in!($locale, $one_speed, speed = speed.as_str())
-            }
-            (count, 0) => {
-                let count = count.to_string();
-                t_str_in!($locale, $other, count = count.as_str())
-            }
-            (count, speed) => {
-                let count = count.to_string();
-                let speed = format_speed_bytes_per_sec(speed);
-                t_str_in!(
-                    $locale,
-                    $other_speed,
-                    count = count.as_str(),
-                    speed = speed.as_str()
-                )
-            }
-        }
-    };
-}
-
 fn format_tray_tooltip(
-    summary: ActiveRecordingSummary,
+    recordings: &ActiveRecordings,
     shutting_down: bool,
     locale: DesktopLocale,
 ) -> String {
     if shutting_down {
-        return if summary.active_count > 0 {
+        return if recordings.count > 0 {
             t_str_in!(locale, "tray.tooltip.finalizing")
         } else {
             t_str_in!(locale, "tray.tooltip.exiting")
         };
     }
 
-    format_recording_summary!(
-        locale,
-        summary,
-        "tray.tooltip.idle",
-        "tray.tooltip.recording_one",
-        "tray.tooltip.recording_one_speed",
-        "tray.tooltip.recording_other",
-        "tray.tooltip.recording_other_speed"
-    )
+    let count = recordings.count.to_string();
+    let speed = format_speed_bytes_per_sec(recordings.total_speed_bytes_per_sec);
+    match (recordings.count, recordings.total_speed_bytes_per_sec) {
+        (0, _) => t_str_in!(locale, "tray.tooltip.idle"),
+        (1, 0) => t_str_in!(locale, "tray.tooltip.recording_one"),
+        (1, _) => t_str_in!(
+            locale,
+            "tray.tooltip.recording_one_speed",
+            speed = speed.as_str()
+        ),
+        (_, 0) => t_str_in!(
+            locale,
+            "tray.tooltip.recording_other",
+            count = count.as_str()
+        ),
+        (_, _) => t_str_in!(
+            locale,
+            "tray.tooltip.recording_other_speed",
+            count = count.as_str(),
+            speed = speed.as_str()
+        ),
+    }
 }
 
-fn format_tray_status_label(
-    summary: ActiveRecordingSummary,
-    shutting_down: bool,
-    locale: DesktopLocale,
-) -> String {
+/// Without the speed: a menu has to be replaced to change a text in it, which
+/// closes it on some desktops.
+fn format_tray_status_label(count: usize, shutting_down: bool, locale: DesktopLocale) -> String {
     if shutting_down {
         return t_str_in!(locale, "tray.status.finalizing");
     }
-
-    format_recording_summary!(
-        locale,
-        summary,
-        "tray.status.idle",
-        "tray.status.recording_one",
-        "tray.status.recording_one_speed",
-        "tray.status.recording_other",
-        "tray.status.recording_other_speed"
-    )
+    match count {
+        0 => t_str_in!(locale, "tray.status.idle"),
+        1 => t_str_in!(locale, "tray.status.recording_one"),
+        _ => {
+            let count = count.to_string();
+            t_str_in!(
+                locale,
+                "tray.status.recording_other",
+                count = count.as_str()
+            )
+        }
+    }
 }
 
 struct RenderedTrayStatus {
@@ -118,7 +96,7 @@ struct RenderedTrayStatus {
 
 fn render_tray_status(
     remote_host: Option<&str>,
-    summary: ActiveRecordingSummary,
+    recordings: &ActiveRecordings,
     shutting_down: bool,
     locale: DesktopLocale,
 ) -> RenderedTrayStatus {
@@ -137,9 +115,9 @@ fn render_tray_status(
             },
         },
         None => RenderedTrayStatus {
-            recording: summary.active_count > 0,
-            tooltip: format_tray_tooltip(summary, shutting_down, locale),
-            status_label: format_tray_status_label(summary, shutting_down, locale),
+            recording: recordings.count > 0,
+            tooltip: format_tray_tooltip(recordings, shutting_down, locale),
+            status_label: format_tray_status_label(recordings.count, shutting_down, locale),
         },
     }
 }
@@ -169,6 +147,22 @@ impl TrayMenuLabels {
     }
 }
 
+/// A streamer named to the shell. A click on it opens its page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct StreamerEntry {
+    id: String,
+    name: String,
+}
+
+impl From<&RecordedStreamer> for StreamerEntry {
+    fn from(streamer: &RecordedStreamer) -> Self {
+        Self {
+            id: streamer.id.clone(),
+            name: streamer.name.clone(),
+        }
+    }
+}
+
 /// Everything the shell needs to draw the tray icon and its menu.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -176,12 +170,14 @@ pub(crate) struct TraySnapshot {
     recording: bool,
     tooltip: String,
     status: String,
+    /// What is being recorded, for the menu.
+    streamers: Vec<StreamerEntry>,
     menu: TrayMenuLabels,
 }
 
 pub(crate) struct TrayState {
     remote_host: Option<String>,
-    summary: ActiveRecordingSummary,
+    recordings: ActiveRecordings,
     locale: DesktopLocale,
     shutting_down: bool,
     /// What the shell shows now.
@@ -192,10 +188,7 @@ impl TrayState {
     pub(crate) fn new(remote_host: Option<String>, locale: DesktopLocale) -> Self {
         Self {
             remote_host,
-            summary: ActiveRecordingSummary {
-                active_count: 0,
-                total_speed_bytes_per_sec: 0,
-            },
+            recordings: ActiveRecordings::default(),
             locale,
             shutting_down: false,
             sent: None,
@@ -204,18 +197,15 @@ impl TrayState {
 
     /// Record the current activity. Ignored once the host is shutting down, so
     /// a late progress event does not replace that state.
-    pub(crate) fn set_activity(&mut self, summary: ActiveRecordingSummary) {
+    pub(crate) fn set_activity(&mut self, recordings: ActiveRecordings) {
         if !self.shutting_down {
-            self.summary = summary;
+            self.recordings = recordings;
         }
     }
 
-    pub(crate) fn set_shutting_down(&mut self, active_count: usize) {
+    pub(crate) fn set_shutting_down(&mut self, recordings: ActiveRecordings) {
         self.shutting_down = true;
-        self.summary = ActiveRecordingSummary {
-            active_count,
-            total_speed_bytes_per_sec: 0,
-        };
+        self.recordings = recordings;
     }
 
     pub(crate) fn set_locale(&mut self, locale: DesktopLocale) {
@@ -226,7 +216,7 @@ impl TrayState {
     fn take_change(&mut self) -> Option<TraySnapshot> {
         let status = render_tray_status(
             self.remote_host.as_deref(),
-            self.summary,
+            &self.recordings,
             self.shutting_down,
             self.locale,
         );
@@ -234,6 +224,12 @@ impl TrayState {
             recording: status.recording,
             tooltip: status.tooltip,
             status: status.status_label,
+            // Their pages are closed while the app is closing.
+            streamers: if self.shutting_down {
+                Vec::new()
+            } else {
+                self.recordings.streamers.iter().map(Into::into).collect()
+            },
             menu: TrayMenuLabels::new(self.locale, self.remote_host.is_none()),
         };
         if self.sent.as_ref() == Some(&snapshot) {
@@ -260,10 +256,17 @@ impl HostState {
 mod tests {
     use super::*;
 
-    fn summary(active_count: usize, total_speed_bytes_per_sec: u64) -> ActiveRecordingSummary {
-        ActiveRecordingSummary {
-            active_count,
+    fn recordings(names: &[&str], total_speed_bytes_per_sec: u64) -> ActiveRecordings {
+        ActiveRecordings {
+            count: names.len(),
             total_speed_bytes_per_sec,
+            streamers: names
+                .iter()
+                .map(|name| RecordedStreamer {
+                    id: format!("id-{name}"),
+                    name: (*name).to_string(),
+                })
+                .collect(),
         }
     }
 
@@ -276,10 +279,11 @@ mod tests {
         assert_eq!(idle.status, "Idle — No active recordings");
         assert_eq!(idle.menu.quit, "Quit");
 
-        tray.set_activity(summary(2, 2 * 1024 * 1024));
+        tray.set_activity(recordings(&["a", "b"], 2 * 1024 * 1024));
         let recording = tray.take_change().expect("recording snapshot");
         assert!(recording.recording);
-        assert_eq!(recording.status, "Recording: 2 streams (2.0 MB/s)");
+        assert_eq!(recording.status, "Recording: 2 streams");
+        assert_eq!(recording.streamers.len(), 2);
         assert_eq!(
             recording.tooltip,
             "Rust-Srec — Recording 2 streams (2.0 MB/s)"
@@ -288,7 +292,7 @@ mod tests {
         tray.set_locale(DesktopLocale::ZhCn);
         let translated = tray.take_change().expect("translated snapshot");
         assert!(translated.recording);
-        assert_eq!(translated.status, "正在录制：2 个直播流 (2.0 MB/s)");
+        assert_eq!(translated.status, "正在录制：2 个直播流");
         assert_eq!(
             translated.tooltip,
             "Rust-Srec — 正在录制 2 个直播流 (2.0 MB/s)"
@@ -329,8 +333,8 @@ mod tests {
     #[test]
     fn progress_that_arrives_while_shutting_down_does_not_replace_that_state() {
         let mut tray = TrayState::new(None, DesktopLocale::En);
-        tray.set_activity(summary(1, 0));
-        tray.set_shutting_down(1);
+        tray.set_activity(recordings(&["a"], 0));
+        tray.set_shutting_down(recordings(&["a"], 0));
         let finalizing = tray.take_change().expect("shutdown snapshot");
         assert_eq!(finalizing.status, "Finalizing recordings...");
         assert_eq!(
@@ -338,7 +342,7 @@ mod tests {
             "Rust-Srec — Finalizing recordings before exit..."
         );
 
-        tray.set_activity(summary(1, 4096));
+        tray.set_activity(recordings(&["a"], 4096));
         assert_eq!(tray.take_change(), None);
 
         tray.set_locale(DesktopLocale::ZhCn);

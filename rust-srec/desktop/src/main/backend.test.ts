@@ -137,7 +137,7 @@ describe('Backend', () => {
     void backend.restart();
     latest().handlers.onEvent({
       event: 'drain',
-      payload: { activeRecordings: 2 },
+      payload: { activeRecordings: 2, streamers: [] },
     });
     expect(backend.state).toEqual({ phase: 'closing', activeRecordings: 2 });
     await vi.advanceTimersByTimeAsync(60_000);

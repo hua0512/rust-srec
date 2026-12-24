@@ -36,6 +36,10 @@ notify-rust = "4.18.2"
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.190"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+futures = { workspace = true }
+zbus = "5.19.0"
+
 [target.'cfg(windows)'.dependencies]
 anyhow = { workspace = true }
 windows-registry = "0.101.0"

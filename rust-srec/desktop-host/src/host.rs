@@ -6,12 +6,13 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use rust_srec::backend::{self, ActiveRecordingSummary};
+use rust_srec::backend::{self, ActiveRecordings};
 use serde::{Deserialize, Serialize};
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 use crate::args::Args;
+use crate::autostart;
 use crate::boot;
 use crate::commands;
 use crate::desktop_notifications::{
@@ -44,6 +45,9 @@ const SHUTDOWN_HARD_CAP: Duration = Duration::from_secs(60);
 /// task to return. Past this cap the exit path proceeds anyway: a boot wedged
 /// that long is already beyond cooperative cleanup.
 const BOOT_SETTLE_CAP: Duration = Duration::from_secs(60);
+
+/// How often the shell hears which recordings are not finished yet.
+const DRAIN_REPORT_INTERVAL: Duration = Duration::from_millis(250);
 
 /// Boot progress as seen by the exit path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -231,14 +235,10 @@ impl HostState {
         .is_ok()
     }
 
-    pub(crate) fn active_recordings(&self) -> ActiveRecordingSummary {
-        self.backend().map_or(
-            ActiveRecordingSummary {
-                active_count: 0,
-                total_speed_bytes_per_sec: 0,
-            },
-            |container| container.active_recording_summary(),
-        )
+    pub(crate) fn active_recordings(&self) -> ActiveRecordings {
+        self.backend()
+            .map(|container| container.active_recordings())
+            .unwrap_or_default()
     }
 
     /// Stop the process with `code` once the backend is drained. Later
@@ -349,6 +349,10 @@ pub(crate) async fn serve(args: Args, stdio: ProtocolStdio) -> ExitCode {
         notifications: desktop_notifications,
     })));
     state.update_tray(|_| {});
+    #[cfg(target_os = "linux")]
+    tokio::spawn(crate::tray_area::report(state.clone()));
+    // Before requests are answered: one of them may turn it off.
+    autostart::refresh(&state).await;
 
     tokio::spawn(commands::serve_requests(state.clone(), requests));
     match signals::stop_requested() {
@@ -375,16 +379,25 @@ pub(crate) async fn serve(args: Args, stdio: ProtocolStdio) -> ExitCode {
 /// Finalize the recordings and stop the backend, so no recording child
 /// outlives the process.
 async fn drain(state: &Arc<HostState>) {
-    let recordings = state.active_recordings();
-    state.update_tray(|tray| tray.set_shutting_down(recordings.active_count));
-    state.emit(&Event::Drain {
-        active_recordings: recordings.active_count,
-    });
+    let mut recordings = state.active_recordings();
+    state.update_tray(|tray| tray.set_shutting_down(recordings.clone()));
+    state.emit(&Event::Drain((&recordings).into()));
 
     // On a task of its own, so a panic inside the drain does not skip the rest
     // of the exit.
-    let contained = tokio::spawn(contain_backend(state.clone()));
-    if contained.await.is_err() {
+    let mut contained = tokio::spawn(contain_backend(state.clone()));
+    let result = loop {
+        tokio::select! {
+            result = &mut contained => break result,
+            () = tokio::time::sleep(DRAIN_REPORT_INTERVAL) => {}
+        }
+        let left = state.active_recordings();
+        if (left.count, &left.streamers) != (recordings.count, &recordings.streamers) {
+            state.emit(&Event::Drain((&left).into()));
+        }
+        recordings = left;
+    };
+    if result.is_err() {
         tracing::error!("Backend drain ended abnormally; continuing with the exit");
     }
 }
@@ -432,7 +445,7 @@ impl HostState {
     /// The question to ask before `action`, or `None` when nothing records or
     /// the user turned the question off.
     pub(crate) fn exit_prompt(&self, action: ExitAction) -> Option<ExitPrompt> {
-        let active_count = self.active_recordings().active_count;
+        let active_count = self.active_recordings().count;
         if active_count == 0
             || self.exiting()
             || !self.desktop_settings().confirm_exit_while_recording

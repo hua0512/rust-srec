@@ -8,7 +8,8 @@ import { Loader2 } from 'lucide-react';
 import type { getRouter } from '@/router.desktop';
 
 import { useBackendState } from './backend-state';
-import { invokeDesktop, isDesktopRuntime } from './bridge';
+import { invokeDesktop, isDesktopRuntime, onDesktopEvent } from './bridge';
+import type { OpenTarget } from './bridge-types';
 import { ClosingOverlay } from './closing-overlay';
 import { DesktopUpdateListener } from './desktop-update-listener';
 import {
@@ -69,9 +70,36 @@ function RestartingNotice() {
   );
 }
 
+/** Goes where a click on a notification or in the tray menu asks to. */
+async function followOpenTarget(router: DesktopRouter): Promise<void> {
+  const target = (await invokeDesktop('take_open_target')) as OpenTarget | null;
+  if (target?.sessionId) {
+    await router.navigate({
+      to: '/sessions/$sessionId',
+      params: { sessionId: target.sessionId },
+    });
+  } else if (target?.streamerId) {
+    await router.navigate({
+      to: '/streamers/$id',
+      params: { id: target.streamerId },
+    });
+  }
+}
+
 function Pages({ router }: { router: DesktopRouter }) {
   // The first commit may still be waiting for the route's data.
   useEffect(() => router.subscribe('onRendered', reportFirstContent), [router]);
+  useEffect(() => {
+    if (!isDesktopRuntime()) return;
+    const follow = () => {
+      followOpenTarget(router).catch((error: unknown) =>
+        console.warn('[desktop] could not open what was clicked:', error),
+      );
+    };
+    // The click may have opened the window this page is in.
+    follow();
+    return onDesktopEvent('open-target', follow);
+  }, [router]);
   return (
     <>
       <RouterProvider router={router} />

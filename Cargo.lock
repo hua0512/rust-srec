@@ -4642,6 +4642,7 @@ dependencies = [
  "auto-launch",
  "clap",
  "dunce",
+ "futures",
  "hex",
  "keepawake",
  "libc",
@@ -4661,6 +4662,7 @@ dependencies = [
  "url",
  "windows-registry 0.101.0",
  "windows-sys 0.101.0",
+ "zbus",
 ]
 
 [[package]]
