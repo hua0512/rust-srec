@@ -53,6 +53,7 @@ If chat finishes before the final video file is ready, rust-srec waits before st
 | Join a multi-part stream into one video | **Stream ended** | **Merge** (**Merge Parts**) |
 | Upload the whole stream, then free the disk | **Stream ended** | **Upload** (**Upload and Delete**) |
 | Move finished files to an archive folder | **Stream ended** | **Copy or move** (**Move File**) |
+| Play uploaded recordings in a media server | Any stage, after the upload | **Create STRM** (create your own action preset; see the [action reference](../reference/processors.md#strm)) |
 | Run your own script | Any stage | **Run command** (**Execute Command**) |
 
 **Burn chat in** needs a video and its chat at the same time, which **Every part** never provides, so it belongs under **Part + chat ready** (or **When the stream ends**, which also pairs each video with its chat). **Merge** needs all parts of the stream together, so it belongs under **Stream ended**. Steps that remove local files, such as **Upload and Delete**, should run in the last stage that still needs those files: a later stage cannot work on files that are already gone.
@@ -123,6 +124,7 @@ You are warned when:
 - **A step never receives a kind of file it works on**, such as **Remux** after **Thumbnail**, which outputs only the picture.
 - **An upload receives only thumbnails, subtitles or archives** although the stage has videos to upload.
 - **A step comes after one that leaves no files behind**, such as a step after **Delete** or after an upload that moves the files.
+- **A STRM link and the upload can use different dates**: the link of **Create STRM** and the upload folder both contain time tokens, but not both steps use **Stream start time**.
 - **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go or aliyunpan (or an explicitly configured deprecated external DanmakuFactory binary) cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
 
 Under **Every part**, actions that work on one kind of file show a muted note such as "skips chat files" instead of a warning, because skipping the other kind is expected there. **Run command** steps, and the steps after them, are not checked, because rust-srec cannot know which files a command produces.
@@ -170,6 +172,7 @@ A job that finishes without working on any of its files shows **Done — nothing
 - nobody chatted during that part, so there was nothing to turn into subtitles;
 - only one video part was recorded, so **Merge** had nothing to join;
 - **Delete** kept a file that **Part + chat ready** made;
+- **Create STRM** linked a video with the same name instead of the audio file;
 - the file was excluded by a filter, is already unchanged on the remote, or no longer exists;
 - the step received no files from earlier steps.
 
@@ -194,6 +197,7 @@ What each action outputs also matters:
 - `rclone` and `rship` `copy` and `sync` pass their local input paths through; `move` produces no local outputs because it consumes the local files.
 - `baidupcs`, `aliyunpan` and `clouddrive2` pass their local input paths through, unless **Delete local files after upload** is enabled, in which case the consumed files are dropped from their outputs.
 - `ass_burnin` outputs the burned videos. With **Passthrough Inputs** enabled it also passes its inputs through; with it disabled, the videos it left untouched (no matching subtitle, or a second copy of a recording whose subtitle was already burned) stay in its outputs, while subtitles and burned sources are dropped.
+- `strm` passes on every file it receives; the `.strm` files and copies it writes are not outputs.
 - `delete` produces no outputs.
 
 A step whose dependencies produced no outputs, such as a `delete` after an

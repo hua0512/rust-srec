@@ -70,6 +70,10 @@ export function issueText(i18n: I18n, issue: ValidationIssue): string {
       return i18n._(
         msg`It deletes its input files once it succeeds while ${upstream} still read them. Make those steps run first, or turn the option off.`,
       );
+    case 'link_date_mismatch':
+      return i18n._(
+        msg`Its link can have a different date than the upload folder. Set the date placeholder anchor to stream start time on both steps.`,
+      );
   }
   return issue.message;
 }

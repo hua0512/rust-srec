@@ -766,6 +766,11 @@ const TIME_ANCHOR_LABELS: Record<TimeAnchor, ReactNode> = {
   session_start: <Trans>Stream start time</Trans>,
 };
 
+const DEFAULT_TIME_ANCHOR_LABELS: Record<TimeAnchor, ReactNode> = {
+  job_created: <Trans>Job creation time (default)</Trans>,
+  session_start: <Trans>Stream start time (default)</Trans>,
+};
+
 /** Stands for an unset `time_anchor`, which the copy/move processor resolves to the time it runs. */
 const EXECUTION_TIME_ANCHOR = 'execution_time';
 
@@ -773,15 +778,17 @@ const EXECUTION_TIME_ANCHOR = 'execution_time';
  * Picks which time the date tokens of a destination template are taken from.
  *
  * With `executionTime`, the field is optional and unset means the time the step runs, offered
- * as an extra first option; otherwise unset falls back to the job creation time.
+ * as an extra first option; otherwise unset falls back to `defaultAnchor`.
  */
 export function TimeAnchorField({
   control,
   name,
   description,
   executionTime = false,
+  defaultAnchor = 'job_created',
 }: Pick<ProcessorFieldProps, 'control' | 'name' | 'description'> & {
   executionTime?: boolean;
+  defaultAnchor?: TimeAnchor;
 }) {
   const { i18n } = useLingui();
   const ctx = useProcessorFormContext();
@@ -822,11 +829,9 @@ export function TimeAnchorField({
                 )}
                 {TimeAnchorSchema.options.map((anchor) => (
                   <SelectItem key={anchor} value={anchor}>
-                    {anchor === 'job_created' && !executionTime ? (
-                      <Trans>Job creation time (default)</Trans>
-                    ) : (
-                      TIME_ANCHOR_LABELS[anchor]
-                    )}
+                    {anchor === defaultAnchor && !executionTime
+                      ? DEFAULT_TIME_ANCHOR_LABELS[anchor]
+                      : TIME_ANCHOR_LABELS[anchor]}
                   </SelectItem>
                 ))}
               </SelectContent>

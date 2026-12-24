@@ -51,3 +51,8 @@ When anchoring by session start, keep `%Y%m%d-%H%M%S` or `%t` in the filename
 template. If multiple sessions send the same basename into one destination
 folder, rclone, rship, and filesystem copy/move operations can overwrite or skip files
 depending on the operation and arguments.
+
+**Create STRM** (`strm`) expands `destination` and `content` the same way, but
+with the stream's start unless `time_anchor` is `job_created`. Its `content`
+link also supports `{filename}`, `{stem}` and `{ext}` of the file each link is
+for; see the [action reference](./processors.md#strm).

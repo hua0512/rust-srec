@@ -291,6 +291,15 @@ export const CopyMoveConfigSchema = z
   })
   .transform(stripUndefinedKeys);
 
+// --- STRM Processor ---
+// Mirrors `StrmConfig` in `rust-srec/crates/srec-processors/src/processors/strm.rs`.
+export const StrmConfigSchema = z.object({
+  destination: z.string().min(1, zodError(msg`Destination is required`)),
+  content: z.string().min(1, zodError(msg`Link template is required`)),
+  time_anchor: TimeAnchorSchema.default('session_start'),
+  copy_companions: z.boolean().default(false),
+});
+
 // --- Delete Processor ---
 export const DeleteConfigSchema = z.object({
   max_retries: z.number().int().default(3),

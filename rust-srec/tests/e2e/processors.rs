@@ -128,3 +128,90 @@ async fn retrying_a_copy_or_move_resumes_past_what_the_failed_attempt_transferre
 
     app.shutdown().await;
 }
+
+/// A `strm` step writes one link file per media input, named after the
+/// input, copies thumbnails and chat files beside it when asked to, and hands
+/// every input on. A later run replaces the link it wrote. An audio file gives
+/// way to a video of the same name, and videos that share one keep their
+/// extensions.
+#[tokio::test]
+async fn strm_writes_a_link_per_media_file_and_passes_its_inputs_on() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    let video = app.write_output_file("strm/rec/part 1.mp4", "video");
+    let thumbnail = app.write_output_file("strm/rec/part 1.jpg", "thumbnail");
+    let chat = app.write_output_file("strm/rec/part 1.xml", "<i></i>");
+    let notes = app.write_output_file("strm/rec/notes.txt", "notes");
+    let audio = app.write_output_file("strm/rec/part 1.m4a", "audio");
+    let original = app.write_output_file("strm/rec/part 2.flv", "original");
+    let converted = app.write_output_file("strm/rec/part 2.mp4", "converted");
+    let inputs = json!([video, audio, original, converted, thumbnail, chat, notes]);
+    let library = app.output_path("strm/library");
+    let in_library = |name: &str| {
+        Path::new(&library)
+            .join("streamer-e2e")
+            .join(name)
+            .to_string_lossy()
+            .into_owned()
+    };
+    let destination = Path::new(&library)
+        .join("{streamer}")
+        .to_string_lossy()
+        .into_owned();
+
+    for (content, link) in [
+        (
+            "https://media.example/d/{streamer}/{filename}",
+            "https://media.example/d/streamer-e2e/part%201.mp4",
+        ),
+        // The second run replaces the first run's link.
+        ("/mnt/cloud/{stem}.{ext}", "/mnt/cloud/part 1.mp4"),
+    ] {
+        let created = app
+            .post(
+                "/api/pipeline/create",
+                &token,
+                &json!({
+                    "session_id": "session-e2e",
+                    "streamer_id": "streamer-e2e",
+                    "input_paths": inputs,
+                    "dag": {
+                        "name": "links then announce",
+                        "steps": [
+                            inline(
+                                "links",
+                                "strm",
+                                json!({
+                                    "destination": destination,
+                                    "content": content,
+                                    "copy_companions": true,
+                                }),
+                                &[],
+                            ),
+                            inline("announce", "execute", json!({ "command": "exit 0" }), &["links"]),
+                        ],
+                    },
+                }),
+            )
+            .await
+            .expect_status(StatusCode::CREATED);
+        let dag_id = created.body["pipeline_id"].as_str().expect("pipeline_id");
+        let dag = app.settled_dag(&token, dag_id).await;
+        assert_eq!(dag["status"], "COMPLETED", "{content}: {dag}");
+        assert_eq!(read_file(&in_library("part 1.strm")), link);
+        for name in ["part 2.flv", "part 2.mp4"] {
+            let written = read_file(&in_library(&format!("{name}.strm")));
+            let extension = name.rsplit('.').next().expect("extension");
+            assert!(written.ends_with(extension), "{written}");
+        }
+        assert!(!exists(&in_library("part 2.strm")), "{content}");
+        assert_eq!(read_file(&in_library("part 1.jpg")), "thumbnail");
+        assert_eq!(read_file(&in_library("part 1.xml")), "<i></i>");
+        assert!(!exists(&in_library("notes.txt")), "{content}");
+        assert_eq!(step(&dag, "links")["outputs"], inputs, "{content}");
+        assert_eq!(step(&dag, "announce")["status"], "COMPLETED");
+    }
+
+    app.shutdown().await;
+}

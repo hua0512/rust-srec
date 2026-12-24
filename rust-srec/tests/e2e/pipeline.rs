@@ -496,6 +496,7 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
         "audio_extract",
         "compression",
         "copy_move",
+        "strm",
         "delete",
         "metadata",
         "danmaku_factory",
@@ -762,6 +763,25 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
 
     let burn = || vec![inline("burn", "ass_burnin", json!({}), &[])];
     let no_passthrough = json!({ "passthrough_inputs": false });
+    let dated_link = |upload: Value, link: Value| {
+        let with = |mut config: Value, options: Value| {
+            let options = options.as_object().expect("options").clone();
+            config.as_object_mut().expect("config").extend(options);
+            config
+        };
+        let upload = with(
+            json!({ "destination_root": "remote:/rec/%Y-%m-%d" }),
+            upload,
+        );
+        let link = with(
+            json!({ "destination": "/strm", "content": "/mnt/rec/%Y-%m-%d/{filename}" }),
+            link,
+        );
+        vec![
+            inline("up", "rclone", upload, &[]),
+            inline("links", "strm", link, &["up"]),
+        ]
+    };
     /// An issue as `(code, step_id, params)`.
     type Issue = (&'static str, &'static str, Value);
     // (stage, steps, issues)
@@ -881,6 +901,32 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
                 inline("thumb", "thumbnail", json!({}), &["remux"]),
             ],
             vec![("skips_other_kind", "remux", json!({ "kinds": ["chat"] }))],
+        ),
+        // Two steps date their files alike only from the stream's start, which
+        // is what `strm` uses by default and an upload does not.
+        (
+            None,
+            dated_link(json!({}), json!({})),
+            vec![("link_date_mismatch", "links", json!({}))],
+        ),
+        (
+            None,
+            dated_link(json!({ "time_anchor": "session_start" }), json!({})),
+            vec![],
+        ),
+        (
+            None,
+            dated_link(
+                json!({ "time_anchor": "job_created" }),
+                json!({ "time_anchor": "job_created" }),
+            ),
+            vec![("link_date_mismatch", "links", json!({}))],
+        ),
+        // Without a date in the upload folder there is nothing to match.
+        (
+            None,
+            dated_link(json!({ "destination_root": "remote:/rec" }), json!({})),
+            vec![],
         ),
     ];
     for (stage, steps, expected) in cases {
@@ -1224,6 +1270,7 @@ async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_
             "rclone",
             "remux",
             "rship",
+            "strm",
             "thumbnail",
         ])
     );

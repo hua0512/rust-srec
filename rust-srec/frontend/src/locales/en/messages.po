@@ -618,7 +618,7 @@ msgstr "{parallel} workers"
 msgid "{parsedBatchCount} URL(s) ready"
 msgstr "{parsedBatchCount} URL(s) ready"
 
-#: src/components/pipeline/preset-summary.ts:435
+#: src/components/pipeline/preset-summary.ts:447
 msgid "{pct}% screen"
 msgstr "{pct}% screen"
 
@@ -757,7 +757,7 @@ msgstr "{usageCount, plural, one {# streamer} other {# streamers}}"
 msgid "{used} of {total} used ({percent}%)"
 msgstr "{used} of {total} used ({percent}%)"
 
-#: src/components/pipeline/preset-summary.ts:336
+#: src/components/pipeline/preset-summary.ts:343
 msgid "{width}px wide"
 msgstr "{width}px wide"
 
@@ -985,6 +985,10 @@ msgstr "A unique ID used by other steps to reference this one."
 #: src/components/config/templates/tabs/general-tab.tsx:59
 msgid "A unique name for this configuration template."
 msgstr "A unique name for this configuration template."
+
+#: src/components/pipeline/skip-reasons.ts:23
+msgid "A video with the same name was used instead."
+msgstr "A video with the same name was used instead."
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:323
 msgid "Abort immediately when Google Drive returns its 750 GiB daily upload limit so the upload slot is freed (--drive-stop-on-upload-limit)."
@@ -1780,7 +1784,7 @@ msgstr "Another folder"
 msgid "Another proxy is already named “{conflictName}”."
 msgstr "Another proxy is already named “{conflictName}”."
 
-#: src/components/pipeline/preset-summary.ts:266
+#: src/components/pipeline/preset-summary.ts:273
 msgctxt "io chip"
 msgid "any"
 msgstr "any"
@@ -1923,7 +1927,7 @@ msgid "archive"
 msgstr "archive"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:69
-#: src/lib/processors.ts:34
+#: src/lib/processors.ts:35
 msgid "Archive"
 msgstr "Archive"
 
@@ -1988,7 +1992,7 @@ msgstr "Argument {number}"
 msgid "Arguments"
 msgstr "Arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:348
+#: src/components/pipeline/presets/processor-schemas.ts:357
 msgid "Arguments require program mode"
 msgstr "Arguments require program mode"
 
@@ -2039,7 +2043,7 @@ msgstr "ASS Subtitle Burn-in"
 msgid "Assign template"
 msgstr "Assign template"
 
-#: src/components/pipeline/preset-summary.ts:331
+#: src/components/pipeline/preset-summary.ts:338
 msgid "at {ts}s"
 msgstr "at {ts}s"
 
@@ -2098,7 +2102,7 @@ msgctxt "file kind"
 msgid "audio"
 msgstr "audio"
 
-#: src/components/pipeline/preset-summary.ts:221
+#: src/components/pipeline/preset-summary.ts:223
 msgctxt "io chip"
 msgid "audio"
 msgstr "audio"
@@ -2204,7 +2208,7 @@ msgstr "Auto · {0}×{1}"
 msgid "Auto (Best)"
 msgstr "Auto (Best)"
 
-#: src/components/pipeline/preset-summary.ts:419
+#: src/components/pipeline/preset-summary.ts:431
 msgid "auto aspect"
 msgstr "auto aspect"
 
@@ -2839,7 +2843,7 @@ msgstr "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pair
 msgid "Burn Chat & Back Up to Cloud"
 msgstr "Burn Chat & Back Up to Cloud"
 
-#: src/lib/processors.ts:45
+#: src/lib/processors.ts:47
 msgid "Burn chat in"
 msgstr "Burn chat in"
 
@@ -3114,7 +3118,7 @@ msgctxt "file kind"
 msgid "chat"
 msgstr "chat"
 
-#: src/components/pipeline/preset-summary.ts:195
+#: src/components/pipeline/preset-summary.ts:197
 msgctxt "io chip"
 msgid "chat"
 msgstr "chat"
@@ -3215,7 +3219,7 @@ msgstr "Chat Subtitles (Live Stream Full Archive)"
 msgid "Chat to ASS Subtitles"
 msgstr "Chat to ASS Subtitles"
 
-#: src/lib/processors.ts:44
+#: src/lib/processors.ts:46
 msgid "Chat to subtitles"
 msgstr "Chat to subtitles"
 
@@ -3373,7 +3377,7 @@ msgstr "Choose an action preset or workflow to add as a step."
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "Choose an action preset or workflow to use for this step."
 
-#: src/components/pipeline/presets/processor-schemas.ts:341
+#: src/components/pipeline/presets/processor-schemas.ts:350
 msgid "Choose either a command or a program"
 msgstr "Choose either a command or a program"
 
@@ -3601,7 +3605,7 @@ msgstr "Closest to a bandwidth"
 msgid "Closest to bitrate"
 msgstr "Closest to bitrate"
 
-#: src/components/pipeline/preset-summary.ts:247
+#: src/components/pipeline/preset-summary.ts:249
 msgctxt "io chip"
 msgid "cloud"
 msgstr "cloud"
@@ -4120,7 +4124,7 @@ msgstr "Control how Rust-Srec launches and behaves in the system tray."
 msgid "Control verbosity for each module. Lower levels include higher ones."
 msgstr "Control verbosity for each module. Lower levels include higher ones."
 
-#: src/lib/processors.ts:30
+#: src/lib/processors.ts:31
 msgid "Convert"
 msgstr "Convert"
 
@@ -4220,11 +4224,11 @@ msgctxt "cloud-backup"
 msgid "Copy"
 msgstr "Copy"
 
-#: src/components/pipeline/preset-summary.ts:364
+#: src/components/pipeline/preset-summary.ts:371
 msgid "copy (keeps local)"
 msgstr "copy (keeps local)"
 
-#: src/components/pipeline/preset-summary.ts:398
+#: src/components/pipeline/preset-summary.ts:405
 msgid "copy (keeps original)"
 msgstr "copy (keeps original)"
 
@@ -4273,6 +4277,10 @@ msgstr "Copy Files"
 msgid "Copy ID"
 msgstr "Copy ID"
 
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:94
+msgid "Copy image, chat (.xml) and subtitle (.ass) files it receives into the destination folder."
+msgstr "Copy image, chat (.xml) and subtitle (.ass) files it receives into the destination folder."
+
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:467
 msgid "Copy JSON"
 msgstr "Copy JSON"
@@ -4286,7 +4294,7 @@ msgstr "Copy log"
 msgid "Copy MCP configuration"
 msgstr "Copy MCP configuration"
 
-#: src/lib/processors.ts:35
+#: src/lib/processors.ts:36
 msgid "Copy or move"
 msgstr "Copy or move"
 
@@ -4309,6 +4317,10 @@ msgstr "Copy the full Cookie header from a logged-in Baidu Netdisk page (browser
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:406
 msgid "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 msgstr "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
+
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:92
+msgid "Copy thumbnails and chat files"
+msgstr "Copy thumbnails and chat files"
 
 #: src/components/downloads/download-card.tsx:256
 msgid "Copy URL"
@@ -4558,6 +4570,10 @@ msgstr "Create recipe"
 msgid "Create Recipe"
 msgstr "Create Recipe"
 
+#: src/lib/processors.ts:37
+msgid "Create STRM"
+msgstr "Create STRM"
+
 #: src/components/config/templates/template-editor.tsx:187
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:213
 msgid "Create Template"
@@ -4712,7 +4728,7 @@ msgstr "Current Password"
 msgid "Current password is required"
 msgstr "Current password is required"
 
-#: src/components/pipeline/preset-summary.ts:267
+#: src/components/pipeline/preset-summary.ts:274
 msgctxt "io chip"
 msgid "custom"
 msgstr "custom"
@@ -4938,7 +4954,7 @@ msgstr "Database repositories & persistence"
 msgid "Date"
 msgstr "Date"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:799
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:806
 msgid "Date placeholder anchor"
 msgstr "Date placeholder anchor"
 
@@ -5026,7 +5042,7 @@ msgstr "Default Douyu quality"
 msgid "Default Engine"
 msgstr "Default Engine"
 
-#: src/components/pipeline/preset-summary.ts:383
+#: src/components/pipeline/preset-summary.ts:390
 msgid "default folder"
 msgstr "default folder"
 
@@ -5140,7 +5156,7 @@ msgstr "Delay between the re-checks used to confirm a streamer has really gone o
 #: src/components/sessions/session-card.tsx:368
 #: src/components/shared/confirm-dialog.tsx:66
 #: src/components/streamers/card/stream-actions-menu.tsx:125
-#: src/lib/processors.ts:36
+#: src/lib/processors.ts:38
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:670
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:249
 msgid "Delete"
@@ -5345,7 +5361,7 @@ msgstr "Delete XML files after successful conversion"
 msgid "Delete-after-transform checks are incomplete."
 msgstr "Delete-after-transform checks are incomplete."
 
-#: src/components/pipeline/preset-summary.ts:262
+#: src/components/pipeline/preset-summary.ts:269
 msgctxt "io chip"
 msgid "deleted"
 msgstr "deleted"
@@ -5372,12 +5388,12 @@ msgstr "Deleted; kept until the recordings using it finish"
 msgid "Deletes all existing configurations before importing. This action cannot be undone."
 msgstr "Deletes all existing configurations before importing. This action cannot be undone."
 
-#: src/components/pipeline/preset-summary.ts:387
+#: src/components/pipeline/preset-summary.ts:394
 msgid "deletes local"
 msgstr "deletes local"
 
-#: src/components/pipeline/preset-summary.ts:311
-#: src/components/pipeline/preset-summary.ts:477
+#: src/components/pipeline/preset-summary.ts:318
+#: src/components/pipeline/preset-summary.ts:489
 msgid "deletes original"
 msgstr "deletes original"
 
@@ -5385,15 +5401,15 @@ msgstr "deletes original"
 msgid "Deletes original"
 msgstr "Deletes original"
 
-#: src/components/pipeline/preset-summary.ts:323
+#: src/components/pipeline/preset-summary.ts:330
 msgid "deletes parts"
 msgstr "deletes parts"
 
-#: src/components/pipeline/preset-summary.ts:464
+#: src/components/pipeline/preset-summary.ts:476
 msgid "deletes source video"
 msgstr "deletes source video"
 
-#: src/components/pipeline/preset-summary.ts:447
+#: src/components/pipeline/preset-summary.ts:459
 msgid "deletes source XML"
 msgstr "deletes source XML"
 
@@ -5405,7 +5421,7 @@ msgstr "Deletes source XML"
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 
-#: src/components/pipeline/preset-summary.ts:484
+#: src/components/pipeline/preset-summary.ts:496
 msgid "deletes the previous step's output"
 msgstr "deletes the previous step's output"
 
@@ -5506,6 +5522,7 @@ msgstr "Destination folder"
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:378
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:235
 #: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:69
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:44
 msgid "Destination Folder"
 msgstr "Destination Folder"
 
@@ -5524,6 +5541,7 @@ msgid "Destination folder is required"
 msgstr "Destination folder is required"
 
 #: src/components/pipeline/presets/processor-schemas.ts:285
+#: src/components/pipeline/presets/processor-schemas.ts:297
 msgid "Destination is required"
 msgstr "Destination is required"
 
@@ -6309,7 +6327,7 @@ msgstr "Edits here will no longer affect other streamers."
 msgid "Email always connects to the mail server directly; proxy settings do not apply to it."
 msgstr "Email always connects to the mail server directly; proxy settings do not apply to it."
 
-#: src/lib/processors.ts:37
+#: src/lib/processors.ts:39
 msgid "Embed metadata"
 msgstr "Embed metadata"
 
@@ -6773,7 +6791,7 @@ msgstr "Execution mode"
 msgid "Execution Settings"
 msgstr "Execution Settings"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:820
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:827
 msgid "Execution time (default)"
 msgstr "Execution time (default)"
 
@@ -6880,7 +6898,7 @@ msgstr "Extra Streamlink arguments are set. Remove them to record with lossless 
 msgid "Extract AAC"
 msgstr "Extract AAC"
 
-#: src/lib/processors.ts:33
+#: src/lib/processors.ts:34
 msgid "Extract audio"
 msgstr "Extract audio"
 
@@ -7694,7 +7712,7 @@ msgstr "Filename Template"
 msgid "files"
 msgstr "files"
 
-#: src/components/pipeline/preset-summary.ts:196
+#: src/components/pipeline/preset-summary.ts:198
 msgctxt "io chip"
 msgid "files"
 msgstr "files"
@@ -7912,7 +7930,7 @@ msgstr "FLV parser"
 msgid "FLV stream fixing pipeline"
 msgstr "FLV stream fixing pipeline"
 
-#: src/components/pipeline/preset-summary.ts:252
+#: src/components/pipeline/preset-summary.ts:254
 msgctxt "io chip"
 msgid "folder"
 msgstr "folder"
@@ -7921,7 +7939,11 @@ msgstr "folder"
 msgid "Folder unavailable"
 msgstr "Folder unavailable"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:861
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:46
+msgid "Folder your media server scans for the .strm files. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y-%m-%d."
+msgstr "Folder your media server scans for the .strm files. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y-%m-%d."
+
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:866
 msgid "Follow global default"
 msgstr "Follow global default"
 
@@ -8765,7 +8787,7 @@ msgstr "How often rust-srec runs nvidia-smi to detect when the container loses G
 msgid "How the stream address is found. Switch to Streamlink when a site stops working; it needs the Streamlink tool installed."
 msgstr "How the stream address is found. Switch to Streamlink when a site stops working; it needs the Streamlink tool installed."
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:898
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:903
 msgid "How the upload connects. Platform and streamer proxies do not apply to uploads."
 msgstr "How the upload connects. Platform and streamer proxies do not apply to uploads."
 
@@ -9165,6 +9187,10 @@ msgstr "It only receives {kinds} files, not the video."
 msgid "It runs there once you save, which can start work it never did before."
 msgstr "It runs there once you save, which can start work it never did before."
 
+#: src/components/pipeline/workflows/issue-text.ts:75
+msgid "Its link can have a different date than the upload folder. Set the date placeholder anchor to stream start time on both steps."
+msgstr "Its link can have a different date than the upload folder. Set the date placeholder anchor to stream start time on both steps."
+
 #: src/components/pipeline/skip-reasons.ts:13
 msgid "Its subtitle file is missing."
 msgstr "Its subtitle file is missing."
@@ -9198,7 +9224,7 @@ msgstr "Job created successfully"
 msgid "Job creation time"
 msgstr "Job creation time"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:826
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:770
 msgid "Job creation time (default)"
 msgstr "Job creation time (default)"
 
@@ -9341,21 +9367,21 @@ msgstr "Keep uploading"
 msgid "Keeps decryption from stalling other downloads."
 msgstr "Keeps decryption from stalling other downloads."
 
-#: src/components/pipeline/preset-summary.ts:388
+#: src/components/pipeline/preset-summary.ts:395
 msgid "keeps local"
 msgstr "keeps local"
 
-#: src/components/pipeline/preset-summary.ts:312
-#: src/components/pipeline/preset-summary.ts:465
-#: src/components/pipeline/preset-summary.ts:478
+#: src/components/pipeline/preset-summary.ts:319
+#: src/components/pipeline/preset-summary.ts:477
+#: src/components/pipeline/preset-summary.ts:490
 msgid "keeps original"
 msgstr "keeps original"
 
-#: src/components/pipeline/preset-summary.ts:324
+#: src/components/pipeline/preset-summary.ts:331
 msgid "keeps parts"
 msgstr "keeps parts"
 
-#: src/components/pipeline/preset-summary.ts:448
+#: src/components/pipeline/preset-summary.ts:460
 msgid "keeps source XML"
 msgstr "keeps source XML"
 
@@ -9590,7 +9616,7 @@ msgstr "Let the player proxy sources on private or local networks."
 msgid "Level"
 msgstr "Level"
 
-#: src/components/pipeline/preset-summary.ts:354
+#: src/components/pipeline/preset-summary.ts:361
 msgid "level {level}"
 msgstr "level {level}"
 
@@ -9669,6 +9695,14 @@ msgstr "Line Spacing (px)"
 msgid "Link expired"
 msgstr "Link expired"
 
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:58
+msgid "Link Template"
+msgstr "Link Template"
+
+#: src/components/pipeline/presets/processor-schemas.ts:298
+msgid "Link template is required"
+msgstr "Link template is required"
+
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:134
 msgid "Link this step to the new preset"
 msgstr "Link this step to the new preset"
@@ -9681,6 +9715,11 @@ msgstr "Link up to three stage workflows under one outcome-focused name."
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:834
 msgid "Linked recipe “{0}”"
 msgstr "Linked recipe “{0}”"
+
+#: src/components/pipeline/preset-summary.ts:259
+msgctxt "io chip"
+msgid "links"
+msgstr "links"
 
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:176
 msgid "List"
@@ -10176,7 +10215,7 @@ msgstr "Max {0}"
 msgid "max {0} each"
 msgstr "max {0} each"
 
-#: src/components/pipeline/preset-summary.ts:442
+#: src/components/pipeline/preset-summary.ts:454
 msgid "max {density}"
 msgstr "max {density}"
 
@@ -10330,7 +10369,8 @@ msgstr "MCP protocol server"
 msgid "Measured by player"
 msgstr "Measured by player"
 
-#: src/components/pipeline/preset-summary.ts:256
+#: src/components/pipeline/preset-summary.ts:258
+#: src/components/pipeline/preset-summary.ts:263
 msgctxt "io chip"
 msgid "media"
 msgstr "media"
@@ -10355,7 +10395,7 @@ msgstr "Memory reserved for reading each FLV recording. Values below 65536 use 6
 msgid "Memory Usage"
 msgstr "Memory Usage"
 
-#: src/lib/processors.ts:31
+#: src/lib/processors.ts:32
 msgid "Merge"
 msgstr "Merge"
 
@@ -10584,11 +10624,11 @@ msgstr "Most verbose"
 msgid "Move"
 msgstr "Move"
 
-#: src/components/pipeline/preset-summary.ts:362
+#: src/components/pipeline/preset-summary.ts:369
 msgid "move (deletes local)"
 msgstr "move (deletes local)"
 
-#: src/components/pipeline/preset-summary.ts:397
+#: src/components/pipeline/preset-summary.ts:404
 msgid "move (removes original)"
 msgstr "move (removes original)"
 
@@ -10788,7 +10828,7 @@ msgstr "Name Z-A"
 msgid "Native"
 msgstr "Native"
 
-#: src/components/pipeline/preset-summary.ts:333
+#: src/components/pipeline/preset-summary.ts:340
 msgid "native resolution"
 msgstr "native resolution"
 
@@ -11009,7 +11049,7 @@ msgstr "No chat processing"
 msgid "No cloud backups yet"
 msgstr "No cloud backups yet"
 
-#: src/components/pipeline/preset-summary.ts:354
+#: src/components/pipeline/preset-summary.ts:361
 msgid "no compression"
 msgstr "no compression"
 
@@ -11033,8 +11073,8 @@ msgstr "No custom tags added"
 msgid "No description."
 msgstr "No description."
 
-#: src/components/pipeline/preset-summary.ts:368
-#: src/components/pipeline/preset-summary.ts:382
+#: src/components/pipeline/preset-summary.ts:375
+#: src/components/pipeline/preset-summary.ts:389
 msgid "no destination set"
 msgstr "no destination set"
 
@@ -11193,7 +11233,7 @@ msgstr "No other steps available to depend on."
 msgid "No output generated"
 msgstr "No output generated"
 
-#: src/components/pipeline/preset-summary.ts:440
+#: src/components/pipeline/preset-summary.ts:452
 msgid "no overlap"
 msgstr "no overlap"
 
@@ -11272,8 +11312,8 @@ msgstr "No proxies yet"
 msgid "No proxy"
 msgstr "No proxy"
 
-#: src/components/pipeline/preset-summary.ts:297
-#: src/components/pipeline/preset-summary.ts:320
+#: src/components/pipeline/preset-summary.ts:304
+#: src/components/pipeline/preset-summary.ts:327
 msgid "no re-encode"
 msgstr "no re-encode"
 
@@ -12046,6 +12086,7 @@ msgstr "Optional."
 #: src/components/pipeline/presets/processors/compression-config-form.tsx:67
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:107
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:104
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:87
 msgid "Options"
 msgstr "Options"
 
@@ -12196,7 +12237,7 @@ msgstr "Output Settings"
 msgid "Outputs"
 msgstr "Outputs"
 
-#: src/components/pipeline/preset-summary.ts:451
+#: src/components/pipeline/preset-summary.ts:463
 msgid "outputs subtitles only"
 msgstr "outputs subtitles only"
 
@@ -13223,7 +13264,7 @@ msgstr "Program"
 msgid "Program and arguments"
 msgstr "Program and arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:325
+#: src/components/pipeline/presets/processor-schemas.ts:334
 msgid "Program is required"
 msgstr "Program is required"
 
@@ -13289,8 +13330,8 @@ msgstr "Proxies"
 #: src/components/downloads/quick-download-bar.tsx:665
 #: src/components/downloads/retry-download-dialog.tsx:274
 #: src/components/notifications/channel-form.tsx:490
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:874
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:887
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:879
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:892
 msgid "Proxy"
 msgstr "Proxy"
 
@@ -14621,7 +14662,7 @@ msgstr "Run a custom FFmpeg command. Edit the args to customize."
 msgid "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 msgstr "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 
-#: src/lib/processors.ts:43
+#: src/lib/processors.ts:45
 msgid "Run command"
 msgstr "Run command"
 
@@ -14746,7 +14787,7 @@ msgstr "Safety & Retry Policy"
 msgid "Same as server"
 msgstr "Same as server"
 
-#: src/components/pipeline/preset-summary.ts:319
+#: src/components/pipeline/preset-summary.ts:326
 msgid "same format"
 msgstr "same format"
 
@@ -15022,7 +15063,7 @@ msgid "Scanning replaces this account's saved login. Account selections are not 
 msgstr "Scanning replaces this account's saved login. Account selections are not changed."
 
 #. placeholder {0}: truncateText(scanDir, 24)
-#: src/components/pipeline/preset-summary.ts:492
+#: src/components/pipeline/preset-summary.ts:504
 msgid "scans {0}"
 msgstr "scans {0}"
 
@@ -15294,7 +15335,7 @@ msgstr "Select codec"
 msgid "Select current page"
 msgstr "Select current page"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:814
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:821
 msgid "Select date anchor"
 msgstr "Select date anchor"
 
@@ -15488,6 +15529,10 @@ msgstr "Set password and require sign-in"
 #: src/components/streamers/streamer-batch-action-bar.tsx:164
 msgid "Set priority"
 msgstr "Set priority"
+
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:76
+msgid "Set the upload step to stream start time too, so the link matches the upload folder."
+msgstr "Set the upload step to stream start time too, so the link matches the upload folder."
 
 #: src/components/config/global/output-retention-fields.tsx:43
 msgid "Set to 0 to disable automatic output cleanup. Cleanup runs every 30 minutes and only includes ended recordings with no active or recently updated processing jobs."
@@ -16288,7 +16333,7 @@ msgstr "Stream and requests"
 msgid "Stream Archive"
 msgstr "Stream Archive"
 
-#: src/components/pipeline/preset-summary.ts:343
+#: src/components/pipeline/preset-summary.ts:350
 msgid "stream copy"
 msgstr "stream copy"
 
@@ -16344,6 +16389,10 @@ msgstr "Stream source"
 #: src/components/pipeline/presets/processors/processor-form-layout.tsx:766
 msgid "Stream start time"
 msgstr "Stream start time"
+
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:771
+msgid "Stream start time (default)"
+msgstr "Stream start time (default)"
 
 #: src/lib/split-reason.ts:55
 msgid "Stream structure change"
@@ -16536,6 +16585,10 @@ msgstr "Streams without a category are not recorded. Some platforms, such as Tik
 msgid "Streams, Tags & Custom Flags"
 msgstr "Streams, Tags & Custom Flags"
 
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:40
+msgid "STRM Files"
+msgstr "STRM Files"
+
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:642
 msgid "Style Presets"
 msgstr "Style Presets"
@@ -16657,7 +16710,7 @@ msgstr "Switching modes clears the previous command or program and arguments."
 msgid "Switching to local backend..."
 msgstr "Switching to local backend..."
 
-#: src/components/pipeline/preset-summary.ts:363
+#: src/components/pipeline/preset-summary.ts:370
 msgid "sync"
 msgstr "sync"
 
@@ -16735,7 +16788,7 @@ msgctxt "theme-tagline"
 msgid "T3 · Violet bloom"
 msgstr "T3 · Violet bloom"
 
-#: src/components/pipeline/preset-summary.ts:257
+#: src/components/pipeline/preset-summary.ts:264
 msgctxt "io chip"
 msgid "tagged"
 msgstr "tagged"
@@ -17171,7 +17224,7 @@ msgstr "This account is temporarily cooling down after the platform turned it aw
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "This account needs a new login. Log in again or replace its cookies."
 
-#: src/components/pipeline/skip-reasons.ts:37
+#: src/components/pipeline/skip-reasons.ts:38
 msgid "This action does not support {format} files."
 msgstr "This action does not support {format} files."
 
@@ -17179,7 +17232,7 @@ msgstr "This action does not support {format} files."
 msgid "This action does not support this file format."
 msgstr "This action does not support this file format."
 
-#: src/components/pipeline/skip-reasons.ts:33
+#: src/components/pipeline/skip-reasons.ts:34
 msgid "This action does not work on {kind} files."
 msgstr "This action does not work on {kind} files."
 
@@ -17454,7 +17507,7 @@ msgstr "Throughput"
 #: src/components/pipeline/presets/default-presets-i18n.ts:10
 #: src/components/pipeline/presets/default-presets-i18n.ts:67
 #: src/lib/media-file-type.ts:46
-#: src/lib/processors.ts:32
+#: src/lib/processors.ts:33
 msgid "Thumbnail"
 msgstr "Thumbnail"
 
@@ -18238,21 +18291,21 @@ msgid "upload : download (asymmetric)"
 msgstr "upload : download (asymmetric)"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:24
-#: src/lib/processors.ts:41
+#: src/lib/processors.ts:43
 msgid "Upload (Aliyun Drive)"
 msgstr "Upload (Aliyun Drive)"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:23
-#: src/lib/processors.ts:40
+#: src/lib/processors.ts:42
 msgid "Upload (Baidu Netdisk)"
 msgstr "Upload (Baidu Netdisk)"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:25
-#: src/lib/processors.ts:42
+#: src/lib/processors.ts:44
 msgid "Upload (CloudDrive2)"
 msgstr "Upload (CloudDrive2)"
 
-#: src/lib/processors.ts:38
+#: src/lib/processors.ts:40
 msgid "Upload (rclone)"
 msgstr "Upload (rclone)"
 
@@ -18261,7 +18314,7 @@ msgid "Upload (Rclone)"
 msgstr "Upload (Rclone)"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:22
-#: src/lib/processors.ts:39
+#: src/lib/processors.ts:41
 msgid "Upload (Rship)"
 msgstr "Upload (Rship)"
 
@@ -18673,7 +18726,7 @@ msgctxt "file kind"
 msgid "video"
 msgstr "video"
 
-#: src/components/pipeline/preset-summary.ts:193
+#: src/components/pipeline/preset-summary.ts:195
 msgctxt "io chip"
 msgid "video"
 msgstr "video"
@@ -18699,7 +18752,7 @@ msgstr "Video & Container"
 msgid "video + chat"
 msgstr "video + chat"
 
-#: src/components/pipeline/preset-summary.ts:229
+#: src/components/pipeline/preset-summary.ts:231
 msgctxt "io chip"
 msgid "video + chat"
 msgstr "video + chat"
@@ -18750,7 +18803,7 @@ msgstr "Video Player"
 msgid "Video Quality"
 msgstr "Video Quality"
 
-#: src/components/pipeline/preset-summary.ts:410
+#: src/components/pipeline/preset-summary.ts:422
 msgid "video resolution"
 msgstr "video resolution"
 
@@ -18763,7 +18816,7 @@ msgstr "Video with chat"
 msgid "Video with chat ({0})"
 msgstr "Video with chat ({0})"
 
-#: src/components/pipeline/preset-summary.ts:194
+#: src/components/pipeline/preset-summary.ts:196
 msgctxt "io chip"
 msgid "videos"
 msgstr "videos"
@@ -19158,6 +19211,10 @@ msgstr "Worst"
 #: src/components/config/engines/forms/mesio-sections.tsx:466
 msgid "Write Timeout (ms)"
 msgstr "Write Timeout (ms)"
+
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:60
+msgid "Written into each .strm file, usually the address of the uploaded recording. Supports the same placeholders and time tokens, plus {FILENAME_TOKEN} (file name), {STEM_TOKEN} (name without extension) and {EXT_TOKEN} (extension). Names with spaces or special characters are encoded in http(s) links."
+msgstr "Written into each .strm file, usually the address of the uploaded recording. Supports the same placeholders and time tokens, plus {FILENAME_TOKEN} (file name), {STEM_TOKEN} (name without extension) and {EXT_TOKEN} (extension). Names with spaces or special characters are encoded in http(s) links."
 
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:85
 msgid "WUP"

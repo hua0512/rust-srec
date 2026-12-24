@@ -359,6 +359,25 @@ describe('pipeline-outcome', () => {
     });
   });
 
+  it('shows the folder of a STRM step, which a delete after it does not empty', () => {
+    expect(
+      outcomeOf({
+        session: chain(
+          ['upload', 'rclone', { destination_root: 'gdrive:/rec' }],
+          ['links', 'strm', { destination: '/media/strm' }],
+          ['del', 'delete'],
+        ),
+      }),
+    ).toEqual({
+      keptLocal: [],
+      removedLocally: ['local_after_upload'],
+      destinations: [
+        { kind: 'cloud', service: 'rclone', target: 'gdrive:/rec' },
+        { kind: 'folder', target: '/media/strm' },
+      ],
+    });
+  });
+
   it('keeps local video when post-upload delete only receives derivative outputs, then clears it once bypassed', () => {
     const presets = [
       preset('remux_clean', 'remux', {

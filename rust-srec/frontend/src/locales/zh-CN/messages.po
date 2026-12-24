@@ -618,7 +618,7 @@ msgstr "{parallel} 并发"
 msgid "{parsedBatchCount} URL(s) ready"
 msgstr "已就绪 {parsedBatchCount} 个链接"
 
-#: src/components/pipeline/preset-summary.ts:435
+#: src/components/pipeline/preset-summary.ts:447
 msgid "{pct}% screen"
 msgstr "{pct}% 屏高"
 
@@ -757,7 +757,7 @@ msgstr "{usageCount, plural, other {# 个主播}}"
 msgid "{used} of {total} used ({percent}%)"
 msgstr "已用 {used} / {total}（{percent}%）"
 
-#: src/components/pipeline/preset-summary.ts:336
+#: src/components/pipeline/preset-summary.ts:343
 msgid "{width}px wide"
 msgstr "宽 {width}px"
 
@@ -985,6 +985,10 @@ msgstr "一个唯一的 ID，用于供其他步骤引用此步骤。"
 #: src/components/config/templates/tabs/general-tab.tsx:59
 msgid "A unique name for this configuration template."
 msgstr "为此配置模板提供一个唯一的名称。"
+
+#: src/components/pipeline/skip-reasons.ts:23
+msgid "A video with the same name was used instead."
+msgstr "已改用同名视频。"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:323
 msgid "Abort immediately when Google Drive returns its 750 GiB daily upload limit so the upload slot is freed (--drive-stop-on-upload-limit)."
@@ -1780,7 +1784,7 @@ msgstr "另一个文件夹"
 msgid "Another proxy is already named “{conflictName}”."
 msgstr "已有名为“{conflictName}”的代理。"
 
-#: src/components/pipeline/preset-summary.ts:266
+#: src/components/pipeline/preset-summary.ts:273
 msgctxt "io chip"
 msgid "any"
 msgstr "任意文件"
@@ -1923,7 +1927,7 @@ msgid "archive"
 msgstr "归档"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:69
-#: src/lib/processors.ts:34
+#: src/lib/processors.ts:35
 msgid "Archive"
 msgstr "归档"
 
@@ -1988,7 +1992,7 @@ msgstr "参数 {number}"
 msgid "Arguments"
 msgstr "参数列表"
 
-#: src/components/pipeline/presets/processor-schemas.ts:348
+#: src/components/pipeline/presets/processor-schemas.ts:357
 msgid "Arguments require program mode"
 msgstr "只有程序模式才能设置参数"
 
@@ -2039,7 +2043,7 @@ msgstr "ASS 字幕内嵌"
 msgid "Assign template"
 msgstr "分配模板"
 
-#: src/components/pipeline/preset-summary.ts:331
+#: src/components/pipeline/preset-summary.ts:338
 msgid "at {ts}s"
 msgstr "第 {ts} 秒"
 
@@ -2098,7 +2102,7 @@ msgctxt "file kind"
 msgid "audio"
 msgstr "音频"
 
-#: src/components/pipeline/preset-summary.ts:221
+#: src/components/pipeline/preset-summary.ts:223
 msgctxt "io chip"
 msgid "audio"
 msgstr "音频"
@@ -2204,7 +2208,7 @@ msgstr "自动 · {0}×{1}"
 msgid "Auto (Best)"
 msgstr "自动（最高画质）"
 
-#: src/components/pipeline/preset-summary.ts:419
+#: src/components/pipeline/preset-summary.ts:431
 msgid "auto aspect"
 msgstr "自动匹配宽高比"
 
@@ -2839,7 +2843,7 @@ msgstr "将 .ass 字幕内嵌到视频中（默认生成 *_burnin.mp4）。按�
 msgid "Burn Chat & Back Up to Cloud"
 msgstr "压制弹幕并云端备份"
 
-#: src/lib/processors.ts:45
+#: src/lib/processors.ts:47
 msgid "Burn chat in"
 msgstr "弹幕压制"
 
@@ -3114,7 +3118,7 @@ msgctxt "file kind"
 msgid "chat"
 msgstr "弹幕"
 
-#: src/components/pipeline/preset-summary.ts:195
+#: src/components/pipeline/preset-summary.ts:197
 msgctxt "io chip"
 msgid "chat"
 msgstr "弹幕"
@@ -3215,7 +3219,7 @@ msgstr "弹幕转 ASS（直播全量归档）"
 msgid "Chat to ASS Subtitles"
 msgstr "弹幕转 ASS 字幕"
 
-#: src/lib/processors.ts:44
+#: src/lib/processors.ts:46
 msgid "Chat to subtitles"
 msgstr "弹幕转字幕"
 
@@ -3373,7 +3377,7 @@ msgstr "选择要添加为步骤的操作预设或工作流。"
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "选择这个步骤要使用的操作预设或工作流。"
 
-#: src/components/pipeline/presets/processor-schemas.ts:341
+#: src/components/pipeline/presets/processor-schemas.ts:350
 msgid "Choose either a command or a program"
 msgstr "请选择命令或程序其中之一"
 
@@ -3601,7 +3605,7 @@ msgstr "最接近目标带宽"
 msgid "Closest to bitrate"
 msgstr "最接近目标码率"
 
-#: src/components/pipeline/preset-summary.ts:247
+#: src/components/pipeline/preset-summary.ts:249
 msgctxt "io chip"
 msgid "cloud"
 msgstr "云端"
@@ -4120,7 +4124,7 @@ msgstr "控制 Rust-Srec 的启动方式和系统托盘行为。"
 msgid "Control verbosity for each module. Lower levels include higher ones."
 msgstr "控制各模块的日志详细程度。较低级别包含较高级别。"
 
-#: src/lib/processors.ts:30
+#: src/lib/processors.ts:31
 msgid "Convert"
 msgstr "转换"
 
@@ -4220,11 +4224,11 @@ msgctxt "cloud-backup"
 msgid "Copy"
 msgstr "复制"
 
-#: src/components/pipeline/preset-summary.ts:364
+#: src/components/pipeline/preset-summary.ts:371
 msgid "copy (keeps local)"
 msgstr "复制（保留本地）"
 
-#: src/components/pipeline/preset-summary.ts:398
+#: src/components/pipeline/preset-summary.ts:405
 msgid "copy (keeps original)"
 msgstr "复制（保留原文件）"
 
@@ -4273,6 +4277,10 @@ msgstr "复制文件"
 msgid "Copy ID"
 msgstr "复制 ID"
 
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:94
+msgid "Copy image, chat (.xml) and subtitle (.ass) files it receives into the destination folder."
+msgstr "将收到的图片、弹幕（.xml）和字幕（.ass）文件复制到目标文件夹。"
+
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:467
 msgid "Copy JSON"
 msgstr "复制 JSON"
@@ -4286,7 +4294,7 @@ msgstr "复制日志"
 msgid "Copy MCP configuration"
 msgstr "复制 MCP 配置"
 
-#: src/lib/processors.ts:35
+#: src/lib/processors.ts:36
 msgid "Copy or move"
 msgstr "复制或移动"
 
@@ -4309,6 +4317,10 @@ msgstr "在已登录的百度网盘页面中（浏览器开发者工具的 Netwo
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:406
 msgid "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 msgstr "请立即复制此密钥。出于安全考虑，它只显示一次，之后无法找回。"
+
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:92
+msgid "Copy thumbnails and chat files"
+msgstr "复制缩略图和弹幕文件"
 
 #: src/components/downloads/download-card.tsx:256
 msgid "Copy URL"
@@ -4558,6 +4570,10 @@ msgstr "创建配方"
 msgid "Create Recipe"
 msgstr "创建配方"
 
+#: src/lib/processors.ts:37
+msgid "Create STRM"
+msgstr "生成 STRM"
+
 #: src/components/config/templates/template-editor.tsx:187
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:213
 msgid "Create Template"
@@ -4712,7 +4728,7 @@ msgstr "当前密码"
 msgid "Current password is required"
 msgstr "必须填写当前密码"
 
-#: src/components/pipeline/preset-summary.ts:267
+#: src/components/pipeline/preset-summary.ts:274
 msgctxt "io chip"
 msgid "custom"
 msgstr "自定义"
@@ -4938,7 +4954,7 @@ msgstr "数据库存储层"
 msgid "Date"
 msgstr "日期"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:799
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:806
 msgid "Date placeholder anchor"
 msgstr "日期占位符锚点"
 
@@ -5026,7 +5042,7 @@ msgstr "斗鱼默认画质"
 msgid "Default Engine"
 msgstr "默认引擎"
 
-#: src/components/pipeline/preset-summary.ts:383
+#: src/components/pipeline/preset-summary.ts:390
 msgid "default folder"
 msgstr "默认文件夹"
 
@@ -5140,7 +5156,7 @@ msgstr "用于确认主播确实已下播的复查之间的间隔。"
 #: src/components/sessions/session-card.tsx:368
 #: src/components/shared/confirm-dialog.tsx:66
 #: src/components/streamers/card/stream-actions-menu.tsx:125
-#: src/lib/processors.ts:36
+#: src/lib/processors.ts:38
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:670
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:249
 msgid "Delete"
@@ -5345,7 +5361,7 @@ msgstr "转换成功后删除 XML 文件"
 msgid "Delete-after-transform checks are incomplete."
 msgstr "转换后删除检查尚未完成。"
 
-#: src/components/pipeline/preset-summary.ts:262
+#: src/components/pipeline/preset-summary.ts:269
 msgctxt "io chip"
 msgid "deleted"
 msgstr "已删除"
@@ -5372,12 +5388,12 @@ msgstr "已删除；保留至使用它的录制结束"
 msgid "Deletes all existing configurations before importing. This action cannot be undone."
 msgstr "导入前删除所有现有配置。此操作无法撤销。"
 
-#: src/components/pipeline/preset-summary.ts:387
+#: src/components/pipeline/preset-summary.ts:394
 msgid "deletes local"
 msgstr "删除本地文件"
 
-#: src/components/pipeline/preset-summary.ts:311
-#: src/components/pipeline/preset-summary.ts:477
+#: src/components/pipeline/preset-summary.ts:318
+#: src/components/pipeline/preset-summary.ts:489
 msgid "deletes original"
 msgstr "删除原文件"
 
@@ -5385,15 +5401,15 @@ msgstr "删除原文件"
 msgid "Deletes original"
 msgstr "删除源文件"
 
-#: src/components/pipeline/preset-summary.ts:323
+#: src/components/pipeline/preset-summary.ts:330
 msgid "deletes parts"
 msgstr "删除分段"
 
-#: src/components/pipeline/preset-summary.ts:464
+#: src/components/pipeline/preset-summary.ts:476
 msgid "deletes source video"
 msgstr "删除源视频"
 
-#: src/components/pipeline/preset-summary.ts:447
+#: src/components/pipeline/preset-summary.ts:459
 msgid "deletes source XML"
 msgstr "删除源 XML"
 
@@ -5405,7 +5421,7 @@ msgstr "删除源 XML"
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "删除上一步骤产出的文件。在上传步骤之后使用是安全的。在转码/remux 之后，它删除的是转码结果而非原始文件——若要删除源文件，请改为在转码步骤上启用“成功后移除输入”。"
 
-#: src/components/pipeline/preset-summary.ts:484
+#: src/components/pipeline/preset-summary.ts:496
 msgid "deletes the previous step's output"
 msgstr "删除上一步骤产出的文件"
 
@@ -5506,6 +5522,7 @@ msgstr "目标文件夹"
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:378
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:235
 #: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:69
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:44
 msgid "Destination Folder"
 msgstr "目标文件夹"
 
@@ -5524,6 +5541,7 @@ msgid "Destination folder is required"
 msgstr "必须填写目标文件夹"
 
 #: src/components/pipeline/presets/processor-schemas.ts:285
+#: src/components/pipeline/presets/processor-schemas.ts:297
 msgid "Destination is required"
 msgstr "必须填写目标文件夹"
 
@@ -6309,7 +6327,7 @@ msgstr "此处的修改将不再影响其他主播。"
 msgid "Email always connects to the mail server directly; proxy settings do not apply to it."
 msgstr "邮件始终直接连接邮件服务器，不使用代理设置。"
 
-#: src/lib/processors.ts:37
+#: src/lib/processors.ts:39
 msgid "Embed metadata"
 msgstr "写入元数据"
 
@@ -6773,7 +6791,7 @@ msgstr "执行模式"
 msgid "Execution Settings"
 msgstr "执行设置"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:820
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:827
 msgid "Execution time (default)"
 msgstr "执行时间（默认）"
 
@@ -6880,7 +6898,7 @@ msgstr "已设置额外的 Streamlink 参数。移除这些参数后才能使用
 msgid "Extract AAC"
 msgstr "提取 AAC"
 
-#: src/lib/processors.ts:33
+#: src/lib/processors.ts:34
 msgid "Extract audio"
 msgstr "提取音频"
 
@@ -7694,7 +7712,7 @@ msgstr "文件名模板"
 msgid "files"
 msgstr "文件"
 
-#: src/components/pipeline/preset-summary.ts:196
+#: src/components/pipeline/preset-summary.ts:198
 msgctxt "io chip"
 msgid "files"
 msgstr "文件"
@@ -7912,7 +7930,7 @@ msgstr "FLV 解析器"
 msgid "FLV stream fixing pipeline"
 msgstr "FLV 流修复管道"
 
-#: src/components/pipeline/preset-summary.ts:252
+#: src/components/pipeline/preset-summary.ts:254
 msgctxt "io chip"
 msgid "folder"
 msgstr "文件夹"
@@ -7921,7 +7939,11 @@ msgstr "文件夹"
 msgid "Folder unavailable"
 msgstr "文件夹无法访问"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:861
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:46
+msgid "Folder your media server scans for the .strm files. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y-%m-%d."
+msgstr "存放 .strm 文件、供媒体服务器扫描的文件夹。支持占位符：{PLACEHOLDER_TOKENS}，以及 %Y-%m-%d 等时间占位符。"
+
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:866
 msgid "Follow global default"
 msgstr "跟随全局默认"
 
@@ -8765,7 +8787,7 @@ msgstr "rust-srec 通过运行 nvidia-smi 来检测容器是否失去 GPU 访问
 msgid "How the stream address is found. Switch to Streamlink when a site stops working; it needs the Streamlink tool installed."
 msgstr "获取直播地址的方式。当某个站点失效时可切换为 Streamlink，该方式需要已安装 Streamlink 工具。"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:898
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:903
 msgid "How the upload connects. Platform and streamer proxies do not apply to uploads."
 msgstr "上传的连接方式。平台和主播的代理不适用于上传。"
 
@@ -9165,6 +9187,10 @@ msgstr "它只会收到{kinds}文件，拿不到视频。"
 msgid "It runs there once you save, which can start work it never did before."
 msgstr "保存后它会在那里运行，可能会开始以前从未做过的处理。"
 
+#: src/components/pipeline/workflows/issue-text.ts:75
+msgid "Its link can have a different date than the upload folder. Set the date placeholder anchor to stream start time on both steps."
+msgstr "它的链接日期可能与上传目录不同。请把两个步骤的日期占位符锚点都设为直播开始时间。"
+
 #: src/components/pipeline/skip-reasons.ts:13
 msgid "Its subtitle file is missing."
 msgstr "缺少对应的字幕文件。"
@@ -9198,7 +9224,7 @@ msgstr "处理任务创建成功"
 msgid "Job creation time"
 msgstr "任务创建时间"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:826
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:770
 msgid "Job creation time (default)"
 msgstr "任务创建时间（默认）"
 
@@ -9341,21 +9367,21 @@ msgstr "继续上传"
 msgid "Keeps decryption from stalling other downloads."
 msgstr "避免解密阻塞其他下载。"
 
-#: src/components/pipeline/preset-summary.ts:388
+#: src/components/pipeline/preset-summary.ts:395
 msgid "keeps local"
 msgstr "保留本地文件"
 
-#: src/components/pipeline/preset-summary.ts:312
-#: src/components/pipeline/preset-summary.ts:465
-#: src/components/pipeline/preset-summary.ts:478
+#: src/components/pipeline/preset-summary.ts:319
+#: src/components/pipeline/preset-summary.ts:477
+#: src/components/pipeline/preset-summary.ts:490
 msgid "keeps original"
 msgstr "保留原文件"
 
-#: src/components/pipeline/preset-summary.ts:324
+#: src/components/pipeline/preset-summary.ts:331
 msgid "keeps parts"
 msgstr "保留分段"
 
-#: src/components/pipeline/preset-summary.ts:448
+#: src/components/pipeline/preset-summary.ts:460
 msgid "keeps source XML"
 msgstr "保留源 XML"
 
@@ -9590,7 +9616,7 @@ msgstr "允许播放器代理位于私有或本地网络上的源。"
 msgid "Level"
 msgstr "级别"
 
-#: src/components/pipeline/preset-summary.ts:354
+#: src/components/pipeline/preset-summary.ts:361
 msgid "level {level}"
 msgstr "级别 {level}"
 
@@ -9669,6 +9695,14 @@ msgstr "行间距（px）"
 msgid "Link expired"
 msgstr "链接已过期"
 
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:58
+msgid "Link Template"
+msgstr "链接模板"
+
+#: src/components/pipeline/presets/processor-schemas.ts:298
+msgid "Link template is required"
+msgstr "必须填写链接模板"
+
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:134
 msgid "Link this step to the new preset"
 msgstr "将此步骤关联到新预设"
@@ -9681,6 +9715,11 @@ msgstr "将最多三个阶段的工作流以结果导向的名称关联在一起
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:834
 msgid "Linked recipe “{0}”"
 msgstr "已关联配方“{0}”"
+
+#: src/components/pipeline/preset-summary.ts:259
+msgctxt "io chip"
+msgid "links"
+msgstr "链接"
 
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:176
 msgid "List"
@@ -10176,7 +10215,7 @@ msgstr "上限 {0} 条"
 msgid "max {0} each"
 msgstr "单份上限 {0}"
 
-#: src/components/pipeline/preset-summary.ts:442
+#: src/components/pipeline/preset-summary.ts:454
 msgid "max {density}"
 msgstr "同屏最多 {density} 条"
 
@@ -10330,7 +10369,8 @@ msgstr "MCP 协议服务"
 msgid "Measured by player"
 msgstr "播放器实测"
 
-#: src/components/pipeline/preset-summary.ts:256
+#: src/components/pipeline/preset-summary.ts:258
+#: src/components/pipeline/preset-summary.ts:263
 msgctxt "io chip"
 msgid "media"
 msgstr "媒体"
@@ -10355,7 +10395,7 @@ msgstr "每个 FLV 录制读取数据时预留的内存。低于 65536 的值按
 msgid "Memory Usage"
 msgstr "内存使用率"
 
-#: src/lib/processors.ts:31
+#: src/lib/processors.ts:32
 msgid "Merge"
 msgstr "合并"
 
@@ -10584,11 +10624,11 @@ msgstr "最详细追踪"
 msgid "Move"
 msgstr "移动"
 
-#: src/components/pipeline/preset-summary.ts:362
+#: src/components/pipeline/preset-summary.ts:369
 msgid "move (deletes local)"
 msgstr "移动（删除本地）"
 
-#: src/components/pipeline/preset-summary.ts:397
+#: src/components/pipeline/preset-summary.ts:404
 msgid "move (removes original)"
 msgstr "移动（移除原文件）"
 
@@ -10788,7 +10828,7 @@ msgstr "名称 Z-A"
 msgid "Native"
 msgstr "原生"
 
-#: src/components/pipeline/preset-summary.ts:333
+#: src/components/pipeline/preset-summary.ts:340
 msgid "native resolution"
 msgstr "原始分辨率"
 
@@ -11009,7 +11049,7 @@ msgstr "不处理弹幕"
 msgid "No cloud backups yet"
 msgstr "暂无云端备份"
 
-#: src/components/pipeline/preset-summary.ts:354
+#: src/components/pipeline/preset-summary.ts:361
 msgid "no compression"
 msgstr "不压缩"
 
@@ -11033,8 +11073,8 @@ msgstr "未添加自定义标签"
 msgid "No description."
 msgstr "暂无描述。"
 
-#: src/components/pipeline/preset-summary.ts:368
-#: src/components/pipeline/preset-summary.ts:382
+#: src/components/pipeline/preset-summary.ts:375
+#: src/components/pipeline/preset-summary.ts:389
 msgid "no destination set"
 msgstr "未设置目标路径"
 
@@ -11193,7 +11233,7 @@ msgstr "没有其他可依赖的步骤。"
 msgid "No output generated"
 msgstr "未生成输出"
 
-#: src/components/pipeline/preset-summary.ts:440
+#: src/components/pipeline/preset-summary.ts:452
 msgid "no overlap"
 msgstr "防重叠"
 
@@ -11272,8 +11312,8 @@ msgstr "暂无代理"
 msgid "No proxy"
 msgstr "不使用代理"
 
-#: src/components/pipeline/preset-summary.ts:297
-#: src/components/pipeline/preset-summary.ts:320
+#: src/components/pipeline/preset-summary.ts:304
+#: src/components/pipeline/preset-summary.ts:327
 msgid "no re-encode"
 msgstr "不重新编码"
 
@@ -12046,6 +12086,7 @@ msgstr "可选。"
 #: src/components/pipeline/presets/processors/compression-config-form.tsx:67
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:107
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:104
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:87
 msgid "Options"
 msgstr "选项"
 
@@ -12196,7 +12237,7 @@ msgstr "输出设置"
 msgid "Outputs"
 msgstr "输出"
 
-#: src/components/pipeline/preset-summary.ts:451
+#: src/components/pipeline/preset-summary.ts:463
 msgid "outputs subtitles only"
 msgstr "仅输出字幕"
 
@@ -13223,7 +13264,7 @@ msgstr "程序"
 msgid "Program and arguments"
 msgstr "程序和参数"
 
-#: src/components/pipeline/presets/processor-schemas.ts:325
+#: src/components/pipeline/presets/processor-schemas.ts:334
 msgid "Program is required"
 msgstr "必须填写程序"
 
@@ -13289,8 +13330,8 @@ msgstr "代理"
 #: src/components/downloads/quick-download-bar.tsx:665
 #: src/components/downloads/retry-download-dialog.tsx:274
 #: src/components/notifications/channel-form.tsx:490
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:874
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:887
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:879
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:892
 msgid "Proxy"
 msgstr "代理"
 
@@ -14621,7 +14662,7 @@ msgstr "运行自定义 FFmpeg 命令。编辑参数以自定义。"
 msgid "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 msgstr "运行带有占位符的自定义 Shell 命令（例如 {input}, {inputs_json}, {streamer}, %Y%m%d）。"
 
-#: src/lib/processors.ts:43
+#: src/lib/processors.ts:45
 msgid "Run command"
 msgstr "运行命令"
 
@@ -14746,7 +14787,7 @@ msgstr "安全与重试策略"
 msgid "Same as server"
 msgstr "与服务端一致"
 
-#: src/components/pipeline/preset-summary.ts:319
+#: src/components/pipeline/preset-summary.ts:326
 msgid "same format"
 msgstr "原格式"
 
@@ -15022,7 +15063,7 @@ msgid "Scanning replaces this account's saved login. Account selections are not 
 msgstr "扫码会替换该账号已保存的登录信息，不会更改账号选择。"
 
 #. placeholder {0}: truncateText(scanDir, 24)
-#: src/components/pipeline/preset-summary.ts:492
+#: src/components/pipeline/preset-summary.ts:504
 msgid "scans {0}"
 msgstr "扫描 {0}"
 
@@ -15294,7 +15335,7 @@ msgstr "选择编解码器"
 msgid "Select current page"
 msgstr "选择当前页"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:814
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:821
 msgid "Select date anchor"
 msgstr "选择日期锚点"
 
@@ -15488,6 +15529,10 @@ msgstr "设置密码并启用密码登录"
 #: src/components/streamers/streamer-batch-action-bar.tsx:164
 msgid "Set priority"
 msgstr "设置优先级"
+
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:76
+msgid "Set the upload step to stream start time too, so the link matches the upload folder."
+msgstr "请把上传步骤也设为直播开始时间，使链接与上传目录一致。"
 
 #: src/components/config/global/output-retention-fields.tsx:43
 msgid "Set to 0 to disable automatic output cleanup. Cleanup runs every 30 minutes and only includes ended recordings with no active or recently updated processing jobs."
@@ -16288,7 +16333,7 @@ msgstr "流与请求"
 msgid "Stream Archive"
 msgstr "直播归档"
 
-#: src/components/pipeline/preset-summary.ts:343
+#: src/components/pipeline/preset-summary.ts:350
 msgid "stream copy"
 msgstr "流复制"
 
@@ -16344,6 +16389,10 @@ msgstr "直播源"
 #: src/components/pipeline/presets/processors/processor-form-layout.tsx:766
 msgid "Stream start time"
 msgstr "直播开始时间"
+
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:771
+msgid "Stream start time (default)"
+msgstr "直播开始时间（默认）"
 
 #: src/lib/split-reason.ts:55
 msgid "Stream structure change"
@@ -16536,6 +16585,10 @@ msgstr "没有分类的直播不会被录制。部分平台（例如 TikTok 和 
 msgid "Streams, Tags & Custom Flags"
 msgstr "流映射、标签与自定义参数"
 
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:40
+msgid "STRM Files"
+msgstr "STRM 文件"
+
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:642
 msgid "Style Presets"
 msgstr "快捷风格预设"
@@ -16657,7 +16710,7 @@ msgstr "切换模式会清除之前的命令，或程序和参数。"
 msgid "Switching to local backend..."
 msgstr "正在切换到本地后端…"
 
-#: src/components/pipeline/preset-summary.ts:363
+#: src/components/pipeline/preset-summary.ts:370
 msgid "sync"
 msgstr "同步"
 
@@ -16735,7 +16788,7 @@ msgctxt "theme-tagline"
 msgid "T3 · Violet bloom"
 msgstr "紫罗兰 · 霓雾微光"
 
-#: src/components/pipeline/preset-summary.ts:257
+#: src/components/pipeline/preset-summary.ts:264
 msgctxt "io chip"
 msgid "tagged"
 msgstr "已加标签"
@@ -17171,7 +17224,7 @@ msgstr "该账号因被平台暂时拒绝，正处于冷却中。系统会自动
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "该账号需要重新登录。请重新登录，或替换其 Cookie。"
 
-#: src/components/pipeline/skip-reasons.ts:37
+#: src/components/pipeline/skip-reasons.ts:38
 msgid "This action does not support {format} files."
 msgstr "这个操作不支持 {format} 文件。"
 
@@ -17179,7 +17232,7 @@ msgstr "这个操作不支持 {format} 文件。"
 msgid "This action does not support this file format."
 msgstr "这个操作不支持这种文件格式。"
 
-#: src/components/pipeline/skip-reasons.ts:33
+#: src/components/pipeline/skip-reasons.ts:34
 msgid "This action does not work on {kind} files."
 msgstr "这个操作不处理{kind}文件。"
 
@@ -17454,7 +17507,7 @@ msgstr "吞吐量"
 #: src/components/pipeline/presets/default-presets-i18n.ts:10
 #: src/components/pipeline/presets/default-presets-i18n.ts:67
 #: src/lib/media-file-type.ts:46
-#: src/lib/processors.ts:32
+#: src/lib/processors.ts:33
 msgid "Thumbnail"
 msgstr "缩略图"
 
@@ -18238,21 +18291,21 @@ msgid "upload : download (asymmetric)"
 msgstr "上传 : 下载（不对称）"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:24
-#: src/lib/processors.ts:41
+#: src/lib/processors.ts:43
 msgid "Upload (Aliyun Drive)"
 msgstr "上传 (阿里云盘)"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:23
-#: src/lib/processors.ts:40
+#: src/lib/processors.ts:42
 msgid "Upload (Baidu Netdisk)"
 msgstr "上传 (百度网盘)"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:25
-#: src/lib/processors.ts:42
+#: src/lib/processors.ts:44
 msgid "Upload (CloudDrive2)"
 msgstr "上传 (CloudDrive2)"
 
-#: src/lib/processors.ts:38
+#: src/lib/processors.ts:40
 msgid "Upload (rclone)"
 msgstr "上传 (rclone)"
 
@@ -18261,7 +18314,7 @@ msgid "Upload (Rclone)"
 msgstr "上传 (Rclone)"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:22
-#: src/lib/processors.ts:39
+#: src/lib/processors.ts:41
 msgid "Upload (Rship)"
 msgstr "上传 (Rship)"
 
@@ -18673,7 +18726,7 @@ msgctxt "file kind"
 msgid "video"
 msgstr "视频"
 
-#: src/components/pipeline/preset-summary.ts:193
+#: src/components/pipeline/preset-summary.ts:195
 msgctxt "io chip"
 msgid "video"
 msgstr "视频"
@@ -18699,7 +18752,7 @@ msgstr "视频与封装格式"
 msgid "video + chat"
 msgstr "视频 + 弹幕"
 
-#: src/components/pipeline/preset-summary.ts:229
+#: src/components/pipeline/preset-summary.ts:231
 msgctxt "io chip"
 msgid "video + chat"
 msgstr "视频 + 弹幕"
@@ -18750,7 +18803,7 @@ msgstr "视频播放器"
 msgid "Video Quality"
 msgstr "视频质量"
 
-#: src/components/pipeline/preset-summary.ts:410
+#: src/components/pipeline/preset-summary.ts:422
 msgid "video resolution"
 msgstr "匹配视频分辨率"
 
@@ -18763,7 +18816,7 @@ msgstr "带弹幕的视频"
 msgid "Video with chat ({0})"
 msgstr "带弹幕的视频（{0}）"
 
-#: src/components/pipeline/preset-summary.ts:194
+#: src/components/pipeline/preset-summary.ts:196
 msgctxt "io chip"
 msgid "videos"
 msgstr "多段视频"
@@ -19158,6 +19211,10 @@ msgstr "最差"
 #: src/components/config/engines/forms/mesio-sections.tsx:466
 msgid "Write Timeout (ms)"
 msgstr "写入超时（毫秒）"
+
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:60
+msgid "Written into each .strm file, usually the address of the uploaded recording. Supports the same placeholders and time tokens, plus {FILENAME_TOKEN} (file name), {STEM_TOKEN} (name without extension) and {EXT_TOKEN} (extension). Names with spaces or special characters are encoded in http(s) links."
+msgstr "写入每个 .strm 文件的内容，通常是录像上传后的地址。支持相同的占位符和时间占位符，另外还支持 {FILENAME_TOKEN}（文件名）、{STEM_TOKEN}（不含扩展名的文件名）和 {EXT_TOKEN}（扩展名）。在 http(s) 链接中，含空格或特殊字符的名称会自动编码。"
 
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:85
 msgid "WUP"

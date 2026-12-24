@@ -20,6 +20,7 @@ pub const VALID_PROCESSORS: &[&str] = &[
     "audio_extract",
     "compression",
     "copy_move",
+    "strm",
     "delete",
     "metadata",
     "danmaku_factory",

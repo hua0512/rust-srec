@@ -351,6 +351,7 @@ describe('Preset editor', () => {
     ['audio_extract', {}],
     ['compression', {}],
     ['copy_move', { destination: '/archive' }],
+    ['strm', { destination: '/media/strm', content: '/mnt/cloud/{filename}' }],
     ['delete', {}],
     ['metadata', {}],
     ['execute', { command: 'true' }],

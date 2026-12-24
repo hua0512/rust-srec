@@ -1107,6 +1107,8 @@ pub enum SkipReason {
     /// The paired-segment pipeline made the file, and the step deletes only
     /// what was recorded.
     KeptPairedOutput,
+    /// A video of the same name took the audio file's place.
+    SameNameVideo,
 }
 
 /// An input a job skipped, and whether it still went to the next steps.

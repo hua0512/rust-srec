@@ -77,6 +77,7 @@ from `input_kind_unavailable`, `upload_receives_derivative_only` and
 | `skips_other_kind` | info | Under `segment`, a root step accepts only some kinds and skips the rest |
 | `tool_not_found` | warning | A required tool does not resolve through the processor's own lookup (configured path, path variable, `PATH`); results are cached briefly |
 | `deletes_while_read` | warning | A step removes its inputs on success while a sibling still reads them |
+| `link_date_mismatch` | warning | A `strm` step's `content` has time tokens, and so does the destination of at least one upload step, but the `strm` step and every such upload do not share `time_anchor: session_start`. One matching upload is enough to clear it |
 
 `GET /api/pipeline/lint-report` runs the same analysis on every stored stage
 (global, platform, template, streamer) with its stage and on every workflow

@@ -6836,6 +6836,7 @@ dependencies = [
  "media-types",
  "mp4",
  "parking_lot",
+ "percent-encoding",
  "pipeline-common",
  "process-utils",
  "regex",

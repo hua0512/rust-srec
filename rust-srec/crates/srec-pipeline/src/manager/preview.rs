@@ -390,13 +390,9 @@ fn expand_destination(template: &str, ctx: &PreviewContext) -> String {
     )
 }
 
-fn step_destination(
-    processor: &str,
-    config: &serde_json::Value,
-    ctx: &PreviewContext,
-) -> Option<String> {
-    let proc_name = canonical_processor(processor);
-    let raw = match proc_name {
+/// The folder or remote path a step sends files to, as configured.
+pub(super) fn destination_template(processor: &str, config: &serde_json::Value) -> Option<String> {
+    match canonical_processor(processor) {
         "rclone" => {
             if let Some(root) = config_str(config, "destination_root") {
                 Some(root.to_owned())
@@ -414,11 +410,19 @@ fn step_destination(
         "rship" | "baidupcs" | "aliyunpan" | "clouddrive2" => {
             config_str(config, "destination_root").map(str::to_owned)
         }
-        "copy_move" => config_str(config, "destination").map(str::to_owned),
+        "copy_move" | "strm" => config_str(config, "destination").map(str::to_owned),
         _ => None,
-    }?;
+    }
+}
+
+fn step_destination(
+    processor: &str,
+    config: &serde_json::Value,
+    ctx: &PreviewContext,
+) -> Option<String> {
+    let raw = destination_template(processor, config)?;
     let expanded = expand_destination(&raw, ctx);
-    Some(if proc_name == "rclone" {
+    Some(if canonical_processor(processor) == "rclone" {
         redact_rclone_destination(&expanded)
     } else {
         expanded
@@ -629,9 +633,18 @@ impl<'a> Simulator<'a> {
             // or `merge` when at least one video is present), matching processor reporting.
             let suppress_sibling_skips =
                 (effective.passes_inputs || proc_name == "merge") && !accepted.is_empty();
+            // `strm` copies these kinds beside its link files when asked to.
+            let copies_companions =
+                proc_name == "strm" && config_bool(&step.config, "copy_companions") == Some(true);
             if !suppress_sibling_skips {
                 for &fid in &unaccepted {
                     let kind = self.pool.get(fid).kind;
+                    if copies_companions
+                        && matches!(kind, FileKind::Image | FileKind::Chat | FileKind::Subtitle)
+                    {
+                        acc.run_count += 1;
+                        continue;
+                    }
                     let reason = if matches!(proc_name, "thumbnail" | "audio_extract")
                         && kind == FileKind::Image
                     {

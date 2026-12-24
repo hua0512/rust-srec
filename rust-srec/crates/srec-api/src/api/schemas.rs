@@ -492,6 +492,7 @@ pub enum ValidationIssueCode {
     SkipsOtherKind,
     ToolNotFound,
     DeletesWhileRead,
+    LinkDateMismatch,
 }
 
 /// `info` issues are muted notes and do not count as warnings.
@@ -553,6 +554,7 @@ pub enum SkipReason {
     SingleInput,
     TracksDiffer,
     KeptPairedOutput,
+    SameNameVideo,
 }
 
 /// An input a job skipped, and whether it still went to the next steps.

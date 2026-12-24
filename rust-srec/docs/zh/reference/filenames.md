@@ -40,3 +40,5 @@ Rust-Srec 支持在 `output_folder` 和 `output_filename_template` 中使用两�
 上传处理器（rclone、rship 和百度网盘）默认按任务创建时间展开时间占位符。将 `time_anchor` 设为 `session_start` 后，同一场直播的所有分段都会归入开播日期对应的目录，即使直播跨过午夜也不会拆到次日目录。**复制或移动** 在省略 `time_anchor` 时默认按实际执行时间展开；如需固定参考时间点，可将其设为 `job_created` 或 `session_start`。
 
 使用会话开始时间作为参考点时，请在文件名模板中保留 `%Y%m%d-%H%M%S` 或 `%t`。如果多个会话向同一个目标目录写入同名文件，rclone、rship 以及本地 **复制或移动** 操作可能会因具体操作和参数而覆盖或跳过文件。
+
+**生成 STRM**（`strm`）的 `destination` 和 `content` 按同样的规则展开，但默认使用开播时间，将 `time_anchor` 设为 `job_created` 后改用任务创建时间。`content` 链接还支持当前文件的 `{filename}`、`{stem}` 和 `{ext}`，详见[操作参考](./processors.md#strm)。
