@@ -47,16 +47,15 @@ export const RetentionCard = memo(() => (
             render={({ field }) => (
               <FormItem className="space-y-2">
                 <ConfigFieldLabel>
-                  <Trans>Pipeline History Retention</Trans>
+                  <Trans>Post-processing History Retention</Trans>
                   <FieldInfo
                     icon={<History className="h-4 w-4" />}
-                    title={<Trans>Pipeline History Retention</Trans>}
+                    title={<Trans>Post-processing History Retention</Trans>}
                     theme="violet"
                   >
                     <Trans>
                       Number of days to keep completed, failed, or cancelled
-                      jobs and workflow executions. Set to 0 to retain them
-                      indefinitely.
+                      jobs. Set to 0 to retain them indefinitely.
                     </Trans>
                   </FieldInfo>
                 </ConfigFieldLabel>

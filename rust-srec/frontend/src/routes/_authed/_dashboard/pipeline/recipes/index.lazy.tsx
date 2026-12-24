@@ -23,7 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { SectionHeader } from '@/components/shared/section-header';
 import { SearchInput } from '@/components/shared/search-input';
 import { ListPagination } from '@/components/shared/list-pagination';
 import { PageEmptyState } from '@/components/shared/list-panel';
@@ -100,9 +100,8 @@ function RecipesPage() {
 
   return (
     <div className="space-y-6">
-      <DashboardHeader
-        icon={BookOpen}
-        title={<Trans>Recipes</Trans>}
+      <SectionHeader
+        section="postProcessing"
         subtitle={
           <Trans>
             Ready-made post-processing bundles linking stages together by

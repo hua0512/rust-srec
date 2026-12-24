@@ -63,8 +63,8 @@ function parseInputPaths(text: string): string[] {
 // against the active catalog when the schema is built.
 const buildCreatePipelineSchema = (i18n: I18n) =>
   z.object({
-    name: z.string().min(1, i18n._(msg`Pipeline name is required`)),
-    session_id: z.string().min(1, i18n._(msg`Session ID is required`)),
+    name: z.string().min(1, i18n._(msg`Job name is required`)),
+    session_id: z.string().min(1, i18n._(msg`Recording is required`)),
     streamer_id: z.string().min(1, i18n._(msg`Streamer ID is required`)),
     input_paths: z
       .string()
@@ -131,14 +131,14 @@ function CreatePipelineJobPage() {
       return createPipelineJob({ data: formattedPayload });
     },
     onSuccess: () => {
-      toast.success(i18n._(msg`Pipeline job created successfully`));
+      toast.success(i18n._(msg`Job created successfully`));
       void queryClient.invalidateQueries({
         queryKey: queryKeys.pipeline.dags.lists(),
       });
       void navigate({ to: '/pipeline/jobs' });
     },
     onError: (error) => {
-      toast.error(error.message || i18n._(msg`Failed to create pipeline job`));
+      toast.error(error.message || i18n._(msg`Failed to create job`));
     },
   });
 
@@ -176,11 +176,11 @@ function CreatePipelineJobPage() {
                 <Rocket className="h-6 w-6" />
               </div>
               <h1 className="text-2xl font-bold tracking-tight">
-                <Trans>Create New Pipeline Job</Trans>
+                <Trans>New job</Trans>
               </h1>
             </div>
             <p className="text-muted-foreground">
-              <Trans>Configure and launch a manual processing pipeline.</Trans>
+              <Trans>Run post-processing steps on files you choose.</Trans>
             </p>
           </div>
 
@@ -205,7 +205,7 @@ function CreatePipelineJobPage() {
               ) : (
                 <>
                   <Rocket className="h-4 w-4" />
-                  <Trans>Launch Pipeline</Trans>
+                  <Trans>Start Job</Trans>
                 </>
               )}
             </Button>
@@ -232,7 +232,7 @@ function CreatePipelineJobPage() {
                       <FormItem>
                         <FormLabel className="flex items-center gap-2">
                           <FileText className="h-3.5 w-3.5 text-muted-foreground" />
-                          <Trans>Pipeline Name</Trans>
+                          <Trans>Job Name</Trans>
                         </FormLabel>
                         <FormControl>
                           <Input
@@ -286,7 +286,7 @@ function CreatePipelineJobPage() {
                       <FormItem>
                         <FormLabel className="flex items-center gap-2">
                           <FileText className="h-3.5 w-3.5 text-muted-foreground" />
-                          <Trans>Session</Trans>
+                          <Trans context="recorded stream">Recording</Trans>
                         </FormLabel>
                         <Select
                           onValueChange={field.onChange}
@@ -295,7 +295,7 @@ function CreatePipelineJobPage() {
                           <FormControl>
                             <SelectTrigger className="bg-background/50 border-border/60">
                               <SelectValue
-                                placeholder={i18n._(msg`Select a session`)}
+                                placeholder={i18n._(msg`Select a recording`)}
                               />
                             </SelectTrigger>
                           </FormControl>

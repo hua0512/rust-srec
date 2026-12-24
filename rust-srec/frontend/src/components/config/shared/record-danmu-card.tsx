@@ -43,7 +43,7 @@ function RecordDanmuCardImpl<TFieldValues extends FieldValues>({
   const { i18n } = useLingui();
   return (
     <SettingsCard
-      title={<Trans>Record Danmu</Trans>}
+      title={<Trans>Record chat</Trans>}
       description={
         <Trans>
           Capture real-time comments and chat messages if available.

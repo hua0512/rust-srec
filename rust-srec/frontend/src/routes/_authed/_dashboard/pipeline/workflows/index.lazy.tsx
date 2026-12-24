@@ -34,7 +34,7 @@ import { useListPagination } from '@/hooks/use-list-pagination';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
 import { Badge } from '@/components/ui/badge';
-import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { SectionHeader } from '@/components/shared/section-header';
 import { ReviewSetupsNotice } from '@/components/pipeline/review/review-setups-notice';
 import { containerVariants, itemVariants } from '@/lib/animation';
 import { ListPagination } from '@/components/shared/list-pagination';
@@ -130,9 +130,8 @@ function WorkflowsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <DashboardHeader
-        icon={Workflow}
-        title={<Trans>Workflows</Trans>}
+      <SectionHeader
+        section="postProcessing"
         subtitle={
           <Trans>
             Define sequences of processing steps for your recordings

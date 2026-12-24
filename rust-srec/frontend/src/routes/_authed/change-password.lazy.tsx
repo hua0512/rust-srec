@@ -140,7 +140,7 @@ function ChangePasswordPage() {
           >
             <Link to="/dashboard">
               <ArrowLeft className="size-4" aria-hidden="true" />
-              <Trans>Back to dashboard</Trans>
+              <Trans>Back to Home</Trans>
             </Link>
           </Button>
         ) : undefined

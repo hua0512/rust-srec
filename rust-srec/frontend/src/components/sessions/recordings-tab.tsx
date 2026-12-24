@@ -219,7 +219,7 @@ const OutputRow = memo(function OutputRow({
             }}
           >
             <MessageSquare className="mr-1.5 h-3 w-3" />{' '}
-            <Trans>View Danmu</Trans>
+            <Trans>View chat</Trans>
           </Button>
         )}
         {isExternallyPlayable(output) && onOpenExternal && (
@@ -613,7 +613,7 @@ export function RecordingsTab({
           ) : outputs.length === 0 ? (
             <ListPanelEmpty
               icon={Video}
-              title={<Trans>No media outputs generated yet.</Trans>}
+              title={<Trans>This recording has no files yet.</Trans>}
             />
           ) : (
             <div className="p-4 sm:p-6">

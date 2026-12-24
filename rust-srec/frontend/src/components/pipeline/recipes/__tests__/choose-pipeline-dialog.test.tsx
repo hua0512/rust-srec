@@ -149,7 +149,7 @@ describe('ChoosePipelineDialog', () => {
 
     // Chat choices other than "No chat processing" are disabled on unsupported platforms.
     const chatGroup = await screen.findByRole('radiogroup', {
-      name: /Chat \(Danmu\)/i,
+      name: 'Chat',
     });
     expect(
       within(chatGroup).getByRole('radio', { name: /Burn chat into video/i }),

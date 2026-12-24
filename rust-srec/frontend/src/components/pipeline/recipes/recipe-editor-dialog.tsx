@@ -252,7 +252,7 @@ function RecipeEditorDialogBody({
             htmlFor="recipe-requires-danmu"
             className="text-xs font-normal text-muted-foreground cursor-pointer"
           >
-            <Trans>Requires Record Danmu enabled</Trans>
+            <Trans>Requires Record chat enabled</Trans>
           </Label>
         </div>
       </div>

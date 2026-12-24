@@ -28,7 +28,7 @@ The standard Docker configuration maps host `./output` to container `/app/output
 
 ## I freed disk space, but recording did not resume
 
-Open **System Health** and inspect the output-root component:
+Open **Settings → System Health** and inspect the output-root component:
 
 - `storage_full`: free enough capacity and wait for the next probe; a restart is normally unnecessary.
 - `not_found`: a host-side rename or replacement may have broken the bind mount; restart the container after verifying the mount source.

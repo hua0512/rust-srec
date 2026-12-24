@@ -131,8 +131,9 @@ export function PresetCard({
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                       <Trans>
-                        This will permanently delete the preset "{preset.name}".
-                        Pipelines using this preset may fail if not updated.
+                        This will permanently delete the preset &quot;
+                        {preset.name}&quot;. Workflows and settings that use it
+                        may fail if not updated.
                       </Trans>
                     </AlertDialogDescription>
                   </AlertDialogHeader>

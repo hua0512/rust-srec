@@ -39,7 +39,7 @@ type FilterMode = 'all' | 'scrolling' | 'top' | 'bottom';
 
 // Held as a descriptor and resolved at render time, so switching locale
 // relabels the failure without re-running the parse.
-const PARSE_FAILURE = msg`Failed to parse danmu file`;
+const PARSE_FAILURE = msg`Failed to parse chat file`;
 
 const NO_COMMENTS: DanmuComment[] = [];
 
@@ -280,7 +280,7 @@ export function DanmuViewer({ url: currentUrl, title }: DanmuViewerProps) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
             <Loader2 className="h-10 w-10 animate-spin text-primary opacity-30" />
             <p className="text-xs font-medium text-muted-foreground tracking-widest uppercase">
-              <Trans>Loading Danmu</Trans>
+              <Trans>Loading chat</Trans>
             </p>
           </div>
         ) : error ? (

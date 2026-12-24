@@ -26,6 +26,10 @@ function renderAt(path: string) {
         page('/streamers/'),
         page('/streamers/$id/edit'),
         page('/system/health'),
+        page('/notifications/'),
+        page('/notifications/events'),
+        page('/sessions/'),
+        page('/pipeline/executions/$pipelineId'),
       ]),
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -33,19 +37,58 @@ function renderAt(path: string) {
   renderWithProviders(<RouterProvider router={router} />);
 }
 
-const linkTargets = () =>
-  screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+// The last crumb is the current page, which has the role of a link but leads
+// nowhere.
+const crumbs = () =>
+  screen
+    .getAllByRole('link')
+    .map((link) => [link.textContent, link.getAttribute('href')]);
 
 it('links only the segments that have a page', async () => {
   renderAt('/streamers/abc/edit');
 
   expect(await screen.findByText('abc')).toBeInTheDocument();
-  expect(linkTargets()).toEqual(['/dashboard', '/streamers', null]);
+  expect(crumbs()).toEqual([
+    ['Home', '/dashboard'],
+    ['Streamers', '/streamers'],
+    ['Edit', null],
+  ]);
 });
 
-it('does not link a group of pages that has no page itself', async () => {
-  renderAt('/system/health');
+it.each([
+  {
+    path: '/pipeline/executions/run-1',
+    expected: [
+      ['Activity', '/pipeline/jobs'],
+      ['Jobs', '/pipeline/jobs'],
+      ['run-1', null],
+    ],
+  },
+  {
+    path: '/notifications/events',
+    expected: [
+      ['Activity', '/pipeline/jobs'],
+      ['Events', null],
+    ],
+  },
+  {
+    path: '/notifications',
+    expected: [
+      ['Settings', '/config'],
+      ['Notifications', null],
+    ],
+  },
+  {
+    path: '/system/health',
+    expected: [
+      ['Settings', '/config'],
+      ['System Health', null],
+    ],
+  },
+  { path: '/sessions', expected: [['Recordings', null]] },
+])('places $path where the menu shows it', async ({ path, expected }) => {
+  renderAt(path);
 
-  expect(await screen.findByText('System')).toBeInTheDocument();
-  expect(linkTargets()).toEqual(['/dashboard', null]);
+  await screen.findByText('Home');
+  expect(crumbs()).toEqual([['Home', '/dashboard'], ...expected]);
 });

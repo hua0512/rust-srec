@@ -20,7 +20,7 @@ export function RedBookConfigFields<TFieldValues extends FieldValues>({
     <div className="space-y-12">
       <section className="space-y-6">
         <ConfigSectionHeading icon={Shield} accent="indigo">
-          <Trans>Danmu Control</Trans>
+          <Trans>Chat Control</Trans>
         </ConfigSectionHeading>
         <EndStreamOnDanmuCloseField
           name={configPath<TFieldValues>(
@@ -40,7 +40,9 @@ export function RedBookConfigFields<TFieldValues extends FieldValues>({
           inherited={inherited}
           capability="redbook_batch_detection"
           extraDescription={
-            <Trans>Also detects new broadcasts across sessions.</Trans>
+            <Trans>
+              Also detects when the streamer starts a new broadcast.
+            </Trans>
           }
         />
       </section>

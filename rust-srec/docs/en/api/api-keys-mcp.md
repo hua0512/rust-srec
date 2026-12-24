@@ -8,7 +8,7 @@ API keys are an alternative credential to the short-lived JWT session tokens. Th
 
 | Access level | REST API | MCP tools |
 |---|---|---|
-| `read_only` | Approved non-sensitive queries only | Sessions/danmu, aggregate stats, notification events, and health diagnostics |
+| `read_only` | Approved non-sensitive queries only | Recordings and chat, aggregate stats, notification events, and health diagnostics |
 | `full` | All requests | All tools, including configuration changes |
 
 Keys look like `srec_<64 hex characters>`. Only a SHA-256 hash is stored server-side; the raw key is shown exactly once at creation and cannot be recovered.

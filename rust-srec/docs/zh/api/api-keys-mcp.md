@@ -8,7 +8,7 @@ API 密钥是短期 JWT 会话令牌之外的另一种认证凭据。每把密�
 
 | 访问级别 | REST API | MCP 工具 |
 |---|---|---|
-| `read_only` | 仅允许经过批准的非敏感查询 | 录制会话/弹幕、聚合统计、通知事件与健康诊断 |
+| `read_only` | 仅允许经过批准的非敏感查询 | 录播与弹幕、聚合统计、通知事件与健康诊断 |
 | `full` | 所有请求 | 所有工具，包括修改配置 |
 
 密钥形如 `srec_<64 位十六进制字符>`。服务端只存储 SHA-256 哈希；原始密钥仅在创建时显示一次，之后无法找回。
@@ -65,7 +65,7 @@ curl http://localhost:12555/api/sessions \
 http://<host>:<port>/api/mcp
 ```
 
-认证方式与 REST API 相同（`Authorization: Bearer srec_...`）。`tools/list` 会自动按当前密钥权限过滤返回结果：`read_only` 密钥只会列出并允许调用 10 个非敏感查询工具（录制会话与弹幕、处理管道聚合统计、通知事件和系统健康状态）；修改状态、向外部发起链接解析，以及暴露已存配置的工具需要 `full` 权限。每个工具均附带标准 MCP 注解（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`），方便客户端区分只读查询与变更操作。
+认证方式与 REST API 相同（`Authorization: Bearer srec_...`）。`tools/list` 会自动按当前密钥权限过滤返回结果：`read_only` 密钥只会列出并允许调用 10 个非敏感查询工具（录播与弹幕、后处理聚合统计、通知事件和系统健康状态）；修改状态、向外部发起链接解析，以及暴露已存配置的工具需要 `full` 权限。每个工具均附带标准 MCP 注解（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`），方便客户端区分只读查询与变更操作。
 
 ### 工具加载与分组过滤 {#tool-loading-and-filtering}
 
@@ -113,8 +113,8 @@ http://localhost:12555/api/mcp?mode=lazy&groups=streamers,config
 |---|---|---|---|
 | `config` | `config_*`、`template_*`、`engine_*`、`proxy_list` | `config_get_global`、`config_update_global`、`template_create`、`proxy_list` | 读取和修改“全局 → 平台 → 模板 → 主播”配置层级、下载引擎与已保存代理引用（从不显示密码；代理需在 Web 界面或 REST API 中创建和编辑） |
 | `streamers` | `streamer_*`、`filter_*` | `streamer_list`、`streamer_create`、`filter_create` | 管理监控的主播与录制过滤器 |
-| `sessions` | `session_*` | `session_list`、`session_danmu_statistics`、`session_read_danmu` | 查看录制会话、分段、弹幕统计与原始弹幕 XML（按字节分页） |
-| `pipeline` | `pipeline_*`、`job_preset_*` | `pipeline_stats`、`pipeline_retry_job`、`pipeline_list_dags` | 观察与操作后处理管道 |
+| `sessions` | `session_*` | `session_list`、`session_danmu_statistics`、`session_read_danmu` | 查看录播、分段、弹幕统计与原始弹幕 XML（按字节分页） |
+| `pipeline` | `pipeline_*`、`job_preset_*` | `pipeline_stats`、`pipeline_retry_job`、`pipeline_list_dags` | 查看与操作后处理任务 |
 | `notifications` | `notification_*` | `notification_list_channels`、`notification_test_channel` | 管理通知渠道、订阅与投递日志 |
 | `system` | `system_*`、`parse_url` | `system_health`、`parse_url` | 诊断与直播链接解析 |
 

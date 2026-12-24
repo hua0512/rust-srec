@@ -1,10 +1,10 @@
 # Direct FLV & M3U8 Downloads
 
-Use the **Downloads** page to save a live or on-demand (VOD) FLV or HLS (M3U8) stream once without creating a continuously monitored streamer. Direct downloads use the same recording engines, proxy routing, and post-processing workflows as monitored recordings, and you can also preview and start them directly from the **Player** page.
+Use **Download a link** to save a live or on-demand (VOD) FLV or HLS (M3U8) stream once without creating a continuously monitored streamer. Direct downloads use the same recording engines, proxy routing, and post-processing workflows as monitored recordings, and you can also preview and start them directly from **Watch a stream**.
 
 ## Start a download
 
-1. Open **Downloads** in the sidebar.
+1. Open **Tools → Download a link** in the sidebar.
 2. Paste an `http://` or `https://` stream URL into the **Stream URL** bar at the top of the page.
 3. Click **Probe** if you want to check the stream before starting. Probing inspects the response to identify FLV or HLS (including extensionless URLs), reports whether an HLS stream is **Live** or **VOD**, suggests a default name, and lists individual quality variants for multi-variant M3U8 master playlists so you can pick a specific rendition or keep **Auto (Best)**.
 4. Click **Options** to adjust headers, proxy, engine, output, or workflow settings if needed, then press Enter or click **Start Download**.
@@ -35,7 +35,7 @@ Expand **Engine, Output & Workflow** to customise how the stream is saved and pr
 - **Output Folder (Optional)** and **Filename (Optional)**: Leave empty to write into your global **Output Folder** using a timestamped filename derived from the download name.
 - **Output Format**: Available when an FFmpeg engine is selected; leave on **Automatic (match stream)** or choose a container such as `FLV`, `TS`, `MP4`, or `MKV`. Mesio always writes the native stream container (use a post-processing workflow to remux to MP4 or MKV).
 - **Max Segment Duration (seconds)** and **Max Segment Size (MB)**: Set to `0` (default) to keep the recording in a single file, or set a limit to split long live streams automatically.
-- **Post-processing Workflow (Optional)**: Select a workflow from **Pipeline → Workflows** to run automatically after the download completes (for example converting FLV/TS to MP4 or uploading to cloud storage).
+- **Post-processing Workflow (Optional)**: Select a workflow from **Post-processing → Workflows** to run automatically after the download completes (for example converting FLV/TS to MP4 or uploading to cloud storage).
 
 ## Manage active and finished downloads {#manage-downloads}
 
@@ -49,11 +49,11 @@ Live download speed, transferred size, duration, and completed file counts strea
 
 If rust-srec restarts while a direct download is still running, that entry is marked **Failed** on startup so you can retry it with a fresh URL if needed.
 
-## Play and download from the Player page {#player-integration}
+## Play and download from Watch a stream {#player-integration}
 
-The **Player** page accepts direct FLV and M3U8 URLs alongside supported streaming platforms:
+**Watch a stream** accepts direct FLV and M3U8 URLs alongside supported streaming platforms:
 
 1. Click **Add Stream**, paste the FLV or M3U8 URL, and expand **Advanced Options** if you need to force **Stream Format** or add **Referer**, **User-Agent**, or custom headers.
-2. When playing a direct FLV or HLS stream, click the **Download stream** button in the player card header to hand the active stream URL and its request headers straight to **Downloads**.
+2. When playing a direct FLV or HLS stream, click the **Download stream** button in the player card header to hand the active stream URL and its request headers straight to **Download a link**.
 
 To probe, download, or play direct streams hosted on a local network or loopback address, turn on **Allow private stream proxy targets** under **Settings → Global**.

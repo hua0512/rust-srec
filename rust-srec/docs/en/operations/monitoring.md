@@ -117,4 +117,4 @@ Configure at least two paths for critical alerts when a single notification prov
 
 ## Operational Review
 
-Review the **System Health**, **Sessions**, **Pipeline Jobs**, and **Notification Events** pages. Investigate changes in outcomes, not only infrastructure: an always-offline channel, repeated short segments, or an empty output file can indicate a failure while the process remains healthy.
+Review **Recordings**, **Activity → Jobs**, **Activity → Events** and **Settings → System Health**. Investigate changes in outcomes, not only infrastructure: an always-offline channel, repeated short segments, or an empty output file can indicate a failure while the process remains healthy.

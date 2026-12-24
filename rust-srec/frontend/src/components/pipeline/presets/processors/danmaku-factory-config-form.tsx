@@ -1192,7 +1192,7 @@ export function DanmakuFactoryConfigForm({
           <ToggleChipGroupField
             control={control}
             name={fieldPath('block_modes')}
-            label={<Trans>Blocked Danmaku Categories</Trans>}
+            label={<Trans>Blocked Message Types</Trans>}
             description={
               <Trans>
                 Select categories to filter out before track layout.
@@ -1294,10 +1294,11 @@ export function DanmakuFactoryConfigForm({
             <ProcessorFlagField
               control={control}
               name={fieldPath('prefer_manifest')}
-              title={<Trans>Prefer session pairing</Trans>}
+              title={<Trans>Prefer recording pairing</Trans>}
               description={
                 <Trans>
-                  Convert only the danmu recorded for this session's segments
+                  Convert only the chat files that belong to this recording's
+                  segments
                 </Trans>
               }
             />

@@ -182,7 +182,7 @@ export function ProxyReferencesList({
     });
   if (pipelines.length)
     rows.push({
-      term: <Trans>Pipeline upload steps</Trans>,
+      term: <Trans>Post-processing upload steps</Trans>,
       value: (
         <NameList
           items={pipelines}

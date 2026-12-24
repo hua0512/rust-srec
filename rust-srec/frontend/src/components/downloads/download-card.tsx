@@ -275,7 +275,7 @@ export const DownloadCard = memo(function DownloadCard({
                     params={{ pipelineId: download.pipeline_dag_id }}
                   >
                     <Workflow className="mr-2 h-4 w-4" />
-                    <Trans>View Workflow Jobs</Trans>
+                    <Trans>View job</Trans>
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -390,7 +390,7 @@ export const DownloadCard = memo(function DownloadCard({
                 className="inline-flex items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/15"
               >
                 <Workflow className="h-3 w-3" />
-                <Trans>View Workflow Jobs</Trans>
+                <Trans>View job</Trans>
               </Link>
             )}
 

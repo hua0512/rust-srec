@@ -251,7 +251,7 @@ function getLocalizedModuleDescription(
     case 'rust_srec':
       return i18n._(msg`Main application (all backend modules)`);
     case 'srec_recorder':
-      return i18n._(msg`Streamer monitoring, recording, credentials & danmu`);
+      return i18n._(msg`Streamer monitoring, recording, credentials & chat`);
     case 'srec_engines':
       return i18n._(msg`Download engines (FFmpeg, Streamlink, Mesio)`);
     case 'srec_pipeline':
@@ -1279,8 +1279,11 @@ export function ModuleLogLevelsCard() {
                   )}
                 </div>
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                  {/* The bases let the rules move below their label, and the
+                      buttons below the rules, where there is no room for them
+                      side by side. */}
+                  <div className="flex min-w-0 flex-1 basis-80 flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
                       <Terminal
                         className="size-3.5 shrink-0"
@@ -1288,12 +1291,12 @@ export function ModuleLogLevelsCard() {
                       />
                       <Trans>Current Filter Directive</Trans>
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-56">
                       <FilterDirectiveDisplay state={filterState} />
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-0.5">
+                  <div className="ml-auto flex shrink-0 items-center gap-0.5">
                     <Button
                       type="button"
                       variant="ghost"

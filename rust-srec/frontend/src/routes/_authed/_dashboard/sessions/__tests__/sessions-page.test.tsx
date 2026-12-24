@@ -20,6 +20,11 @@ vi.mock('@tanstack/react-router', async () => ({
     useSearch: () => mocks.search,
   }),
   Link: (await import('@/test/router')).MockLink,
+  useLocation: ({
+    select,
+  }: {
+    select: (location: { pathname: string }) => unknown;
+  }) => select({ pathname: '/sessions' }),
   useNavigate: () => vi.fn(),
   useRouter: () => ({ invalidate: vi.fn() }),
 }));
@@ -59,7 +64,7 @@ async function openPage() {
   client.setQueryData(sessionQueryOptions.queryKey, testSession());
   const view = renderWithProviders(<SessionsPage />, { client });
   await screen.findByText('Night stream');
-  fireEvent.click(screen.getByRole('button', { name: 'Select sessions' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Select recordings' }));
   return view;
 }
 

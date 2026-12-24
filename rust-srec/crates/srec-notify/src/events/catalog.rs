@@ -95,13 +95,13 @@ const NOTIFICATION_EVENT_TYPES: &[NotificationEventTypeInfo] = &[
     },
     NotificationEventTypeInfo {
         event_type: "pipeline_started",
-        label: "Pipeline Started",
+        label: "Post-processing Started",
         priority: NotificationPriority::Low,
         aliases: &["pipeline_started", "pipeline.started", "PipelineStarted"],
     },
     NotificationEventTypeInfo {
         event_type: "pipeline_completed",
-        label: "Pipeline Completed",
+        label: "Post-processing Completed",
         priority: NotificationPriority::Low,
         aliases: &[
             "pipeline_completed",
@@ -112,13 +112,13 @@ const NOTIFICATION_EVENT_TYPES: &[NotificationEventTypeInfo] = &[
     },
     NotificationEventTypeInfo {
         event_type: "pipeline_failed",
-        label: "Pipeline Failed",
+        label: "Post-processing Failed",
         priority: NotificationPriority::High,
         aliases: &["pipeline_failed", "pipeline.failed", "PipelineFailed"],
     },
     NotificationEventTypeInfo {
         event_type: "pipeline_cancelled",
-        label: "Pipeline Cancelled",
+        label: "Post-processing Cancelled",
         priority: NotificationPriority::Normal,
         aliases: &[
             "pipeline_cancelled",
@@ -176,7 +176,7 @@ const NOTIFICATION_EVENT_TYPES: &[NotificationEventTypeInfo] = &[
     },
     NotificationEventTypeInfo {
         event_type: "pipeline_queue_warning",
-        label: "Pipeline Queue Warning",
+        label: "Post-processing Queue Warning",
         priority: NotificationPriority::High,
         aliases: &[
             "pipeline_queue_warning",
@@ -186,7 +186,7 @@ const NOTIFICATION_EVENT_TYPES: &[NotificationEventTypeInfo] = &[
     },
     NotificationEventTypeInfo {
         event_type: "pipeline_queue_critical",
-        label: "Pipeline Queue Critical",
+        label: "Post-processing Queue Critical",
         priority: NotificationPriority::Critical,
         aliases: &[
             "pipeline_queue_critical",

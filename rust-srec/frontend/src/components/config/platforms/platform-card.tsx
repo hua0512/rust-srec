@@ -89,7 +89,7 @@ export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
               <div className="flex items-center gap-1 text-green-700 dark:text-green-400 bg-green-500/10 px-1.5 py-0.5 rounded-full border border-green-500/10">
                 <Tv className="w-3 h-3" />
                 <span>
-                  <Trans>Danmu</Trans>
+                  <Trans>Chat</Trans>
                 </span>
               </div>
             )}

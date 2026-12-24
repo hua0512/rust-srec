@@ -399,7 +399,7 @@ function DownloadsPage() {
     <div className="space-y-6">
       <DashboardHeader
         icon={Download}
-        title={<Trans>Downloads</Trans>}
+        title={<Trans>Download a link</Trans>}
         subtitle={
           <Trans>
             One-shot downloads for live and VOD FLV or HLS (M3U8) streams

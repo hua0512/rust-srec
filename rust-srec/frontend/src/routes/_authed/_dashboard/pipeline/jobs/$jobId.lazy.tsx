@@ -219,9 +219,11 @@ function JobDetailsPage() {
   const retryScheduled = displayStatus === 'RETRYING';
   const statusConfig = getStatusConfig(displayStatus);
   const StatusIcon = statusConfig.icon;
-  // Workflow steps are retried through their workflow, so the job's own retry
-  // endpoint is only offered for standalone jobs.
-  const workflowRetryId = job.belongs_to_workflow ? job.pipeline_id : null;
+  // The jobs list shows whole runs, so a job of the backend that is part of one
+  // is a step here. Steps are retried through their run: the backend job's own
+  // retry endpoint is only offered when it stands alone.
+  const isStep = job.belongs_to_workflow;
+  const workflowRetryId = isStep ? job.pipeline_id : null;
   const inputSize = job.execution_info?.input_size_bytes
     ? formatBytes(job.execution_info.input_size_bytes, { decimals: 1 })
     : null;
@@ -257,7 +259,11 @@ function JobDetailsPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-3 mb-1.5">
                   <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                    <Trans>Job Details</Trans>
+                    {isStep ? (
+                      <Trans>Step Details</Trans>
+                    ) : (
+                      <Trans>Job Details</Trans>
+                    )}
                   </h1>
                   <Badge
                     variant="outline"
@@ -307,7 +313,7 @@ function JobDetailsPage() {
                     }
                     disabled={retryWorkflowMutation.isPending}
                     title={i18n._(
-                      msg`This job is a workflow step, so it restarts together with the rest of the workflow.`,
+                      msg`This is one step of a job, so the whole job restarts.`,
                     )}
                   >
                     <RotateCcw
@@ -316,7 +322,7 @@ function JobDetailsPage() {
                         retryWorkflowMutation.isPending && 'animate-spin',
                       )}
                     />
-                    <Trans>Retry Workflow</Trans>
+                    <Trans>Retry Job</Trans>
                   </Button>
                 ) : (
                   <Button
@@ -351,18 +357,36 @@ function JobDetailsPage() {
                   onClick={() => setConfirmDeleteOpen(true)}
                   disabled={deleteMutation.isPending}
                 >
-                  <Trash2 className="mr-2 h-4 w-4" /> <Trans>Delete Job</Trans>
+                  <Trash2 className="mr-2 h-4 w-4" />{' '}
+                  {isStep ? (
+                    <Trans>Delete Step</Trans>
+                  ) : (
+                    <Trans>Delete Job</Trans>
+                  )}
                 </Button>
               )}
               <ConfirmDialog
                 open={confirmDeleteOpen}
                 onOpenChange={setConfirmDeleteOpen}
-                title={<Trans>Delete this job?</Trans>}
+                title={
+                  isStep ? (
+                    <Trans>Delete this step?</Trans>
+                  ) : (
+                    <Trans>Delete this job?</Trans>
+                  )
+                }
                 description={
-                  <Trans>
-                    This permanently removes the job and its logs. This cannot
-                    be undone.
-                  </Trans>
+                  isStep ? (
+                    <Trans>
+                      This permanently removes the step and its logs. This
+                      cannot be undone.
+                    </Trans>
+                  ) : (
+                    <Trans>
+                      This permanently removes the job and its logs. This cannot
+                      be undone.
+                    </Trans>
+                  )
                 }
                 onConfirm={() => deleteMutation.mutate(job.id)}
               />
@@ -388,7 +412,7 @@ function JobDetailsPage() {
                 </CardHeader>
                 <CardContent className="p-6 grid grid-cols-1 @xl:grid-cols-2 gap-8">
                   <InfoGroup
-                    label={i18n._(msg`Session ID`)}
+                    label={i18n._(msg`Recording ID`)}
                     value={job.session_id}
                     icon={<Hash className="h-4 w-4" />}
                     mono
@@ -401,14 +425,14 @@ function JobDetailsPage() {
                   />
                   {job.pipeline_id && (
                     <InfoGroup
-                      label={i18n._(msg`Pipeline`)}
+                      label={i18n._(msg`Job`)}
                       value={
                         <Link
                           to="/pipeline/executions/$pipelineId"
                           params={{ pipelineId: job.pipeline_id }}
                           className="text-primary hover:underline underline-offset-4 decoration-primary/30"
                         >
-                          PIPE-{job.pipeline_id.substring(0, 8)}
+                          #{job.pipeline_id.substring(0, 8)}
                         </Link>
                       }
                       icon={<Workflow className="h-4 w-4" />}

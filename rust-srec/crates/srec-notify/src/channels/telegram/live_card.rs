@@ -821,7 +821,7 @@ mod tests {
         assert!(text.contains("Alice"));
         assert!(text.contains("✓ remux"));
         assert!(!entities.is_empty());
-        // Once archived, "Open stream" button is dropped while "View session" remains.
+        // Once archived, "Open stream" button is dropped while "View recording" remains.
         let buttons = markup.unwrap()["inline_keyboard"][0]
             .as_array()
             .unwrap()

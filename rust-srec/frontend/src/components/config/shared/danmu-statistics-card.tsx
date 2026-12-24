@@ -94,9 +94,9 @@ function DanmuStatisticsCardImpl<TFieldValues extends FieldValues>({
 
   return (
     <SettingsCard
-      title={<Trans>Danmu Statistics</Trans>}
+      title={<Trans>Chat Statistics</Trans>}
       description={
-        <Trans>How chat activity is summarised on the session page.</Trans>
+        <Trans>How chat activity is summarised on the recording's page.</Trans>
       }
       icon={ChartColumn}
       iconColor="text-blue-600 dark:text-blue-400"
@@ -125,7 +125,8 @@ function DanmuStatisticsCardImpl<TFieldValues extends FieldValues>({
                 <FormDescription className={CONFIG_DESCRIPTION}>
                   <Trans>
                     Chat files are still recorded when this is off; only the
-                    per-session summary, which stores viewer names, is skipped.
+                    summary of each recording, which stores viewer names, is
+                    skipped.
                   </Trans>
                 </FormDescription>
               </div>
@@ -164,8 +165,8 @@ function DanmuStatisticsCardImpl<TFieldValues extends FieldValues>({
               'max_highlights',
               <Trans>Highlights to keep</Trans>,
               <Trans>
-                Peak chat and gift moments detected per session. 0–50; set to 0
-                to disable highlight detection.
+                Peak chat and gift moments detected per recording. 0–50; set to
+                0 to disable highlight detection.
               </Trans>,
               '12',
               0,

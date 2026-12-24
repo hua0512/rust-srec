@@ -164,17 +164,17 @@ export function ImportResultSummary({ result }: { result: ImportResult }) {
         />
 
         <StatItem
-          label={i18n._(msg`Channels`)}
+          label={i18n._(msg({ message: 'Channels', context: 'notifications' }))}
           count={stats.channels_created}
           type="create"
         />
         <StatItem
-          label={i18n._(msg`Channels`)}
+          label={i18n._(msg({ message: 'Channels', context: 'notifications' }))}
           count={stats.channels_updated}
           type="update"
         />
         <StatItem
-          label={i18n._(msg`Channels`)}
+          label={i18n._(msg({ message: 'Channels', context: 'notifications' }))}
           count={stats.channels_deleted}
           type="delete"
         />

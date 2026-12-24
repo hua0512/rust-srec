@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { Link, useMatches, useRouter } from '@tanstack/react-router';
+import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 
 import {
@@ -10,6 +11,13 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import {
+  APP_SECTIONS,
+  getSectionId,
+  isSettingsPath,
+  isWithinPath,
+  type SectionTab,
+} from '@/lib/app-sections';
 import { cn } from '@/lib/utils';
 
 const UUID_PATTERN =
@@ -31,43 +39,33 @@ function SegmentLabel({ segment }: { segment: string }) {
   return <>{segment}</>;
 }
 
+interface Crumb {
+  label: ReactNode;
+  /** Absent when the crumb only groups pages and has none itself. */
+  href?: string;
+}
+
 /**
- * Where the current page sits in the app. Paths such as `/system` or a
- * streamer's own path only group other pages, so a segment links to a page only
- * if the router has a route for it.
+ * Where the current page sits in the app: its menu entry, its tab or settings
+ * page, then the path below that. Addresses do not follow the menu, so the
+ * first crumbs come from the sections and only the rest from the path. A path
+ * segment links to a page only if the router has a route for it.
  */
 export function PageBreadcrumb() {
+  const { i18n } = useLingui();
   const { routesByPath } = useRouter();
   const page = useMatches({ select: (matches) => matches.at(-1) });
+  const pathname = page?.pathname.replace(/\/+$/, '') ?? '';
   // The path as typed in the address and as declared by the route (`$id` for a
   // parameter) have the same segments.
-  const pathSegments = page?.pathname.split('/').filter(Boolean) ?? [];
+  const pathSegments = pathname.split('/').filter(Boolean);
   const routeSegments = page?.fullPath.split('/').filter(Boolean) ?? [];
 
-  const hasPage = (index: number) =>
-    `/${routeSegments.slice(0, index + 1).join('/')}` in routesByPath;
-  // Phones have room for the current page and the nearest page above it.
-  const lastIndex = pathSegments.length - 1;
-  const parentIndex = pathSegments
-    .map((_, index) => index < lastIndex && hasPage(index))
-    .lastIndexOf(true);
-
-  const BREADCRUMB_NAME_MAP: Record<string, ReactNode> = {
-    dashboard: <Trans>Dashboard</Trans>,
-    sessions: <Trans>Sessions</Trans>,
-    settings: <Trans>Settings</Trans>,
+  const SEGMENT_NAMES: Record<string, ReactNode> = {
     streamers: <Trans>Streamers</Trans>,
-    config: <Trans>Settings</Trans>,
-    logs: <Trans>Logs</Trans>,
-    'change-password': <Trans>Change Password</Trans>,
-    logout: <Trans>Sign out</Trans>,
-    users: <Trans>Users</Trans>,
-    pipeline: <Trans>Pipeline</Trans>,
     notifications: <Trans>Notifications</Trans>,
-    events: <Trans>Events</Trans>,
-    player: <Trans>Player</Trans>,
-    downloads: <Trans>Downloads</Trans>,
-    system: <Trans>System</Trans>,
+    player: <Trans>Watch a stream</Trans>,
+    downloads: <Trans>Download a link</Trans>,
     backup: <Trans>Backup</Trans>,
     engines: <Trans>Engines</Trans>,
     license: <Trans>License</Trans>,
@@ -80,38 +78,83 @@ export function PageBreadcrumb() {
     templates: <Trans>Templates</Trans>,
     theme: <Trans>Appearance & Language</Trans>,
     global: <Trans>Global</Trans>,
-    executions: <Trans>Executions</Trans>,
-    jobs: <Trans>Jobs</Trans>,
-    outputs: <Trans>Outputs</Trans>,
-    presets: <Trans>Action presets</Trans>,
-    recipes: <Trans>Recipes</Trans>,
-    workflows: <Trans>Workflows</Trans>,
     review: <Trans>Review setups</Trans>,
-    health: <Trans>Health</Trans>,
+    health: <Trans>System Health</Trans>,
     new: <Trans>New</Trans>,
     create: <Trans>Create</Trans>,
     edit: <Trans>Edit</Trans>,
   };
 
+  const crumbs: Crumb[] = [];
+  // How many path segments the crumbs so far stand for.
+  let covered = 0;
+
+  const sectionId = getSectionId(pathname);
+  if (sectionId) {
+    const { title, tabs } = APP_SECTIONS[sectionId];
+    const sectionCrumb = { label: i18n._(title), href: tabs[0].to };
+    // A pipeline run opens from the jobs list, although its address does not
+    // say so.
+    const tabPath = isWithinPath(pathname, '/pipeline/executions')
+      ? '/pipeline/jobs'
+      : pathname;
+    const tab = tabs.find((t: SectionTab) => isWithinPath(tabPath, t.to));
+    crumbs.push(sectionCrumb);
+    // The first tab can share the section's name.
+    if (tab && i18n._(tab.label) !== sectionCrumb.label) {
+      crumbs.push({ label: i18n._(tab.label), href: tab.to });
+    }
+    covered = tab ? tab.to.split('/').length - 1 : 1;
+  } else if (isSettingsPath(pathname)) {
+    crumbs.push({ label: <Trans>Settings</Trans>, href: '/config' });
+    // `/notifications` names a settings page; the others only group them.
+    covered = isWithinPath(pathname, '/notifications') ? 0 : 1;
+  } else if (pathname === '/dashboard') {
+    covered = 1;
+  }
+
+  for (let index = covered; index < pathSegments.length; index++) {
+    const segment = pathSegments[index];
+    const routePath = `/${routeSegments.slice(0, index + 1).join('/')}`;
+    crumbs.push({
+      label: SEGMENT_NAMES[segment] ?? <SegmentLabel segment={segment} />,
+      href:
+        routePath in routesByPath
+          ? `/${pathSegments.slice(0, index + 1).join('/')}`
+          : undefined,
+    });
+  }
+
+  // Phones have room for the current page and the nearest page above it.
+  const lastIndex = crumbs.length - 1;
+  const parentIndex = crumbs
+    .slice(0, -1)
+    .map((crumb) => crumb.href !== undefined)
+    .lastIndexOf(true);
+
   return (
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap sm:flex-wrap">
-        <BreadcrumbItem className="hidden sm:inline-flex">
-          <BreadcrumbLink asChild>
-            <Link to="/dashboard">
+        {crumbs.length === 0 ? (
+          <BreadcrumbItem className="min-w-0">
+            <BreadcrumbPage className="truncate">
               <Trans>Home</Trans>
-            </Link>
-          </BreadcrumbLink>
-        </BreadcrumbItem>
-        {pathSegments.map((segment, index) => {
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        ) : (
+          <BreadcrumbItem className="hidden sm:inline-flex">
+            <BreadcrumbLink asChild>
+              <Link to="/dashboard">
+                <Trans>Home</Trans>
+              </Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+        )}
+        {crumbs.map(({ label, href }, index) => {
           const isLast = index === lastIndex;
-          const href = `/${pathSegments.slice(0, index + 1).join('/')}`;
-          const breadcrumbName = BREADCRUMB_NAME_MAP[segment] ?? (
-            <SegmentLabel segment={segment} />
-          );
 
           return (
-            <Fragment key={href}>
+            <Fragment key={index}>
               <BreadcrumbSeparator
                 className={cn(
                   !(isLast && parentIndex >= 0) && 'hidden sm:block',
@@ -127,14 +170,12 @@ export function PageBreadcrumb() {
                 )}
               >
                 {isLast ? (
-                  <BreadcrumbPage className="truncate">
-                    {breadcrumbName}
-                  </BreadcrumbPage>
-                ) : !hasPage(index) ? (
-                  breadcrumbName
+                  <BreadcrumbPage className="truncate">{label}</BreadcrumbPage>
+                ) : href === undefined ? (
+                  label
                 ) : (
                   <BreadcrumbLink asChild className="truncate">
-                    <Link to={href}>{breadcrumbName}</Link>
+                    <Link to={href}>{label}</Link>
                   </BreadcrumbLink>
                 )}
               </BreadcrumbItem>

@@ -5,8 +5,10 @@ import { useLingui } from '@lingui/react';
 import {
   Archive,
   BadgeCheck,
+  Bell,
   Cpu,
   Globe,
+  HeartPulse,
   KeyRound,
   LayoutTemplate,
   Monitor,
@@ -95,6 +97,11 @@ function SettingsMenuComponent({
         ),
         items: [
           {
+            title: i18n._(msg`Notifications`),
+            href: '/notifications',
+            icon: Bell,
+          },
+          {
             title: i18n._(msg`Proxies`),
             href: '/config/proxies',
             icon: Network,
@@ -113,6 +120,11 @@ function SettingsMenuComponent({
             title: i18n._(msg`Backup & Restore`),
             href: '/config/backup',
             icon: Archive,
+          },
+          {
+            title: i18n._(msg`System Health`),
+            href: '/system/health',
+            icon: HeartPulse,
           },
           ...(hasLicenseManagement
             ? [

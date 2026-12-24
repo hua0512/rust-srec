@@ -24,9 +24,9 @@ import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/shared/search-input';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import { useListPagination } from '@/hooks/use-list-pagination';
-import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { SectionHeader } from '@/components/shared/section-header';
 import { containerVariants, itemVariants } from '@/lib/animation';
-import { FileVideo, Film, Layers } from 'lucide-react';
+import { FileVideo, Layers } from 'lucide-react';
 import { OutputCard } from '@/components/pipeline/outputs/output-card';
 import { OutputBatchActionBar } from '@/components/pipeline/outputs/output-batch-action-bar';
 import { cn } from '@/lib/utils';
@@ -181,15 +181,15 @@ function PipelineOutputsPage() {
       invalidateOutputs();
       toast.success(
         result.file_deleted
-          ? i18n._(msg`Output and its file deleted`)
-          : i18n._(msg`Output deleted`),
+          ? i18n._(msg`File deleted from disk`)
+          : i18n._(msg`File removed from the list`),
       );
     },
     onError: (error) =>
       toast.error(
         error instanceof Error
           ? error.message
-          : i18n._(msg`Failed to delete output`),
+          : i18n._(msg`Failed to delete file`),
       ),
   });
 
@@ -201,18 +201,18 @@ function PipelineOutputsPage() {
     successMessage: (succeeded) =>
       i18n._(
         msg`${plural(succeeded, {
-          one: 'Deleted # output',
-          other: 'Deleted # outputs',
+          one: 'Deleted # file',
+          other: 'Deleted # files',
         })}`,
       ),
     partialMessage: (succeeded, failed) =>
       i18n._(
         msg`${plural(succeeded, {
-          one: 'Deleted # output',
-          other: 'Deleted # outputs',
+          one: 'Deleted # file',
+          other: 'Deleted # files',
         })}; ${failed} failed`,
       ),
-    errorMessage: i18n._(msg`Failed to delete selected outputs`),
+    errorMessage: i18n._(msg`Failed to delete selected files`),
   });
 
   const deleteMutate = deleteMutation.mutate;
@@ -235,11 +235,12 @@ function PipelineOutputsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <DashboardHeader
-        icon={Film}
-        title={<Trans>Media Outputs</Trans>}
+      <SectionHeader
+        section="recordings"
         subtitle={
-          <Trans>Browse generated media artifacts from pipeline jobs</Trans>
+          <Trans>
+            Every video, chat and cover file your recordings produced
+          </Trans>
         }
         actions={
           <>
@@ -248,7 +249,7 @@ function PipelineOutputsPage() {
               onSearch={(value) =>
                 updateSearch({ q: value || undefined, page: undefined })
               }
-              placeholder={i18n._(msg`Search outputs...`)}
+              placeholder={i18n._(msg`Search files...`)}
               className="flex-1 md:w-64 min-w-[200px]"
             />
             <Badge
@@ -273,7 +274,7 @@ function PipelineOutputsPage() {
             <SelectModeButton
               selectionMode={selectionMode}
               onToggle={toggleSelectionMode}
-              label={i18n._(msg`Select outputs`)}
+              label={i18n._(msg`Select files`)}
             />
           </>
         }
@@ -306,14 +307,14 @@ function PipelineOutputsPage() {
             );
           })}
         </nav>
-      </DashboardHeader>
+      </SectionHeader>
 
       <div className="pb-20 w-full">
         <AnimatePresence mode="wait">
           {isError && !outputsData ? (
             <QueryError
               key="error"
-              title={<Trans>Failed to load outputs</Trans>}
+              title={<Trans>Failed to load files</Trans>}
               error={error}
               onRetry={() => void refetch()}
             />
@@ -377,9 +378,9 @@ function PipelineOutputsPage() {
               icon={FileVideo}
               title={
                 debouncedSearch || selectedFormat ? (
-                  <Trans>No outputs found</Trans>
+                  <Trans>No files found</Trans>
                 ) : (
-                  <Trans>No media outputs yet</Trans>
+                  <Trans>No files yet</Trans>
                 )
               }
               help={
@@ -387,7 +388,7 @@ function PipelineOutputsPage() {
                   <Trans>Try adjusting your search or filters.</Trans>
                 ) : (
                   <Trans>
-                    Media outputs will appear here when pipeline jobs complete.
+                    Files appear here as your recordings produce them.
                   </Trans>
                 )
               }

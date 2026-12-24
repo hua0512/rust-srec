@@ -23,7 +23,7 @@ export function SessionPipelineNotes({ notes }: { notes: PipelineNotes }) {
     skipped.reason === 'danmu_disabled'
       ? t(
           i18n,
-        )`“${stage}” did not run for ${plural(count, { one: '# part', other: '# parts' })} because Record Danmu is off.`
+        )`“${stage}” did not run for ${plural(count, { one: '# part', other: '# parts' })} because Record chat is off.`
       : skipped.reason === 'no_danmu_collected'
         ? t(
             i18n,

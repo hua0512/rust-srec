@@ -89,12 +89,12 @@ export function reportValidation(
     return false;
   }
   if (warnings.length > 0) {
-    toast.warning(i18n._(msg`Pipeline is valid, with warnings`), {
+    toast.warning(i18n._(msg`Workflow is valid, with warnings`), {
       description: <IssueList issues={warnings} tone="warning" />,
       duration: 8000,
     });
   } else if (options.announceSuccess) {
-    toast.success(i18n._(msg`Pipeline is valid`), {
+    toast.success(i18n._(msg`Workflow is valid`), {
       description: i18n._(msg`No errors found. Max depth: ${result.max_depth}`),
       icon: <CheckCircle2 className="h-4 w-4 text-green-500" />,
     });

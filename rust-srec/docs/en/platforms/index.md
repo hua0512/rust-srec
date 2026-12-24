@@ -71,26 +71,26 @@ Checks answered by a batch request appear in the streamer's check history as sho
 
 Batch detection for additional platforms is available in the [Premium](/premium) edition for project supporters; see each platform page for details.
 
-### Ending recordings on danmu close {#end-stream-on-danmu-stream-closed}
+### Ending recordings when chat closes {#end-stream-on-danmu-stream-closed}
 
-When **End stream on danmu stream closed** (`end_stream_on_danmu_stream_closed`) is enabled alongside danmu collection, rust-srec treats a platform's explicit stream-closed signal on the danmu channel as the end of the broadcast so recording wraps up promptly instead of waiting for stalled media timeouts. Supported on **Bilibili**, **Douyin**, **Douyu**, **Huya**, **Twitch**, **TikTok**, **Redbook**, and **Twitcasting**.
+When **End Stream When Chat Closes** (`end_stream_on_danmu_stream_closed`) is enabled alongside **Record chat**, rust-srec treats a platform's explicit stream-closed signal on the chat connection as the end of the broadcast so recording wraps up promptly instead of waiting for stalled media timeouts. Supported on **Bilibili**, **Douyin**, **Douyu**, **Huya**, **Twitch**, **TikTok**, **Redbook**, and **Twitcasting**.
 
 ### Splitting recordings on title change {#split-on-title-change}
 
-When **Split On Title Change** (`split_on_title_change`, off by default) is enabled alongside **Record Danmu**, rust-srec starts a new recording file cleanly at the next safe cut point whenever the platform's danmu channel reports a new stream title while keeping the same session. Splitting uses the **Mesio** engine (with stream processing enabled) or **FFmpeg** / **Streamlink** with **Enable lossless cutting** turned on. If your filename template uses `{title}`, the new file picks up the updated title automatically. Supported on **Bilibili** and **SOOP**, and configurable per platform, template or streamer.
+When **Split On Title Change** (`split_on_title_change`, off by default) is enabled alongside **Record chat**, rust-srec starts a new recording file cleanly at the next safe cut point whenever the platform's chat connection reports a new stream title, and keeps both files in the same recording. Splitting uses the **Mesio** engine (with stream processing enabled) or **FFmpeg** / **Streamlink** with **Enable lossless cutting** turned on. If your filename template uses `{title}`, the new file picks up the updated title automatically. Supported on **Bilibili** and **SOOP**, and configurable per platform, template or streamer.
 
 ### Start times and viewer counts {#start-times-and-viewer-counts}
 
-When a platform says when the stream began, the page of a recording session shows that time as **Stream went live**. It is earlier than **Started** when rust-srec found the stream after it had begun. Supported on **AcFun**, **Bilibili**, **Douyin**, **Douyu**, **Huya**, **PandaTV**, **SOOP**, **TikTok** and **Twitch**. On Douyin this is usually the time the room was opened, which can be a few minutes before the video starts.
+When a platform says when the stream began, the recording's page shows that time as **Stream went live**. It is earlier than **Started** when rust-srec found the stream after it had begun. Supported on **AcFun**, **Bilibili**, **Douyin**, **Douyu**, **Huya**, **PandaTV**, **SOOP**, **TikTok** and **Twitch**. On Douyin this is usually the time the room was opened, which can be a few minutes before the video starts.
 
 The bars of a streamer's check history show the number of **Viewers** at that check on **AcFun**, **Douyin**, **PandaTV**, **Picarto**, **TikTok** and **Twitch**. Some Douyin rooms publish only the total number of visits, which is not shown. Bilibili, Douyu and Huya publish a popularity score instead of a viewer count, so no number is shown for them either. Checks answered by a batch request never include the number.
 
 ### Stream Inspection
 
 You can use the built-in player to inspect available stream details for any live streamer:
-1. Go to the **Sidebar**.
-2. Click on the **Player** option.
-3. In the player view, you can see all available **Formats** (FLV, HLS), **CDNs**, and **Qualities**.
+1. Open **Tools → Watch a stream** in the sidebar.
+2. Click **Add Stream** and enter the link of a live room.
+3. In the player, you can see all available **Formats** (FLV, HLS), **CDNs**, and **Qualities**.
 4. Check whether your configuration, including the selected account, provides access to the expected qualities and formats.
 
 ### Multiple accounts and provider limits

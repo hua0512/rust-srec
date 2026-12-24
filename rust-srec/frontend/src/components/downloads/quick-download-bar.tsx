@@ -426,12 +426,12 @@ export function QuickDownloadBar({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-10 flex-1 sm:flex-initial gap-1.5 px-3"
+            className="h-10 flex-1 sm:flex-initial gap-1.5 px-2.5 sm:px-3"
             onClick={() => {
               if (!validateHeadersBeforeRequest()) return;
               probe();
@@ -456,7 +456,7 @@ export function QuickDownloadBar({
             variant={optionsOpen ? 'secondary' : 'outline'}
             size="sm"
             className={cn(
-              'h-10 flex-1 sm:flex-initial gap-1.5 px-3',
+              'h-10 flex-1 sm:flex-initial gap-1.5 px-2.5 sm:px-3',
               optionsOpen && 'border-primary/40 text-primary',
             )}
             onClick={() => setOptionsOpen((prev) => !prev)}
@@ -482,7 +482,7 @@ export function QuickDownloadBar({
               type="submit"
               size="sm"
               disabled={isSubmitting}
-              className="h-10 flex-1 sm:flex-initial gap-1.5 px-4"
+              className="h-10 flex-1 sm:flex-initial gap-1.5 px-3 sm:px-4"
             >
               {isSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

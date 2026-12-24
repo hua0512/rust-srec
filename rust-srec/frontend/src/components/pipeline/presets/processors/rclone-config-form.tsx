@@ -211,7 +211,7 @@ export function RcloneConfigForm({
                 <p>
                   <Trans>
                     Keep date and time tokens in your filename template when
-                    multiple sessions share one destination folder.
+                    multiple recordings share one destination folder.
                   </Trans>
                 </p>
               </FieldHint>
@@ -231,7 +231,7 @@ export function RcloneConfigForm({
             description={
               <Trans>
                 Use stream start time to keep a midnight-crossing stream in one
-                dated folder and group all segments of a session together.
+                dated folder and group all segments of a recording together.
               </Trans>
             }
           />

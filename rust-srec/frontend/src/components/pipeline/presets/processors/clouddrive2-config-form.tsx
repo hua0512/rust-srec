@@ -99,7 +99,7 @@ export function CloudDrive2ConfigForm({
             description={
               <Trans>
                 Use stream start time to keep a midnight-crossing stream in one
-                dated folder and group all segments of a session together.
+                dated folder and group all segments of a recording together.
               </Trans>
             }
           />

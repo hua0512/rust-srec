@@ -48,7 +48,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { SectionHeader } from '@/components/shared/section-header';
 import { ReviewSetupsNotice } from '@/components/pipeline/review/review-setups-notice';
 import { ListPagination } from '@/components/shared/list-pagination';
 import { PageEmptyState } from '@/components/shared/list-panel';
@@ -206,9 +206,8 @@ function PresetsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <DashboardHeader
-        icon={Settings2}
-        title={<Trans>Action presets</Trans>}
+      <SectionHeader
+        section="postProcessing"
         subtitle={
           <Trans>Saved action settings to reuse in post-processing steps</Trans>
         }
@@ -261,7 +260,7 @@ function PresetsPage() {
             </button>
           ))}
         </nav>
-      </DashboardHeader>
+      </SectionHeader>
 
       <div className="pb-20 w-full">
         <ReviewSetupsNotice />

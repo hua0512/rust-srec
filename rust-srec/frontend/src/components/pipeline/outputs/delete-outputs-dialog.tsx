@@ -49,7 +49,7 @@ export function DeleteOutputsDialog({
 
   const countLabel = t(
     i18n,
-  )`${plural(count, { one: '# output', other: '# outputs' })}`;
+  )`${plural(count, { one: '# file', other: '# files' })}`;
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
@@ -59,7 +59,7 @@ export function DeleteOutputsDialog({
       >
         <AlertDialogHeader>
           <AlertDialogTitle>
-            <Trans>Delete outputs?</Trans>
+            <Trans>Delete files?</Trans>
           </AlertDialogTitle>
           <AlertDialogDescription>
             <Trans>

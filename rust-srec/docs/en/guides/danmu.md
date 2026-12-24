@@ -3,16 +3,16 @@
 ## Enable chat recording
 
 1. Check the [platform guide](../platforms/) for danmu support and any login requirements.
-2. Turn on **Record Danmu** (`record_danmu`) in global settings, or override it for a platform, template, or streamer.
-3. Record a live session and open its session page to inspect chat files and statistics.
+2. Turn on **Record chat** (`record_danmu`) in global settings, or override it for a platform, template, or streamer.
+3. Record a live stream and open it under **Recordings** to inspect chat files and statistics.
 
 Video and chat files are associated by recording part. Steps under **Part + chat ready** wait for both files before processing them. See [post-processing stages](../concepts/pipeline.md#pipeline-triggers) and the [burn-in example](../concepts/pipeline.md#example-burn-chat-in) for subtitle conversion and burn-in.
 
 ## Watch a recording with its chat
 
-Playing a video from the session page shows its recorded chat over the picture, timed to the video. Chat messages and super chats are shown; gifts are not. The speech-bubble button in the player controls hides or shows the chat; in a narrow player it moves into the settings panel as **Show danmu**. When the screen is full, extra messages are skipped rather than stacked on top of each other.
+Playing a video from a recording's page shows its recorded chat over the picture, timed to the video. Chat messages and super chats are shown; gifts are not. The speech-bubble button in the player controls hides or shows the chat; in a narrow player it moves into the settings panel as **Show chat**. When the screen is full, extra messages are skipped rather than stacked on top of each other.
 
-The sliders button next to it opens **Danmu settings**:
+The sliders button next to it opens **Chat settings**:
 
 - **Hide**: scrolling, top, bottom, coloured messages, or super chats.
 - **Opacity**, **Font size** and **Speed**.
@@ -28,17 +28,17 @@ The chat only appears while its XML file is kept. A workflow that converts the X
 
 ## Watch a live stream with its chat
 
-A live stream played on the **Player** page shows its chat over the picture as it arrives, on platforms whose chat rust-srec can read (see the [platform guide](../platforms/)). Each player in the grid shows the chat of its own stream.
+A live stream played on the **Watch a stream** page shows its chat over the picture as it arrives, on platforms whose chat rust-srec can read (see the [platform guide](../platforms/)). Each player in the grid shows the chat of its own stream.
 
-The same button and **Danmu settings** apply, except the activity strip, which only a recording has. Super chats appear at the top. With **Merge repeated comments** on, a repeat of a message within 10 seconds is hidden, without a count.
+The same button and **Chat settings** apply, except the activity strip, which only a recording has. Super chats appear at the top. With **Merge repeated comments** on, a repeat of a message within 10 seconds is hidden, without a count.
 
 Live chat is not saved for later: messages sent while the video is paused or buffering are skipped. While the chat is hidden, the player does not receive it at all. A dropped chat connection reconnects on its own.
 
 ## Configure the summary
 
-Use **Danmu Statistics** to choose ranking lengths, highlight count, activity intervals, and tracking capacity. These settings follow the same configuration hierarchy as recording settings. [The field reference](../reference/settings.md#danmu-statistics) lists defaults and limits.
+Use **Chat Statistics** to choose ranking lengths, highlight count, activity intervals, and tracking capacity. These settings follow the same configuration hierarchy as recording settings. [The field reference](../reference/settings.md#danmu-statistics) lists defaults and limits.
 
-Clicking a highlight marker on the activity timeline or a card under **Highlights** on the session page jumps the player directly to that moment with a short lead-in. Disabling the summary still records chat files, but stops computing and saving the summary containing viewer names. Estimated counts are marked with `≈`. Gifts appear only for platforms that report them.
+Clicking a highlight marker on the activity timeline or a card under **Highlights** on the recording's page jumps the player directly to that moment with a short lead-in. Disabling the summary still records chat files, but stops computing and saving the summary containing viewer names. Estimated counts are marked with `≈`. Gifts appear only for platforms that report them.
 
 **Top Gifters** ranks viewers by what they spent, in the platform's own currency, or in yuan on Bilibili, where super chats and guard purchases count too. Viewers who sent only free gifts come last. When none of the gifts have a [price](#gift-prices), the ranking is by the number of gifts.
 
@@ -46,7 +46,7 @@ Clicking a highlight marker on the activity timeline or a card under **Highlight
 
 Published danmu statistics persist roughly once a minute (`60s`) during recording, while the crash-recovery aggregator checkpoint is saved every **5 minutes** (`300s`). After a restart, saved counts resume from the last checkpoint, so an unclean crash can lose up to 5 minutes of checkpoint state. Long sessions reduce timeline resolution to retain the full recording period.
 
-If the chat connection is lost, the video keeps recording and rust-srec keeps reconnecting until the session ends. The streamer card shows **Chat reconnecting** until the new connection has held for 30 seconds. An outage longer than 2 minutes also appears in **System Health**, and after 5 minutes rust-srec sends the **Chat disconnected** [notification](../concepts/notifications.md#priority). Chat sent during an outage cannot be recovered.
+If the chat connection is lost, the video keeps recording and rust-srec keeps reconnecting until the recording ends. The streamer card shows **Chat reconnecting** until the new connection has held for 30 seconds. An outage longer than 2 minutes also appears in **System Health**, and after 5 minutes rust-srec sends the **Chat disconnected** [notification](../concepts/notifications.md#priority). Chat sent during an outage cannot be recovered.
 
 A connection that stops responding without closing is noticed within 1 to 3 minutes, depending on the platform. This does not work on SOOP, where such a connection is only replaced once the network reports it as closed.
 
@@ -54,7 +54,7 @@ A connection that stops responding without closing is noticed within 1 to 3 minu
 
 Chat files use Bilibili's danmu XML format, so players and converters made for Bilibili can open them. Super chats, gifts and Bilibili guard purchases (上舰) are saved as `<sc>`, `<gift>` and `<guard>`, the elements other Bilibili live recorders use.
 
-Opening a chat file from the session page lists its messages, gifts, guard purchases and super chats. Paid ones show their total in yuan, marked with `≈` when it is an [estimate](#gift-prices).
+Opening a chat file from a recording's page lists its messages, gifts, guard purchases and super chats. Paid ones show their total in yuan, marked with `≈` when it is an [estimate](#gift-prices).
 
 New XML files filter invalid characters; existing files are not repaired automatically.
 

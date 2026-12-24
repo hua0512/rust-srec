@@ -35,7 +35,7 @@ export const RecentSessionsList = memo(function RecentSessionsList({
   return (
     <div className={cn(cardSurfaceVariants(), 'p-6 space-y-4')}>
       <div className="flex items-center gap-2 font-semibold text-lg text-primary">
-        <FileVideo className="w-5 h-5" /> <Trans>Recent Sessions</Trans>
+        <FileVideo className="w-5 h-5" /> <Trans>Recent Recordings</Trans>
       </div>
 
       {isLoading ? (
@@ -114,7 +114,7 @@ export const RecentSessionsList = memo(function RecentSessionsList({
       ) : (
         <ListPanelEmpty
           icon={FileVideo}
-          title={<Trans>No recent sessions found.</Trans>}
+          title={<Trans>No recent recordings found.</Trans>}
         />
       )}
     </div>

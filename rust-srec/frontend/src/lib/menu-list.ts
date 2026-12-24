@@ -1,137 +1,58 @@
-import {
-  Users,
-  Settings,
-  LayoutGrid,
-  LucideIcon,
-  Film,
-  Workflow,
-  ListTodo,
-  FileVideo,
-  GitBranch,
-  Settings2,
-  Activity,
-  Play,
-  Bell,
-  BookOpen,
-  Download,
-} from 'lucide-react';
+import { Download, House, Play, Users, type LucideIcon } from 'lucide-react';
 import { msg } from '@lingui/core/macro';
-import { type I18n } from '@lingui/core';
+import type { I18n } from '@lingui/core';
 
-type Submenu = {
+import {
+  APP_SECTIONS,
+  getSectionId,
+  isWithinPath,
+  type AppSectionId,
+} from '@/lib/app-sections';
+
+export interface MenuItem {
   href: string;
   label: string;
-  active?: boolean;
-  icon?: LucideIcon;
-};
-
-type Menu = {
-  href: string;
-  label: string;
-  active?: boolean;
   icon: LucideIcon;
-  submenus?: Submenu[];
-};
+  active: boolean;
+  /** Carries the dot for unread critical events. */
+  showsCriticalDot?: boolean;
+}
 
-type Group = {
-  groupLabel: string;
-  menus: Menu[];
-};
+interface MenuGroup {
+  label?: string;
+  items: MenuItem[];
+}
 
-export function getMenuList(_pathname: string, i18n: I18n): Group[] {
+export function getMenuList(pathname: string, i18n: I18n): MenuGroup[] {
+  const page = (href: string, label: string, icon: LucideIcon): MenuItem => ({
+    href,
+    label,
+    icon,
+    active: isWithinPath(pathname, href),
+  });
+  const currentSection = getSectionId(pathname);
+  const section = (id: AppSectionId): MenuItem => ({
+    href: APP_SECTIONS[id].tabs[0].to,
+    label: i18n._(APP_SECTIONS[id].title),
+    icon: APP_SECTIONS[id].icon,
+    active: currentSection === id,
+  });
+
   return [
     {
-      groupLabel: '',
-      menus: [
-        {
-          href: '/dashboard',
-          label: i18n._(msg`Dashboard`),
-          icon: LayoutGrid,
-          submenus: [],
-        },
+      items: [
+        page('/dashboard', i18n._(msg`Home`), House),
+        page('/streamers', i18n._(msg`Streamers`), Users),
+        section('recordings'),
+        { ...section('activity'), showsCriticalDot: true },
+        section('postProcessing'),
       ],
     },
-
     {
-      groupLabel: '',
-      menus: [
-        {
-          href: '/streamers',
-          label: i18n._(msg`Streamers`),
-          icon: Users,
-          submenus: [],
-        },
-        {
-          href: '/sessions',
-          label: i18n._(msg`Sessions`),
-          icon: Film,
-          submenus: [],
-        },
-        {
-          href: '/downloads',
-          label: i18n._(msg`Downloads`),
-          icon: Download,
-          submenus: [],
-        },
-        {
-          href: '/pipeline',
-          label: i18n._(msg`Pipeline`),
-          icon: Workflow,
-          submenus: [
-            {
-              href: '/pipeline/recipes',
-              label: i18n._(msg`Recipes`),
-              icon: BookOpen,
-            },
-            {
-              href: '/pipeline/presets',
-              label: i18n._(msg`Action presets`),
-              icon: Settings2,
-            },
-            {
-              href: '/pipeline/workflows',
-              label: i18n._(msg`Workflows`),
-              icon: GitBranch,
-            },
-            {
-              href: '/pipeline/jobs',
-              label: i18n._(msg`Jobs`),
-              icon: ListTodo,
-            },
-            {
-              href: '/pipeline/outputs',
-              label: i18n._(msg`Outputs`),
-              icon: FileVideo,
-            },
-          ],
-        },
-        {
-          href: '/player',
-          label: i18n._(msg`Player`),
-          icon: Play,
-          submenus: [],
-        },
-      ],
-    },
-
-    {
-      groupLabel: i18n._(msg`System`),
-      menus: [
-        {
-          href: '/system/health',
-          label: i18n._(msg`System Health`),
-          icon: Activity,
-        },
-        {
-          href: '/config',
-          label: i18n._(msg`Settings`),
-          icon: Settings,
-        },
-        {
-          href: '/notifications',
-          label: i18n._(msg`Notifications`),
-          icon: Bell,
-        },
+      label: i18n._(msg({ message: 'Tools', context: 'nav-group' })),
+      items: [
+        page('/player', i18n._(msg`Watch a stream`), Play),
+        page('/downloads', i18n._(msg`Download a link`), Download),
       ],
     },
   ];

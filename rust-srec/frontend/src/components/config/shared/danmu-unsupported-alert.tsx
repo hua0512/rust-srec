@@ -12,12 +12,12 @@ export function DanmuUnsupportedAlert() {
     <Alert className="bg-amber-500/5 border-amber-500/20 text-amber-600 dark:text-amber-400">
       <TriangleAlert className="h-4 w-4" />
       <AlertTitle>
-        <Trans>Danmu is not available on this platform</Trans>
+        <Trans>Chat is not available on this platform</Trans>
       </AlertTitle>
       <AlertDescription className="text-xs">
         <Trans>
-          "Record Danmu" collects nothing here, and "When a part's chat is
-          ready" never runs because it needs chat.
+          "Record chat" collects nothing here, and "When a part's chat is ready"
+          never runs because it needs chat.
         </Trans>
       </AlertDescription>
     </Alert>

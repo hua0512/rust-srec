@@ -176,8 +176,7 @@ export function StepUsageCallout({
         </span>
         <p className="text-xs text-muted-foreground leading-relaxed">
           <Trans>
-            Saving changes here applies to every pipeline referencing this
-            workflow.
+            Saving changes here applies everywhere this workflow is used.
           </Trans>
         </p>
       </div>

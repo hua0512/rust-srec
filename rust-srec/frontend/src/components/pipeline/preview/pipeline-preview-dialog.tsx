@@ -110,7 +110,7 @@ function disabledReasonText(
   switch (reason) {
     case 'record_danmu_off':
       return i18n._(
-        msg`Skipped because “Record Danmu” is off for this configuration.`,
+        msg`Skipped because “Record chat” is off for this configuration.`,
       );
     case 'platform_unsupported':
       return i18n._(msg`Skipped because this platform does not provide chat.`);

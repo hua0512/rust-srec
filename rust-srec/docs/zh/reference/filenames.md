@@ -10,7 +10,7 @@ Rust-Srec 支持在 `output_folder` 和 `output_filename_template` 中使用两�
 | `{streamer}` | 主播显示名称，文件名中不允许的字符会替换为 `_` |
 | `{title}` | 当前直播标题，同样经过字符替换（在录制模板中限制为最多 150 字节；后处理目标路径模板不截断） |
 | `{platform}` | 平台名称（如 `bilibili`） |
-| `{session_id}` | 录制会话的唯一 ID（仅适用于 `output_folder`） |
+| `{session_id}` | 录播的唯一 ID（仅适用于 `output_folder`） |
 
 ## 百分号占位符（FFmpeg 风格） {#百分号占位符-percent-placeholders-ffmpeg-风格}
 这些占位符将被替换为日期、时间或序列信息。

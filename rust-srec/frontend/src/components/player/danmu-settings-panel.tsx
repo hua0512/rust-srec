@@ -203,7 +203,7 @@ export function DanmuSettingsPanel({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">
-          <Trans>Danmu settings</Trans>
+          <Trans>Chat settings</Trans>
         </h2>
         <button
           type="button"
@@ -222,7 +222,7 @@ export function DanmuSettingsPanel({
       </div>
 
       <SwitchRow
-        label={<Trans>Show danmu</Trans>}
+        label={<Trans>Show chat</Trans>}
         checked={preferences.visible}
         onChange={(visible) => update({ visible })}
       />

@@ -282,7 +282,7 @@ export function OutputCard({
           {formatBytes(output.file_size_bytes)}
         </span>
         <span className="font-mono text-muted-foreground truncate">
-          <Trans>Session {sessionLabel}</Trans>
+          <Trans>Recording {sessionLabel}</Trans>
         </span>
       </CardFooter>
     </DecoratedCard>

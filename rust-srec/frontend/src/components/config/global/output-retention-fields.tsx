@@ -42,7 +42,7 @@ export function OutputRetentionFields() {
               >
                 <Trans>
                   Set to 0 to disable automatic output cleanup. Cleanup runs
-                  every 30 minutes and only includes ended sessions with no
+                  every 30 minutes and only includes ended recordings with no
                   active or recently updated processing jobs.
                 </Trans>
               </FieldInfo>

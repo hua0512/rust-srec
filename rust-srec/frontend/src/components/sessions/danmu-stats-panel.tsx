@@ -300,7 +300,7 @@ function TimelineTooltipContent({
             style={{ backgroundColor: 'var(--color-count)' }}
           />
           <span className="text-muted-foreground">
-            <Trans>Danmu/min</Trans>
+            <Trans>Messages/min</Trans>
           </span>
         </div>
         <span className="font-mono font-medium tabular-nums text-foreground">
@@ -506,7 +506,7 @@ function PanelShell({ children }: { children: ReactNode }) {
       <CardHeader className="pb-3">
         <CardTitle className="text-lg font-semibold flex items-center gap-2">
           <Activity className="h-5 w-5 text-chart-1" />
-          <Trans>Danmu Statistics</Trans>
+          <Trans>Chat Statistics</Trans>
         </CardTitle>
       </CardHeader>
       {children}
@@ -563,7 +563,7 @@ export function DanmuStatsPanel({
     return (
       <PanelShell>
         <CardContent className="text-sm text-muted-foreground">
-          <Trans>Danmu statistics are not available for this session.</Trans>
+          <Trans>Chat statistics are not available for this recording.</Trans>
         </CardContent>
       </PanelShell>
     );
@@ -574,7 +574,7 @@ export function DanmuStatsPanel({
       <PanelShell>
         <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            <Trans>Failed to load danmu statistics.</Trans>
+            <Trans>Failed to load chat statistics.</Trans>
           </p>
           <Button type="button" variant="outline" size="sm" onClick={onRetry}>
             <RotateCcw className="mr-2 h-4 w-4" />
@@ -809,7 +809,7 @@ function DanmuStatsPanelInner({
     () =>
       ({
         count: {
-          label: i18n._(msg`Danmu/min`),
+          label: i18n._(msg`Messages/min`),
           color: 'var(--chart-1)',
         },
       }) satisfies ChartConfig,
@@ -883,7 +883,7 @@ function DanmuStatsPanelInner({
           >
             <StatTile
               icon={<MessageCircleMore className="h-4 w-4 text-blue-500" />}
-              label={i18n._(msg`Total Danmu`)}
+              label={i18n._(msg`Total Messages`)}
               value={stats.total_danmus.toLocaleString(locale)}
               hint={splitHint}
               accent="bg-blue-500/10"

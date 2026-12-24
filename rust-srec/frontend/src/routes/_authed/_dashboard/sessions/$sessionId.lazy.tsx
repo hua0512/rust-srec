@@ -396,10 +396,10 @@ function SessionDetailPage() {
   if (isError || !session) {
     return (
       <DetailLoadError
-        title={<Trans>Error Loading Session</Trans>}
+        title={<Trans>Error Loading Recording</Trans>}
         error={error}
-        notFound={<Trans>Session not found</Trans>}
-        back={{ to: '/sessions', label: <Trans>Back to Sessions</Trans> }}
+        notFound={<Trans>Recording not found</Trans>}
+        back={{ to: '/sessions', label: <Trans>Back to Recordings</Trans> }}
       />
     );
   }
@@ -443,7 +443,7 @@ function SessionDetailPage() {
                 value="recordings"
                 className="rounded-full px-4 md:px-6 h-8 md:h-9 transition-all data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm hover:text-foreground/80 gap-2"
               >
-                <Trans>Recordings</Trans>
+                <Trans>Files</Trans>
                 <Badge
                   variant="secondary"
                   className="rounded-full px-1.5 h-5 text-[10px] min-w-5 justify-center bg-muted/50 data-[state=active]:bg-primary/10 data-[state=active]:text-primary"

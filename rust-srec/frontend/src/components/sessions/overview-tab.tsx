@@ -164,13 +164,13 @@ export function OverviewTab({
               />
               <StatTile
                 icon={<Video className="h-4 w-4 text-purple-500" />}
-                label={<Trans>Outputs</Trans>}
+                label={<Trans>Files</Trans>}
                 value={session.output_count}
                 accent="bg-purple-500/10"
               />
               <StatTile
                 icon={<Activity className="h-4 w-4 text-orange-500" />}
-                label={<Trans>Danmus</Trans>}
+                label={<Trans>Chat messages</Trans>}
                 value={(session.danmu_count ?? 0).toLocaleString(i18n.locale)}
                 accent="bg-orange-500/10"
                 className="col-span-2 @4xl:col-span-1"
@@ -199,7 +199,7 @@ export function OverviewTab({
                       thumbnailUrl ? 'text-white/80' : 'text-primary',
                     )}
                   />
-                  <Trans>Session Preview</Trans>
+                  <Trans>Recording Preview</Trans>
                 </div>
 
                 {thumbnailUrl ? (
@@ -208,7 +208,7 @@ export function OverviewTab({
                         fetched ahead of the avatars and other images. */}
                     <img
                       src={thumbnailUrl}
-                      alt={i18n._(msg`Session thumbnail`)}
+                      alt={i18n._(msg`Recording thumbnail`)}
                       fetchPriority="high"
                       className={cn(
                         'w-full h-full object-cover',
@@ -270,7 +270,7 @@ export function OverviewTab({
                 <div className="bg-background/40 rounded-2xl p-6 border border-border/50 relative overflow-hidden group">
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
                   <span className="text-muted-foreground text-xs font-bold uppercase tracking-widest">
-                    <Trans>Session Duration</Trans>
+                    <Trans>Recording Duration</Trans>
                   </span>
                   <div className="mt-2 flex items-baseline gap-2">
                     <span className="text-4xl font-extrabold tracking-tight text-foreground">
@@ -319,7 +319,7 @@ export function OverviewTab({
             <CardHeader className="pb-3">
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <Activity className="h-5 w-5 text-chart-1" />
-                <Trans>Danmu Statistics</Trans>
+                <Trans>Chat Statistics</Trans>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">

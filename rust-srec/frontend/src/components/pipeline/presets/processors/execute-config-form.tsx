@@ -53,7 +53,7 @@ const PATH_PLACEHOLDERS = [
   { token: '{outputs_json}', hint: msg`JSON array of all outputs` },
   {
     token: '{manifest_json}',
-    hint: msg`JSON of the session pairing (video and danmu per segment), or null`,
+    hint: msg`JSON of the recording's pairing (video and chat per segment), or null`,
   },
   { token: '{inputN}', hint: msg`Nth input: {input0}, {input1}...` },
   { token: '{outputN}', hint: msg`Nth output: {output0}, {output1}...` },
@@ -61,9 +61,9 @@ const PATH_PLACEHOLDERS = [
 
 const METADATA_PLACEHOLDERS = [
   { token: '{streamer_id}', hint: msg`Streamer ID` },
-  { token: '{session_id}', hint: msg`Session ID` },
+  { token: '{session_id}', hint: msg`Recording ID` },
   { token: '{streamer}', hint: msg`Sanitized streamer name` },
-  { token: '{title}', hint: msg`Sanitized session title` },
+  { token: '{title}', hint: msg`Sanitized recording title` },
   { token: '{platform}', hint: msg`Platform name` },
 ] as const;
 
@@ -382,7 +382,7 @@ export function ExecuteConfigForm({
         <p className="text-xs text-muted-foreground">
           <Trans>
             Scan a directory for new files created by the command. Detected
-            files will be passed to the next pipeline step.
+            files will be passed to the next step.
           </Trans>
         </p>
         <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">

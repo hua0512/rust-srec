@@ -8,8 +8,8 @@ flowchart LR
   B --> C[Enable monitoring]
   C --> D{Channel is live?}
   D -- No --> E[Wait and keep monitoring]
-  D -- Yes --> F[Recording session starts]
-  F --> G[Verify session and output file]
+  D -- Yes --> F[Recording starts]
+  F --> G[Verify recording and output file]
 ```
 
 ## 1. Confirm the Service Is Ready
@@ -45,21 +45,21 @@ The desktop app with the **Built-in local backend** signs you in automatically, 
 
 The URL must be a channel or room URL, not a video, profile, search, or home page. See [Supported Platforms](../platforms/) for accepted URL forms and platform-specific credentials.
 
-## 4. Observe the First Session
+## 4. Observe the First Recording
 
-An offline channel remains monitored and does not create a recording until it goes live. For a live channel, the streamer card should move through checking and recording states. Open **Sessions** to inspect the current or completed session.
+An offline channel remains monitored and does not create a recording until it goes live. For a live channel, the streamer card should move through checking and recording states. Open **Recordings** to inspect the current or completed recording.
 
 With the standard Docker configuration, recordings appear under `./output` in the installation directory. The container sees the same location as `/app/output`.
 
 Success means all three are true:
 
 - the streamer is enabled and no persistent error is shown;
-- a live broadcast creates a session;
+- a live broadcast creates a recording;
 - a media file appears below the configured output directory and continues growing while recording.
 
 ## 5. Stop or Disable Monitoring
 
-Open the streamer's action menu and select **Disable** when you no longer want automatic checks. Disabling monitoring only stops the checks; the streamer and its configuration stay. Neither disabling nor deleting a streamer removes its recorded sessions or the files on disk — a deleted streamer's sessions are kept, labelled with the name they were recorded under. To actually clear them, delete the media outputs with the option to remove the file from disk, then delete the sessions.
+Open the streamer's action menu and select **Disable** when you no longer want automatic checks. Disabling monitoring only stops the checks; the streamer and its configuration stay. Neither disabling nor deleting a streamer removes its recordings or the files on disk — a deleted streamer's recordings are kept, labelled with the name they were recorded under. To actually clear them, delete the files under **Recordings → Files** with the option to delete them from disk, then delete the recordings.
 
 ## When Nothing Is Recorded
 
@@ -68,7 +68,7 @@ Open the streamer's action menu and select **Disable** when you no longer want a
 | Link is rejected | Use the direct channel/room format from [Supported Platforms](../platforms/). |
 | Streamer stays offline | Confirm the channel is currently live in a browser and check whether the platform requires a logged-in [account](../concepts/configuration.md#account-profiles-and-selection). |
 | Streamer shows an error | Open its edit page and status history, then inspect backend logs. |
-| Session starts but no file appears | Check free space, output-directory permissions, and [Storage and Capacity](../operations/storage.md). |
+| Recording starts but no file appears | Check free space, output-directory permissions, and [Storage and Capacity](../operations/storage.md). |
 | Platform requests fail | Configure a proxy only if the backend host needs one; see [Proxies](../concepts/configuration.md#proxies). |
 
 After the first recording works, configure reusable [Templates](../concepts/configuration.md) and a [Pipeline](../concepts/pipeline.md) before adding many channels.

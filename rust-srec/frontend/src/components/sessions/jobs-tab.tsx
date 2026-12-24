@@ -51,7 +51,7 @@ export function JobsTab({
         <CardHeader className="border-b border-border/40 pb-4">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
             <Server className="h-5 w-5 text-primary/70" />
-            <Trans>Pipeline Jobs</Trans>
+            <Trans>Jobs</Trans>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -60,10 +60,7 @@ export function JobsTab({
               <Skeleton className="h-12 w-full" />
             </div>
           ) : dags.length === 0 ? (
-            <ListPanelEmpty
-              icon={Server}
-              title={<Trans>No pipeline DAGs found.</Trans>}
-            />
+            <ListPanelEmpty icon={Server} title={<Trans>No jobs yet</Trans>} />
           ) : (
             <div className="divide-y divide-border/40">
               <AnimatePresence mode="popLayout">

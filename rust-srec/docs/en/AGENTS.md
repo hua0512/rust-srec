@@ -6,8 +6,8 @@ Applies to `rust-srec/docs/en/` and English strings in `routes.json`, `src/i18n/
 
 - **Plain, direct, active**: Favor concrete verbs and short sentences over formal, bureaucratic, or implementation-heavy wording.
 - **Second person**: Address the reader directly as `you`.
-- **UI labels**: Follow the [shared label checks](../AGENTS.md#prose-craft-and-localization). Use the English names (for example **Sessions**, **Pipeline Jobs**, **Output Folder**, **Stream Password**, **Remove Input on Success**) and `→` for navigation paths (**Settings → Global → Output Folder**).
-- **Consistency**: Keep terminology aligned across pages (`session`, `part` / `segment`, `action`, `action preset`, `workflow`, `account profile`, `saved proxy`). Avoid switching between internal code names and UI labels without explanation.
+- **UI labels**: Follow the [shared label checks](../AGENTS.md#prose-craft-and-localization). Use the English names (for example **Recordings**, **Post-processing**, **Output Folder**, **Stream Password**, **Remove Input on Success**) and `→` for navigation paths (**Settings → Global → Output Folder**).
+- **Consistency**: Keep terminology aligned across pages (`recording` for one recorded broadcast, which the API and database call a session, `chat`, which the API and database call danmu, `part` / `segment`, `action`, `action preset`, `workflow`, `account profile`, `saved proxy`). Avoid switching between internal code names and UI labels without explanation.
 
 ## Good vs. Avoid
 

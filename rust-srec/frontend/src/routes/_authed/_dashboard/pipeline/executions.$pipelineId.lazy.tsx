@@ -102,8 +102,8 @@ function PipelineExecutionPage() {
       toast.success(
         i18n._(
           msg`${plural(result.cancelled_steps, {
-            one: 'Cancelled # step in pipeline',
-            other: 'Cancelled # steps in pipeline',
+            one: 'Cancelled # step',
+            other: 'Cancelled # steps',
           })}`,
         ),
       );
@@ -118,12 +118,14 @@ function PipelineExecutionPage() {
       // A pipeline that finished between render and click is not a failure —
       // refresh so the page shows its real status.
       if (isDagAlreadyTerminalError(error)) {
-        toast.info(i18n._(msg`Pipeline is already completed or cancelled`));
+        toast.info(
+          i18n._(msg`This job has already finished or been cancelled`),
+        );
         void queryClient.invalidateQueries({
           queryKey: queryKeys.pipeline.dags.detail(pipelineId),
         });
       } else {
-        toast.error(i18n._(msg`Failed to cancel pipeline`));
+        toast.error(i18n._(msg`Failed to cancel job`));
       }
     },
   });
@@ -147,12 +149,12 @@ function PipelineExecutionPage() {
   if (!dag) {
     return (
       <DetailLoadError
-        title={<Trans>Error Loading Pipeline</Trans>}
+        title={<Trans>Error Loading Job</Trans>}
         error={error}
-        notFound={<Trans>Pipeline not found</Trans>}
+        notFound={<Trans>Job not found</Trans>}
         back={{
           to: '/pipeline/jobs',
-          label: <Trans>Back to Pipeline Jobs</Trans>,
+          label: <Trans>Back to Jobs</Trans>,
         }}
       />
     );
@@ -172,10 +174,7 @@ function PipelineExecutionPage() {
       <div className="@container relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-32">
         {/* Navigation & Header */}
         <div className="flex flex-col gap-6 sm:gap-8 mb-8 sm:mb-12">
-          <BackLink
-            to="/pipeline/jobs"
-            label={<Trans>Back to Pipeline Jobs</Trans>}
-          />
+          <BackLink to="/pipeline/jobs" label={<Trans>Back to Jobs</Trans>} />
 
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
             <motion.div
@@ -201,7 +200,7 @@ function PipelineExecutionPage() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-3 mb-1">
                     <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                      <Trans>Pipeline Execution</Trans>
+                      <Trans>Job Details</Trans>
                     </h1>
                     <Badge
                       variant="outline"
@@ -235,7 +234,7 @@ function PipelineExecutionPage() {
                   disabled={cancelMutation.isPending}
                 >
                   <StopCircle className="mr-2 h-4 w-4" />{' '}
-                  <Trans>Cancel Pipeline</Trans>
+                  <Trans>Cancel Job</Trans>
                 </Button>
               )}
               {(overallStatus === 'FAILED' ||
@@ -251,7 +250,7 @@ function PipelineExecutionPage() {
                       retryMutation.isPending && 'animate-spin',
                     )}
                   />
-                  <Trans>Retry Pipeline</Trans>
+                  <Trans>Retry Job</Trans>
                 </Button>
               )}
             </motion.div>
@@ -466,7 +465,7 @@ const StepCard = memo(function StepCard({ step }: { step: DagStep }) {
         <div className="px-6 py-3 bg-muted/10 border-t border-border/10 flex items-center justify-between group-hover:bg-primary/5 transition-colors duration-300">
           <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground/80 group-hover:text-primary/80 transition-colors">
             <ExternalLink className="h-3.5 w-3.5" />
-            <Trans>View Detailed Logs & Outputs</Trans>
+            <Trans>View Detailed Logs & Files</Trans>
           </div>
           <motion.div
             initial={{ x: 0 }}

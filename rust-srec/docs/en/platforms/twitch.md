@@ -23,7 +23,7 @@ https://www.twitch.tv/{channel_name}
 - **H.265 and AV1**: Some channels stream their highest qualities only in H.265 or AV1. Twitch offers these only when you turn on **Allow H.265 (HEVC)** or **Allow AV1** in the Twitch platform settings; by default only H.264 qualities are listed, and lower qualities may stay H.264 either way. Turn them on only if your players and post-processing handle these codecs. The settings apply to the built-in extractor, not to Streamlink.
 - **Batch detection**: Turn on **Batch Detection** on the platform's **Specific** tab to check up to 100 offline channels in one request; see [Batch detection](./index.md#batch-detection) for what it changes.
 - **Streamlink extractor**: When a Twitch streamer's extractor is set to Streamlink, the selected profile's access token is passed to Streamlink's Twitch plugin as its API authorization header, along with the profile's cookies.
-- **Danmaku**: Chat messages and cheers are captured. The message of a cheer is recorded as chat, and its Bits as a gift named `Bits` whose `giftcount` is the amount. See [Gift prices](../guides/danmu.md#gift-prices).
+- **Chat**: Chat messages and cheers are captured. The message of a cheer is recorded as chat, and its Bits as a gift named `Bits` whose `giftcount` is the amount. See [Gift prices](../guides/danmu.md#gift-prices).
 - **Proxy**: If you encounter buffering or region blocks, consider using a proxy (see [Proxies](../concepts/configuration.md#proxies)).
 
 </Callout>

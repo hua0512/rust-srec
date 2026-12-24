@@ -339,7 +339,7 @@ export function PresetHero({
             {isBuiltIn && hasUsers ? (
               <Trans>
                 Built-in preset affecting {usageSummary}. Duplicate it to
-                customise your own copy without affecting those pipelines.
+                customise your own copy without affecting them.
               </Trans>
             ) : isBuiltIn ? (
               <Trans>

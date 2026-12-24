@@ -85,7 +85,7 @@ export const ConcurrencyCard = memo(() => {
       title={<Trans>Execution</Trans>}
       description={
         <Trans>
-          Concurrency limits, pipeline timeouts, and engine defaults.
+          Concurrency limits, post-processing timeouts, and engine defaults.
         </Trans>
       }
       icon={Cpu}
@@ -141,8 +141,7 @@ export const ConcurrencyCard = memo(() => {
                         theme="rose"
                       >
                         <Trans>
-                          How many pipeline upload steps may run at the same
-                          time.
+                          How many upload steps may run at the same time.
                         </Trans>
                       </FieldInfo>
                     </ConfigFieldLabel>
@@ -169,9 +168,9 @@ export const ConcurrencyCard = memo(() => {
                         title={<Trans>Max CPU Jobs</Trans>}
                       >
                         <Trans>
-                          How many CPU-bound pipeline steps, such as transcodes,
-                          may run at the same time. Raising this past your core
-                          count slows every job down.
+                          How many CPU-bound post-processing steps, such as
+                          transcodes, may run at the same time. Raising this
+                          past your core count slows every job down.
                         </Trans>
                       </FieldInfo>
                     </ConfigFieldLabel>
@@ -199,8 +198,8 @@ export const ConcurrencyCard = memo(() => {
                         theme="violet"
                       >
                         <Trans>
-                          How many disk-bound pipeline steps, such as moves and
-                          copies, may run at the same time.
+                          How many disk-bound post-processing steps, such as
+                          moves and copies, may run at the same time.
                         </Trans>
                       </FieldInfo>
                     </ConfigFieldLabel>
@@ -277,15 +276,15 @@ export const ConcurrencyCard = memo(() => {
         <section className="space-y-4">
           <ConfigSectionHeading icon={Timer} accent="sky">
             <span className="inline-flex items-center gap-2">
-              <Trans>Pipeline Timeouts</Trans>
+              <Trans>Post-processing Timeouts</Trans>
               <FieldInfo
                 icon={<Timer className="h-4 w-4" />}
                 title={<Trans>Job Timeouts</Trans>}
               >
                 <Trans>
-                  How long a pipeline step may run before it is cancelled. These
-                  are read when the worker pools are built, so a change needs a
-                  restart.
+                  How long a post-processing step may run before it is
+                  cancelled. These are read when the worker pools are built, so
+                  a change needs a restart.
                 </Trans>
               </FieldInfo>
             </span>

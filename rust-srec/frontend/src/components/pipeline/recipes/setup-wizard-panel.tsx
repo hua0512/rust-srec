@@ -296,7 +296,7 @@ export function SetupWizardPanel({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
               <MessageSquare className="h-3.5 w-3.5 text-primary" />
-              <Trans>2. Chat (Danmu)</Trans>
+              <Trans>2. Chat</Trans>
             </div>
             {danmuUnsupported && (
               <span className="text-[11px] text-muted-foreground">
@@ -306,7 +306,7 @@ export function SetupWizardPanel({
           </div>
           <div
             role="radiogroup"
-            aria-label={i18n._(msg`Chat (Danmu)`)}
+            aria-label={i18n._(msg`Chat`)}
             className="grid grid-cols-1 sm:grid-cols-2 gap-2"
           >
             {chatOptions.map((option) => (
@@ -578,7 +578,7 @@ export function SetupWizardPanel({
             <span>
               <Trans>
                 Applying this plan will also turn on{' '}
-                <strong>Record Danmu</strong> here so chat files are recorded.
+                <strong>Record chat</strong> here so chat files are recorded.
               </Trans>
             </span>
           </div>

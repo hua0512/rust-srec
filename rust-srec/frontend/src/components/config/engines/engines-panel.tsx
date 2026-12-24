@@ -229,7 +229,9 @@ function EngineRow({ engine }: { engine: Engine }) {
           <Icon className="size-4" />
         </span>
 
-        <div className="min-w-0 flex-1">
+        {/* The basis is what makes the actions wrap below on phones: from zero,
+            the text would shrink to nothing beside them instead. */}
+        <div className="min-w-0 flex-1 basis-48 sm:basis-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate text-sm font-semibold text-foreground">
               {engine.name}

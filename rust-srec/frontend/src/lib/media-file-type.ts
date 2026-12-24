@@ -48,7 +48,7 @@ const MEDIA_FILE_TYPES: Record<string, MediaFileTypeMeta> = {
     tile: 'from-amber-500/10 to-amber-500/5 text-amber-500 border-amber-500/20',
   },
   DANMU_XML: {
-    label: msg`Danmaku`,
+    label: msg`Chat`,
     icon: MessageSquare,
     tile: 'from-violet-500/10 to-violet-500/5 text-violet-500 border-violet-500/20',
   },

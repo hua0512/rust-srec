@@ -273,7 +273,7 @@ export function ProxiesPanel() {
               title={<Trans>No proxies yet</Trans>}
               help={
                 <Trans>
-                  Add one to send recordings, checks and danmu through it. Until
+                  Add one to send recordings, checks and chat through it. Until
                   then, requests connect directly or through the system proxy,
                   as the global settings choose.
                 </Trans>

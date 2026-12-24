@@ -25,9 +25,9 @@ const NARROW_PLAYER_PX = 480;
 const TOGGLE = 'danmu';
 const SETTINGS = 'danmu-settings';
 
-const SHOW_DANMU = msg`Show danmu`;
-const HIDE_DANMU = msg`Hide danmu`;
-const DANMU_SETTINGS = msg`Danmu settings`;
+const SHOW_DANMU = msg`Show chat`;
+const HIDE_DANMU = msg`Hide chat`;
+const DANMU_SETTINGS = msg`Chat settings`;
 
 // Lucide's message-square-text, message-square-off and sliders-horizontal.
 const ICON_ATTRS =

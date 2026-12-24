@@ -226,7 +226,7 @@ export const NetworkSystemCard = memo(() => {
                   >
                     <Trans>
                       Used by Telegram buttons, Discord embeds, and Email
-                      notifications to link directly to sessions, jobs, and
+                      notifications to link directly to recordings, jobs, and
                       settings. Leave blank to fall back to
                       RUST_SREC_PUBLIC_URL. Telegram inline buttons require a
                       domain or non-loopback address.

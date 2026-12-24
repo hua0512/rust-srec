@@ -125,7 +125,7 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
   pipelineStage?: Stage;
   /** Saved streamer ID; enables dry-run post-processing preview against past recordings. */
   streamerId?: string;
-  /** Configuration layer being edited; shows precedence context in the Pipeline tab. */
+  /** Configuration layer being edited; shows precedence context in the Post-processing tab. */
   pipelineScope?: PipelineScopeKind;
   /**
    * When provided, renders a hero `SettingsCard` with the tabs docked in its
@@ -400,7 +400,7 @@ export function SharedConfigEditor<T extends FieldValues>({
             aria-hidden="true"
           />
           <span className={docked ? undefined : 'text-xs sm:text-sm'}>
-            <Trans>Danmu</Trans>
+            <Trans>Chat</Trans>
           </span>
         </ConfigTabTrigger>
       )}
@@ -416,7 +416,7 @@ export function SharedConfigEditor<T extends FieldValues>({
             aria-hidden="true"
           />
           <span className={docked ? undefined : 'text-xs sm:text-sm'}>
-            <Trans>Pipeline</Trans>
+            <Trans>Post-processing</Trans>
           </span>
         </ConfigTabTrigger>
       )}

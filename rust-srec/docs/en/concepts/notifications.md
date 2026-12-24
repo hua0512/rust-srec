@@ -14,7 +14,7 @@ flowchart LR
 
 ## Configure an External Channel
 
-1. Open **Notifications** and select **Add Channel**.
+1. Open **Settings → Notifications** and select **Add Channel**.
 2. Choose Webhook, Telegram, Gotify, or Email and enter a recognizable channel name.
 3. Set **Minimum Priority**, message language, **Enabled**, and how the channel connects under **Proxy**.
 4. Save the channel, then use its test action. A saved channel is not proven until the receiver gets the test.
@@ -75,12 +75,12 @@ Telegram, Discord, Email, and Gotify share a structured notification layout with
 Each Telegram channel provides the following presentation and delivery controls alongside a live chat preview in the web form:
 
 - **Message style**: **Card (rich layout)** (default) renders a structured card with a bold header, quoted status block, inline-code metadata, collapsible long error details, and an italic footer; **Compact** condenses the summary into a few lines; **Plain text** sends unformatted text. Formatted styles use Telegram's explicit entities so dynamic stream titles stay literal and never break markup. Legacy `parse_mode` values (`HTML`, `Markdown`, `MarkdownV2`, or empty for plain text) remain supported; unknown values return a configuration error.
-- **Live session card** (on by default): tracks one Telegram message per recording session and updates it in place as the session moves from live to recording, finished, post-processing, and offline. Failure alerts (download errors, download rejections, and pipeline failures) and chat connection alerts still post a threaded reply alert beneath the card so they stand out.
+- **Live recording card** (on by default): tracks one Telegram message per recording and updates it in place as the recording moves from live to recording, finished, post-processing, and offline. Failure alerts (download errors, download rejections, and post-processing failures) and chat connection alerts still post a threaded reply alert beneath the card so they stand out.
 - **Live cover photo** (on by default): fetches the stream cover art server-side and attaches it to **Stream online** alerts as a photo card, automatically falling back to a text card if the cover image cannot be fetched, validated, or uploaded.
-- **Action buttons** (on by default): adds inline buttons below messages to open the live room or jump straight to the session, pipeline job, streamer, or health page in the Web UI. Telegram only accepts public domain or non-loopback URLs for inline buttons, so local addresses such as `localhost` are omitted automatically.
+- **Action buttons** (on by default): adds inline buttons below messages to open the live room or jump straight to the recording, job, streamer, or health page in the Web UI. Telegram only accepts public domain or non-loopback URLs for inline buttons, so local addresses such as `localhost` are omitted automatically.
 - **Silent delivery**: suppresses sound and vibration for lower-priority events (**Silence Low priority** by default, or choose **Never silent (always alert)**, **Silence Low & Normal**, or **Only alert on Critical**).
 - **Disable link previews** (on by default): hides web page preview cards inside text notifications.
-- **Forum topic routing (optional)**: set a **Default topic ID** and optional per-category thread IDs (**Stream topic ID**, **Recording topic ID**, **Pipeline topic ID**, and **System & alerts topic ID**) to route events into separate topics inside a Telegram Forum supergroup.
+- **Forum topic routing (optional)**: set a **Default topic ID** and optional per-category thread IDs (**Stream topic ID**, **Recording topic ID**, **Post-processing topic ID**, and **System & alerts topic ID**) to route events into separate topics inside a Telegram Forum supergroup.
 
 Long messages are truncated on character boundaries within Telegram's 4,096 UTF-16-unit text limit (1,024 for photo captions). See the [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage).
 
@@ -98,7 +98,7 @@ WEB_PUSH_VAPID_PRIVATE_KEY=...
 WEB_PUSH_VAPID_SUBJECT=mailto:operations@example.com
 ```
 
-Then open **Notifications**, enable Web Push for the current browser, grant browser permission, choose priority, and send a test. Browsers require a secure context; use HTTPS outside localhost.
+Then open **Settings → Notifications**, enable Web Push for the current browser, grant browser permission, choose priority, and send a test. Browsers require a secure context; use HTTPS outside localhost.
 
 ## Delivery Behavior
 

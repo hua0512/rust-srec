@@ -343,7 +343,7 @@ function RouteNotes({
         <Callout key="none" tone="warning" icon={AlertTriangle}>
           <Trans>
             No system proxy was detected when the server started, so this
-            connects directly, danmu included.
+            connects directly, chat included.
           </Trans>
         </Callout>,
       );
@@ -447,7 +447,7 @@ export function ProxyRouteCard<T extends FieldValues>({
       title={<Trans>Proxy</Trans>}
       description={
         <Trans>
-          How checks, recordings, danmu and playback here connect. An account
+          How checks, recordings, chat and playback here connect. An account
           with its own proxy setting keeps it.
         </Trans>
       }

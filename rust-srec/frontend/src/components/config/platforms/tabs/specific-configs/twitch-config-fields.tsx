@@ -137,7 +137,7 @@ export function TwitchConfigFields<TFieldValues extends FieldValues>({
 
       <section className="space-y-6">
         <ConfigSectionHeading icon={Shield} accent="indigo">
-          <Trans>Danmu Control</Trans>
+          <Trans>Chat Control</Trans>
         </ConfigSectionHeading>
         <EndStreamOnDanmuCloseField
           name={configPath<TFieldValues>(

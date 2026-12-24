@@ -175,7 +175,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
             className="hover:underline underline-offset-4 decoration-primary/50"
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
           >
-            PIPE-{pipeline.id.substring(0, 8)}
+            #{pipeline.id.substring(0, 8)}
           </Link>
         }
         subtitle={
@@ -225,12 +225,12 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
                       <AlertDialogContent onClick={(e) => e.stopPropagation()}>
                         <AlertDialogHeader>
                           <AlertDialogTitle>
-                            <Trans>Cancel Pipeline?</Trans>
+                            <Trans>Cancel Job?</Trans>
                           </AlertDialogTitle>
                           <AlertDialogDescription>
                             <Trans>
-                              This will cancel all pending and processing jobs
-                              in this pipeline.
+                              This will cancel all pending and running steps of
+                              this job.
                             </Trans>
                           </AlertDialogDescription>
                         </AlertDialogHeader>
@@ -271,13 +271,12 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
                         >
                           <AlertDialogHeader>
                             <AlertDialogTitle>
-                              <Trans>Delete Pipeline?</Trans>
+                              <Trans>Delete Job?</Trans>
                             </AlertDialogTitle>
                             <AlertDialogDescription>
                               <Trans>
-                                This will permanently delete the pipeline and
-                                all its associated jobs and logs. This action
-                                cannot be undone.
+                                This will permanently delete the job with its
+                                steps and logs. This action cannot be undone.
                               </Trans>
                             </AlertDialogDescription>
                           </AlertDialogHeader>
@@ -309,7 +308,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
             ? formatRelativeTime(new Date(pipeline.created_at), i18n.locale)
             : '-'}
           {pipeline.session_id && (
-            <Trans> - Session: {pipeline.session_id.substring(0, 8)}</Trans>
+            <Trans> - Recording: {pipeline.session_id.substring(0, 8)}</Trans>
           )}
         </p>
 
@@ -367,7 +366,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
         {isFailed && (
           <div className="mt-3 p-2 rounded-md bg-red-500/10 border border-red-500/20">
             <p className="text-[11px] text-red-700 dark:text-red-400 line-clamp-2">
-              <Trans>Pipeline has failed jobs. Click to view details.</Trans>
+              <Trans>Some steps failed. Click to view details.</Trans>
             </p>
           </div>
         )}

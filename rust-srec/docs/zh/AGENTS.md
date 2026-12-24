@@ -8,7 +8,7 @@ Aim for the natural, direct, human register of `src/i18n/zh.ts` and `zh/release-
 
 - **Think and write in Chinese**: Grasp the meaning first, then write natural Chinese directly instead of translating English clause by clause. Break up nested `……的……的……` chains, turn English passive voice into natural Chinese active or topic-comment phrasing, and pull trailing conditions (`unless`, `even if`, `when`) to the front of the sentence.
 - **Pronoun**: Always address the reader as `你`, never `您`.
-- **UI labels**: Follow the [shared label checks](../AGENTS.md#prose-craft-and-localization). Use the translated names from the `zh-CN` catalog where available (for example **录制会话**, **处理任务**, **输出文件夹**, **直播密码**, **弹幕关闭时结束录制**, **成功后移除输入**, **Web 推送**, **低 / 普通 / 高 / 紧急**).
+- **UI labels**: Follow the [shared label checks](../AGENTS.md#prose-craft-and-localization). Use the translated names from the `zh-CN` catalog where available (for example **录播**, **处理任务**, **输出文件夹**, **直播密码**, **弹幕关闭时结束录制**, **成功后移除输入**, **Web 推送**, **低 / 普通 / 高 / 紧急**).
 - **Spacing, punctuation, and layout**:
   - Put a single space on each side of inline `**粗体**` adjacent to Chinese characters (`在 **设置 → 全局** 中`), and no extra space next to Chinese punctuation (`，。：；、（`).
   - Use full-width Chinese punctuation (`，。：；（）“”`) in prose (including `<LegacySection>` notices). Avoid half-width `.` or `:` ending Chinese sentences and avoid corner quotes (`「」`).
@@ -32,10 +32,10 @@ Aim for the natural, direct, human register of `src/i18n/zh.ts` and `zh/release-
 
 | Concept / English | Preferred Chinese | Avoid |
 | --- | --- | --- |
-| Session / Sessions page | `会话` / **录制会话** | `场次` |
+| Session / Recordings page | 界面与用户指南用 `录播`（量词用 `场`）/ **录播**；API 与开发文档用 `会话` | `场次`、`录制会话` |
 | Tab | `标签页` | `选项卡` |
 | Segment | `分段`（仅在 `分片 MP4` / `fMP4` 或精确 UI 标签 **最大分片大小** 中用 `分片`） | 随意混用 `分片` |
-| Pipeline / Workflow / Action / Job preset | 界面与用户指南用 **处理管道** / `后处理` / **工作流** / **操作** / **操作预设**；API 与开发文档按需注明 `处理器` / `流水线` | 同页内无故混用 |
+| Pipeline / Workflow / Action / Job preset | 界面与用户指南用 **后处理** / `任务`（一次运行）/ **工作流** / **操作** / **操作预设**；API 与开发文档按需注明 `处理器` / `处理管道` / `流水线` | 同页内无故混用 |
 | Account / Credential profile | 用户指南用 `账号配置`（简写 `账号`）；API、参考与开发文档用 `凭据配置` | `账号材料`、`材料包`、`秘密值` |
 | Output-root write gate | `输出目录写入保护`（开发文档首次提及可注 `OutputRootGate`） | `写入门`、`写入门控`、`写入门禁`、`写入门键` |
 | Revoke | `撤销` | `吊销` |

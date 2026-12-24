@@ -184,7 +184,7 @@ function TerminalCauseLabel({ cause }: { cause: TerminalCauseDto }) {
 function DefinitiveOfflineLabel({ signalType }: { signalType: string }) {
   switch (signalType) {
     case 'danmu_stream_closed':
-      return <Trans context="terminal-cause">Danmu Stream Closed</Trans>;
+      return <Trans context="terminal-cause">Chat Stream Closed</Trans>;
     case 'playlist_gone':
       return <Trans context="terminal-cause">Playlist Gone</Trans>;
     case 'consecutive_failures':
@@ -244,7 +244,7 @@ function entryBadge(entry: TimelineEntry) {
           ) : entry.fromHysteresis ? (
             <Trans>RESUMED START</Trans>
           ) : (
-            <Trans>SESSION STARTED</Trans>
+            <Trans>RECORDING STARTED</Trans>
           )}
         </Badge>
       );
@@ -272,7 +272,7 @@ function entryBadge(entry: TimelineEntry) {
           variant="outline"
           className="text-[10px] tracking-wider font-normal bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30"
         >
-          <Trans>SESSION ENDED</Trans>
+          <Trans>RECORDING ENDED</Trans>
         </Badge>
       );
     case 'unknown_event':
@@ -311,7 +311,9 @@ function EntryBody({ entry }: { entry: TimelineEntry }) {
       if (entry.title === null && entry.fromHysteresis === null) {
         return (
           <div className="text-sm text-muted-foreground italic">
-            <Trans>Session started. Additional details are unavailable.</Trans>
+            <Trans>
+              Recording started. Additional details are unavailable.
+            </Trans>
           </div>
         );
       }
@@ -331,7 +333,7 @@ function EntryBody({ entry }: { entry: TimelineEntry }) {
         return (
           <div className="text-sm text-muted-foreground italic">
             <Trans>
-              Session entered pending confirmation. Additional details are
+              Recording entered pending confirmation. Additional details are
               unavailable.
             </Trans>
           </div>
@@ -351,7 +353,9 @@ function EntryBody({ entry }: { entry: TimelineEntry }) {
       if (entry.hysteresisDurationSecs === null) {
         return (
           <div className="text-sm text-muted-foreground italic">
-            <Trans>Session resumed. Additional details are unavailable.</Trans>
+            <Trans>
+              Recording resumed. Additional details are unavailable.
+            </Trans>
           </div>
         );
       }
@@ -366,7 +370,7 @@ function EntryBody({ entry }: { entry: TimelineEntry }) {
       if (!entry.cause) {
         return (
           <div className="text-sm text-muted-foreground italic">
-            <Trans>Session ended. Additional details are unavailable.</Trans>
+            <Trans>Recording ended. Additional details are unavailable.</Trans>
           </div>
         );
       }
@@ -420,8 +424,8 @@ export function TimelineTab({ session }: TimelineTabProps) {
           title={<Trans>No Timeline Events</Trans>}
           help={
             <Trans>
-              No title changes or lifecycle events were recorded for this
-              session.
+              No title changes or lifecycle events were logged for this
+              recording.
             </Trans>
           }
         />

@@ -353,8 +353,8 @@ function formatComponentName(name: string, i18n: I18n): string {
   if (name.startsWith('disk:')) return i18n._(msg`Disk Space`);
   if (name === 'database') return i18n._(msg`Database`);
   if (name === 'download_manager') return i18n._(msg`Download Manager`);
-  if (name === 'pipeline_manager') return i18n._(msg`Pipeline Manager`);
-  if (name === 'danmu_service') return i18n._(msg`Danmu Service`);
+  if (name === 'pipeline_manager') return i18n._(msg`Post-processing`);
+  if (name === 'danmu_service') return i18n._(msg`Chat recording`);
   if (name === 'scheduler') return i18n._(msg`Scheduler`);
   if (name === 'notification_service') return i18n._(msg`Notification Service`);
   if (name === 'maintenance_scheduler') return i18n._(msg`Maintenance`);

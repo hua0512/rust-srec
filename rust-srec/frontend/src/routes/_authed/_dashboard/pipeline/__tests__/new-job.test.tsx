@@ -51,11 +51,11 @@ describe('new pipeline job', () => {
     const Page = Route.options.component as ComponentType;
     renderWithProviders(<Page />);
 
-    fireEvent.change(screen.getByLabelText('Pipeline Name'), {
+    fireEvent.change(screen.getByLabelText('Job Name'), {
       target: { value: 'Convert' },
     });
     await chooseOption(screen.getByLabelText('Streamer'), 'Alice');
-    await chooseOption(screen.getByLabelText('Session'), 'Friday stream');
+    await chooseOption(screen.getByLabelText('Recording'), 'Friday stream');
     fireEvent.click(screen.getByText('Add remux'));
 
     const paths = screen.getByLabelText(/^Input Paths/);
@@ -66,7 +66,7 @@ describe('new pipeline job', () => {
       fireEvent.change(paths, { target: { value: typed } });
       expect(paths).toHaveValue(typed);
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Launch Pipeline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Job' }));
 
     await waitFor(() => expect(createPipelineJob).toHaveBeenCalled());
     expect(createPipelineJob).toHaveBeenCalledWith({

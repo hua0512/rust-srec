@@ -387,7 +387,7 @@ export function ProfileEditorDialog({
             />
             <p className={CONFIG_DESCRIPTION}>
               <Trans>
-                Account checks, refreshes, recordings, danmu and playback with
+                Account checks, refreshes, recordings, chat and playback with
                 this account go through this setting. Following the recording
                 uses the proxy of whatever uses the account; checks then use the
                 platform&apos;s.

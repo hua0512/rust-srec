@@ -10,8 +10,8 @@ export const LOCALES = ['en', 'zh-CN'];
 
 // UI text the scripts below match on, as the frontend translates it.
 const TEXT = {
-  en: { danmuStatistics: 'Danmu Statistics', play: 'Play', sessionPreview: 'Session Preview' },
-  'zh-CN': { danmuStatistics: '弹幕统计', play: '播放', sessionPreview: '录制预览' },
+  en: { danmuStatistics: 'Chat Statistics', play: 'Play', sessionPreview: 'Recording Preview' },
+  'zh-CN': { danmuStatistics: '弹幕统计', play: '播放', sessionPreview: '录播预览' },
 };
 
 // The chat statistics and player shots show a stream in the page's language.
@@ -42,7 +42,7 @@ export const SHOTS = [
   {
     name: 'dashboard',
     path: '/dashboard',
-    title: { en: 'Dashboard', 'zh-CN': '仪表盘' },
+    title: { en: 'Home', 'zh-CN': '首页' },
     height: 980,
     ready: `${loaded('main [data-slot=card]')} && document.body.innerText.includes('KB/s')`,
   },
@@ -55,7 +55,7 @@ export const SHOTS = [
   {
     name: 'session',
     path: featuredSession,
-    title: { en: 'Session', 'zh-CN': '会话' },
+    title: { en: 'Recording', 'zh-CN': '录播' },
     ready: ({ locale }) =>
       `${loaded('main [data-slot=card]')} && !!document.querySelector('main button[aria-label="${TEXT[locale].play}"]')`,
     prepare: ({ locale }) => scrollToText(TEXT[locale].sessionPreview),
@@ -64,7 +64,7 @@ export const SHOTS = [
     name: 'danmu-stats',
     collapseSidebar: true,
     path: featuredSession,
-    title: { en: 'Session', 'zh-CN': '会话' },
+    title: { en: 'Recording', 'zh-CN': '录播' },
     ready: loaded('main svg.recharts-surface'),
     prepare: ({ locale }) => scrollToText(TEXT[locale].danmuStatistics),
     settle: 2500,

@@ -500,13 +500,13 @@ function Dashboard() {
     mutationFn: () => retryAllFailedPipelines(),
     onSuccess: (result) => {
       if (result.count === 0) {
-        toast.info(i18n._(msg`No pipelines were retried`));
+        toast.info(i18n._(msg`No jobs were retried`));
       } else {
         toast.success(
           i18n._(
             msg`${plural(result.count, {
-              one: 'Retried # pipeline',
-              other: 'Retried # pipelines',
+              one: 'Retried # job',
+              other: 'Retried # jobs',
             })}`,
           ),
         );
@@ -518,7 +518,7 @@ function Dashboard() {
         queryKey: queryKeys.pipeline.dags.lists(),
       });
     },
-    onError: () => toast.error(i18n._(msg`Failed to retry pipelines`)),
+    onError: () => toast.error(i18n._(msg`Failed to retry jobs`)),
   });
 
   const activeStreamers = useMemo(() => streamers?.items || [], [streamers]);
@@ -1405,7 +1405,7 @@ const PipelineStatusCard = memo(
       return (
         <Link to="/pipeline/jobs" className={CARD_LINK_CLASS}>
           <OverviewStatCard
-            title={<Trans>Pipeline</Trans>}
+            title={<Trans>Jobs</Trans>}
             icon={<Workflow className="h-3.5 w-3.5" />}
             unavailable
           />
@@ -1463,7 +1463,7 @@ const PipelineStatusCard = memo(
     return (
       <Link to="/pipeline/jobs" search={search} className={CARD_LINK_CLASS}>
         <OverviewStatCard
-          title={<Trans>Pipeline</Trans>}
+          title={<Trans>Jobs</Trans>}
           icon={<Workflow className="h-3.5 w-3.5" />}
           badge={pill}
           cardClass={tone.cardClass}
@@ -1561,7 +1561,7 @@ const RecentSessionCard = memo(
     const secondaryMetric =
       session.danmu_count != null && session.danmu_count > 0
         ? i18n._(
-            msg`${formatCompactNumber(session.danmu_count, i18n.locale)} danmaku`,
+            msg`${formatCompactNumber(session.danmu_count, i18n.locale)} chat messages`,
           )
         : session.output_count > 0
           ? i18n._(

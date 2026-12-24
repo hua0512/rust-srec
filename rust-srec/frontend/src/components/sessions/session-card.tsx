@@ -136,14 +136,16 @@ export const SessionCard = memo(
     const handleDelete = async () => {
       try {
         await deleteSession({ data: session.id });
-        toast.success(i18n._(msg`Session deleted successfully`));
+        toast.success(i18n._(msg`Recording deleted successfully`));
         void queryClient.invalidateQueries({
           queryKey: queryKeys.sessions.all,
         });
         void router.invalidate();
       } catch (error) {
         console.error('Failed to delete session:', error);
-        toast.error(errorMessage(error, i18n._(msg`Failed to delete session`)));
+        toast.error(
+          errorMessage(error, i18n._(msg`Failed to delete recording`)),
+        );
       }
     };
 
@@ -358,10 +360,10 @@ export const SessionCard = memo(
         <ConfirmDialog
           open={confirmDelete}
           onOpenChange={setConfirmDelete}
-          title={<Trans>Delete session</Trans>}
+          title={<Trans>Delete recording</Trans>}
           description={
             <Trans>
-              Are you sure you want to delete this session? This action cannot
+              Are you sure you want to delete this recording? This action cannot
               be undone.
             </Trans>
           }

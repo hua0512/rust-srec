@@ -400,8 +400,8 @@ export function useStreamerStatus(
             <div className="text-xs text-muted-foreground leading-relaxed">
               <Trans>
                 This stream is live but the global download limit is fully in
-                use. Recording and danmu collection will start automatically
-                when a slot frees.
+                use. Recording and chat collection will start automatically when
+                a slot frees.
               </Trans>
             </div>
             {queuedDateValid && hydrated && (

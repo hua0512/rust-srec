@@ -11,7 +11,6 @@ import { SessionList } from '@/components/sessions/session-list';
 import { endOfDay, startOfDay, subDays } from 'date-fns';
 import { useMemo, useState } from 'react';
 import {
-  Film,
   Filter,
   Activity,
   CheckCircle2,
@@ -39,7 +38,7 @@ import {
 import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { AnimatePresence } from 'motion/react';
-import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { SectionHeader } from '@/components/shared/section-header';
 import { SearchInput } from '@/components/shared/search-input';
 import { useAccessToken } from '@/hooks/use-access-token';
 import { useUpdateSearch } from '@/hooks/use-update-search';
@@ -242,8 +241,8 @@ function SessionsPage() {
       toast.success(
         i18n._(
           msg`${plural(result.deleted, {
-            one: 'Deleted # session',
-            other: 'Deleted # sessions',
+            one: 'Deleted # recording',
+            other: 'Deleted # recordings',
           })}`,
         ),
       );
@@ -254,7 +253,7 @@ function SessionsPage() {
       console.error('Failed to delete sessions:', error);
       const message = errorMessage(
         error,
-        i18n._(msg`Failed to delete sessions`),
+        i18n._(msg`Failed to delete recordings`),
       );
       // One session that is live or still being processed refuses the whole
       // batch. The reply names it by an id that the cards do not show.
@@ -270,9 +269,9 @@ function SessionsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <DashboardHeader
-        icon={Film}
-        title={<Trans>Sessions</Trans>}
+      <SectionHeader
+        section="recordings"
+        wideActions
         subtitle={<Trans>Review recorded streams and manage archives</Trans>}
         actions={
           <>
@@ -282,7 +281,7 @@ function SessionsPage() {
               onSearch={(val) =>
                 updateSearch({ search: val || undefined, page: undefined })
               }
-              placeholder={i18n._(msg`Search sessions...`)}
+              placeholder={i18n._(msg`Search recordings...`)}
               className="md:w-56 min-w-[200px]"
             />
 
@@ -394,7 +393,7 @@ function SessionsPage() {
             <SelectModeButton
               selectionMode={selectionMode}
               onToggle={toggleSelectionMode}
-              label={i18n._(msg`Select sessions`)}
+              label={i18n._(msg`Select recordings`)}
             />
           </>
         }
@@ -403,7 +402,7 @@ function SessionsPage() {
       <div className="space-y-6 pb-20">
         {query.isError && !query.data ? (
           <QueryError
-            title={<Trans>Failed to load sessions</Trans>}
+            title={<Trans>Failed to load recordings</Trans>}
             error={query.error}
             onRetry={() => void query.refetch()}
           />
@@ -454,9 +453,9 @@ function SessionsPage() {
         ) : hasActiveFilters ? (
           <PageEmptyState
             icon={SearchX}
-            title={<Trans>No sessions found</Trans>}
+            title={<Trans>No recordings found</Trans>}
             help={
-              <Trans>No sessions match the current search or filters.</Trans>
+              <Trans>No recordings match the current search or filters.</Trans>
             }
             action={
               <Button variant="outline" onClick={clearFilters}>
@@ -468,11 +467,10 @@ function SessionsPage() {
         ) : (
           <PageEmptyState
             icon={LayoutGrid}
-            title={<Trans>No Archives Found</Trans>}
+            title={<Trans>No recordings yet</Trans>}
             help={
               <Trans>
-                Your digital library is currently empty. Start recording to
-                populate your sessions here.
+                Recordings appear here once a streamer you follow goes live.
               </Trans>
             }
             action={

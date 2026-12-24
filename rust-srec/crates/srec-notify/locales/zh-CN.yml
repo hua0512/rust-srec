@@ -14,7 +14,7 @@ notification:
   # ============ 录制事件 ============
   download_started:
     title: "⬇️ 开始录制 %{streamer_name}"
-    description: "会话：%{session_id}"
+    description: "录播：%{session_id}"
   download_completed:
     title: "✅ 完成录制 %{streamer_name}"
     description: "大小：%{size}，时长：%{duration}"
@@ -25,7 +25,7 @@ notification:
       unrecoverable: "%{error_message}"
   download_cancelled:
     title: "⏹️ 已取消 %{streamer_name} 的录制"
-    description: "会话：%{session_id}"
+    description: "录播：%{session_id}"
   download_rejected:
     title: "🚫 %{streamer_name} 的录制被拒绝"
     description: "%{reason}"
@@ -46,7 +46,7 @@ notification:
     title: "✅ 完成录制 %{streamer_name} 的分段 %{segment_index}"
     description: "路径：%{segment_path}，大小：%{size}，时长：%{duration}"
 
-  # ============ 流水线事件 ============
+  # ============ 后处理事件 ============
   pipeline_started:
     title: "⚙️ 开始 %{job_type} 任务"
     description: "任务 ID：%{job_id}"
@@ -61,13 +61,13 @@ notification:
   pipeline_cancelled:
     title: "⚪ 已取消 %{job_type} 任务"
     description:
-      with_pipeline: "任务 %{job_id} 已取消（流水线：%{pipeline_id}）"
+      with_pipeline: "任务 %{job_id} 已取消（后处理：%{pipeline_id}）"
       plain: "任务 %{job_id} 已取消"
   pipeline_queue_warning:
-    title: "⚠️ 流水线队列告警：积压 %{queue_depth} 个任务"
+    title: "⚠️ 后处理队列告警：积压 %{queue_depth} 个任务"
     description: "队列深度 %{queue_depth} 超过告警阈值 %{threshold}"
   pipeline_queue_critical:
-    title: "🚨 流水线队列严重告警：积压 %{queue_depth} 个任务"
+    title: "🚨 后处理队列严重告警：积压 %{queue_depth} 个任务"
     description: "队列深度 %{queue_depth} 超过严重阈值 %{threshold}"
 
   # ============ 系统事件 ============
@@ -253,18 +253,18 @@ notification:
     download_rejected: "录制被拒"
     danmu_disconnected: "弹幕断开"
     danmu_reconnected: "弹幕恢复"
-    pipeline_started: "任务开始"
-    pipeline_completed: "任务完成"
-    pipeline_failed: "任务失败"
-    pipeline_cancelled: "任务取消"
+    pipeline_started: "后处理开始"
+    pipeline_completed: "后处理完成"
+    pipeline_failed: "后处理失败"
+    pipeline_cancelled: "后处理取消"
     fatal_error: "致命错误"
     streamer_checks_failing: "检测失败"
     streamer_checks_restored: "检测恢复"
     out_of_space: "磁盘空间不足"
     output_path_inaccessible: "输出目录不可用"
     gpu_unavailable: "GPU 不可用"
-    pipeline_queue_warning: "队列告警"
-    pipeline_queue_critical: "队列严重告警"
+    pipeline_queue_warning: "后处理队列告警"
+    pipeline_queue_critical: "后处理队列严重告警"
     system_startup: "系统启动"
     system_shutdown: "系统关闭"
     platform_throttled: "平台限流"
@@ -282,7 +282,7 @@ notification:
     streamer: "主播"
     platform: "平台"
     category: "分区"
-    session: "会话"
+    session: "录播"
     duration: "时长"
     size: "大小"
     segment: "分段"
@@ -290,7 +290,7 @@ notification:
     output: "输出"
     job: "任务"
     job_id: "任务 ID"
-    pipeline: "流水线"
+    pipeline: "后处理"
     status: "状态"
     error_type: "错误类型"
     error: "错误"
@@ -328,12 +328,12 @@ notification:
 
   actions:
     open_stream: "打开直播间"
-    view_session: "查看会话"
+    view_session: "查看录播"
     view_job: "查看任务"
     view_streamer: "查看主播"
     view_health: "系统健康"
     view_credentials: "凭据设置"
-    view_presets: "流水线预设"
+    view_presets: "操作预设"
     view_jobs: "处理任务"
 
   live_card:

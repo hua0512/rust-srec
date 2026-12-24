@@ -41,7 +41,7 @@ export function SessionHeader({ session }: SessionHeaderProps) {
 
   return (
     <div className="flex flex-col gap-6 md:gap-8 mb-8 md:mb-10">
-      <BackLink to="/sessions" label={<Trans>Back to Sessions</Trans>} />
+      <BackLink to="/sessions" label={<Trans>Back to Recordings</Trans>} />
 
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
         <motion.div
@@ -67,7 +67,7 @@ export function SessionHeader({ session }: SessionHeaderProps) {
           <div className="min-w-0">
             <div className="flex items-center gap-3 mb-1.5">
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
-                <Trans>Session Details</Trans>
+                <Trans>Recording Details</Trans>
               </h1>
               <Badge
                 variant="outline"

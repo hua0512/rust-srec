@@ -98,7 +98,7 @@ export function WorkflowEditor({
   const handleValidate = async () => {
     const data = form.getValues();
     if (data.steps.length === 0) {
-      toast.error(i18n._(msg`Pipeline must have at least one step`));
+      toast.error(i18n._(msg`Add at least one step`));
       return;
     }
 

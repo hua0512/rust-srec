@@ -35,7 +35,7 @@ import {
 type AssBurninConfig = z.infer<typeof AssBurninConfigSchema>;
 
 const MATCH_STRATEGIES = [
-  { value: 'manifest', label: <Trans>Session pairing (same segment)</Trans> },
+  { value: 'manifest', label: <Trans>Recording pairing (same segment)</Trans> },
   { value: 'stem', label: <Trans>Stem (Filename Match)</Trans> },
 ];
 

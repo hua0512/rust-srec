@@ -94,11 +94,11 @@ export function PipelineBatchActionBar({
         </TooltipTrigger>
         <TooltipContent side="top">
           {retryableCount === 0 ? (
-            <Trans>No failed or cancelled pipelines selected</Trans>
+            <Trans>No failed or cancelled jobs selected</Trans>
           ) : (
             t(
               i18n,
-            )`${plural(retryableCount, { one: 'Retry # failed or cancelled pipeline', other: 'Retry # failed or cancelled pipelines' })}`
+            )`${plural(retryableCount, { one: 'Retry # failed or cancelled job', other: 'Retry # failed or cancelled jobs' })}`
           )}
         </TooltipContent>
       </Tooltip>
@@ -126,11 +126,11 @@ export function PipelineBatchActionBar({
         </TooltipTrigger>
         <TooltipContent side="top">
           {cancellableCount === 0 ? (
-            <Trans>No running pipelines selected</Trans>
+            <Trans>No running jobs selected</Trans>
           ) : (
             t(
               i18n,
-            )`${plural(cancellableCount, { one: 'Cancel # running pipeline', other: 'Cancel # running pipelines' })}`
+            )`${plural(cancellableCount, { one: 'Cancel # running job', other: 'Cancel # running jobs' })}`
           )}
         </TooltipContent>
       </Tooltip>
@@ -157,12 +157,12 @@ export function PipelineBatchActionBar({
         <AlertDialogContent className="rounded-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle>
-              <Trans>Delete selected pipelines?</Trans>
+              <Trans>Delete selected jobs?</Trans>
             </AlertDialogTitle>
             <AlertDialogDescription>
               {t(
                 i18n,
-              )`${plural(selectedCount, { one: 'This will permanently delete # pipeline with its jobs and logs. This action cannot be undone.', other: 'This will permanently delete # pipelines with their jobs and logs. This action cannot be undone.' })}`}{' '}
+              )`${plural(selectedCount, { one: 'This will permanently delete # job with its steps and logs. This action cannot be undone.', other: 'This will permanently delete # jobs with their steps and logs. This action cannot be undone.' })}`}{' '}
               {runningCount > 0 && (
                 <Trans>
                   {runningCount} of them are still running and will be cancelled

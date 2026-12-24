@@ -14,7 +14,7 @@ notification:
   # ============ Download events ============
   download_started:
     title: "⬇️ Started recording %{streamer_name}"
-    description: "Session: %{session_id}"
+    description: "Recording: %{session_id}"
   download_completed:
     title: "✅ Finished recording %{streamer_name}"
     description: "Size: %{size}, Duration: %{duration}"
@@ -25,7 +25,7 @@ notification:
       unrecoverable: "%{error_message}"
   download_cancelled:
     title: "⏹️ Download cancelled for %{streamer_name}"
-    description: "Session: %{session_id}"
+    description: "Recording: %{session_id}"
   download_rejected:
     title: "🚫 Download rejected for %{streamer_name}"
     description: "%{reason}"
@@ -46,7 +46,7 @@ notification:
     title: "✅ Segment %{segment_index} completed for %{streamer_name}"
     description: "Path: %{segment_path}, Size: %{size}, Duration: %{duration}"
 
-  # ============ Pipeline events ============
+  # ============ Post-processing events ============
   pipeline_started:
     title: "⚙️ Started %{job_type} job"
     description: "Job ID: %{job_id}"
@@ -61,13 +61,13 @@ notification:
   pipeline_cancelled:
     title: "⚪ Cancelled %{job_type} job"
     description:
-      with_pipeline: "Job %{job_id} cancelled (pipeline: %{pipeline_id})"
+      with_pipeline: "Job %{job_id} cancelled (post-processing: %{pipeline_id})"
       plain: "Job %{job_id} cancelled"
   pipeline_queue_warning:
-    title: "⚠️ Pipeline queue warning: %{queue_depth} jobs"
+    title: "⚠️ Post-processing queue warning: %{queue_depth} jobs"
     description: "Queue depth %{queue_depth} exceeds warning threshold %{threshold}"
   pipeline_queue_critical:
-    title: "🚨 Pipeline queue critical: %{queue_depth} jobs"
+    title: "🚨 Post-processing queue critical: %{queue_depth} jobs"
     description: "Queue depth %{queue_depth} exceeds critical threshold %{threshold}"
 
   # ============ System events ============
@@ -253,18 +253,18 @@ notification:
     download_rejected: "Recording Rejected"
     danmu_disconnected: "Chat Disconnected"
     danmu_reconnected: "Chat Reconnected"
-    pipeline_started: "Pipeline Started"
-    pipeline_completed: "Pipeline Completed"
-    pipeline_failed: "Pipeline Failed"
-    pipeline_cancelled: "Pipeline Cancelled"
+    pipeline_started: "Post-processing Started"
+    pipeline_completed: "Post-processing Completed"
+    pipeline_failed: "Post-processing Failed"
+    pipeline_cancelled: "Post-processing Cancelled"
     fatal_error: "Fatal Error"
     streamer_checks_failing: "Checks Failing"
     streamer_checks_restored: "Checks Restored"
     out_of_space: "Low Disk Space"
     output_path_inaccessible: "Output Path Inaccessible"
     gpu_unavailable: "GPU Unavailable"
-    pipeline_queue_warning: "Pipeline Queue Warning"
-    pipeline_queue_critical: "Pipeline Queue Critical"
+    pipeline_queue_warning: "Post-processing Queue Warning"
+    pipeline_queue_critical: "Post-processing Queue Critical"
     system_startup: "System Startup"
     system_shutdown: "System Shutdown"
     platform_throttled: "Platform Rate Limited"
@@ -282,7 +282,7 @@ notification:
     streamer: "Streamer"
     platform: "Platform"
     category: "Category"
-    session: "Session"
+    session: "Recording"
     duration: "Duration"
     size: "Size"
     segment: "Segment"
@@ -290,7 +290,7 @@ notification:
     output: "Output"
     job: "Job"
     job_id: "Job ID"
-    pipeline: "Pipeline"
+    pipeline: "Post-processing"
     status: "Status"
     error_type: "Error type"
     error: "Error"
@@ -328,13 +328,13 @@ notification:
 
   actions:
     open_stream: "Open stream"
-    view_session: "View session"
+    view_session: "View recording"
     view_job: "View job"
     view_streamer: "View streamer"
     view_health: "System health"
     view_credentials: "Platform settings"
-    view_presets: "Pipeline presets"
-    view_jobs: "Pipeline jobs"
+    view_presets: "Action presets"
+    view_jobs: "Jobs"
 
   live_card:
     phase:

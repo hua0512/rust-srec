@@ -587,7 +587,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         overrideInheritedEmpty: true,
         toastTitle: i18n._(msg`Applied “${label}”`),
         toastDescription: enableDanmu
-          ? i18n._(msg`Also turned on Record Danmu so chat steps can run.`)
+          ? i18n._(msg`Also turned on Record chat so chat steps can run.`)
           : undefined,
       });
     },
@@ -817,7 +817,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
             overrideInheritedEmpty: true,
             toastTitle: i18n._(msg`Applied “${label}”`),
             toastDescription: enableDanmu
-              ? i18n._(msg`Also turned on Record Danmu so chat steps can run.`)
+              ? i18n._(msg`Also turned on Record chat so chat steps can run.`)
               : undefined,
           });
         }}

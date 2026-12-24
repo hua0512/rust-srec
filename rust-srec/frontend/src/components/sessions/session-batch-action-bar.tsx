@@ -71,12 +71,12 @@ export function SessionBatchActionBar({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={<Trans>Delete sessions</Trans>}
+        title={<Trans>Delete recordings</Trans>}
         description={i18n._(
           msg`${plural(selectedCount, {
-            one: 'Are you sure you want to delete # session? This action cannot be undone.',
+            one: 'Are you sure you want to delete # recording? This action cannot be undone.',
             other:
-              'Are you sure you want to delete # sessions? This action cannot be undone.',
+              'Are you sure you want to delete # recordings? This action cannot be undone.',
           })}`,
         )}
         onConfirm={onDelete}

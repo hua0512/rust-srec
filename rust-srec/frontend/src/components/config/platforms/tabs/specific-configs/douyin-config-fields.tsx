@@ -114,7 +114,7 @@ export function DouyinConfigFields<TFieldValues extends FieldValues>({
 
       <section className="space-y-6">
         <ConfigSectionHeading icon={Shield} accent="indigo">
-          <Trans>Danmu Control</Trans>
+          <Trans>Chat Control</Trans>
         </ConfigSectionHeading>
 
         <EndStreamOnDanmuCloseField

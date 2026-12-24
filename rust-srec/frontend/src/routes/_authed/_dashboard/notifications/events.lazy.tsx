@@ -65,7 +65,7 @@ import {
   onNotificationStateChanged,
   setLastSeenCriticalMs,
 } from '@/lib/notification-state';
-import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { SectionHeader } from '@/components/shared/section-header';
 import { SearchInput } from '@/components/shared/search-input';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import { useListPagination } from '@/hooks/use-list-pagination';
@@ -264,12 +264,10 @@ function NotificationEventsPage() {
 
   return (
     <div className="space-y-6">
-      <DashboardHeader
-        icon={Bell}
-        title={<Trans>Notification Events</Trans>}
-        subtitle={
-          <Trans>Recent notification events persisted by the backend</Trans>
-        }
+      <SectionHeader
+        section="activity"
+        wideActions
+        subtitle={<Trans>Streams going live, recordings and errors</Trans>}
         actions={
           <>
             <SearchInput
@@ -370,7 +368,7 @@ function NotificationEventsPage() {
               className="h-9 px-4 rounded-xl text-xs font-black uppercase tracking-widest bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 transition-all duration-300 shrink-0"
             >
               <Link to="/notifications">
-                <Trans>Channels</Trans>
+                <Trans context="notifications">Channels</Trans>
               </Link>
             </Button>
           </>

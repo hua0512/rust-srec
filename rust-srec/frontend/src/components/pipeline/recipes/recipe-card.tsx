@@ -246,9 +246,9 @@ export function RecipeCard({
             {danmuUnsupported ? (
               <Trans>No chat on this platform</Trans>
             ) : recordDanmuOn === false && canEnableDanmu ? (
-              <Trans>Turns on Record Danmu</Trans>
+              <Trans>Turns on Record chat</Trans>
             ) : (
-              <Trans>Record Danmu</Trans>
+              <Trans>Record chat</Trans>
             )}
           </Badge>
         )}

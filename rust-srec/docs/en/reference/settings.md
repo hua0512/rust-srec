@@ -16,7 +16,7 @@ Access via **Settings** → **Global**. The setting names below are the field na
 | `output_filename_template` | Filename pattern for recorded files | See [filename templates](./filenames.md) |
 | `output_file_format` | Default container format (mp4, flv, etc.) | `flv` |
 
-### Danmu Statistics {#danmu-statistics}
+### Chat Statistics {#danmu-statistics}
 
 Every recording with `record_danmu` on gets a per-session chat summary: totals, an
 activity timeline, peak activity highlights, the most active chatters, normalized
@@ -32,8 +32,8 @@ is a complete override.
 | `top_talkers` | Chatters and gift senders listed per session (1–500) | `100` |
 | `top_phrases` | Normalized catchphrases listed per session (0–500). Set to `0` to disable catchphrase frequency tracking while keeping the rest of the summary. | `30` |
 | `top_gifts` | Gift names listed per session (1–500) | `20` |
-| `rate_bucket_secs` | Activity-timeline granularity in seconds (1–3600). Very long streams are automatically coarsened, so the session page reads the width back rather than assuming it. | `10` |
-| `talker_capacity` | Distinct chatters tracked (64–8192). While a stream has fewer than this, counts are exact; above it they become close estimates and the session page marks them with `≈`. | `2048` |
+| `rate_bucket_secs` | Activity-timeline granularity in seconds (1–3600). Very long streams are automatically coarsened, so the recording's page reads the width back rather than assuming it. | `10` |
+| `talker_capacity` | Distinct chatters tracked (64–8192). While a stream has fewer than this, counts are exact; above it they become close estimates and the recording's page marks them with `≈`. | `2048` |
 | `phrase_capacity` | Distinct catchphrases tracked (64–8192), same trade-off | `2048` |
 | `gift_capacity` | Distinct gift names tracked (16–8192) | `256` |
 
@@ -101,7 +101,7 @@ Configure output retention under **Global Settings → Retention**. Cleanup runs
 **Records only** leaves the physical files on disk. Once their records are removed, changing to **Delete records and files** cannot delete those untracked files later. This policy covers registered media outputs, not arbitrary files, every pipeline derivative, remote uploads, or session segment history.
 
 ### Post-processing {#pipeline-configuration}
-Rust-Srec runs post-processing steps (for example converting, uploading or custom scripts) at three stages, set on the **Pipeline** tab:
+Rust-Srec runs post-processing steps (for example converting, uploading or custom scripts) at three stages, set on the **Post-processing** tab:
 - **While recording · every part** (`pipeline`, tab **Every part**): Runs for each finished video or chat file of a part.
 - **When a part's chat is ready** (`paired_segment_pipeline`, tab **Part + chat ready**): Runs once a part's video and chat file are both ready.
 - **When the stream ends** (`session_complete_pipeline`, tab **Stream ended**): Runs once the whole live session has ended.

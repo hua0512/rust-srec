@@ -148,15 +148,14 @@ function Explanation({ refusal }: { refusal: StepInUse }) {
   if (refusal.change === 'rename')
     return (
       <Trans>
-        &quot;{name}&quot; cannot be renamed while these pipelines use it,
-        because they refer to it by name. Remove it from each of them first, or
-        keep the current name.
+        &quot;{name}&quot; cannot be renamed because the places below refer to
+        it by name. Remove it from each of them first, or keep the current name.
       </Trans>
     );
   return (
     <Trans>
-      &quot;{name}&quot; cannot be deleted while these pipelines use it. Remove
-      it from each of them first.
+      &quot;{name}&quot; is still used in the places below, so it cannot be
+      deleted. Remove it from each of them first.
     </Trans>
   );
 }

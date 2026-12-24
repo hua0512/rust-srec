@@ -99,11 +99,11 @@ export function TelegramPreview() {
         ...(showRoom
           ? [{ icon: '🔴', label: isZh ? '打开直播间' : 'Open stream' }]
           : []),
-        { icon: '📺', label: isZh ? '查看会话' : 'View session' },
+        { icon: '📺', label: isZh ? '查看录播' : 'View recording' },
       ];
     }
     if (scenario === 'completed') {
-      return [{ icon: '📺', label: isZh ? '查看会话' : 'View session' }];
+      return [{ icon: '📺', label: isZh ? '查看录播' : 'View recording' }];
     }
     return [{ icon: '🩺', label: isZh ? '系统健康' : 'System health' }];
   })();
@@ -505,7 +505,7 @@ function CompletedScenarioBody({
           <div>
             •{' '}
             <span className={cn(!isPlain && 'font-semibold')}>
-              {isZh ? '会话' : 'Session'}
+              {isZh ? '录播' : 'Recording'}
             </span>
             : <span className={codeClass}>sess_9f2a4c</span>
           </div>

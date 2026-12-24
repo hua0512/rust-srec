@@ -15,9 +15,12 @@ export function EndStreamOnDanmuCloseField<TFieldValues extends FieldValues>({
     <FlagFormField
       fieldName={name}
       inherited={inherited}
-      title={<Trans>End Stream On Danmu Close</Trans>}
+      title={<Trans>End Stream When Chat Closes</Trans>}
       description={
-        <Trans>Stop recording when danmu control signals stream closed.</Trans>
+        <Trans>
+          Stop recording when the chat connection signals that the stream
+          closed.
+        </Trans>
       }
       // Recording stops on a close signal unless this is `false`.
       checked={(value) => value !== false}

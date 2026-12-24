@@ -184,7 +184,7 @@ function stageTooltipContent(stage: Stage): ReactNode {
               </Trans>
             </p>
             <p className="text-xs font-medium text-orange-500/80">
-              <Trans>Requires "Record Danmu" to be enabled.</Trans>
+              <Trans>Requires "Record chat" to be enabled.</Trans>
             </p>
           </div>
         </StatusInfoTooltip>
@@ -425,12 +425,12 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
                 })
               }
             >
-              <Trans>Turn on Record Danmu</Trans>
+              <Trans>Turn on Record chat</Trans>
             </Button>
           }
         >
           <Trans>
-            "Record Danmu" is off here, so no part ever has its chat ready.
+            "Record chat" is off here, so no part ever has its chat ready.
           </Trans>
         </Callout>
       )}
@@ -662,7 +662,7 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
                         </Trans>
                       </p>
                       <p className="font-semibold">
-                        <Trans>Requires "Record Danmu" to be enabled.</Trans>
+                        <Trans>Requires "Record chat" to be enabled.</Trans>
                       </p>
                     </AlertDescription>
                   </Alert>

@@ -4,13 +4,13 @@
 
 - **URL**: `https://live.acfun.cn/live/{room_id}`
 - **Protocol**: FLV
-- **Danmaku**: ❌ Not supported
+- **Chat**: ❌ Not supported
 
 ## PandaTV
 
 - **URL**: `https://www.pandalive.co.kr/play/{id}`
 - **Protocol**: HLS
-- **Danmaku**: ❌ Not supported
+- **Chat**: ❌ Not supported
 
 <Callout type="info" title="Password &amp; adult rooms">
 
@@ -23,7 +23,7 @@
 
 - **URL**: `https://picarto.tv/{channel}`
 - **Protocol**: HLS/MP4
-- **Danmaku**: ❌ Not supported
+- **Chat**: ❌ Not supported
 
 <span id="redbook" className="block scroll-mt-24" aria-hidden="true" />
 
@@ -31,7 +31,7 @@
 
 - **URL**: `https://xhslink.com/m/{id}`, `https://xhslink.com/o/{id}`, `https://xhslink.com/a/{id}`, `https://xhslink.cn/n/{id}`, `https://www.xiaohongshu.com/livestream/{room_id}`, `https://www.rednote.com/livestream/{room_id}`
 - **Protocol**: FLV/HLS
-- **Danmaku**: ✅ Supported (chat and gifts)
+- **Chat**: ✅ Supported (chat and gifts)
 
 <Callout type="info" title="Share links and direct room links">
 
@@ -53,7 +53,7 @@ Redbook batch detection is available in the [Premium](/premium) edition for proj
 
 - **URL**: `https://twitcasting.tv/{user}`, including prefixed user IDs such as `c:{name}` and `g:{number}`
 - **Protocol**: HLS
-- **Danmaku**: ✅ Supported
+- **Chat**: ✅ Supported
 
 Public broadcasts record without an account.
 
@@ -67,7 +67,7 @@ Set **Stream Password** (`password`) in the Twitcasting platform settings, or ad
 
 - **URL**: `https://weibo.com/u/{uid}`, `https://weibo.com/{uid}`, `https://m.weibo.cn/u/{uid}`, `https://m.weibo.cn/profile/{uid}`, `https://weibo.com/l/wblive/p/show/{id}`
 - **Protocol**: FLV/HLS
-- **Danmaku**: ❌ Not supported
+- **Chat**: ❌ Not supported
 <Callout type="info">
 
 User links work without an account: rust-srec looks the user up as a guest, the way the mobile site does for a visitor. Links with a custom name in place of the numeric user ID, such as `https://weibo.com/{name}`, are not supported; open the profile and copy the link with the number.

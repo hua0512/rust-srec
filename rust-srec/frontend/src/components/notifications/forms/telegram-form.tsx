@@ -261,11 +261,9 @@ export function TelegramForm() {
           name="settings.session_live_card"
           render={({ field }) => (
             <SwitchCard
-              label={<Trans>Live session card</Trans>}
+              label={<Trans>Live recording card</Trans>}
               description={
-                <Trans>
-                  Edit one message per stream session as recording progresses.
-                </Trans>
+                <Trans>Edit one message per recording as it progresses.</Trans>
               }
               checked={field.value ?? true}
               onCheckedChange={field.onChange}
@@ -386,7 +384,7 @@ export function TelegramForm() {
             />
             <TopicRouteInput
               name="settings.topic_routes.pipeline"
-              label={<Trans>Pipeline topic ID</Trans>}
+              label={<Trans>Post-processing topic ID</Trans>}
             />
             <TopicRouteInput
               name="settings.topic_routes.system"

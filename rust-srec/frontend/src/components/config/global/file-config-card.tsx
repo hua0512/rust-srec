@@ -94,11 +94,9 @@ export const FileConfigCard = memo(() => {
         <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
           <FlagFormField
             fieldName="record_danmu"
-            title={<Trans>Record Danmu</Trans>}
+            title={<Trans>Record chat</Trans>}
             description={
-              <Trans>
-                Enable recording of danmu/chat messages along with the video.
-              </Trans>
+              <Trans>Save chat messages along with the video.</Trans>
             }
           />
 
@@ -108,7 +106,7 @@ export const FileConfigCard = memo(() => {
             description={
               <Trans>
                 Automatically generate a thumbnail for the first segment of each
-                session.
+                recording.
               </Trans>
             }
           />

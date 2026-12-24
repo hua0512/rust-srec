@@ -44,7 +44,7 @@ import { toast } from 'sonner';
 import { PipelineSummaryCard } from '@/components/pipeline/jobs/pipeline-summary-card';
 import { PipelineBatchActionBar } from '@/components/pipeline/jobs/pipeline-batch-action-bar';
 import { SearchInput } from '@/components/shared/search-input';
-import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { SectionHeader } from '@/components/shared/section-header';
 import { ReviewSetupsNotice } from '@/components/pipeline/review/review-setups-notice';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import { useListPagination } from '@/hooks/use-list-pagination';
@@ -204,8 +204,8 @@ function PipelineJobsPage() {
       toast.success(
         i18n._(
           msg`${plural(result.cancelled_steps, {
-            one: 'Cancelled # step in pipeline',
-            other: 'Cancelled # steps in pipeline',
+            one: 'Cancelled # step',
+            other: 'Cancelled # steps',
           })}`,
         ),
       );
@@ -220,12 +220,14 @@ function PipelineJobsPage() {
       // A pipeline that finished between render and click is not a failure —
       // refresh so the card shows its real status.
       if (isDagAlreadyTerminalError(error)) {
-        toast.info(i18n._(msg`Pipeline is already completed or cancelled`));
+        toast.info(
+          i18n._(msg`This job has already finished or been cancelled`),
+        );
         void queryClient.invalidateQueries({
           queryKey: queryKeys.pipeline.dags.lists(),
         });
       } else {
-        toast.error(i18n._(msg`Failed to cancel pipeline`));
+        toast.error(i18n._(msg`Failed to cancel job`));
       }
     },
   });
@@ -233,7 +235,7 @@ function PipelineJobsPage() {
   const deletePipelineMutation = useMutation({
     mutationFn: (pipelineId: string) => deletePipeline({ data: pipelineId }),
     onSuccess: () => {
-      toast.success(i18n._(msg`Pipeline deleted successfully`));
+      toast.success(i18n._(msg`Job deleted`));
       void queryClient.invalidateQueries({
         queryKey: queryKeys.pipeline.dags.lists(),
       });
@@ -241,20 +243,20 @@ function PipelineJobsPage() {
         queryKey: queryKeys.pipeline.stats(),
       });
     },
-    onError: () => toast.error(i18n._(msg`Failed to delete pipeline`)),
+    onError: () => toast.error(i18n._(msg`Failed to delete job`)),
   });
 
   const retryAllFailedMutation = useMutation({
     mutationFn: () => retryAllFailedPipelines(),
     onSuccess: (result) => {
       if (result.count === 0) {
-        toast.info(i18n._(msg`No pipelines were retried`));
+        toast.info(i18n._(msg`No jobs were retried`));
       } else {
         toast.success(
           i18n._(
             msg`${plural(result.count, {
-              one: 'Retried # pipeline',
-              other: 'Retried # pipelines',
+              one: 'Retried # job',
+              other: 'Retried # jobs',
             })}`,
           ),
         );
@@ -266,8 +268,7 @@ function PipelineJobsPage() {
         queryKey: queryKeys.pipeline.stats(),
       });
     },
-    onError: () =>
-      toast.error(i18n._(msg`Failed to retry all failed pipelines`)),
+    onError: () => toast.error(i18n._(msg`Failed to retry all failed jobs`)),
   });
 
   const batchMutation = useBatchActionMutation({
@@ -285,18 +286,18 @@ function PipelineJobsPage() {
     successMessage: (succeeded) =>
       i18n._(
         msg`${plural(succeeded, {
-          one: 'Processed # pipeline',
-          other: 'Processed # pipelines',
+          one: 'Processed # job',
+          other: 'Processed # jobs',
         })}`,
       ),
     partialMessage: (succeeded, failed) =>
       i18n._(
         msg`${plural(succeeded, {
-          one: 'Processed # pipeline',
-          other: 'Processed # pipelines',
+          one: 'Processed # job',
+          other: 'Processed # jobs',
         })}; ${failed} failed`,
       ),
-    errorMessage: i18n._(msg`Failed to process selected pipelines`),
+    errorMessage: i18n._(msg`Failed to process selected jobs`),
   });
 
   const handleBatchAction = useCallback(
@@ -358,10 +359,9 @@ function PipelineJobsPage() {
 
   return (
     <div className="space-y-6">
-      <DashboardHeader
-        icon={ListTodo}
-        title={<Trans>Pipeline Jobs</Trans>}
-        subtitle={<Trans>Monitor and manage processing jobs</Trans>}
+      <SectionHeader
+        section="activity"
+        subtitle={<Trans>Waiting, running and finished jobs</Trans>}
         actions={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
             <SearchInput
@@ -381,15 +381,15 @@ function PipelineJobsPage() {
               >
                 {i18n._(
                   msg`${plural(totalPipelines, {
-                    one: '# pipeline',
-                    other: '# pipelines',
+                    one: '# job',
+                    other: '# jobs',
                   })}`,
                 )}
               </Badge>
               <SelectModeButton
                 selectionMode={selectionMode}
                 onToggle={toggleSelectionMode}
-                label={i18n._(msg`Select pipelines`)}
+                label={i18n._(msg`Select jobs`)}
               />
               <Button
                 className="h-9 gap-2 whitespace-nowrap"
@@ -397,12 +397,7 @@ function PipelineJobsPage() {
                 onClick={() => navigate({ to: '/pipeline/jobs/new' })}
               >
                 <Plus className="h-4 w-4" />
-                <span className="hidden xs:inline">
-                  <Trans>Create Pipeline</Trans>
-                </span>
-                <span className="xs:hidden">
-                  <Trans>Create</Trans>
-                </span>
+                <Trans>New job</Trans>
               </Button>
             </div>
           </div>
@@ -465,7 +460,7 @@ function PipelineJobsPage() {
             ))}
           </nav>
         </div>
-      </DashboardHeader>
+      </SectionHeader>
 
       <div className="pb-20 w-full">
         <ReviewSetupsNotice />
@@ -510,7 +505,7 @@ function PipelineJobsPage() {
                 q || selectedStatus ? (
                   <Trans>No jobs found</Trans>
                 ) : (
-                  <Trans>No pipeline jobs yet</Trans>
+                  <Trans>No jobs yet</Trans>
                 )
               }
               help={

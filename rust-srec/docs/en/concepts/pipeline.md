@@ -1,6 +1,6 @@
 # Set up post-processing {#dag-pipeline}
 
-Post-processing runs actions on your recordings after they are written, such as **Convert**, **Thumbnail**, **Burn chat in** or **Upload**. Each action is one step. An action preset stores the settings for one step; a workflow stores several steps and how they connect, so you can reuse it. You add steps or workflows to the three post-processing stages on the **Pipeline** tab of global, platform, template or streamer settings.
+Post-processing runs actions on your recordings after they are written, such as **Convert**, **Thumbnail**, **Burn chat in** or **Upload**. Each action is one step. An action preset stores the settings for one step; a workflow stores several steps and how they connect, so you can reuse it. You add steps or workflows to the three post-processing stages on the **Post-processing** tab of global, platform, template or streamer settings.
 
 In workflow JSON and the API, an action is still called a processor, an action preset a job preset, and a workflow a pipeline preset. See the [action reference](../reference/processors.md) and [workflow reference](../reference/workflows.md).
 
@@ -8,13 +8,13 @@ In workflow JSON and the API, an action is still called a processor, an action p
 
 ## Post-processing stages {#pipeline-triggers}
 
-On the **Pipeline** tab, the **Timeline** view shows all three stages side by side, each running automatically at a different moment of a recording. Size and duration limits split a recording into parts; a recording without limits has one part.
+On the **Post-processing** tab, the **Timeline** view shows all three stages side by side, each running automatically at a different moment of a recording. Size and duration limits split a recording into parts; a recording without limits has one part.
 
 Each stage column shows what arrives, lists inherited steps from a template, platform or global setting with **Override here** and **Inherit** buttons, and lets you drag actions to reorder them within a stage or move them between stages (highlighting whether the target stage fits, with **Undo**). Below the timeline, **You end up with** and **Removed locally** summarise the local files, cloud uploads and deletions across all three stages. Switch to **Stage editor** (or click **Graph** on any stage) to edit branching workflows in the graph view.
 
 ### 1. While recording · every part {#_1-segment-pipeline}
 - **Tab**: **Every part**.
-- **Runs**: Each time one file of a part finishes downloading: a video file (`.flv`, `.ts`, `.mp4`, `.mkv`, `.mov`, `.m4s`) or, when **Record Danmu** is on, a chat file (`.xml`). Video and chat files start separate runs.
+- **Runs**: Each time one file of a part finishes downloading: a video file (`.flv`, `.ts`, `.mp4`, `.mkv`, `.mov`, `.m4s`) or, when **Record chat** is on, a chat file (`.xml`). Video and chat files start separate runs.
 - **Good for**: Converting, thumbnails, extracting audio, embedding metadata, turning chat into subtitles.
 - **Input**: One file. Actions that work on video skip chat files and pass them on unchanged, and **Chat to subtitles** skips video files the same way.
 
@@ -23,11 +23,11 @@ Each stage column shows what arrives, lists inherited steps from a template, pla
 - **Runs**: When both the video file and the chat file of the same part are ready, after that part's **Every part** steps have finished.
 - **Good for**: Burning chat into the video.
 - **Input**: The part's video file and its matching chat file.
-- **Needs**: **Record Danmu** turned on, on a platform that records chat. Otherwise this stage never runs.
+- **Needs**: **Record chat** turned on, on a platform that records chat. Otherwise this stage never runs.
 
 ### 3. When the stream ends {#_3-session-complete-pipeline}
 - **Tab**: **Stream ended**.
-- **Runs**: Once, when the whole live session has ended, its final files are available and all earlier post-processing for that session has finished.
+- **Runs**: Once, when the whole recording has ended, its final files are available and all its earlier post-processing has finished.
 - **Good for**: Merging a multi-part recording into one video, uploading everything to cloud storage (for example with rclone to Google Drive or OneDrive), moving files to an archive folder, running a final script.
 - **Input**: The files each part has by then: what **Every part** passed on, plus what **Part + chat ready** made, such as the video with chat burned in. Files that **Part + chat ready** deleted or moved away are left out. Parts stay separate files unless you add a **Merge** step to join them.
 
@@ -47,7 +47,7 @@ If chat finishes before the final video file is ready, rust-srec waits before st
 | Make a thumbnail | **Every part** | **Thumbnail** (**Thumbnail**, **Native Resolution Thumbnail**) |
 | Extract the audio | **Every part** | **Extract audio** (**Extract MP3**) |
 | Add title, streamer and date tags | **Every part** | **Embed metadata** (**Add Metadata**) |
-| Turn chat into subtitles | **Every part** or **Part + chat ready** | **Chat to subtitles** (**Danmaku to ASS Subtitles**) |
+| Turn chat into subtitles | **Every part** or **Part + chat ready** | **Chat to subtitles** (**Chat to ASS Subtitles**) |
 | Burn chat into the video | **Part + chat ready** | **Burn chat in** (**ASS Subtitle Burn-in**) |
 | Upload each part as soon as it is ready | **Every part** | **Upload** (**Upload (Rclone)**) |
 | Join a multi-part stream into one video | **Stream ended** | **Merge** (**Merge Parts**) |
@@ -64,8 +64,8 @@ Start with a successful recording and make sure FFmpeg is available to the backe
 1. Open **Workflows** and choose **Create Workflow**. Name it `MP4 and thumbnail`.
 2. Add a **Convert** (`remux`) step, set the output format to `mp4`, and leave source removal disabled for this first test.
 3. Add a **Thumbnail** (`thumbnail`) step and make it depend on the convert step. Select a timestamp and image width.
-4. Save the workflow, then add it to a streamer or template's **Pipeline** tab under **Every part**.
-5. Record a video part. Inspect the workflow on the **Jobs** page and confirm that the converted video and thumbnail exist before enabling uploads or deletion.
+4. Save the workflow, then add it to a streamer or template's **Post-processing** tab under **Every part**.
+5. Record a video part. Inspect the job under **Activity → Jobs** and confirm that the converted video and thumbnail exist before enabling uploads or deletion.
 
 ```mermaid
 flowchart LR
@@ -73,13 +73,13 @@ flowchart LR
     REMUX --> THUMB[Make thumbnail]
 ```
 
-The thumbnail step receives the converted video and outputs only the thumbnail. To add an upload that receives both files, make it depend on both steps, as shown under [Data routing](#data-routing). When **Record Danmu** is on, chat files also start runs under **Every part**; both steps skip them, and the job shows **Done — nothing to do**.
+The thumbnail step receives the converted video and outputs only the thumbnail. To add an upload that receives both files, make it depend on both steps, as shown under [Data routing](#data-routing). When **Record chat** is on, chat files also start runs under **Every part**; both steps skip them, and the job shows **Done — nothing to do**.
 
 ## Example: burn chat into the video {#example-burn-chat-in}
 
-1. Turn on **Record Danmu** for the streamer, or for its template, platform or global settings, and check in the [platform guide](../platforms/) that the platform records chat. Converting chat to subtitles is built in; burning subtitles into video needs FFmpeg (included in the Docker image).
-2. On the streamer's **Pipeline** tab, open **Part + chat ready**.
-3. Add the **Danmaku to ASS Subtitles** action preset, then add **ASS Subtitle Burn-in** and make it depend on the first step.
+1. Turn on **Record chat** for the streamer, or for its template, platform or global settings, and check in the [platform guide](../platforms/) that the platform records chat. Converting chat to subtitles is built in; burning subtitles into video needs FFmpeg (included in the Docker image).
+2. On the streamer's **Post-processing** tab, open **Part + chat ready**.
+3. Add the **Chat to ASS Subtitles** action preset, then add **ASS Subtitle Burn-in** and make it depend on the first step.
 4. Save. After the next part is recorded, its video is re-encoded with the chat drawn on the picture and saved as a new file ending in `_burnin.mp4`. The original video is kept.
 
 Burning in re-encodes the whole video and uses a lot of CPU; see the performance tip under [Automatic cleanup](#automatic-cleanup). A part during which nobody chatted has nothing to burn in, and its jobs show the reason on the job page.
@@ -96,11 +96,11 @@ Burning in re-encodes the whole video and uses a lot of CPU; see the performance
 
 ## Recipes and setup wizard {#recipes-and-wizard}
 
-Instead of wiring each stage by hand, you can start from **Recipes** or the **Setup wizard** right above the **Timeline** on any **Pipeline** tab, or browse and manage recipes under **Pipeline → Recipes**.
+Instead of wiring each stage by hand, you can start from **Recipes** or the **Setup wizard** right above the **Timeline** on any **Post-processing** tab, or browse and manage recipes under **Post-processing → Recipes**.
 
-- **Recipes gallery**: outcome-focused starting points (such as **Just MP4**, **Burn Chat into Video**, **Merge into One MP4** or **Back Up to Cloud & Clean Up**) that fill one or more stages at once. Each card shows which stages it uses, whether required tools and **Record Danmu** are ready, and a live preview of the files you end up with. You can apply a single recipe with **Use this**, or select several recipes and click **Combine & apply**.
+- **Recipes gallery**: outcome-focused starting points (such as **Just MP4**, **Burn Chat into Video**, **Merge into One MP4** or **Back Up to Cloud & Clean Up**) that fill one or more stages at once. Each card shows which stages it uses, whether required tools and **Record chat** are ready, and a live preview of the files you end up with. You can apply a single recipe with **Use this**, or select several recipes and click **Combine & apply**.
 - **Linked recipes and Detach**: applying a single recipe links each stage to the recipe's workflows so future edits propagate, and **Recipes** shows where each recipe is used. Click **Detach** on the timeline (or **Detach (make local copy)** on a linked step) whenever you want to customise a scope locally without affecting other templates or streamers.
-- **Setup wizard**: answer a few visual questions (video format, chat handling, extras such as thumbnails or audio, where to keep files, and local cleanup). The live **Your plan** panel places every step in the right stage, turns on **Record Danmu** automatically when needed, and lets you apply the plan directly or click **Save as reusable recipe**. You can also save any custom timeline setup with **Save as recipe**.
+- **Setup wizard**: answer a few visual questions (video format, chat handling, extras such as thumbnails or audio, where to keep files, and local cleanup). The live **Your plan** panel places every step in the right stage, turns on **Record chat** automatically when needed, and lets you apply the plan directly or click **Save as reusable recipe**. You can also save any custom timeline setup with **Save as recipe**.
 - **Backups**: configuration export and import include your custom recipes, while older backup files without recipes continue to import unchanged.
 
 ## Choosing and reusing presets {#presets-and-reuse}
@@ -135,9 +135,9 @@ Existing setups are never changed automatically. When any global, platform, temp
 
 ### Readiness banners {#readiness-banners}
 
-The **Pipeline** tab of global, platform, template and streamer settings shows a banner when a stage has steps that cannot run:
+The **Post-processing** tab of global, platform, template and streamer settings shows a banner when a stage has steps that cannot run:
 
-- **Part + chat ready** has steps but **Record Danmu** is off, either in the form or through the inherited setting. The tab is dimmed, and **Turn on Record Danmu** switches the setting on in the form; save to apply it.
+- **Part + chat ready** has steps but **Record chat** is off, either in the form or through the inherited setting. The tab is dimmed, and **Turn on Record chat** switches the setting on in the form; save to apply it.
 - **Part + chat ready** has steps but the platform does not record chat.
 - A step in the stage needs a tool that is not installed.
 
@@ -154,7 +154,7 @@ Switching a stage to the **Graph** view shows how files move from step to step:
 
 ## Preview with last stream {#preview-with-last-stream}
 
-On a saved streamer's **Pipeline** tab, click **Preview with last stream** to dry-run your current setup—including unsaved edits and inherited stages—against a past recording without creating jobs or changing any files on disk.
+On a saved streamer's **Post-processing** tab, click **Preview with last stream** to dry-run your current setup—including unsaved edits and inherited stages—against a past recording without creating jobs or changing any files on disk.
 
 - Pick the most recent stream or switch to an earlier one from the **Preview stream** selector.
 - Each stage lists how many times each step would run or skip (with the skip reason), shows expanded upload destinations with placeholders filled in from that stream, and notes when **Part + chat ready** would not run or when required tools are missing.
@@ -173,7 +173,7 @@ A job that finishes without working on any of its files shows **Done — nothing
 - the file was excluded by a filter, is already unchanged on the remote, or no longer exists;
 - the step received no files from earlier steps.
 
-Workflow and session views count the steps that had nothing to do, and a workflow in which every step had nothing to do shows **Done — nothing to do** too. When **Part + chat ready** did not run for some parts because they had no chat, the session page says so. These states are shown in the interface only; no notification is sent. Jobs from earlier versions have no recorded reasons and show **Completed**.
+Job and recording pages count the steps that had nothing to do, and a job in which every step had nothing to do shows **Done — nothing to do** too. When **Part + chat ready** did not run for some parts because they had no chat, the recording's page says so. These states are shown in the interface only; no notification is sent. Jobs from earlier versions have no recorded reasons and show **Completed**.
 
 ## Data Routing
 

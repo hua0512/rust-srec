@@ -508,7 +508,7 @@ function PlayerPage() {
               </div>
               <div>
                 <h1 className="text-3xl font-bold tracking-tight">
-                  <Trans>Stream Player</Trans>
+                  <Trans>Watch a stream</Trans>
                 </h1>
                 <p className="text-muted-foreground">
                   <Trans>Parse and play live streams</Trans>
@@ -581,7 +581,7 @@ function PlayerPage() {
                 <Trans>Ready to Watch</Trans>
               </h3>
               <p className="text-muted-foreground text-lg max-w-md mx-auto leading-relaxed">
-                <Trans>Add a stream to start your viewing session.</Trans>
+                <Trans>Add a stream to start watching.</Trans>
               </p>
             </div>
             <Button

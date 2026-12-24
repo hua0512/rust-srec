@@ -12,6 +12,7 @@ import { SidebarToggle } from '@/components/sidebar/sidebar-toggle';
 import { UserMenu } from '@/components/sidebar/user-menu';
 import { Button } from '@/components/ui/button';
 import { Sidebar, useSidebar } from '@/components/ui/sidebar';
+import { isSettingsPath } from '@/lib/app-sections';
 import { cn } from '@/lib/utils';
 
 function AppSidebarBrand({
@@ -102,6 +103,32 @@ function SettingsSidebarHeader({
   );
 }
 
+/** Settings sits below the scrolling menu, so it stays in view on short screens. */
+function SettingsLink({
+  isOpen,
+  tooltipSide,
+  onNavigate,
+}: {
+  isOpen: boolean;
+  tooltipSide: 'left' | 'right';
+  onNavigate: () => void;
+}) {
+  const { i18n } = useLingui();
+  const label = i18n._(msg`Settings`);
+
+  return (
+    <SidebarNavItem
+      href="/config"
+      label={label}
+      tooltipLabel={label}
+      icon={Settings}
+      isOpen={isOpen}
+      onNavigate={onNavigate}
+      tooltipSide={tooltipSide}
+    />
+  );
+}
+
 export function AppSidebar({
   side = 'left',
   collapsible = 'offcanvas',
@@ -112,15 +139,14 @@ export function AppSidebar({
   const pathname = useLocation({
     select: (location) => location.pathname,
   });
-  const isConfigRoute =
-    pathname === '/config' || pathname.startsWith('/config/');
+  const isSettings = isSettingsPath(pathname);
 
-  // Remember the last non-config route during render so Back to app returns
+  // Remember the last page outside the settings during render so Back to app returns
   // where the user came from without an effect round-trip.
   const [returnTo, setReturnTo] = React.useState(() =>
-    isConfigRoute ? '/dashboard' : pathname || '/dashboard',
+    isSettings ? '/dashboard' : pathname || '/dashboard',
   );
-  if (!isConfigRoute && pathname && pathname !== returnTo) {
+  if (!isSettings && pathname && pathname !== returnTo) {
     setReturnTo(pathname);
   }
 
@@ -143,7 +169,7 @@ export function AppSidebar({
           px-3 and the container border). */}
       <div className="relative h-full flex flex-col py-4 px-3 overflow-hidden [--sidebar-row:calc(var(--sidebar-width)-1.5rem-1px)] [--sidebar-rail:calc(var(--sidebar-width-icon)-1.5rem-1px)]">
         <div className="shrink-0">
-          {isConfigRoute ? (
+          {isSettings ? (
             <SettingsSidebarHeader
               isOpen={isOpen}
               returnTo={returnTo}
@@ -155,7 +181,7 @@ export function AppSidebar({
           )}
         </div>
 
-        {isConfigRoute ? (
+        {isSettings ? (
           <SettingsMenu
             isOpen={isOpen}
             className="flex-1 min-h-0"
@@ -172,6 +198,13 @@ export function AppSidebar({
         )}
 
         <div className="shrink-0 pt-2 border-t border-sidebar-border">
+          {!isSettings && (
+            <SettingsLink
+              isOpen={isOpen}
+              tooltipSide={tooltipSide}
+              onNavigate={handleNavigate}
+            />
+          )}
           <UserMenu isOpen={isOpen} tooltipSide={tooltipSide} />
         </div>
       </div>

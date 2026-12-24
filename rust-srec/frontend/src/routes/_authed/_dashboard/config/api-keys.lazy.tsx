@@ -89,10 +89,10 @@ const EXPIRY_OPTIONS = [
 type McpMode = 'full' | 'lazy';
 
 const MCP_TOOL_GROUPS = [
-  { id: 'sessions', label: msg`Sessions` },
+  { id: 'sessions', label: msg`Recordings` },
   { id: 'streamers', label: msg`Streamers` },
   { id: 'config', label: msg`Configuration` },
-  { id: 'pipeline', label: msg`Pipeline` },
+  { id: 'pipeline', label: msg`Post-processing` },
   { id: 'notifications', label: msg`Notifications` },
   { id: 'system', label: msg`System` },
 ] as const;
@@ -158,9 +158,9 @@ function ApiKeysPage() {
           description={
             <Trans>
               Long-lived credentials for programmatic access to the REST API and
-              the built-in MCP server. Read-only keys can inspect recording
-              sessions and non-sensitive status; configuration and operational
-              records require full access.
+              the built-in MCP server. Read-only keys can inspect recordings and
+              non-sensitive status; configuration and operational records
+              require full access.
             </Trans>
           }
           icon={KeyRound}
@@ -477,7 +477,7 @@ function CreateApiKeyDialog({
                   <SelectContent className={CONFIG_SELECT_CONTENT}>
                     <SelectItem value="read_only">
                       <Trans>
-                        Read-only — sessions and non-sensitive status
+                        Read-only — recordings and non-sensitive status
                       </Trans>
                     </SelectItem>
                     <SelectItem value="full">
@@ -605,7 +605,7 @@ function McpQuickStart() {
         <Trans>
           This server exposes a built-in MCP endpoint (streamable HTTP). Add it
           to Claude, Cursor, or any MCP client with an API key to let the
-          assistant inspect recordings, analyze danmu, and manage configuration.
+          assistant inspect recordings, analyze chat, and manage configuration.
         </Trans>
       }
       icon={Bot}
@@ -699,8 +699,8 @@ function McpQuickStart() {
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
           <Trans>
-            Read-only keys only see non-sensitive query tools (sessions, danmu,
-            pipeline totals, notification events, and system health).
+            Read-only keys only see non-sensitive query tools (recordings, chat,
+            post-processing totals, notification events, and system health).
             Configuration and mutating tools require a full-access key. Use lazy
             loading to expose only tool_search and tool_call for clients that do
             not defer tool schemas automatically.

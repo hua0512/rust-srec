@@ -59,7 +59,7 @@ Turn on **Batch Detection** on the platform's **Specific** tab to check up to 10
 
 ## Split On Title Change
 
-Turn on **Split On Title Change** (`split_on_title_change`) on the platform's **Specific** tab (or in a template or streamer override) alongside **Record Danmu** to start a new recording file whenever the room title changes; see [Splitting recordings on title change](./index.md#split-on-title-change).
+Turn on **Split On Title Change** (`split_on_title_change`) on the platform's **Specific** tab (or in a template or streamer override) alongside **Record chat** to start a new recording file whenever the room title changes; see [Splitting recordings on title change](./index.md#split-on-title-change).
 
 ## Notes
 

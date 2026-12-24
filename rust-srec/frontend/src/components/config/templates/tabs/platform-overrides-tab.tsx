@@ -105,7 +105,7 @@ export function PlatformOverridesTab({
       title={<Trans>Platform Overrides</Trans>}
       description={
         <Trans>
-          Override pipelines and platform options for specific platforms.
+          Override post-processing and platform options for specific platforms.
         </Trans>
       }
       icon={LayoutGrid}
