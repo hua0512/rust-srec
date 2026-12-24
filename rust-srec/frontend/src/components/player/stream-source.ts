@@ -1,6 +1,7 @@
 import { resolvePlayerMediaType } from '@/lib/media';
 import { ManagedPlaybackSchema } from '@/api/schemas/system';
 import { hasErrorCode, type BackendApiError } from '@/lib/api-error';
+import { isHevcCodec, isHevcSupported } from './hevc-support';
 
 // Renewal keeps the bound account. These answers mean that context is gone or
 // its selection changed, so only a new independent parse can continue.
@@ -262,11 +263,19 @@ function autoSelectable(streams: StreamOption[]) {
   return streams.filter(isAutoSelectable);
 }
 
-/** The stream a new player opens with, if any can be opened automatically. */
+/**
+ * The stream a new player opens with, if any can be opened automatically. A
+ * browser without HEVC gets another codec when the source offers one, which
+ * saves the server a conversion.
+ */
 export function selectInitialStream(
   mediaInfo: unknown,
 ): StreamOption | undefined {
-  return autoSelectable(extractStreams(mediaInfo))[0];
+  const streams = autoSelectable(extractStreams(mediaInfo));
+  const playable = isHevcSupported()
+    ? undefined
+    : streams.find((stream) => !isHevcCodec(stream.codec));
+  return playable ?? streams[0];
 }
 
 export function selectRefreshedStream(

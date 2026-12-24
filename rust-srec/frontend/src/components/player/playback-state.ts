@@ -34,6 +34,13 @@ export const playbackErrorMessages = {
   headers: msg`This source needs custom request headers. Use Auto or Server proxy to keep those headers.`,
   session: msg`Sign in to the server before using the stream proxy.`,
   stalled: msg`Playback stalled while seeking. Retry to reload the video.`,
+  hevc: msg`This video is HEVC (H.265), which your browser cannot play. Choose an H.264 stream, or open the video in another browser or player.`,
+  hevcFfmpegMissing: msg`This video is HEVC (H.265), which your browser cannot play. The server can convert it, but needs FFmpeg for that. Install FFmpeg on the server.`,
+  hevcFfmpegTooOld: msg`This video is HEVC (H.265), which your browser cannot play. The server can convert it, but needs FFmpeg ${{ requiredFfmpeg: '' }} or newer for this format.`,
+  hevcDecoderMissing: msg`This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg was built without an HEVC decoder.`,
+  hevcEncoderMissing: msg`This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg has no working H.264 encoder.`,
+  conversionBusy: msg`The server is already converting as many videos as it can at once. Stop another one, or retry in a moment.`,
+  conversionFailed: msg`This video is HEVC (H.265), which your browser cannot play, and the server failed to convert it. Retry, or open the video in another browser or player.`,
   unknown: msg`Playback could not start. Retry, refresh the stream URL, or choose another source.`,
 };
 

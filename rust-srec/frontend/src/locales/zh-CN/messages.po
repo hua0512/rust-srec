@@ -2196,7 +2196,7 @@ msgstr "请使用下方链接在浏览器中完成授权，然后返回此处确
 #: src/components/config/engines/forms/mesio-sections.tsx:254
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:50
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:52
-#: src/components/player/player-card.tsx:318
+#: src/components/player/player-card.tsx:332
 msgid "Auto"
 msgstr "自动"
 
@@ -2374,7 +2374,7 @@ msgid "Back to presets"
 msgstr "返回预设列表"
 
 #: src/components/sessions/session-header.tsx:42
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:402
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:406
 msgid "Back to Recordings"
 msgstr "返回录播列表"
 
@@ -2484,7 +2484,7 @@ msgstr "未在 <0>{0}</0> 找到 BaiduPCS-Go 可执行文件。请先安装，�
 msgid "BaiduPCS-Go Executable (Optional)"
 msgstr "BaiduPCS-Go 可执行文件（可选）"
 
-#: src/components/player/player-card.tsx:360
+#: src/components/player/player-card.tsx:374
 msgid "Balanced"
 msgstr "均衡"
 
@@ -2808,7 +2808,7 @@ msgstr "前方缓冲时长"
 msgid "Buffering"
 msgstr "缓冲中"
 
-#: src/components/player/player-card.tsx:346
+#: src/components/player/player-card.tsx:360
 msgid "Buffering presets are unavailable for this playback path."
 msgstr "当前播放方式不支持缓冲预设。"
 
@@ -3063,7 +3063,7 @@ msgstr "修改密码"
 msgid "Change Password Required"
 msgstr "需要修改密码"
 
-#: src/components/player/player-card.tsx:636
+#: src/components/player/player-card.tsx:652
 msgid "Change source"
 msgstr "切换直播源"
 
@@ -3088,7 +3088,7 @@ msgstr "账号的修改会立即保存。"
 msgid "Changing Password..."
 msgstr "正在修改密码..."
 
-#: src/components/player/player-card.tsx:343
+#: src/components/player/player-card.tsx:357
 msgid "Changing this restarts the player."
 msgstr "更改后会重新启动播放器。"
 
@@ -3600,7 +3600,7 @@ msgstr "关闭"
 msgid "Close button hides to tray"
 msgstr "关闭窗口时隐藏到托盘"
 
-#: src/components/player/player-card.tsx:572
+#: src/components/player/player-card.tsx:580
 msgid "Close playback details"
 msgstr "关闭播放详情"
 
@@ -4086,7 +4086,7 @@ msgid "Connecting..."
 msgstr "连接中..."
 
 #: src/components/notifications/events/payload-preview.tsx:53
-#: src/components/player/player-card.tsx:297
+#: src/components/player/player-card.tsx:311
 msgid "Connection"
 msgstr "连接方式"
 
@@ -4193,6 +4193,10 @@ msgstr "将每个录制分段无损转为 MP4，同时保留原始文件。"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1299
 msgid "Convert only the chat files that belong to this recording's segments"
 msgstr "只转换本场录播各分段录制的弹幕"
+
+#: src/components/player/player-card.tsx:302
+msgid "converted from HEVC to H.264"
+msgstr "已从 HEVC 转换为 H.264"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:31
 msgid "Converted video"
@@ -4444,7 +4448,7 @@ msgstr "无法加载预设 <0>{presetName}</0>。请确认服务器可访问后�
 msgid "Could not open in external player"
 msgstr "无法在外部播放器中打开"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:301
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:305
 msgid "Could not open the file: {message}"
 msgstr "无法打开该文件：{message}"
 
@@ -4460,7 +4464,7 @@ msgstr "无法请求无损分段。请刷新录制状态后重试。"
 msgid "Could not show the file in folder"
 msgstr "无法在文件夹中显示该文件"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:281
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:285
 msgid "Could not show the file: {message}"
 msgstr "无法显示该文件：{message}"
 
@@ -5705,7 +5709,7 @@ msgid "Device Model"
 msgstr "设备机型"
 
 #: src/components/notifications/events/payload-preview.tsx:58
-#: src/components/player/player-card.tsx:321
+#: src/components/player/player-card.tsx:335
 #: src/components/proxies/proxy-route-label.tsx:33
 msgid "Direct"
 msgstr "直连"
@@ -6012,8 +6016,8 @@ msgstr "录制重试策略"
 msgid "Download started"
 msgstr "下载已开始"
 
-#: src/components/player/player-card.tsx:451
-#: src/components/player/player-card.tsx:452
+#: src/components/player/player-card.tsx:459
+#: src/components/player/player-card.tsx:460
 msgid "Download stream"
 msgstr "下载此流"
 
@@ -6712,7 +6716,7 @@ msgstr "加载平台失败"
 msgid "Error loading preset"
 msgstr "加载预设失败"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:399
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:403
 msgid "Error Loading Recording"
 msgstr "加载录播失败"
 
@@ -7769,7 +7773,7 @@ msgstr "文件"
 
 #: src/components/sessions/overview-tab.tsx:167
 #: src/lib/app-sections.ts:28
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:446
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:450
 msgid "Files"
 msgstr "文件"
 
@@ -8702,7 +8706,7 @@ msgid "Highest up to a height"
 msgstr "不超过指定高度的最高质量"
 
 #: src/components/sessions/danmu-stats-panel.tsx:1228
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:603
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:617
 msgid "Highlights"
 msgstr "高能时刻"
 
@@ -8757,7 +8761,7 @@ msgstr "录播页面如何汇总弹幕活跃度。"
 msgid "How checks, recordings, chat and playback here connect. An account with its own proxy setting keeps it."
 msgstr "此处的检查、录制、弹幕和播放的连接方式。设置了自己代理的账号仍使用其自身设置。"
 
-#: src/components/player/player-card.tsx:581
+#: src/components/player/player-card.tsx:589
 msgid "How far playback trails the available stream, not the total broadcast delay."
 msgstr "播放进度落后于可用直播流的时长，而不是直播的总延迟。"
 
@@ -9180,7 +9184,7 @@ msgid "Invalid"
 msgstr "无效"
 
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:284
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:288
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:292
 msgid "Invalid download URL"
 msgstr "下载链接无效"
 
@@ -9317,7 +9321,7 @@ msgstr "任务超时"
 #: src/lib/app-sections.ts:35
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1378
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1436
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:458
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:462
 msgid "Jobs"
 msgstr "处理任务"
 
@@ -9559,7 +9563,7 @@ msgstr "上次：{lastBackupExact}"
 msgid "Last: {refreshedAt}"
 msgstr "上次：{refreshedAt}"
 
-#: src/components/player/player-card.tsx:338
+#: src/components/player/player-card.tsx:352
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:237
 msgid "Latency"
 msgstr "延迟"
@@ -9803,7 +9807,7 @@ msgstr "直播中"
 msgid "Live"
 msgstr "直播"
 
-#: src/components/player/player-card.tsx:399
+#: src/components/player/player-card.tsx:413
 #: src/components/sessions/session-card.tsx:182
 #: src/components/sessions/session-header.tsx:14
 msgid "LIVE"
@@ -10101,7 +10105,7 @@ msgctxt "theme-tagline"
 msgid "Lotus & Great Wave"
 msgstr "浮世绘 · 神奈川浪"
 
-#: src/components/player/player-card.tsx:359
+#: src/components/player/player-card.tsx:373
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
 #: src/components/streamers/detail/streamer-overview.tsx:293
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
@@ -10429,7 +10433,7 @@ msgctxt "io chip"
 msgid "media"
 msgstr "媒体"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:543
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:547
 msgid "Media Player"
 msgstr "媒体播放器"
 
@@ -12055,6 +12059,7 @@ msgstr "前往编辑全局后处理"
 msgid "Open in external player"
 msgstr "在外部播放器中打开"
 
+#: src/components/player/player-card.tsx:631
 #: src/components/sessions/recordings-tab.tsx:236
 msgid "Open in player"
 msgstr "用系统播放器打开"
@@ -12356,7 +12361,7 @@ msgid "Overrides this template on one platform; empty stages fall back to the te
 msgstr "仅覆盖该模板在此平台的流程；留空则回退至模板默认。"
 
 #: src/components/streamers/detail/streamer-header.tsx:28
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:427
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:431
 msgid "Overview"
 msgstr "概览"
 
@@ -12836,21 +12841,21 @@ msgid "Play"
 msgstr "播放"
 
 #: src/components/sessions/danmu-stats-panel.tsx:1387
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:642
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:656
 msgid "Play from {timeLabel}"
 msgstr "从 {timeLabel} 开始播放"
 
-#: src/components/player/player-card.tsx:518
+#: src/components/player/player-card.tsx:526
 msgid "Playback"
 msgstr "播放"
 
-#: src/components/player/playback-state.ts:37
+#: src/components/player/playback-state.ts:44
 msgid "Playback could not start. Retry, refresh the stream URL, or choose another source."
 msgstr "无法开始播放。请重试、刷新直播地址或切换直播源。"
 
-#: src/components/player/player-card.tsx:481
-#: src/components/player/player-card.tsx:482
-#: src/components/player/player-card.tsx:565
+#: src/components/player/player-card.tsx:489
+#: src/components/player/player-card.tsx:490
+#: src/components/player/player-card.tsx:573
 msgid "Playback details"
 msgstr "播放详情"
 
@@ -12858,7 +12863,7 @@ msgstr "播放详情"
 msgid "Playback error"
 msgstr "播放错误"
 
-#: src/components/player/player-card.tsx:599
+#: src/components/player/player-card.tsx:607
 msgid "Playback Error"
 msgstr "播放错误"
 
@@ -12866,8 +12871,8 @@ msgstr "播放错误"
 msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "跳转时播放停滞。请重试以重新加载视频。"
 
-#: src/components/player/player-card.tsx:493
-#: src/components/player/player-card.tsx:494
+#: src/components/player/player-card.tsx:501
+#: src/components/player/player-card.tsx:502
 msgid "Player settings"
 msgstr "播放器设置"
 
@@ -13855,7 +13860,7 @@ msgstr "请选择录播"
 msgid "Recording metadata"
 msgstr "录制元数据"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:401
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:405
 msgid "Recording not found"
 msgstr "未找到录播"
 
@@ -14016,8 +14021,8 @@ msgstr "刷新重试延迟（毫秒）"
 msgid "Refresh status"
 msgstr "刷新状态"
 
-#: src/components/player/player-card.tsx:380
-#: src/components/player/player-card.tsx:615
+#: src/components/player/player-card.tsx:394
+#: src/components/player/player-card.tsx:626
 msgid "Refresh stream URL"
 msgstr "刷新直播地址"
 
@@ -14054,8 +14059,8 @@ msgstr "使用时被拒绝，已排队刷新"
 msgid "Reload page"
 msgstr "刷新页面"
 
-#: src/components/player/player-card.tsx:467
-#: src/components/player/player-card.tsx:468
+#: src/components/player/player-card.tsx:475
+#: src/components/player/player-card.tsx:476
 msgid "Reload Player"
 msgstr "重新加载播放器"
 
@@ -14146,8 +14151,8 @@ msgstr "移除登录信息"
 msgid "Remove platform override"
 msgstr "移除平台覆盖项"
 
-#: src/components/player/player-card.tsx:540
-#: src/components/player/player-card.tsx:541
+#: src/components/player/player-card.tsx:548
+#: src/components/player/player-card.tsx:549
 msgid "Remove player"
 msgstr "移除播放器"
 
@@ -14588,7 +14593,7 @@ msgstr "复古 · 暖调律动"
 #: src/components/downloads/download-card.tsx:538
 #: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
-#: src/components/player/player-card.tsx:607
+#: src/components/player/player-card.tsx:618
 #: src/components/sessions/danmu-stats-panel.tsx:581
 #: src/components/shared/query-error.tsx:39
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:534
@@ -15547,11 +15552,11 @@ msgstr "服务器本地使用后端服务器的时区。也可输入 Europe/Berl
 msgid "Server not configured"
 msgstr "服务器未配置"
 
-#: src/components/player/player-card.tsx:327
+#: src/components/player/player-card.tsx:341
 msgid "Server proxy"
 msgstr "服务器代理"
 
-#: src/components/player/player-card.tsx:304
+#: src/components/player/player-card.tsx:318
 msgid "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 msgstr "服务器代理会通过本应用的服务器转发播放，并使用该来源配置的上游代理设置。"
 
@@ -15954,7 +15959,7 @@ msgstr "小于此大小的文件会被删除，因分辨率或编码变化而结
 msgid "Smaller H.265"
 msgstr "更小体积 H.265"
 
-#: src/components/player/player-card.tsx:361
+#: src/components/player/player-card.tsx:375
 msgid "Smooth"
 msgstr "流畅"
 
@@ -16390,7 +16395,7 @@ msgctxt "theme-tagline"
 msgid "Storm · Neon indigo"
 msgstr "夜岚 · 霓虹靛蓝"
 
-#: src/components/player/player-card.tsx:514
+#: src/components/player/player-card.tsx:522
 msgid "Stream"
 msgstr "直播流"
 
@@ -16451,7 +16456,7 @@ msgstr "流解析成功"
 msgid "Stream Password"
 msgstr "直播密码"
 
-#: src/components/player/player-card.tsx:286
+#: src/components/player/player-card.tsx:296
 msgid "Stream source"
 msgstr "直播源"
 
@@ -17147,7 +17152,7 @@ msgstr "平台报告该主播不存在。直播间可能已被删除或封禁，
 msgid "The proxy rejected the login"
 msgstr "代理拒绝了登录信息"
 
-#: src/desktop/desktop-app.tsx:67
+#: src/desktop/desktop-app.tsx:68
 msgid "The recorder ended unexpectedly and is starting again."
 msgstr "录制器意外退出，正在重新启动。"
 
@@ -17178,6 +17183,10 @@ msgstr "当前录制期间账号选择已更改，录制下次重新连接时将
 #: src/components/pipeline/presets/processors/openlist-connection-card.tsx:157
 msgid "The server did not answer. Links are still signed with the saved token."
 msgstr "服务器没有响应。链接仍会使用已保存的令牌签名。"
+
+#: src/components/player/playback-state.ts:42
+msgid "The server is already converting as many videos as it can at once. Stop another one, or retry in a moment."
+msgstr "服务器同时转换的视频数量已达上限。请停止其他视频，或稍后重试。"
 
 #: src/components/player/playback-state.ts:28
 msgid "The server rejected this source. Check the URL and, for local sources, the private network access setting."
@@ -17493,7 +17502,7 @@ msgstr "此服务器提供内置的 MCP 端点（streamable HTTP）。使用 API
 msgid "This source needs custom request headers. Use Auto or Server proxy to keep those headers."
 msgstr "此直播源需要自定义请求头。请使用自动模式或服务器代理以保留这些请求头。"
 
-#: src/components/player/player-card.tsx:300
+#: src/components/player/player-card.tsx:314
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "此来源需要请求头，因此无法使用直连。"
 
@@ -17552,6 +17561,30 @@ msgstr "此令牌只能访问文件夹 {rootDir}。通过限定文件夹的令�
 #: src/components/config/engines/engines-panel.tsx:202
 msgid "This tool was not found on the server."
 msgstr "服务器上未找到该工具。"
+
+#: src/components/player/playback-state.ts:43
+msgid "This video is HEVC (H.265), which your browser cannot play, and the server failed to convert it. Retry, or open the video in another browser or player."
+msgstr "此视频采用 HEVC（H.265）编码，你的浏览器无法播放，服务器转换也失败了。请重试，或使用其他浏览器或播放器打开。"
+
+#: src/components/player/playback-state.ts:37
+msgid "This video is HEVC (H.265), which your browser cannot play. Choose an H.264 stream, or open the video in another browser or player."
+msgstr "此视频采用 HEVC（H.265）编码，你的浏览器无法播放。请选择 H.264 流，或使用其他浏览器或播放器打开。"
+
+#: src/components/player/playback-state.ts:39
+msgid "This video is HEVC (H.265), which your browser cannot play. The server can convert it, but needs FFmpeg {requiredFfmpeg} or newer for this format."
+msgstr "此视频采用 HEVC（H.265）编码，你的浏览器无法播放。服务器可以转换此视频，但这种格式需要 FFmpeg {requiredFfmpeg} 或更高版本。"
+
+#: src/components/player/playback-state.ts:38
+msgid "This video is HEVC (H.265), which your browser cannot play. The server can convert it, but needs FFmpeg for that. Install FFmpeg on the server."
+msgstr "此视频采用 HEVC（H.265）编码，你的浏览器无法播放。服务器可以借助 FFmpeg 转换此视频，但未找到 FFmpeg。请在服务器上安装 FFmpeg。"
+
+#: src/components/player/playback-state.ts:41
+msgid "This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg has no working H.264 encoder."
+msgstr "此视频采用 HEVC（H.265）编码，你的浏览器无法播放。服务器无法转换此视频，因为其 FFmpeg 没有可用的 H.264 编码器。"
+
+#: src/components/player/playback-state.ts:40
+msgid "This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg was built without an HEVC decoder."
+msgstr "此视频采用 HEVC（H.265）编码，你的浏览器无法播放。服务器无法转换此视频，因为其 FFmpeg 未包含 HEVC 解码器。"
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:231
 msgid "This will cancel all pending and running steps of this job."
@@ -17635,7 +17668,7 @@ msgstr "按时间段调度"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:488
 #: src/components/sessions/danmu-stats-panel.tsx:919
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:433
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:437
 msgid "Timeline"
 msgstr "时间线"
 
@@ -18082,7 +18115,7 @@ msgstr "重试"
 msgid "Try Again"
 msgstr "重试"
 
-#: src/components/player/player-card.tsx:624
+#: src/components/player/player-card.tsx:640
 msgid "Try server proxy"
 msgstr "尝试服务器代理"
 
@@ -18820,7 +18853,7 @@ msgctxt "danmu speed"
 msgid "Very slow"
 msgstr "极慢"
 
-#: src/components/player/player-card.tsx:436
+#: src/components/player/player-card.tsx:301
 msgid "via server proxy"
 msgstr "通过服务器代理"
 
@@ -18898,7 +18931,7 @@ msgstr "仅视频"
 msgid "Video or chat file"
 msgstr "单个视频或弹幕文件"
 
-#: src/components/player/player-card.tsx:394
+#: src/components/player/player-card.tsx:408
 msgid "Video Player"
 msgstr "视频播放器"
 

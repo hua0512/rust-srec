@@ -2196,7 +2196,7 @@ msgstr "Authorize in your browser using the link below, then return here and con
 #: src/components/config/engines/forms/mesio-sections.tsx:254
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:50
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:52
-#: src/components/player/player-card.tsx:318
+#: src/components/player/player-card.tsx:332
 msgid "Auto"
 msgstr "Auto"
 
@@ -2374,7 +2374,7 @@ msgid "Back to presets"
 msgstr "Back to presets"
 
 #: src/components/sessions/session-header.tsx:42
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:402
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:406
 msgid "Back to Recordings"
 msgstr "Back to Recordings"
 
@@ -2484,7 +2484,7 @@ msgstr "BaiduPCS-Go binary not available at <0>{0}</0>. Install it or set the bi
 msgid "BaiduPCS-Go Executable (Optional)"
 msgstr "BaiduPCS-Go Executable (Optional)"
 
-#: src/components/player/player-card.tsx:360
+#: src/components/player/player-card.tsx:374
 msgid "Balanced"
 msgstr "Balanced"
 
@@ -2808,7 +2808,7 @@ msgstr "Buffered ahead"
 msgid "Buffering"
 msgstr "Buffering"
 
-#: src/components/player/player-card.tsx:346
+#: src/components/player/player-card.tsx:360
 msgid "Buffering presets are unavailable for this playback path."
 msgstr "Buffering presets are unavailable for this playback path."
 
@@ -3063,7 +3063,7 @@ msgstr "Change Password"
 msgid "Change Password Required"
 msgstr "Change Password Required"
 
-#: src/components/player/player-card.tsx:636
+#: src/components/player/player-card.tsx:652
 msgid "Change source"
 msgstr "Change source"
 
@@ -3088,7 +3088,7 @@ msgstr "Changes to accounts are saved right away."
 msgid "Changing Password..."
 msgstr "Changing Password..."
 
-#: src/components/player/player-card.tsx:343
+#: src/components/player/player-card.tsx:357
 msgid "Changing this restarts the player."
 msgstr "Changing this restarts the player."
 
@@ -3600,7 +3600,7 @@ msgstr "Close"
 msgid "Close button hides to tray"
 msgstr "Close button hides to tray"
 
-#: src/components/player/player-card.tsx:572
+#: src/components/player/player-card.tsx:580
 msgid "Close playback details"
 msgstr "Close playback details"
 
@@ -4086,7 +4086,7 @@ msgid "Connecting..."
 msgstr "Connecting..."
 
 #: src/components/notifications/events/payload-preview.tsx:53
-#: src/components/player/player-card.tsx:297
+#: src/components/player/player-card.tsx:311
 msgid "Connection"
 msgstr "Connection"
 
@@ -4193,6 +4193,10 @@ msgstr "Convert each recorded part to MP4 without re-encoding and keep the origi
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1299
 msgid "Convert only the chat files that belong to this recording's segments"
 msgstr "Convert only the chat files that belong to this recording's segments"
+
+#: src/components/player/player-card.tsx:302
+msgid "converted from HEVC to H.264"
+msgstr "converted from HEVC to H.264"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:31
 msgid "Converted video"
@@ -4444,7 +4448,7 @@ msgstr "Could not load the preset <0>{presetName}</0>. Check that the server is 
 msgid "Could not open in external player"
 msgstr "Could not open in external player"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:301
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:305
 msgid "Could not open the file: {message}"
 msgstr "Could not open the file: {message}"
 
@@ -4460,7 +4464,7 @@ msgstr "Could not request lossless cutting. Refresh the recording status and try
 msgid "Could not show the file in folder"
 msgstr "Could not show the file in folder"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:281
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:285
 msgid "Could not show the file: {message}"
 msgstr "Could not show the file: {message}"
 
@@ -5705,7 +5709,7 @@ msgid "Device Model"
 msgstr "Device Model"
 
 #: src/components/notifications/events/payload-preview.tsx:58
-#: src/components/player/player-card.tsx:321
+#: src/components/player/player-card.tsx:335
 #: src/components/proxies/proxy-route-label.tsx:33
 msgid "Direct"
 msgstr "Direct"
@@ -6012,8 +6016,8 @@ msgstr "Download Retry Policy"
 msgid "Download started"
 msgstr "Download started"
 
-#: src/components/player/player-card.tsx:451
-#: src/components/player/player-card.tsx:452
+#: src/components/player/player-card.tsx:459
+#: src/components/player/player-card.tsx:460
 msgid "Download stream"
 msgstr "Download stream"
 
@@ -6712,7 +6716,7 @@ msgstr "Error loading platform"
 msgid "Error loading preset"
 msgstr "Error loading preset"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:399
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:403
 msgid "Error Loading Recording"
 msgstr "Error Loading Recording"
 
@@ -7769,7 +7773,7 @@ msgstr "files"
 
 #: src/components/sessions/overview-tab.tsx:167
 #: src/lib/app-sections.ts:28
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:446
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:450
 msgid "Files"
 msgstr "Files"
 
@@ -8702,7 +8706,7 @@ msgid "Highest up to a height"
 msgstr "Highest up to a height"
 
 #: src/components/sessions/danmu-stats-panel.tsx:1228
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:603
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:617
 msgid "Highlights"
 msgstr "Highlights"
 
@@ -8757,7 +8761,7 @@ msgstr "How chat activity is summarised on the recording's page."
 msgid "How checks, recordings, chat and playback here connect. An account with its own proxy setting keeps it."
 msgstr "How checks, recordings, chat and playback here connect. An account with its own proxy setting keeps it."
 
-#: src/components/player/player-card.tsx:581
+#: src/components/player/player-card.tsx:589
 msgid "How far playback trails the available stream, not the total broadcast delay."
 msgstr "How far playback trails the available stream, not the total broadcast delay."
 
@@ -9180,7 +9184,7 @@ msgid "Invalid"
 msgstr "Invalid"
 
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:284
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:288
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:292
 msgid "Invalid download URL"
 msgstr "Invalid download URL"
 
@@ -9317,7 +9321,7 @@ msgstr "Job Timeouts"
 #: src/lib/app-sections.ts:35
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1378
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1436
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:458
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:462
 msgid "Jobs"
 msgstr "Jobs"
 
@@ -9559,7 +9563,7 @@ msgstr "Last: {lastBackupExact}"
 msgid "Last: {refreshedAt}"
 msgstr "Last: {refreshedAt}"
 
-#: src/components/player/player-card.tsx:338
+#: src/components/player/player-card.tsx:352
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:237
 msgid "Latency"
 msgstr "Latency"
@@ -9803,7 +9807,7 @@ msgstr "live"
 msgid "Live"
 msgstr "Live"
 
-#: src/components/player/player-card.tsx:399
+#: src/components/player/player-card.tsx:413
 #: src/components/sessions/session-card.tsx:182
 #: src/components/sessions/session-header.tsx:14
 msgid "LIVE"
@@ -10101,7 +10105,7 @@ msgctxt "theme-tagline"
 msgid "Lotus & Great Wave"
 msgstr "Lotus & Great Wave"
 
-#: src/components/player/player-card.tsx:359
+#: src/components/player/player-card.tsx:373
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
 #: src/components/streamers/detail/streamer-overview.tsx:293
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
@@ -10429,7 +10433,7 @@ msgctxt "io chip"
 msgid "media"
 msgstr "media"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:543
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:547
 msgid "Media Player"
 msgstr "Media Player"
 
@@ -12055,6 +12059,7 @@ msgstr "Open Global post-processing"
 msgid "Open in external player"
 msgstr "Open in external player"
 
+#: src/components/player/player-card.tsx:631
 #: src/components/sessions/recordings-tab.tsx:236
 msgid "Open in player"
 msgstr "Open in player"
@@ -12356,7 +12361,7 @@ msgid "Overrides this template on one platform; empty stages fall back to the te
 msgstr "Overrides this template on one platform; empty stages fall back to the template."
 
 #: src/components/streamers/detail/streamer-header.tsx:28
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:427
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:431
 msgid "Overview"
 msgstr "Overview"
 
@@ -12836,21 +12841,21 @@ msgid "Play"
 msgstr "Play"
 
 #: src/components/sessions/danmu-stats-panel.tsx:1387
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:642
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:656
 msgid "Play from {timeLabel}"
 msgstr "Play from {timeLabel}"
 
-#: src/components/player/player-card.tsx:518
+#: src/components/player/player-card.tsx:526
 msgid "Playback"
 msgstr "Playback"
 
-#: src/components/player/playback-state.ts:37
+#: src/components/player/playback-state.ts:44
 msgid "Playback could not start. Retry, refresh the stream URL, or choose another source."
 msgstr "Playback could not start. Retry, refresh the stream URL, or choose another source."
 
-#: src/components/player/player-card.tsx:481
-#: src/components/player/player-card.tsx:482
-#: src/components/player/player-card.tsx:565
+#: src/components/player/player-card.tsx:489
+#: src/components/player/player-card.tsx:490
+#: src/components/player/player-card.tsx:573
 msgid "Playback details"
 msgstr "Playback details"
 
@@ -12858,7 +12863,7 @@ msgstr "Playback details"
 msgid "Playback error"
 msgstr "Playback error"
 
-#: src/components/player/player-card.tsx:599
+#: src/components/player/player-card.tsx:607
 msgid "Playback Error"
 msgstr "Playback Error"
 
@@ -12866,8 +12871,8 @@ msgstr "Playback Error"
 msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "Playback stalled while seeking. Retry to reload the video."
 
-#: src/components/player/player-card.tsx:493
-#: src/components/player/player-card.tsx:494
+#: src/components/player/player-card.tsx:501
+#: src/components/player/player-card.tsx:502
 msgid "Player settings"
 msgstr "Player settings"
 
@@ -13855,7 +13860,7 @@ msgstr "Recording is required"
 msgid "Recording metadata"
 msgstr "Recording metadata"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:401
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:405
 msgid "Recording not found"
 msgstr "Recording not found"
 
@@ -14016,8 +14021,8 @@ msgstr "Refresh Retry Delay (ms)"
 msgid "Refresh status"
 msgstr "Refresh status"
 
-#: src/components/player/player-card.tsx:380
-#: src/components/player/player-card.tsx:615
+#: src/components/player/player-card.tsx:394
+#: src/components/player/player-card.tsx:626
 msgid "Refresh stream URL"
 msgstr "Refresh stream URL"
 
@@ -14054,8 +14059,8 @@ msgstr "Rejected during use; a refresh is queued"
 msgid "Reload page"
 msgstr "Reload page"
 
-#: src/components/player/player-card.tsx:467
-#: src/components/player/player-card.tsx:468
+#: src/components/player/player-card.tsx:475
+#: src/components/player/player-card.tsx:476
 msgid "Reload Player"
 msgstr "Reload Player"
 
@@ -14146,8 +14151,8 @@ msgstr "Remove login"
 msgid "Remove platform override"
 msgstr "Remove platform override"
 
-#: src/components/player/player-card.tsx:540
-#: src/components/player/player-card.tsx:541
+#: src/components/player/player-card.tsx:548
+#: src/components/player/player-card.tsx:549
 msgid "Remove player"
 msgstr "Remove player"
 
@@ -14588,7 +14593,7 @@ msgstr "Retro · Warm groove"
 #: src/components/downloads/download-card.tsx:538
 #: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
-#: src/components/player/player-card.tsx:607
+#: src/components/player/player-card.tsx:618
 #: src/components/sessions/danmu-stats-panel.tsx:581
 #: src/components/shared/query-error.tsx:39
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:534
@@ -15547,11 +15552,11 @@ msgstr "Server local uses the backend server's timezone. You can also enter an I
 msgid "Server not configured"
 msgstr "Server not configured"
 
-#: src/components/player/player-card.tsx:327
+#: src/components/player/player-card.tsx:341
 msgid "Server proxy"
 msgstr "Server proxy"
 
-#: src/components/player/player-card.tsx:304
+#: src/components/player/player-card.tsx:318
 msgid "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 msgstr "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 
@@ -15954,7 +15959,7 @@ msgstr "Smaller files are deleted unless they end because the resolution or code
 msgid "Smaller H.265"
 msgstr "Smaller H.265"
 
-#: src/components/player/player-card.tsx:361
+#: src/components/player/player-card.tsx:375
 msgid "Smooth"
 msgstr "Smooth"
 
@@ -16390,7 +16395,7 @@ msgctxt "theme-tagline"
 msgid "Storm · Neon indigo"
 msgstr "Storm · Neon indigo"
 
-#: src/components/player/player-card.tsx:514
+#: src/components/player/player-card.tsx:522
 msgid "Stream"
 msgstr "Stream"
 
@@ -16451,7 +16456,7 @@ msgstr "Stream parsed successfully"
 msgid "Stream Password"
 msgstr "Stream Password"
 
-#: src/components/player/player-card.tsx:286
+#: src/components/player/player-card.tsx:296
 msgid "Stream source"
 msgstr "Stream source"
 
@@ -17147,7 +17152,7 @@ msgstr "The platform reported this streamer as missing. The channel may have bee
 msgid "The proxy rejected the login"
 msgstr "The proxy rejected the login"
 
-#: src/desktop/desktop-app.tsx:67
+#: src/desktop/desktop-app.tsx:68
 msgid "The recorder ended unexpectedly and is starting again."
 msgstr "The recorder ended unexpectedly and is starting again."
 
@@ -17178,6 +17183,10 @@ msgstr "The selection changed during the active recording. The recording switche
 #: src/components/pipeline/presets/processors/openlist-connection-card.tsx:157
 msgid "The server did not answer. Links are still signed with the saved token."
 msgstr "The server did not answer. Links are still signed with the saved token."
+
+#: src/components/player/playback-state.ts:42
+msgid "The server is already converting as many videos as it can at once. Stop another one, or retry in a moment."
+msgstr "The server is already converting as many videos as it can at once. Stop another one, or retry in a moment."
 
 #: src/components/player/playback-state.ts:28
 msgid "The server rejected this source. Check the URL and, for local sources, the private network access setting."
@@ -17493,7 +17502,7 @@ msgstr "This server exposes a built-in MCP endpoint (streamable HTTP). Add it to
 msgid "This source needs custom request headers. Use Auto or Server proxy to keep those headers."
 msgstr "This source needs custom request headers. Use Auto or Server proxy to keep those headers."
 
-#: src/components/player/player-card.tsx:300
+#: src/components/player/player-card.tsx:314
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "This source needs request headers, so Direct is unavailable."
 
@@ -17552,6 +17561,30 @@ msgstr "This token is limited to the folder {rootDir}. Uploads through a token l
 #: src/components/config/engines/engines-panel.tsx:202
 msgid "This tool was not found on the server."
 msgstr "This tool was not found on the server."
+
+#: src/components/player/playback-state.ts:43
+msgid "This video is HEVC (H.265), which your browser cannot play, and the server failed to convert it. Retry, or open the video in another browser or player."
+msgstr "This video is HEVC (H.265), which your browser cannot play, and the server failed to convert it. Retry, or open the video in another browser or player."
+
+#: src/components/player/playback-state.ts:37
+msgid "This video is HEVC (H.265), which your browser cannot play. Choose an H.264 stream, or open the video in another browser or player."
+msgstr "This video is HEVC (H.265), which your browser cannot play. Choose an H.264 stream, or open the video in another browser or player."
+
+#: src/components/player/playback-state.ts:39
+msgid "This video is HEVC (H.265), which your browser cannot play. The server can convert it, but needs FFmpeg {requiredFfmpeg} or newer for this format."
+msgstr "This video is HEVC (H.265), which your browser cannot play. The server can convert it, but needs FFmpeg {requiredFfmpeg} or newer for this format."
+
+#: src/components/player/playback-state.ts:38
+msgid "This video is HEVC (H.265), which your browser cannot play. The server can convert it, but needs FFmpeg for that. Install FFmpeg on the server."
+msgstr "This video is HEVC (H.265), which your browser cannot play. The server can convert it, but needs FFmpeg for that. Install FFmpeg on the server."
+
+#: src/components/player/playback-state.ts:41
+msgid "This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg has no working H.264 encoder."
+msgstr "This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg has no working H.264 encoder."
+
+#: src/components/player/playback-state.ts:40
+msgid "This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg was built without an HEVC decoder."
+msgstr "This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg was built without an HEVC decoder."
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:231
 msgid "This will cancel all pending and running steps of this job."
@@ -17635,7 +17668,7 @@ msgstr "time-of-day timetable"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:488
 #: src/components/sessions/danmu-stats-panel.tsx:919
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:433
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:437
 msgid "Timeline"
 msgstr "Timeline"
 
@@ -18082,7 +18115,7 @@ msgstr "Try again"
 msgid "Try Again"
 msgstr "Try Again"
 
-#: src/components/player/player-card.tsx:624
+#: src/components/player/player-card.tsx:640
 msgid "Try server proxy"
 msgstr "Try server proxy"
 
@@ -18820,7 +18853,7 @@ msgctxt "danmu speed"
 msgid "Very slow"
 msgstr "Very slow"
 
-#: src/components/player/player-card.tsx:436
+#: src/components/player/player-card.tsx:301
 msgid "via server proxy"
 msgstr "via server proxy"
 
@@ -18898,7 +18931,7 @@ msgstr "Video only"
 msgid "Video or chat file"
 msgstr "Video or chat file"
 
-#: src/components/player/player-card.tsx:394
+#: src/components/player/player-card.tsx:408
 msgid "Video Player"
 msgstr "Video Player"
 

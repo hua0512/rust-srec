@@ -69,6 +69,10 @@ export interface PlayerCardProps {
   onDownload?: () => void;
   downloading?: boolean;
   onRemove?: () => void;
+  /** Opens the video in a player outside the app, offered when this one fails. */
+  onOpenExternal?: () => void;
+  /** An HLS playlist of the same recording in H.264, converted on request. */
+  h264PlaylistUrl?: string | null;
   className?: string;
   contentClassName?: string;
   settingsContent?: ReactNode;
@@ -122,6 +126,8 @@ export function PlayerCard({
   onDownload,
   downloading = false,
   onRemove,
+  onOpenExternal,
+  h264PlaylistUrl,
   className,
   settingsContent,
   contentClassName,
@@ -171,6 +177,8 @@ export function PlayerCard({
     containerRef,
     player,
     error: playbackError,
+    requiredFfmpeg,
+    converting,
     loading: playbackLoading,
     reload,
     status: playbackStatus,
@@ -186,6 +194,8 @@ export function PlayerCard({
     sourceUrl,
     connectionMode,
     streamData,
+    codec: sourceDetails?.codec,
+    h264PlaylistUrl,
     muted,
     volume,
     onVolumeChange,
@@ -287,6 +297,10 @@ export function PlayerCard({
     }
   }
   const subtitle = [creator, sourceLabel].filter(Boolean).join(' · ');
+  const notes = [
+    sourceUrl && connection === 'proxy' && i18n._(msg`via server proxy`),
+    converting && !error && i18n._(msg`converted from HEVC to H.264`),
+  ].filter(Boolean);
 
   const playbackSettings = (
     <div className="space-y-5">
@@ -424,18 +438,12 @@ export function PlayerCard({
               {i18n._(playbackStatusMessages[status])}
             </span>
           </div>
-          {(subtitle || (sourceUrl && connection === 'proxy')) && (
+          {(subtitle || notes.length > 0) && (
             <p
               className="mt-0.5 truncate text-xs text-muted-foreground"
               title={subtitle}
             >
-              {subtitle}
-              {sourceUrl && connection === 'proxy' && (
-                <>
-                  {subtitle && ' · '}
-                  <Trans>via server proxy</Trans>
-                </>
-              )}
+              {[subtitle, ...notes].filter(Boolean).join(' · ')}
             </p>
           )}
         </div>
@@ -599,7 +607,10 @@ export function PlayerCard({
                 <Trans>Playback Error</Trans>
               </p>
               <p className="max-w-xs text-xs text-white/60">
-                {i18n._(playbackErrorMessages[error])}
+                {i18n._({
+                  ...playbackErrorMessages[error],
+                  values: { requiredFfmpeg },
+                })}
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
@@ -615,7 +626,12 @@ export function PlayerCard({
                   <Trans>Refresh stream URL</Trans>
                 </Button>
               )}
-              {sourceUrl && connection === 'direct' && (
+              {onOpenExternal && (
+                <Button size="sm" variant="secondary" onClick={onOpenExternal}>
+                  <Trans>Open in player</Trans>
+                </Button>
+              )}
+              {sourceUrl && connection === 'direct' && error !== 'hevc' && (
                 <Button
                   size="sm"
                   variant="secondary"

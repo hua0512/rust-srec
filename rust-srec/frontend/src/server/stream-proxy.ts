@@ -79,6 +79,8 @@ export async function handleStreamProxyRequest(
       if (value != null) query.set(name, value);
     }
   }
+  const conversion = incoming.searchParams.get('convert');
+  if (conversion !== null) query.set('convert', conversion);
   const headers = new Headers({
     Authorization: `Bearer ${user.token.access_token}`,
   });

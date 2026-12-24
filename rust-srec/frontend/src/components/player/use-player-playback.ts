@@ -1,15 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { z } from 'zod';
 import { resolvePlayerMediaType, type PlayerMediaType } from '@/lib/media';
 import { ManagedStreamSchema } from '@/api/schemas/system';
 import { isDesktopBuild } from '@/utils/desktop';
 import { BASE_URL } from '@/utils/env';
-import { streamProxyUrl, type StreamProxyTarget } from '@/lib/url';
+import {
+  streamProxyUrl,
+  withoutSessionToken,
+  type StreamProxyTarget,
+} from '@/lib/url';
 import { cssColorToHex } from '@/lib/theme-css';
 import { usePinnedSessionUrl } from '@/hooks/use-pinned-session-url';
 import { getDesktopAccessToken } from '@/utils/session';
 import { MpegtsPlaybackController } from './mpegts-playback';
 import { resolveStreamUrl } from './resolve-stream';
-import { hlsPlaybackConfig, type PlaybackPreset } from './playback-presets';
+import {
+  convertedHlsConfig,
+  hlsPlaybackConfig,
+  type PlaybackPreset,
+} from './playback-presets';
+import { isHevcCodec, isHevcSupported } from './hevc-support';
+import { explainConversionFailure } from './hevc-conversion';
 import {
   readPlaybackStatistics,
   type PlaybackStatistics,
@@ -31,6 +42,14 @@ type ArtplayerMediaType = NonNullable<ArtplayerOptions['type']>;
 type HlsInstance = InstanceType<(typeof import('hls.js'))['default']>;
 
 const FALLBACK_PLAYER_THEME = '#3b82f6';
+
+/** What mpegts.js adds to an error; `code` is the status of an HTTP error. */
+const MpegtsErrorInfoSchema = z
+  .object({
+    code: z.number().optional().catch(undefined),
+    msg: z.string().optional().catch(undefined),
+  })
+  .catch({});
 
 function resolvePlayerThemeColor(): string {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -88,6 +107,10 @@ export interface UsePlayerPlaybackOptions {
   headers?: Record<string, string>;
   title?: string;
   streamData?: unknown;
+  /** The video codec, when the source names it. */
+  codec?: string;
+  /** An HLS playlist of the same recording in H.264, converted on request. */
+  h264PlaylistUrl?: string | null;
   muted: boolean;
   volume: number;
   onVolumeChange?: (volume: number) => void;
@@ -105,6 +128,8 @@ export interface BuildPlaybackUrlOptions
   extends PlaybackSource, StreamProxyTarget {
   sourceUrl?: string;
   connectionMode?: ConnectionMode;
+  /** Has the server convert the stream, which must be live FLV, to H.264. */
+  convertToH264?: boolean;
 }
 
 function clampSeekTarget(
@@ -153,6 +178,14 @@ function applySeekToPlayer(
   return true;
 }
 
+/** The text an engine received, which it keeps only for playlists. */
+function responseText(request: unknown): string | undefined {
+  return request instanceof XMLHttpRequest &&
+    (request.responseType === '' || request.responseType === 'text')
+    ? request.responseText
+    : undefined;
+}
+
 function getArtplayerType(mediaType: PlayerMediaType): ArtplayerMediaType {
   switch (mediaType) {
     case 'hls':
@@ -181,6 +214,7 @@ export function buildPlaybackUrl({
   connectionMode = 'auto',
   sourceUrl,
   playback,
+  convertToH264 = false,
   ...target
 }: BuildPlaybackUrlOptions): string {
   let query: URLSearchParams;
@@ -197,7 +231,11 @@ export function buildPlaybackUrl({
     if (connectionMode === 'direct' && hasHeaders) {
       throw new PlaybackConfigurationError('headers');
     }
-    if (effectiveConnection(connectionMode, headers) === 'direct') return url;
+    if (
+      effectiveConnection(connectionMode, headers) === 'direct' &&
+      !convertToH264
+    )
+      return url;
 
     query = new URLSearchParams({
       url,
@@ -205,6 +243,7 @@ export function buildPlaybackUrl({
     });
     if (sourceUrl) query.set('source_url', sourceUrl);
   }
+  if (convertToH264) query.set('convert', 'h264');
   const proxied = streamProxyUrl(query, target);
   if (proxied === null) throw new PlaybackConfigurationError('session');
   return proxied;
@@ -308,6 +347,8 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     headers,
     title,
     streamData,
+    codec,
+    h264PlaylistUrl,
     muted,
     volume,
     onVolumeChange,
@@ -341,8 +382,15 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
   const appliedSeekRequestIdRef = useRef<number | null>(null);
   /** The last position played, kept while a failed player resets its own. */
   const positionRef = useRef(0);
-  const resumeRef = useRef<{ url: string; timeSecs: number } | null>(null);
+  const resumeRef = useRef<{ source: string; timeSecs: number } | null>(null);
   const [error, setError] = useState<PlaybackError | null>(null);
+  const [requiredFfmpeg, setRequiredFfmpeg] = useState<string | null>(null);
+  /** What was found out about a source when its video did not show. */
+  const [hevcCheck, setHevcCheck] = useState<{
+    source: string;
+    /** A `guess` rests on nothing but the missing picture. */
+    verdict: 'hevc' | 'guess' | 'other';
+  } | null>(null);
   const [status, setStatus] = useState<PlaybackStatus>('connecting');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -365,19 +413,46 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     streamData,
     reloadKey,
   });
+  const sourceMediaType = source
+    ? resolvePlayerMediaType(mediaType, source.url, title)
+    : null;
+  const sourceKey = withoutSessionToken(url);
+  const verdict = hevcCheck?.source === sourceKey ? hevcCheck.verdict : null;
+  const isLiveFlv = isLive && sourceMediaType === 'flv';
+  const conversion = isLiveFlv
+    ? 'live'
+    : !isLive && h264PlaylistUrl
+      ? 'recording'
+      : null;
+  // A codec that the source names is only trusted where the conversion takes
+  // any codec. Elsewhere the player finds out.
+  const undecodable =
+    verdict === null
+      ? isLiveFlv && isHevcCodec(codec) && !isHevcSupported()
+      : verdict !== 'other';
+  const converting = undecodable ? conversion : null;
+  const resolvedMediaType =
+    converting === 'recording' ? 'hls' : sourceMediaType;
+
   const desktopBuild = isDesktopBuild();
   const desktopToken = desktopBuild ? getDesktopAccessToken() : null;
-  const connection = source?.playback
-    ? 'proxy'
-    : effectiveConnection(connectionMode, source?.headers ?? headers);
+  const connection =
+    source?.playback || converting === 'live'
+      ? 'proxy'
+      : effectiveConnection(connectionMode, source?.headers ?? headers);
   let currentPlayUrl: string | null = null;
   let configurationError: PlaybackError | null = null;
-  if (source) {
+  if (undecodable && !converting) {
+    configurationError = 'hevc';
+  } else if (converting === 'recording') {
+    currentPlayUrl = h264PlaylistUrl ?? null;
+  } else if (source) {
     try {
       currentPlayUrl = buildPlaybackUrl({
         ...source,
         sourceUrl: sourceUrl ?? (streamData ? title : undefined),
         connectionMode,
+        convertToH264: converting === 'live',
         desktopBuild,
         desktopToken,
         baseUrl: BASE_URL,
@@ -395,24 +470,20 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
   const tokenRanOut =
     (error === 'network' || error === 'authentication') &&
     playUrl !== currentPlayUrl;
-  const resolvedMediaType = source
-    ? resolvePlayerMediaType(mediaType, source.url, title)
-    : null;
 
   const reload = useCallback(() => {
     setError(null);
     setStatus('connecting');
+    // Without a conversion there is only the original to try again.
+    if (!converting) setHevcCheck(null);
     setReloadKey((current) => current + 1);
-  }, []);
+  }, [converting]);
 
   useEffect(() => {
     if (!tokenRanOut || !currentPlayUrl) return;
-    resumeRef.current = {
-      url: currentPlayUrl,
-      timeSecs: positionRef.current,
-    };
+    resumeRef.current = { source: sourceKey, timeSecs: positionRef.current };
     reload();
-  }, [tokenRanOut, currentPlayUrl, reload]);
+  }, [tokenRanOut, currentPlayUrl, sourceKey, reload]);
 
   useEffect(() => {
     if (!resolving) return;
@@ -464,9 +535,63 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     let hls: HlsInstance | null = null;
     let mpegtsController: MpegtsPlaybackController | null = null;
     const resumeSecs =
-      resumeRef.current?.url === playUrl ? resumeRef.current.timeSecs : null;
+      resumeRef.current?.source === sourceKey
+        ? resumeRef.current.timeSecs
+        : null;
     resumeRef.current = null;
     positionRef.current = resumeSecs ?? 0;
+
+    /** Goes on with the original or the converted video, where this one is. */
+    const switchVideo = (found: 'hevc' | 'guess' | 'other') => {
+      const timeSecs = art?.video.currentTime || positionRef.current;
+      resumeRef.current = timeSecs > 0 ? { source: sourceKey, timeSecs } : null;
+      setHevcCheck({ source: sourceKey, verdict: found });
+    };
+    /** Leaves a video that cannot be shown, unless that was tried before. */
+    const leaveOriginal = (found: 'hevc' | 'guess') => {
+      if (disposed || verdict !== null || converting || isHevcSupported())
+        return false;
+      switchVideo(found);
+      return true;
+    };
+    const reportVideoCodec = (videoCodec: string | undefined) =>
+      isHevcCodec(videoCodec) && leaveOriginal('hevc');
+    /**
+     * Without a codec name only the server can tell whether a video without a
+     * picture is HEVC. It converts nothing else.
+     */
+    const guessHevc = () =>
+      conversion === 'recording' && leaveOriginal('guess');
+    const mayBeHevc = (error: PlaybackError) =>
+      (error === 'media' || error === 'unsupported') && guessHevc();
+    let confirmed = verdict !== 'guess';
+
+    /** `body` is what the server answered, when the engine hands it out. */
+    const reportError = (type: string, code?: number, body?: string) => {
+      if (disposed) return;
+      const fallback = classifyPlaybackError(
+        type,
+        code,
+        connection === 'proxy',
+      );
+      if (!converting) {
+        if (!mayBeHevc(fallback)) setError(fallback);
+        return;
+      }
+      if (
+        converting === 'recording' &&
+        (code === 422 || (code === 500 && !confirmed))
+      ) {
+        // Something other than the codec may keep the picture away.
+        switchVideo('other');
+        return;
+      }
+      void explainConversionFailure(code, body).then((failure) => {
+        if (disposed) return;
+        setRequiredFfmpeg(failure?.requiredFfmpeg ?? null);
+        setError(failure?.error ?? fallback);
+      });
+    };
 
     const destroySession = () => {
       statisticsReader.current = null;
@@ -530,20 +655,34 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
             setSupportsLivePresets(isLive);
             options.customType = {
               m3u8: (video: HTMLVideoElement, sourceUrl: string) => {
-                hls = new Hls(hlsPlaybackConfig(isLive, activePreset));
+                hls = new Hls({
+                  ...hlsPlaybackConfig(isLive, activePreset),
+                  ...(converting && convertedHlsConfig),
+                });
                 hls.loadSource(sourceUrl);
                 hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                  // The server has a playlist only for HEVC.
+                  confirmed = true;
+                });
+                hls.on(Hls.Events.BUFFER_CODECS, (_event, data) => {
+                  reportVideoCodec((data.video ?? data.audiovideo)?.codec);
+                });
                 hls.on(Hls.Events.ERROR, (_event, data) => {
-                  if (!disposed && data.fatal) {
-                    setError(
-                      classifyPlaybackError(
-                        data.type,
-                        data.response?.code,
-                        connection === 'proxy',
-                      ),
-                    );
-                    setStatus('ready');
-                  }
+                  if (disposed || !data.fatal) return;
+                  // Names the codecs of a playlist that offers no other.
+                  if (
+                    data.details ===
+                      Hls.ErrorDetails.MANIFEST_INCOMPATIBLE_CODECS_ERROR &&
+                    reportVideoCodec(data.reason)
+                  )
+                    return;
+                  reportError(
+                    data.type,
+                    data.response?.code,
+                    responseText(data.networkDetails),
+                  );
+                  setStatus('ready');
                 });
               },
             };
@@ -578,23 +717,13 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
                       : 'playing',
                 );
             },
+            onVideoCodec: reportVideoCodec,
             onError: ({ type, details, data }) => {
-              if (!disposed) {
-                const code =
-                  data &&
-                  typeof data === 'object' &&
-                  'code' in data &&
-                  typeof data.code === 'number'
-                    ? data.code
-                    : undefined;
-                setError(
-                  classifyPlaybackError(
-                    `${type} ${details}`,
-                    code,
-                    connection === 'proxy',
-                  ),
-                );
-              }
+              // Browsers name the type they refuse, which comes before the
+              // engine knows enough to report the codec.
+              const { code, msg } = MpegtsErrorInfoSchema.parse(data);
+              if (reportVideoCodec(msg)) return;
+              reportError(`${type} ${details}`, code);
             },
             onStalled: () => {
               if (!disposed) {
@@ -664,21 +793,26 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
             applyInitialSeek();
           }
         });
+        // Artplayer loads the source again before it emits `error`, and that
+        // clears the error of the media element.
+        let mediaErrorCode: number | undefined;
+        createdArt.on('video:error', () => {
+          mediaErrorCode = createdArt.video.error?.code;
+        });
         createdArt.on('error', (playerError: Error) => {
           if (disposed) return;
           mpegtsController?.cancelSeekRecovery();
-          const mediaError = createdArt.video.error;
-          setError(
-            (current) =>
-              current ??
-              (mediaError?.code === 4
-                ? 'unsupported'
-                : mediaError?.code === 3
-                  ? 'media'
-                  : mediaError?.code === 2
-                    ? 'network'
-                    : classifyPlaybackError(playerError?.name ?? 'unknown')),
-          );
+          const code = mediaErrorCode;
+          const reason =
+            code === 4
+              ? 'unsupported'
+              : code === 3
+                ? 'media'
+                : code === 2
+                  ? 'network'
+                  : classifyPlaybackError(playerError?.name ?? 'unknown');
+          if (mayBeHevc(reason)) return;
+          setError((current) => current ?? reason);
           setStatus('ready');
         });
         createdArt.on('video:volumechange', () => {
@@ -691,7 +825,19 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
           setStatus(nextStatus);
           if (nextStatus === 'playing') setError(null);
         };
-        createdArt.on('video:playing', () => updateStatus('playing'));
+        createdArt.on('video:playing', () => {
+          // A browser plays the sound of a video it cannot decode. Engines
+          // tell the codec themselves, and also when a stream is only sound.
+          if (
+            !hls &&
+            !mpegtsController &&
+            resolvedMediaType !== 'audio' &&
+            createdArt.video.videoWidth === 0 &&
+            guessHevc()
+          )
+            return;
+          updateStatus('playing');
+        });
         createdArt.on('video:waiting', () => updateStatus('buffering'));
         createdArt.on('video:stalled', () => {
           if (!createdArt.video.paused && createdArt.video.readyState < 3)
@@ -734,6 +880,10 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     };
   }, [
     playUrl,
+    sourceKey,
+    verdict,
+    conversion,
+    converting,
     resolvedMediaType,
     isLive,
     mediaDurationSecs,
@@ -757,6 +907,8 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     containerRef,
     player,
     error: playbackError,
+    requiredFfmpeg,
+    converting: converting !== null,
     loading,
     reload,
     status: playbackStatus,
