@@ -582,13 +582,7 @@ function SessionDetailPage() {
               {playingOutput?.file_path.split(/[/\\]/).pop()}
             </DialogDescription>
           </DialogHeader>
-          <div
-            className={
-              isDanmuXml
-                ? 'w-full flex items-center justify-center'
-                : 'flex min-w-0 w-full flex-col'
-            }
-          >
+          <div className="flex min-w-0 w-full flex-col">
             {playingOutput &&
               (isDanmuXml ? (
                 <DanmuViewer

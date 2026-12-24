@@ -188,7 +188,10 @@ export function DanmuViewer({ url, title }: DanmuViewerProps) {
   );
 
   return (
-    <Card className="h-[85vh] md:h-[600px] w-full overflow-hidden">
+    <Card
+      surface="solid"
+      className="h-[85vh] md:h-[600px] w-full overflow-hidden"
+    >
       {/* Header */}
       <header className="flex items-center p-4 border-b bg-muted/30 gap-4 shrink-0 h-16 w-full">
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary shrink-0 border border-primary/20">

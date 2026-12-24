@@ -57,4 +57,5 @@
 
 - Fixed the recording player dialog on **Sessions** opening too narrow, hiding its close button and clipping player controls in shorter browser windows. The dialog now opens at full player width with a visible close button and fits the video frame inside shorter windows.
 - Fixed recordings and downloads with `#` in their file name, usually from a stream title such as `Ranked #3`, having no play button in the web interface or the desktop app.
+- Fixed the chat file viewer on **Sessions** cutting off its search box and filter button on phones when the file name is long, and the page behind it showing through the messages.
 - Fixed AcFun streamers being shown without their profile picture.
