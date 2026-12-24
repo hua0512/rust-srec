@@ -1,7 +1,7 @@
 import { clearDesktopClientSessionFn, logoutFn } from '@/server/functions/auth';
-import { isDesktopBuild } from '@/utils/desktop';
 import { getDesktopBackendMode } from '@/utils/session-storage';
-import { isTauriRuntime } from '@/utils/tauri';
+
+import { invokeDesktop } from './bridge';
 
 // An unreachable server must not hold up the switch, so the sign-out request
 // gets this long before the switch goes ahead without it.
@@ -28,13 +28,6 @@ export async function endDesktopBackendSession(): Promise<void> {
 }
 
 export async function switchDesktopToLocalBackend(): Promise<void> {
-  if (!isDesktopBuild() || !isTauriRuntime()) {
-    throw new Error(
-      'Switching to the local backend is only available in the desktop app.',
-    );
-  }
-
   await endDesktopBackendSession();
-  const { invoke } = await import('@tauri-apps/api/core');
-  await invoke('switch_to_local_backend');
+  await invokeDesktop('switch_to_local_backend');
 }

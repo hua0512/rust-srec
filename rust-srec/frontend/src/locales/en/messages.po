@@ -426,6 +426,10 @@ msgstr "{0}h {1}m"
 msgid "{activeCount, plural, one {# active download} other {# active downloads}}"
 msgstr "{activeCount, plural, one {# active download} other {# active downloads}}"
 
+#: src/desktop/closing-overlay.tsx:53
+msgid "{activeRecordings, plural, one {# recording is saved before the recorder closes.} other {# recordings are saved before the recorder closes.}}"
+msgstr "{activeRecordings, plural, one {# recording is saved before the recorder closes.} other {# recordings are saved before the recorder closes.}}"
+
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:922
 msgid "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 msgstr "{activeUploads, plural, one {# active upload} other {# active uploads}}"
@@ -728,7 +732,7 @@ msgstr "{tags} tags"
 msgid "{tool} was not found on the server, so this step will fail."
 msgstr "{tool} was not found on the server, so this step will fail."
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:424
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:427
 msgid "{totalDownloads, plural, one {# download} other {# downloads}}"
 msgstr "{totalDownloads, plural, one {# download} other {# downloads}}"
 
@@ -1142,11 +1146,11 @@ msgid "Action required"
 msgstr "Action required"
 
 #: src/components/config/license/license-panel.tsx:649
-#: src/desktop/desktop-license-deep-link-listener.tsx:334
+#: src/desktop/desktop-license-deep-link-listener.tsx:319
 msgid "Activate license"
 msgstr "Activate license"
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:253
+#: src/desktop/desktop-license-deep-link-listener.tsx:238
 msgid "Activate license?"
 msgstr "Activate license?"
 
@@ -1158,7 +1162,7 @@ msgstr "Activate license?"
 msgid "Active"
 msgstr "Active"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:453
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:456
 msgctxt "downloads"
 msgid "Active"
 msgstr "Active"
@@ -1520,7 +1524,7 @@ msgstr "Advanced scheduling"
 msgid "Advanced Settings"
 msgstr "Advanced Settings"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:283
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:282
 msgid "After the browser confirms authorization succeeded, click <0>Complete login</0> below."
 msgstr "After the browser confirms authorization succeeded, click <0>Complete login</0> below."
 
@@ -1563,15 +1567,15 @@ msgstr "Aliyun Drive folder path. Supports placeholders: {PLACEHOLDER_TOKENS} an
 msgid "Aliyun Drive folder the files are uploaded into. Defaults to the drive root when empty."
 msgstr "Aliyun Drive folder the files are uploaded into. Defaults to the drive root when empty."
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:241
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:240
 msgid "Aliyun Drive Login"
 msgstr "Aliyun Drive Login"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:185
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:184
 msgid "Aliyun Drive login did not complete"
 msgstr "Aliyun Drive login did not complete"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:196
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:195
 msgid "Aliyun Drive login failed"
 msgstr "Aliyun Drive login failed"
 
@@ -1597,7 +1601,7 @@ msgstr "Aliyunpan Executable (Optional)"
 #: src/components/pipeline/workflows/step-library.tsx:143
 #: src/lib/priority.ts:73
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:653
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:350
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:353
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:183
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:90
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:285
@@ -1696,7 +1700,7 @@ msgstr "Also delete files from disk"
 msgid "Also delete files made under Part + chat ready"
 msgstr "Also delete files made under Part + chat ready"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:634
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:637
 msgid "Also delete files on disk"
 msgstr "Also delete files on disk"
 
@@ -1752,15 +1756,15 @@ msgstr "An encryption key already exists for this account"
 msgid "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 msgstr "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:267
+#: src/desktop/desktop-license-deep-link-listener.tsx:252
 msgid "An external link requested activating a license on this instance. Confirm only if you opened this link yourself."
 msgstr "An external link requested activating a license on this instance. Confirm only if you opened this link yourself."
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:261
+#: src/desktop/desktop-license-deep-link-listener.tsx:246
 msgid "An external link requested replacing the license currently installed on this instance. Confirm only if you opened this link yourself."
 msgstr "An external link requested replacing the license currently installed on this instance. Confirm only if you opened this link yourself."
 
-#: src/main.desktop.tsx:85
+#: src/main.desktop.tsx:45
 msgid "An unexpected error occurred"
 msgstr "An unexpected error occurred"
 
@@ -2018,7 +2022,7 @@ msgstr "Asia"
 msgid "Asia route is not available yet"
 msgstr "Asia route is not available yet"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:687
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:669
 msgid "Ask for confirmation before quitting when recordings are currently in progress."
 msgstr "Ask for confirmation before quitting when recordings are currently in progress."
 
@@ -2177,15 +2181,15 @@ msgstr "Auth Type"
 msgid "Authentication"
 msgstr "Authentication"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:294
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:293
 msgid "Authorization link"
 msgstr "Authorization link"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:225
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:224
 msgid "Authorization link copied"
 msgstr "Authorization link copied"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:244
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:243
 msgid "Authorize in your browser using the link below, then return here and confirm to save the OAuth session in aliyunpan's config directory on the server."
 msgstr "Authorize in your browser using the link below, then return here and confirm to save the OAuth session in aliyunpan's config directory on the server."
 
@@ -2283,7 +2287,7 @@ msgstr "Automatic (match the site)"
 msgid "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 msgstr "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 
-#: src/routes/_public/login.lazy.tsx:273
+#: src/routes/_public/login.lazy.tsx:268
 msgid "Automatic sign-in failed"
 msgstr "Automatic sign-in failed"
 
@@ -2291,7 +2295,7 @@ msgstr "Automatic sign-in failed"
 msgid "Automatically generate a thumbnail for the first segment of each recording."
 msgstr "Automatically generate a thumbnail for the first segment of each recording."
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:583
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:565
 msgid "Automatically start Rust-Srec when you sign in to your computer."
 msgstr "Automatically start Rust-Srec when you sign in to your computer."
 
@@ -2562,7 +2566,7 @@ msgid "Batch parse error: {0}"
 msgstr "Batch parse error: {0}"
 
 #: src/components/player/url-input-form.tsx:314
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:441
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:444
 msgid "Batch URLs"
 msgstr "Batch URLs"
 
@@ -2901,7 +2905,7 @@ msgstr "Bytes"
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:63
 #: src/components/pipeline/presets/editor/preset-hero.tsx:385
 #: src/components/pipeline/presets/preset-card.tsx:142
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:380
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:379
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:238
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:262
 #: src/components/pipeline/recipes/save-as-recipe-dialog.tsx:142
@@ -2913,10 +2917,10 @@ msgstr "Bytes"
 #: src/components/proxies/proxy-editor-dialog.tsx:358
 #: src/components/shared/confirm-dialog.tsx:54
 #: src/components/streamers/add-streamer-step.tsx:155
-#: src/desktop/desktop-license-deep-link-listener.tsx:312
+#: src/desktop/desktop-license-deep-link-listener.tsx:297
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:522
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:250
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:653
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:656
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:193
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:200
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:385
@@ -2949,14 +2953,14 @@ msgstr "Cancel this upload?"
 msgid "Cancel upload"
 msgstr "Cancel upload"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:225
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:228
 msgid "Cancellation requested"
 msgstr "Cancellation requested"
 
 #: src/components/downloads/download-card.tsx:185
 #: src/components/pipeline/status-config.ts:185
 #: src/components/streamers/detail/current-recording.tsx:61
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:380
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:383
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:105
 msgid "Cancelled"
 msgstr "Cancelled"
@@ -3494,7 +3498,7 @@ msgid "Clear date range"
 msgstr "Clear date range"
 
 #: src/components/pipeline/presets/processors/processor-form-context.tsx:408
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:565
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:568
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:328
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:329
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:385
@@ -3592,7 +3596,7 @@ msgstr "Cloning..."
 msgid "Close"
 msgstr "Close"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:615
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:597
 msgid "Close button hides to tray"
 msgstr "Close button hides to tray"
 
@@ -3612,6 +3616,10 @@ msgstr "Closest to a bandwidth"
 #: src/components/config/engines/forms/mesio-sections.tsx:233
 msgid "Closest to bitrate"
 msgstr "Closest to bitrate"
+
+#: src/desktop/closing-overlay.tsx:45
+msgid "Closing the recorder…"
+msgstr "Closing the recorder…"
 
 #: src/components/pipeline/preset-summary.ts:249
 msgctxt "io chip"
@@ -3779,7 +3787,7 @@ msgstr "Compare by checksum"
 msgid "Compare existing files by hash instead of size and modification time (--checksum)."
 msgstr "Compare existing files by hash instead of size and modification time (--checksum)."
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:395
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:394
 msgid "Complete login"
 msgstr "Complete login"
 
@@ -3795,8 +3803,8 @@ msgstr "completed"
 #: src/components/downloads/download-card.tsx:171
 #: src/components/pipeline/status-config.ts:179
 #: src/components/streamers/detail/current-recording.tsx:59
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:368
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:473
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:371
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:476
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:281
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:599
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:99
@@ -3979,7 +3987,7 @@ msgstr "Configure where and how you receive notifications."
 msgid "Configured Events"
 msgstr "Configured Events"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:685
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:667
 msgid "Confirm before quitting during recordings"
 msgstr "Confirm before quitting during recordings"
 
@@ -4128,11 +4136,11 @@ msgstr "Container override applies to FFmpeg engines. Mesio writes the native st
 msgid "Context"
 msgstr "Context"
 
-#: src/routes/_public/login.lazy.tsx:366
+#: src/routes/_public/login.lazy.tsx:361
 msgid "Continue without password"
 msgstr "Continue without password"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:571
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:553
 msgid "Control how Rust-Srec launches and behaves in the system tray."
 msgstr "Control how Rust-Srec launches and behaves in the system tray."
 
@@ -4266,7 +4274,7 @@ msgstr "Copy address"
 msgid "Copy API key"
 msgstr "Copy API key"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:321
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:320
 msgid "Copy authorization link"
 msgstr "Copy authorization link"
 
@@ -4383,7 +4391,7 @@ msgstr "Could not connect to the server."
 msgid "Could not connect to the server. Please check your connection."
 msgstr "Could not connect to the server. Please check your connection."
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:232
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:231
 msgid "Could not copy authorization link"
 msgstr "Could not copy authorization link"
 
@@ -4432,7 +4440,7 @@ msgstr "Could not load presets: {0}"
 msgid "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 msgstr "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:295
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:298
 msgid "Could not open in external player"
 msgstr "Could not open in external player"
 
@@ -4448,7 +4456,7 @@ msgstr "Could not read the storage quota."
 msgid "Could not request lossless cutting. Refresh the recording status and try again."
 msgstr "Could not request lossless cutting. Refresh the recording status and try again."
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:269
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:272
 msgid "Could not show the file in folder"
 msgstr "Could not show the file in folder"
 
@@ -4744,7 +4752,7 @@ msgstr "CUDA (NVIDIA)"
 msgid "Current Filter Directive"
 msgstr "Current Filter Directive"
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:289
+#: src/desktop/desktop-license-deep-link-listener.tsx:274
 msgctxt "license-deep-link"
 msgid "Current license"
 msgstr "Current license"
@@ -4967,7 +4975,7 @@ msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "Dark"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:745
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:727
 msgid "Data Folder"
 msgstr "Data Folder"
 
@@ -5194,7 +5202,7 @@ msgstr "Delay between the re-checks used to confirm a streamer has really gone o
 #: src/components/shared/confirm-dialog.tsx:66
 #: src/components/streamers/card/stream-actions-menu.tsx:125
 #: src/lib/processors.ts:38
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:670
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:673
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:249
 msgid "Delete"
 msgstr "Delete"
@@ -5237,7 +5245,7 @@ msgstr "Delete cloud backup"
 msgid "Delete cloud backup?"
 msgstr "Delete cloud backup?"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:621
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:624
 msgid "Delete Download"
 msgstr "Delete Download"
 
@@ -5520,7 +5528,7 @@ msgstr "Deselect All"
 #: src/components/layout/page-breadcrumb.tsx:84
 #: src/components/sidebar/settings-menu.tsx:154
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:191
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:521
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:503
 msgid "Desktop"
 msgstr "Desktop"
 
@@ -5919,7 +5927,7 @@ msgstr "Douyu UHD rate"
 #: src/components/config/engines/forms/mesio-sections.tsx:163
 #: src/components/sessions/recordings-tab.tsx:207
 #: src/components/streamers/progress-indicator.tsx:84
-#: src/desktop/desktop-update-listener.tsx:47
+#: src/desktop/desktop-update-listener.tsx:40
 msgid "Download"
 msgstr "Download"
 
@@ -5930,7 +5938,7 @@ msgstr "Download .txt"
 
 #: src/components/layout/page-breadcrumb.tsx:76
 #: src/lib/menu-list.ts:55
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:402
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:405
 msgid "Download a link"
 msgstr "Download a link"
 
@@ -5948,7 +5956,7 @@ msgid "Download all logs of {0} as a zip"
 msgstr "Download all logs of {0} as a zip"
 
 #. placeholder {0}: res.files_deleted
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:240
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:243
 msgid "Download and {0} file(s) deleted"
 msgstr "Download and {0} file(s) deleted"
 
@@ -5957,7 +5965,7 @@ msgstr "Download and {0} file(s) deleted"
 msgid "Download Concurrency"
 msgstr "Download Concurrency"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:243
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:246
 msgid "Download deleted"
 msgstr "Download deleted"
 
@@ -5976,7 +5984,7 @@ msgid "Download engines (FFmpeg, Streamlink, Mesio)"
 msgstr "Download engines (FFmpeg, Streamlink, Mesio)"
 
 #. placeholder {0}: errorMessage(error, fallback)
-#: src/lib/save-file.ts:195
+#: src/lib/save-file.ts:192
 msgid "Download failed: {0}"
 msgstr "Download failed: {0}"
 
@@ -5999,7 +6007,7 @@ msgstr "Download Retry Policy"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:138
 #: src/components/downloads/quick-download-bar.tsx:301
-#: src/lib/save-file.ts:187
+#: src/lib/save-file.ts:184
 #: src/routes/_authed/_dashboard/player/index.lazy.tsx:401
 msgid "Download started"
 msgstr "Download started"
@@ -6020,11 +6028,11 @@ msgstr "Downloaded bytes between progress updates. 0 updates on every chunk."
 
 #: src/components/downloads/download-card.tsx:164
 #: src/components/streamers/detail/current-recording.tsx:57
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:356
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:359
 msgid "Downloading"
 msgstr "Downloading"
 
-#: src/lib/save-file.ts:181
+#: src/lib/save-file.ts:178
 msgid "Downloading..."
 msgstr "Downloading..."
 
@@ -6654,7 +6662,7 @@ msgstr "Enter the new credentials in full. Token and login fields left empty are
 msgid "Enter the server URL."
 msgstr "Enter the server URL."
 
-#: src/routes/_public/login.lazy.tsx:134
+#: src/routes/_public/login.lazy.tsx:129
 msgid "Enter your credentials to access your account"
 msgstr "Enter your credentials to access your account"
 
@@ -6662,7 +6670,7 @@ msgstr "Enter your credentials to access your account"
 msgid "Enter your existing sync passphrase"
 msgstr "Enter your existing sync passphrase"
 
-#: src/routes/_public/login.lazy.tsx:295
+#: src/routes/_public/login.lazy.tsx:290
 msgid "Enter your username"
 msgstr "Enter your username"
 
@@ -6875,7 +6883,7 @@ msgid "Expires"
 msgstr "Expires"
 
 #. placeholder {0}: formatCountdown(remainingMs)
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:305
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:304
 msgid "Expires in {0}"
 msgstr "Expires in {0}"
 
@@ -6999,8 +7007,8 @@ msgstr "failed"
 #: src/components/pipeline/status-config.ts:181
 #: src/components/streamers/detail/current-recording.tsx:60
 #: src/components/upload-status-indicator.tsx:413
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:374
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:482
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:377
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:485
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:102
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:432
 msgid "Failed"
@@ -7024,7 +7032,7 @@ msgstr "Failed manifest refreshes in a row before the recording fails."
 msgid "Failed steps retry initiated"
 msgstr "Failed steps retry initiated"
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:207
+#: src/desktop/desktop-license-deep-link-listener.tsx:192
 msgid "Failed to activate license"
 msgstr "Failed to activate license"
 
@@ -7133,7 +7141,7 @@ msgstr "Failed to delete channel"
 msgid "Failed to delete cloud backup"
 msgstr "Failed to delete cloud backup"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:249
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:252
 msgid "Failed to delete download"
 msgstr "Failed to delete download"
 
@@ -7246,11 +7254,11 @@ msgstr "Failed to load cloud backups"
 msgid "Failed to load content"
 msgstr "Failed to load content"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:534
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:516
 msgid "Failed to load desktop settings"
 msgstr "Failed to load desktop settings"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:521
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:524
 msgid "Failed to load downloads"
 msgstr "Failed to load downloads"
 
@@ -7276,7 +7284,7 @@ msgstr "Failed to load jobs"
 
 #: src/components/config/license/license-panel.tsx:294
 #: src/components/config/license/license-panel.tsx:334
-#: src/desktop/desktop-license-deep-link-listener.tsx:139
+#: src/desktop/desktop-license-deep-link-listener.tsx:137
 msgid "Failed to load license status"
 msgstr "Failed to load license status"
 
@@ -7336,7 +7344,7 @@ msgid "Failed to load workflows"
 msgstr "Failed to load workflows"
 
 #: src/components/config/shared/desktop-path-input.tsx:92
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:499
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:481
 msgid "Failed to open folder"
 msgstr "Failed to open folder"
 
@@ -7345,7 +7353,7 @@ msgid "Failed to open path picker"
 msgstr "Failed to open path picker"
 
 #: src/components/config/desktop/updates-card.tsx:73
-#: src/desktop/desktop-update-listener.tsx:52
+#: src/desktop/desktop-update-listener.tsx:45
 msgid "Failed to open the release page."
 msgstr "Failed to open the release page."
 
@@ -7458,15 +7466,15 @@ msgstr "Failed to save recipe: {0}"
 msgid "Failed to send test notification"
 msgstr "Failed to send test notification"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:449
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:431
 msgid "Failed to set the password"
 msgstr "Failed to set the password"
 
-#: src/desktop/desktop-update-listener.tsx:67
+#: src/desktop/desktop-update-listener.tsx:60
 msgid "Failed to skip this update version."
 msgstr "Failed to skip this update version."
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:132
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:131
 msgid "Failed to start Aliyun Drive login"
 msgstr "Failed to start Aliyun Drive login"
 
@@ -7479,7 +7487,7 @@ msgstr "Failed to start batch downloads"
 msgid "Failed to start download"
 msgstr "Failed to start download"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:228
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:231
 msgid "Failed to stop download"
 msgstr "Failed to stop download"
 
@@ -7488,7 +7496,7 @@ msgstr "Failed to stop download"
 msgid "Failed to switch Aliyun Drive space"
 msgstr "Failed to switch Aliyun Drive space"
 
-#: src/routes/_public/login.lazy.tsx:166
+#: src/routes/_public/login.lazy.tsx:161
 msgid "Failed to switch to local backend"
 msgstr "Failed to switch to local backend"
 
@@ -7500,7 +7508,7 @@ msgstr "Failed to update channel"
 msgid "Failed to update cloud backup settings"
 msgstr "Failed to update cloud backup settings"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:368
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:350
 msgid "Failed to update desktop setting"
 msgstr "Failed to update desktop setting"
 
@@ -7512,7 +7520,7 @@ msgstr "Failed to update engine"
 msgid "Failed to update filter"
 msgstr "Failed to update filter"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:427
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:409
 msgid "Failed to update launch at login setting"
 msgstr "Failed to update launch at login setting"
 
@@ -7869,10 +7877,6 @@ msgstr "Filters"
 msgid "Finalizing recording file..."
 msgstr "Finalizing recording file..."
 
-#: src/desktop/desktop-shutdown-listener.tsx:125
-msgid "Finalizing recordings before exit…"
-msgstr "Finalizing recordings before exit…"
-
 #: src/components/streamers/card/lossless-cut-action.tsx:170
 #: src/lib/job-progress.ts:27
 msgid "Finalizing..."
@@ -7885,6 +7889,10 @@ msgstr "Fine-tune accent tokens or override the active theme's corner radius."
 #: src/components/streamers/card/lossless-cut-action.tsx:123
 msgid "Finish this file and continue recording at the next safe boundary."
 msgstr "Finish this file and continue recording at the next safe boundary."
+
+#: src/desktop/closing-overlay.tsx:43
+msgid "Finishing recordings…"
+msgstr "Finishing recordings…"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:301
 msgid "First device · Create encryption key"
@@ -8283,7 +8291,7 @@ msgstr "Generate a thumbnail image from the video at 10 seconds (320px width)."
 msgid "Generate multiple preview images at different timestamps for a gallery view."
 msgstr "Generate multiple preview images at different timestamps for a gallery view."
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:366
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:365
 msgid "Generate new link"
 msgstr "Generate new link"
 
@@ -8291,7 +8299,7 @@ msgstr "Generate new link"
 msgid "Generate new QR code"
 msgstr "Generate new QR code"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:255
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:254
 msgid "Generating Aliyun Drive authorization link…"
 msgstr "Generating Aliyun Drive authorization link…"
 
@@ -8473,7 +8481,7 @@ msgctxt "danmaku preview scene"
 msgid "Grid"
 msgstr "Grid"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:656
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:638
 msgid "Guard active recordings against sleep and accidental exits."
 msgstr "Guard active recordings against sleep and accidental exits."
 
@@ -8607,7 +8615,7 @@ msgstr "Hide passphrase"
 msgid "Hide password"
 msgstr "Hide password"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:635
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:617
 msgid "Hide the main window to the system tray instead of the taskbar or Dock when minimized."
 msgstr "Hide the main window to the system tray instead of the taskbar or Dock when minimized."
 
@@ -9040,7 +9048,7 @@ msgstr "Includes:"
 msgid "Incoming files"
 msgstr "Incoming files"
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:299
+#: src/desktop/desktop-license-deep-link-listener.tsx:284
 msgctxt "license-deep-link"
 msgid "Incoming token"
 msgstr "Incoming token"
@@ -9171,7 +9179,7 @@ msgctxt "license-status"
 msgid "Invalid"
 msgstr "Invalid"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:281
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:284
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:288
 msgid "Invalid download URL"
 msgstr "Invalid download URL"
@@ -9381,7 +9389,7 @@ msgstr "Keep on this disk"
 msgid "Keep original"
 msgstr "Keep original"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:617
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:599
 msgid "Keep recording in the background when you close the main window instead of quitting."
 msgstr "Keep recording in the background when you close the main window instead of quitting."
 
@@ -9393,7 +9401,7 @@ msgstr "Keep Running"
 msgid "Keep saved headers"
 msgstr "Keep saved headers"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:669
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:651
 msgid "Keep the computer awake while active recordings are running; the display can still turn off."
 msgstr "Keep the computer awake while active recordings are running; the display can still turn off."
 
@@ -9570,7 +9578,7 @@ msgctxt "theme-tagline"
 msgid "Latte & Mocha"
 msgstr "Latte & Mocha"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:581
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:563
 msgid "Launch at login"
 msgstr "Launch at login"
 
@@ -9675,7 +9683,7 @@ msgstr "level {level}"
 msgid "License"
 msgstr "License"
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:201
+#: src/desktop/desktop-license-deep-link-listener.tsx:186
 msgid "License activated"
 msgstr "License activated"
 
@@ -9691,7 +9699,7 @@ msgstr "License management is not enabled on this server instance."
 msgid "License removed"
 msgstr "License removed"
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:200
+#: src/desktop/desktop-license-deep-link-listener.tsx:185
 msgid "License replaced"
 msgstr "License replaced"
 
@@ -9737,7 +9745,7 @@ msgstr "Limits each individual file's transfer rate rather than the overall tota
 msgid "Line Spacing (px)"
 msgstr "Line Spacing (px)"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:303
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:302
 msgid "Link expired"
 msgstr "Link expired"
 
@@ -9862,7 +9870,7 @@ msgstr "Live preview"
 msgid "Live recording card"
 msgstr "Live recording card"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:461
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:464
 msgid "Live Speed"
 msgstr "Live Speed"
 
@@ -9951,7 +9959,7 @@ msgstr "Local copies after upload"
 msgid "Local File Backup"
 msgstr "Local File Backup"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:724
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:706
 msgid "Local Folders"
 msgstr "Local Folders"
 
@@ -10005,16 +10013,16 @@ msgstr "Log out"
 msgid "Logged in"
 msgstr "Logged in"
 
-#: src/routes/_public/login.lazy.tsx:116
+#: src/routes/_public/login.lazy.tsx:111
 msgid "Logged in successfully"
 msgstr "Logged in successfully"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:177
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:176
 msgid "Logged in to Aliyun Drive"
 msgstr "Logged in to Aliyun Drive"
 
 #. placeholder {0}: result.nickname
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:175
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:174
 msgid "Logged in to Aliyun Drive as {0}"
 msgstr "Logged in to Aliyun Drive as {0}"
 
@@ -10052,7 +10060,7 @@ msgstr "Logging paused"
 msgid "Login"
 msgstr "Login"
 
-#: src/routes/_public/login.lazy.tsx:253
+#: src/routes/_public/login.lazy.tsx:248
 msgid "Login failed"
 msgstr "Login failed"
 
@@ -10060,7 +10068,7 @@ msgstr "Login failed"
 msgid "Login invalid"
 msgstr "Login invalid"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:752
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:734
 msgid "Logs Folder"
 msgstr "Logs Folder"
 
@@ -10521,7 +10529,7 @@ msgstr "Min Priority"
 msgid "Min Segment Size"
 msgstr "Min Segment Size"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:633
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:615
 msgid "Minimize to system tray"
 msgstr "Minimize to system tray"
 
@@ -10967,7 +10975,7 @@ msgstr "Never silent (always alert)"
 msgid "New"
 msgstr "New"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:573
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:576
 msgid "New Download"
 msgstr "New Download"
 
@@ -11128,7 +11136,7 @@ msgstr "no destination set"
 msgid "No detailed error message available"
 msgstr "No detailed error message available"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:541
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:544
 msgid "No downloads yet"
 msgstr "No downloads yet"
 
@@ -11243,7 +11251,7 @@ msgstr "No logs available for this execution."
 msgid "No logs to display"
 msgstr "No logs to display"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:539
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:542
 msgid "No matching downloads"
 msgstr "No matching downloads"
 
@@ -11606,7 +11614,7 @@ msgstr "Not checked"
 msgid "Not checked yet"
 msgstr "Not checked yet"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:739
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:721
 msgid "Not configured"
 msgstr "Not configured"
 
@@ -11957,7 +11965,7 @@ msgstr "One merged MP4"
 msgid "One number"
 msgstr "One number"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:404
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:407
 msgid "One-shot downloads for live and VOD FLV or HLS (M3U8) streams"
 msgstr "One-shot downloads for live and VOD FLV or HLS (M3U8) streams"
 
@@ -12022,7 +12030,7 @@ msgctxt "review setups"
 msgid "Open"
 msgstr "Open"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:355
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:354
 msgid "Open authorization page"
 msgstr "Open authorization page"
 
@@ -12051,7 +12059,7 @@ msgstr "Open in external player"
 msgid "Open in player"
 msgstr "Open in player"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:726
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:708
 msgid "Open local directories used for recordings, data, and logs."
 msgstr "Open local directories used for recordings, data, and logs."
 
@@ -12089,13 +12097,17 @@ msgstr "Open step and graph editor for this stage"
 msgid "Open template post-processing"
 msgstr "Open template post-processing"
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:277
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:276
 msgid "Open the authorization link and sign in with the Aliyun Drive app or web page."
 msgstr "Open the authorization link and sign in with the Aliyun Drive app or web page."
 
 #: src/components/shared/bigo-notifications.tsx:278
 msgid "Open the Bigo settings"
 msgstr "Open the Bigo settings"
+
+#: src/desktop/starting-screen.tsx:8
+msgid "Opening the database…"
+msgstr "Opening the database…"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:68
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:192
@@ -12497,12 +12509,12 @@ msgstr "Passthrough Inputs"
 #: src/components/notifications/forms/webhook-form.tsx:272
 #: src/components/notifications/forms/webhook-form.tsx:280
 #: src/components/proxies/proxy-editor-dialog.tsx:312
-#: src/routes/_public/login.lazy.tsx:315
+#: src/routes/_public/login.lazy.tsx:310
 msgid "Password"
 msgstr "Password"
 
 #: src/lib/password-change-redirect.ts:56
-#: src/routes/_public/login.lazy.tsx:111
+#: src/routes/_public/login.lazy.tsx:106
 msgid "Password change required"
 msgstr "Password change required"
 
@@ -12534,15 +12546,15 @@ msgstr "Password required"
 msgid "password saved"
 msgstr "password saved"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:342
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:324
 msgid "Password sign-in enabled. Please sign in to continue."
 msgstr "Password sign-in enabled. Please sign in to continue."
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:353
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:335
 msgid "Password sign-in is on, but this session could not be signed out."
 msgstr "Password sign-in is on, but this session could not be signed out."
 
-#: src/routes/_public/login.lazy.tsx:267
+#: src/routes/_public/login.lazy.tsx:262
 msgid "Password sign-in is required to access this server"
 msgstr "Password sign-in is required to access this server"
 
@@ -12576,7 +12588,7 @@ msgstr "Paste a license token below to activate licensed server features."
 msgid "Paste an FLV or HLS (M3U8) stream URL and press Enter..."
 msgstr "Paste an FLV or HLS (M3U8) stream URL and press Enter..."
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:548
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:551
 msgid "Paste an FLV or HLS (M3U8) URL to start a direct download."
 msgstr "Paste an FLV or HLS (M3U8) URL to start a direct download."
 
@@ -12656,7 +12668,7 @@ msgstr "pending"
 
 #: src/components/downloads/download-card.tsx:157
 #: src/components/pipeline/status-config.ts:171
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:362
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:365
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:91
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:412
 msgid "Pending"
@@ -12700,7 +12712,7 @@ msgid "Performance"
 msgstr "Performance"
 
 #. placeholder {0}: deleteTarget.files.length
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:637
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:640
 msgid "Permanently deletes {0} saved output file(s)."
 msgstr "Permanently deletes {0} saved output file(s)."
 
@@ -13096,7 +13108,7 @@ msgstr "Preferred Video Codec"
 msgid "Premium"
 msgstr "Premium"
 
-#: src/lib/save-file.ts:182
+#: src/lib/save-file.ts:179
 msgid "Preparing download..."
 msgstr "Preparing download..."
 
@@ -13158,7 +13170,7 @@ msgstr "Presets"
 msgid "Press Enter to add recipient"
 msgstr "Press Enter to add recipient"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:667
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:649
 msgid "Prevent system sleep while recording"
 msgstr "Prevent system sleep while recording"
 
@@ -13859,7 +13871,7 @@ msgstr "Recording pairing (same segment)"
 msgid "Recording Preview"
 msgstr "Recording Preview"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:654
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:636
 msgid "Recording Protection"
 msgstr "Recording Protection"
 
@@ -13932,7 +13944,7 @@ msgstr "Recordings are written to temporary chunks and combined into final files
 msgid "Recordings cleanup"
 msgstr "Recordings cleanup"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:737
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:719
 msgid "Recordings Folder"
 msgstr "Recordings Folder"
 
@@ -14066,7 +14078,7 @@ msgid "Remove"
 msgstr "Remove"
 
 #. placeholder {0}: deleteTarget?.name
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:624
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:627
 msgid "Remove “{0}” from download history?"
 msgstr "Remove “{0}” from download history?"
 
@@ -14309,12 +14321,12 @@ msgstr "Replace credentials"
 msgid "Replace destination files if they exist"
 msgstr "Replace destination files if they exist"
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:251
+#: src/desktop/desktop-license-deep-link-listener.tsx:236
 msgid "Replace existing license?"
 msgstr "Replace existing license?"
 
 #: src/components/config/license/license-panel.tsx:647
-#: src/desktop/desktop-license-deep-link-listener.tsx:332
+#: src/desktop/desktop-license-deep-link-listener.tsx:317
 msgid "Replace license"
 msgstr "Replace license"
 
@@ -14579,7 +14591,7 @@ msgstr "Retro · Warm groove"
 #: src/components/player/player-card.tsx:607
 #: src/components/sessions/danmu-stats-panel.tsx:581
 #: src/components/shared/query-error.tsx:39
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:552
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:534
 msgid "Retry"
 msgstr "Retry"
 
@@ -14811,7 +14823,7 @@ msgid "RUST-SREC PRO VIEWER"
 msgstr "RUST-SREC PRO VIEWER"
 
 #. placeholder {0}: info.latestVersion
-#: src/desktop/desktop-update-listener.tsx:35
+#: src/desktop/desktop-update-listener.tsx:28
 msgid "Rust-Srec v{0} is available"
 msgstr "Rust-Srec v{0} is available"
 
@@ -15041,7 +15053,7 @@ msgid "Saved right away, separately from the rest of this page."
 msgstr "Saved right away, separately from the rest of this page."
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:136
-#: src/lib/save-file.ts:187
+#: src/lib/save-file.ts:184
 msgid "Saved to {path}"
 msgstr "Saved to {path}"
 
@@ -15072,7 +15084,7 @@ msgstr "Saving..."
 
 #: src/components/config/license/license-panel.tsx:644
 #: src/components/credentials/account-row.tsx:71
-#: src/desktop/desktop-license-deep-link-listener.tsx:329
+#: src/desktop/desktop-license-deep-link-listener.tsx:314
 msgid "Saving…"
 msgstr "Saving…"
 
@@ -15182,7 +15194,7 @@ msgstr "Search by name or description..."
 msgid "Search comments..."
 msgstr "Search comments..."
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:415
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:418
 msgid "Search downloads..."
 msgstr "Search downloads..."
 
@@ -15743,7 +15755,7 @@ msgid "Sidebar"
 msgstr "Sidebar"
 
 #: src/integrations/lingui/router-plugin.test.tsx:42
-#: src/routes/_public/login.lazy.tsx:343
+#: src/routes/_public/login.lazy.tsx:338
 msgid "Sign In"
 msgstr "Sign In"
 
@@ -15763,11 +15775,11 @@ msgstr "Sign in to the server before using the stream proxy."
 msgid "Sign out"
 msgstr "Sign out"
 
-#: src/routes/_public/login.lazy.tsx:104
+#: src/routes/_public/login.lazy.tsx:99
 msgid "Sign-in succeeded, but the browser did not save the session cookie. Check that cookies are enabled for this site and try again."
 msgstr "Sign-in succeeded, but the browser did not save the session cookie. Check that cookies are enabled for this site and try again."
 
-#: src/routes/_public/login.lazy.tsx:101
+#: src/routes/_public/login.lazy.tsx:96
 msgid "Sign-in succeeded, but the browser did not save the session cookie. Use HTTPS, configure your reverse proxy to send X-Forwarded-Proto: http, or set COOKIE_SECURE=false."
 msgstr "Sign-in succeeded, but the browser did not save the session cookie. Use HTTPS, configure your reverse proxy to send X-Forwarded-Proto: http, or set COOKIE_SECURE=false."
 
@@ -15797,8 +15809,8 @@ msgstr "Signing in is temporarily unavailable. Check the account status and try 
 msgid "Signing in with this account kept failing. Check its status or log in again."
 msgstr "Signing in with this account kept failing. Check its status or log in again."
 
-#: src/routes/_public/login.lazy.tsx:340
-#: src/routes/_public/login.lazy.tsx:361
+#: src/routes/_public/login.lazy.tsx:335
+#: src/routes/_public/login.lazy.tsx:356
 msgid "Signing in..."
 msgstr "Signing in..."
 
@@ -15853,7 +15865,7 @@ msgstr "Size and duration constraints for recordings."
 msgid "Size limit"
 msgstr "Size limit"
 
-#: src/desktop/desktop-update-listener.tsx:58
+#: src/desktop/desktop-update-listener.tsx:51
 msgid "Skip"
 msgstr "Skip"
 
@@ -16174,7 +16186,7 @@ msgstr "Start from a recipe or build step by step below."
 msgid "Start Job"
 msgstr "Start Job"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:597
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:579
 msgid "Start minimized to tray"
 msgstr "Start minimized to tray"
 
@@ -16182,7 +16194,7 @@ msgstr "Start minimized to tray"
 msgid "Start Over"
 msgstr "Start Over"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:599
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:581
 msgid "Start quietly in the system tray without opening the main window."
 msgstr "Start quietly in the system tray without opening the main window."
 
@@ -16224,6 +16236,14 @@ msgstr "Started {0} download(s), {1} failed"
 msgid "Starting"
 msgstr "Starting"
 
+#: src/desktop/starting-screen.tsx:13
+msgid "Starting the recorder…"
+msgstr "Starting the recorder…"
+
+#: src/desktop/starting-screen.tsx:15
+msgid "Starting up…"
+msgstr "Starting up…"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:426
 msgid "Starts BIGO did not notify: {missed}"
 msgstr "Starts BIGO did not notify: {missed}"
@@ -16236,7 +16256,7 @@ msgstr "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 msgid "Starts with the name of a drive as CloudDrive2 lists it, such as /115/Recordings. That drive must already be added in CloudDrive2."
 msgstr "Starts with the name of a drive as CloudDrive2 lists it, such as /115/Recordings. That drive must already be added in CloudDrive2."
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:569
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:551
 msgid "Startup & Window"
 msgstr "Startup & Window"
 
@@ -16352,11 +16372,6 @@ msgstr "Stop recording when the chat connection signals that the stream closed."
 #: src/components/config/engines/forms/streamlink-form.tsx:91
 msgid "Stopping"
 msgstr "Stopping"
-
-#. placeholder {0}: shutdownState.activeRecordings
-#: src/desktop/desktop-shutdown-listener.tsx:131
-msgid "Stopping and saving {0, plural, one {# active recording} other {# active recordings}} cleanly so files are not corrupted."
-msgstr "Stopping and saving {0, plural, one {# active recording} other {# active recordings}} cleanly so files are not corrupted."
 
 #: src/components/health/storage-usage-card.tsx:100
 msgid "Storage"
@@ -16731,7 +16746,7 @@ msgstr "Switch language"
 msgid "Switch Theme"
 msgstr "Switch Theme"
 
-#: src/routes/_public/login.lazy.tsx:206
+#: src/routes/_public/login.lazy.tsx:201
 msgid "Switch to local backend"
 msgstr "Switch to local backend"
 
@@ -16760,7 +16775,7 @@ msgstr "Switching back to the built-in local backend requires restarting Rust-Sr
 msgid "Switching modes clears the previous command or program and arguments."
 msgstr "Switching modes clears the previous command or program and arguments."
 
-#: src/routes/_public/login.lazy.tsx:203
+#: src/routes/_public/login.lazy.tsx:198
 msgid "Switching to local backend..."
 msgstr "Switching to local backend..."
 
@@ -16869,7 +16884,7 @@ msgstr "Target Configuration"
 msgid "Target Drive"
 msgstr "Target Drive"
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:278
+#: src/desktop/desktop-license-deep-link-listener.tsx:263
 msgctxt "license-deep-link"
 msgid "Target server"
 msgstr "Target server"
@@ -17052,7 +17067,7 @@ msgid "The download tools recordings can use. Each one is checked on the server 
 msgstr "The download tools recordings can use. Each one is checked on the server to confirm it is installed."
 
 #: src/components/pipeline/jobs/job-log-viewer.tsx:100
-#: src/lib/save-file.ts:191
+#: src/lib/save-file.ts:188
 msgid "The file could not be saved"
 msgstr "The file could not be saved"
 
@@ -17131,6 +17146,10 @@ msgstr "The platform reported this streamer as missing. The channel may have bee
 #: src/components/proxies/proxy-test.tsx:35
 msgid "The proxy rejected the login"
 msgstr "The proxy rejected the login"
+
+#: src/desktop/desktop-app.tsx:67
+msgid "The recorder ended unexpectedly and is starting again."
+msgstr "The recorder ended unexpectedly and is starting again."
 
 #: src/components/streamers/card/lossless-cut-action.tsx:94
 msgid "The recording ended before the cut completed."
@@ -17381,7 +17400,7 @@ msgstr "This license has been revoked. Activate a replacement license token to r
 msgid "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
 msgstr "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:124
+#: src/desktop/desktop-license-deep-link-listener.tsx:122
 msgid "This license is managed by a server environment variable and cannot be replaced from a link."
 msgstr "This license is managed by a server environment variable and cannot be replaced from a link."
 
@@ -17462,7 +17481,7 @@ msgstr "This room is currently hidden by the platform or broadcaster."
 msgid "This server does not expose license management endpoints."
 msgstr "This server does not expose license management endpoints."
 
-#: src/desktop/desktop-license-deep-link-listener.tsx:100
+#: src/desktop/desktop-license-deep-link-listener.tsx:98
 msgid "This server does not support license management."
 msgstr "This server does not support license management."
 
@@ -17521,6 +17540,10 @@ msgstr "This streamer is live, but the time, title or category does not match yo
 #: src/components/streamers/card/use-streamer-status.tsx:60
 msgid "This streamer only uses disabled accounts."
 msgstr "This streamer only uses disabled accounts."
+
+#: src/desktop/closing-overlay.tsx:59
+msgid "This takes a moment."
+msgstr "This takes a moment."
 
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:315
 msgid "This token is limited to the folder {rootDir}. Uploads through a token limited to a folder are untested; use a token without a root directory."
@@ -17886,7 +17909,7 @@ msgid "Transient monitoring errors are being preserved until sustained download 
 msgstr "Transient monitoring errors are being preserved until sustained download progress confirms the stream is healthy."
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:192
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:522
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:504
 msgid "Tray, startup & window behavior"
 msgstr "Tray, startup & window behavior"
 
@@ -18045,11 +18068,11 @@ msgstr "Try adjusting your search or filters."
 msgid "Try adjusting your search."
 msgstr "Try adjusting your search."
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:546
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:549
 msgid "Try adjusting your status filter or search query."
 msgstr "Try adjusting your status filter or search query."
 
-#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:270
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:269
 msgid "Try again"
 msgstr "Try again"
 
@@ -18123,7 +18146,7 @@ msgstr "Ultrafast Compression"
 msgid "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 msgstr "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:539
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:521
 msgid "Unable to communicate with the desktop shell."
 msgstr "Unable to communicate with the desktop shell."
 
@@ -18135,8 +18158,8 @@ msgstr "Unable to connect to the remote server."
 msgid "Unable to inspect local tool binaries."
 msgstr "Unable to inspect local tool binaries."
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:747
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:754
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:729
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:736
 msgid "Unavailable"
 msgstr "Unavailable"
 
@@ -18336,6 +18359,10 @@ msgstr "Updates expired"
 #: src/components/config/license/license-panel.tsx:675
 msgid "Updates included until"
 msgstr "Updates included until"
+
+#: src/desktop/starting-screen.tsx:10
+msgid "Updating the database…"
+msgstr "Updating the database…"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:334
 msgid "Updating your sync passphrase re-wraps your encryption key. Existing cloud backups remain decryptable and your recovery key does not change."
@@ -18659,7 +18686,7 @@ msgstr "User-Agent"
 #: src/components/notifications/forms/webhook-form.tsx:251
 #: src/components/notifications/forms/webhook-form.tsx:257
 #: src/components/proxies/proxy-editor-dialog.tsx:275
-#: src/routes/_public/login.lazy.tsx:290
+#: src/routes/_public/login.lazy.tsx:285
 msgid "Username"
 msgstr "Username"
 
@@ -18705,7 +18732,7 @@ msgstr "Uses the template's setting"
 msgid "Using fixed dimensions because Canvas Width or Height is set. Choose a match mode explicitly to probe the segment video and use those dimensions as the fallback."
 msgstr "Using fixed dimensions because Canvas Width or Height is set. Choose a match mode explicitly to probe the segment video and use those dimensions as the fallback."
 
-#: src/routes/_public/login.lazy.tsx:183
+#: src/routes/_public/login.lazy.tsx:178
 msgid "Using remote server"
 msgstr "Using remote server"
 
@@ -18955,7 +18982,7 @@ msgid "View processing jobs"
 msgstr "View processing jobs"
 
 #: src/components/config/desktop/updates-card.tsx:244
-#: src/desktop/desktop-update-listener.tsx:46
+#: src/desktop/desktop-update-listener.tsx:39
 msgid "View release"
 msgstr "View release"
 
@@ -19139,7 +19166,7 @@ msgstr "Weekends"
 msgid "Weibo Batch Detection"
 msgstr "Weibo Batch Detection"
 
-#: src/routes/_public/login.lazy.tsx:133
+#: src/routes/_public/login.lazy.tsx:128
 msgid "Welcome back"
 msgstr "Welcome back"
 
@@ -19305,12 +19332,12 @@ msgid "Yesterday"
 msgstr "Yesterday"
 
 #. placeholder {0}: info.currentVersion
-#: src/desktop/desktop-update-listener.tsx:43
+#: src/desktop/desktop-update-listener.tsx:36
 msgid "You are running v{0}."
 msgstr "You are running v{0}."
 
 #. placeholder {0}: info.currentVersion
-#: src/desktop/desktop-update-listener.tsx:41
+#: src/desktop/desktop-update-listener.tsx:34
 msgid "You are running v{0}. This release was published after your included update period; renew before installing."
 msgstr "You are running v{0}. This release was published after your included update period; renew before installing."
 

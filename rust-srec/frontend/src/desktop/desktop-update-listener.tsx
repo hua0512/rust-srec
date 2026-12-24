@@ -4,12 +4,10 @@ import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
 
 import {
-  listenDesktopUpdateAvailable,
+  onDesktopUpdateAvailable,
   openDesktopExternalUrl,
   skipDesktopUpdateVersion,
 } from '@/desktop/desktop-settings';
-import { isDesktopBuild } from '@/utils/desktop';
-import { isTauriRuntime } from '@/utils/tauri';
 
 const UPDATE_TOAST_DURATION_MS = 12_000;
 
@@ -19,13 +17,8 @@ export function DesktopUpdateListener() {
   i18nRef.current = i18n;
 
   useEffect(() => {
-    if (!isDesktopBuild() || !isTauriRuntime()) return;
-
-    let alive = true;
-    let unlisten: (() => void) | null = null;
-
-    void listenDesktopUpdateAvailable((info) => {
-      if (!alive || !info.updateAvailable) return;
+    return onDesktopUpdateAvailable((info) => {
+      if (!info.updateAvailable) return;
 
       const currentI18n = i18nRef.current;
       const isUncovered = info.coveredByLicense === false;
@@ -72,22 +65,7 @@ export function DesktopUpdateListener() {
           },
         },
       );
-    })
-      .then((cleanup) => {
-        if (alive) {
-          unlisten = cleanup;
-        } else {
-          cleanup();
-        }
-      })
-      .catch((error) => {
-        console.error('[desktop] failed to subscribe to update event:', error);
-      });
-
-    return () => {
-      alive = false;
-      if (unlisten) unlisten();
-    };
+    });
   }, []);
 
   return null;

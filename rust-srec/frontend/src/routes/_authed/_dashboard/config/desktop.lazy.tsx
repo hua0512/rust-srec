@@ -35,7 +35,7 @@ import { clearDesktopAutoLoginSessionFn } from '@/server/functions/auth';
 import { endDesktopBackendSession } from '@/desktop/desktop-backend-switch';
 import {
   getDesktopSettings,
-  listenDesktopSettingsUpdated,
+  onDesktopSettingsUpdated,
   openDesktopRecordingsFolder,
   openDesktopSystemFolder,
   restartDesktopApp,
@@ -48,12 +48,12 @@ import {
 } from '@/desktop/desktop-settings';
 import { errorMessage } from '@/lib/api-error';
 import { containerVariants, itemVariants } from '@/lib/animation';
-import { isTauriRuntime } from '@/utils/tauri';
+import { isDesktopRuntime } from '@/desktop/bridge';
 import type { DesktopBackendMode } from '@/utils/session-storage';
 
 const DESKTOP_SETTINGS_QUERY_KEY = ['desktop', 'settings'] as const;
 const DESKTOP_SETTINGS_CHANGE_KEY = ['desktop', 'settings', 'change'] as const;
-// `update_desktop_settings` replaces the whole settings file and Tauri runs
+// `update_desktop_settings` replaces the whole settings file and the shell runs
 // commands concurrently, so every settings write shares this scope, which
 // makes TanStack Query run them one at a time. Each write is then built from
 // the shell's reply to the one before it.
@@ -213,7 +213,7 @@ function DesktopUnavailableNotice() {
 }
 
 function DesktopSettingsPage() {
-  if (!isTauriRuntime()) {
+  if (!isDesktopRuntime()) {
     return <DesktopUnavailableNotice />;
   }
 
@@ -295,27 +295,9 @@ function DesktopSettingsContent() {
   applyConfirmedSettingsRef.current = applyConfirmedSettings;
 
   useEffect(() => {
-    let active = true;
-    let unlisten: (() => void) | undefined;
-
-    void listenDesktopSettingsUpdated((updated) => {
+    return onDesktopSettingsUpdated((updated) => {
       applyConfirmedSettingsRef.current(updated);
-    })
-      .then((cleanup) => {
-        if (active) {
-          unlisten = cleanup;
-        } else {
-          cleanup();
-        }
-      })
-      .catch(() => {
-        // Ignore listener setup errors if the webview is tearing down.
-      });
-
-    return () => {
-      active = false;
-      unlisten?.();
-    };
+    });
   }, []);
 
   const settingsMutation = useMutation({

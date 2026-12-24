@@ -2,12 +2,13 @@
 
 Applies to `rust-srec/frontend/`. The backend service rules in the parent directory do not govern frontend work.
 
-One TanStack Start codebase ships twice: SSR for the web (`src/router.tsx`) and CSR for the Tauri desktop app (`src/router.desktop.tsx`, `src/main.desktop.tsx`). Changes must work in both.
+One TanStack Start codebase ships twice: SSR for the web (`src/router.tsx`) and CSR for the Electron desktop app (`src/router.desktop.tsx`, `src/main.desktop.tsx`). Changes must work in both.
 
 ## CONVENTIONS
 
 - API calls go through server functions in `src/server/functions/`.
-- Save files to disk only through `src/lib/save-file.ts`. A browser never confirms a save, and the desktop window reports each one through its download handler (`../src-tauri/src/file_saves.rs`).
+- Reach the desktop shell only through `src/desktop/bridge.ts`. `src/desktop/bridge-types.ts` is the contract with `../desktop`, which imports it. Guard shell calls with `isDesktopRuntime()`: `isDesktopBuild()` is also true when the desktop build is opened in a browser.
+- Save files to disk only through `src/lib/save-file.ts`. A browser never confirms a save, and the desktop app reports each one through its download handler (`../desktop/src/main/downloads.ts`).
 - Follow the shadcn/ui patterns in `src/components/ui/`, with `cn()` for class merging.
 - Lint and format with **oxlint** and **oxfmt**, not ESLint.
 - Never hand-edit generated files: `src/routeTree.gen.ts`, `src/api/proto/gen/*_pb.ts` (from `../proto` through `buf.gen.yaml`) and the compiled `src/locales/*/messages.ts`.

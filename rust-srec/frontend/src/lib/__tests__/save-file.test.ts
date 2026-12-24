@@ -1,31 +1,17 @@
+import { stubDesktopBridge } from '@/test/desktop-bridge';
+
 import { saveBlob, saveUrl } from '../save-file';
 
-const shell = vi.hoisted(() => ({
-  desktop: false,
-  report: (_payload: unknown) => {},
-}));
-
-vi.mock('@/utils/desktop', () => ({ isDesktopBuild: () => shell.desktop }));
-vi.mock('@/utils/tauri', () => ({ isTauriRuntime: () => shell.desktop }));
-vi.mock('@tauri-apps/api/event', () => ({
-  listen: async (
-    _event: string,
-    handler: (event: { payload: unknown }) => void,
-  ) => {
-    shell.report = (payload) => handler({ payload });
-    return () => {};
-  },
-}));
+vi.mock('@/utils/desktop', () => ({ isDesktopBuild: () => true }));
 
 const FILE_URL = 'https://backend.example/api/media/1/content?token=t';
-const BLOB_URL = 'blob:tauri://localhost/1';
+const BLOB_URL = 'blob:app://rust-srec/1';
 
 describe('saving files', () => {
   let followed: string[];
 
   beforeEach(() => {
     vi.useFakeTimers();
-    shell.desktop = false;
     followed = [];
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement,
@@ -56,13 +42,13 @@ describe('saving files', () => {
   });
 
   it('counts a desktop save only once the shell wrote that file', async () => {
-    shell.desktop = true;
+    const shell = stubDesktopBridge();
     const settled = vi.fn();
     const saving = saveBlob(new Blob(['key']), 'key.txt').finally(settled);
     await vi.waitFor(() => expect(followed).toEqual([BLOB_URL]));
 
-    shell.report({ url: BLOB_URL, status: 'started' });
-    shell.report({
+    shell.emit('file-save', { url: BLOB_URL, status: 'started' });
+    shell.emit('file-save', {
       url: `${BLOB_URL}1`,
       status: 'saved',
       path: '/other.txt',
@@ -72,12 +58,17 @@ describe('saving files', () => {
     await vi.advanceTimersByTimeAsync(3_600_000);
     expect(settled).not.toHaveBeenCalled();
 
-    shell.report({ url: BLOB_URL, status: 'saved', path: '/key.txt', size: 3 });
+    shell.emit('file-save', {
+      url: BLOB_URL,
+      status: 'saved',
+      path: '/key.txt',
+      size: 3,
+    });
     await expect(saving).resolves.toBe('/key.txt');
   });
 
   it('fetches a file only once while the desktop app is still writing it', async () => {
-    shell.desktop = true;
+    const shell = stubDesktopBridge();
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response(null)),
@@ -85,13 +76,23 @@ describe('saving files', () => {
     const saves = [saveUrl(FILE_URL), saveUrl(FILE_URL)];
     await vi.waitFor(() => expect(followed).toEqual([FILE_URL]));
     await vi.advanceTimersByTimeAsync(0);
-    shell.report({ url: FILE_URL, status: 'saved', path: '/a.mp4', size: 1 });
+    shell.emit('file-save', {
+      url: FILE_URL,
+      status: 'saved',
+      path: '/a.mp4',
+      size: 1,
+    });
     await expect(Promise.all(saves)).resolves.toEqual(['/a.mp4', '/a.mp4']);
     expect(followed).toEqual([FILE_URL]);
 
     const again = saveUrl(FILE_URL);
     await vi.waitFor(() => expect(followed).toHaveLength(2));
-    shell.report({ url: FILE_URL, status: 'saved', path: '/b.mp4', size: 1 });
+    shell.emit('file-save', {
+      url: FILE_URL,
+      status: 'saved',
+      path: '/b.mp4',
+      size: 1,
+    });
     await expect(again).resolves.toBe('/b.mp4');
   });
 
@@ -122,10 +123,10 @@ describe('saving files', () => {
   });
 
   it('rejects a desktop save that failed, was cut short or never began', async () => {
-    shell.desktop = true;
+    const shell = stubDesktopBridge();
     const failing = saveBlob(new Blob(['key']), 'key.txt');
     await vi.waitFor(() => expect(followed).toHaveLength(1));
-    shell.report({ url: BLOB_URL, status: 'failed' });
+    shell.emit('file-save', { url: BLOB_URL, status: 'failed' });
     await expect(failing).rejects.toThrow();
 
     const headers = { 'Content-Length': '500' };
@@ -135,7 +136,12 @@ describe('saving files', () => {
     );
     const cut = saveUrl(FILE_URL);
     await vi.waitFor(() => expect(followed).toHaveLength(2));
-    shell.report({ url: FILE_URL, status: 'saved', path: '/a.mp4', size: 499 });
+    shell.emit('file-save', {
+      url: FILE_URL,
+      status: 'saved',
+      path: '/a.mp4',
+      size: 499,
+    });
     await expect(cut).rejects.toThrow();
 
     const ignored = saveBlob(new Blob(['key']), 'key.txt');

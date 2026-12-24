@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { isLocalDesktopBackend } from '@/desktop/desktop-auth';
 import { errorMessage } from '@/lib/api-error';
 import { joinPathTemplate, splitPathTemplate } from '@/lib/path-template';
-import { openDesktopDirectory, pickDesktopPath } from '@/utils/desktop-dialog';
+import { openDesktopDirectory, pickDesktopPath } from '@/utils/desktop-files';
 
 export interface DesktopPathInputProps extends React.ComponentProps<'input'> {
   pickerMode: 'directory' | 'file';

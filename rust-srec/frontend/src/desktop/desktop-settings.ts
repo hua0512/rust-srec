@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 import type { Locale } from '@/integrations/lingui/i18n';
-import { isDesktopBuild } from '@/utils/desktop';
-import type { DesktopBackendMode } from '@/utils/session-storage';
-import { isTauriRuntime } from '@/utils/tauri';
+
+import { invokeDesktop, isDesktopRuntime, onDesktopEvent } from './bridge';
+import type { DesktopBackendMode, DesktopCommand } from './bridge-types';
 
 const DesktopBackendModeSchema = z.enum([
   'local',
@@ -77,33 +77,19 @@ export type RemoteConnectionCheck = z.infer<typeof RemoteConnectionCheckSchema>;
 
 type DesktopSystemFolderLocation = 'data' | 'logs';
 
-const DESKTOP_SETTINGS_UPDATED_EVENT = 'rust-srec://desktop-settings-updated';
-const DESKTOP_UPDATE_AVAILABLE_EVENT = 'rust-srec://desktop-update-available';
-
-function assertTauriRuntime(): void {
-  if (!isDesktopBuild() || !isTauriRuntime()) {
-    throw new Error('Desktop settings are only available in the desktop app.');
-  }
-}
-
-/**
- * Invokes a desktop shell command and validates its reply. The Tauri API is
- * imported lazily, after the desktop-build check.
- */
-async function invokeDesktop<T>(
-  command: string,
+/** Runs a command of the desktop shell and checks its reply. */
+async function callDesktop<T>(
+  command: DesktopCommand,
   args: Record<string, unknown> | undefined,
   schema: z.ZodType<T>,
 ): Promise<T> {
-  assertTauriRuntime();
-  const { invoke } = await import('@tauri-apps/api/core');
-  return schema.parse(await invoke<unknown>(command, args));
+  return schema.parse(await invokeDesktop(command, args));
 }
 
 const NoReplySchema = z.unknown().transform((): void => undefined);
 
 export function getDesktopSettings(): Promise<DesktopSettingsSnapshot> {
-  return invokeDesktop(
+  return callDesktop(
     'get_desktop_settings',
     undefined,
     DesktopSettingsSnapshotSchema,
@@ -113,7 +99,7 @@ export function getDesktopSettings(): Promise<DesktopSettingsSnapshot> {
 export async function updateDesktopSettings(
   settings: DesktopSettings,
 ): Promise<DesktopSettings> {
-  return invokeDesktop(
+  return callDesktop(
     'update_desktop_settings',
     { settings: DesktopSettingsSchema.parse(settings) },
     DesktopSettingsSchema,
@@ -126,11 +112,11 @@ export async function updateDesktopSettings(
  * that account, this one included.
  */
 export function setDesktopPassword(password: string): Promise<void> {
-  return invokeDesktop('set_desktop_password', { password }, NoReplySchema);
+  return callDesktop('set_desktop_password', { password }, NoReplySchema);
 }
 
 export function setDesktopAutostartEnabled(enabled: boolean): Promise<boolean> {
-  return invokeDesktop('set_autostart_enabled', { enabled }, z.boolean());
+  return callDesktop('set_autostart_enabled', { enabled }, z.boolean());
 }
 
 /**
@@ -143,9 +129,9 @@ export async function syncDesktopLocale(
   locale: Locale,
   options?: { persist?: boolean },
 ): Promise<void> {
-  if (!isDesktopBuild() || !isTauriRuntime()) return;
+  if (!isDesktopRuntime()) return;
   try {
-    await invokeDesktop(
+    await callDesktop(
       'set_desktop_locale',
       { locale, persist: options?.persist ?? true },
       NoReplySchema,
@@ -156,13 +142,13 @@ export async function syncDesktopLocale(
 }
 
 export function openDesktopRecordingsFolder(): Promise<void> {
-  return invokeDesktop('open_recordings_folder', undefined, NoReplySchema);
+  return callDesktop('open_recordings_folder', undefined, NoReplySchema);
 }
 
 export function openDesktopSystemFolder(
   location: DesktopSystemFolderLocation,
 ): Promise<void> {
-  return invokeDesktop(
+  return callDesktop(
     'open_desktop_recovery_location',
     { location },
     NoReplySchema,
@@ -170,7 +156,7 @@ export function openDesktopSystemFolder(
 }
 
 export function checkDesktopTools(): Promise<DesktopToolStatus[]> {
-  return invokeDesktop(
+  return callDesktop(
     'check_desktop_tools',
     undefined,
     z.array(DesktopToolStatusSchema),
@@ -178,23 +164,19 @@ export function checkDesktopTools(): Promise<DesktopToolStatus[]> {
 }
 
 export function checkForDesktopUpdates(): Promise<DesktopUpdateInfo> {
-  return invokeDesktop('check_for_updates', undefined, DesktopUpdateInfoSchema);
+  return callDesktop('check_for_updates', undefined, DesktopUpdateInfoSchema);
 }
 
 export function skipDesktopUpdateVersion(
   version: string | null,
 ): Promise<DesktopSettings> {
-  return invokeDesktop(
-    'skip_update_version',
-    { version },
-    DesktopSettingsSchema,
-  );
+  return callDesktop('skip_update_version', { version }, DesktopSettingsSchema);
 }
 
 export function testRemoteBackendConnection(
   url: string,
 ): Promise<RemoteConnectionCheck> {
-  return invokeDesktop(
+  return callDesktop(
     'test_remote_backend_connection',
     { url },
     RemoteConnectionCheckSchema,
@@ -202,39 +184,27 @@ export function testRemoteBackendConnection(
 }
 
 export function restartDesktopApp(): Promise<void> {
-  return invokeDesktop('restart_desktop', undefined, NoReplySchema);
+  return callDesktop('restart_desktop', undefined, NoReplySchema);
 }
 
 export async function openDesktopExternalUrl(url: string): Promise<void> {
-  assertTauriRuntime();
-  const { openUrl } = await import('@tauri-apps/plugin-opener');
-  await openUrl(url);
+  await invokeDesktop('open_external', { url });
 }
 
-export async function listenDesktopSettingsUpdated(
+export function onDesktopSettingsUpdated(
   onUpdate: (settings: DesktopSettings) => void,
-): Promise<() => void> {
-  if (!isDesktopBuild() || !isTauriRuntime()) return () => {};
-
-  const { listen } = await import('@tauri-apps/api/event');
-  return await listen<unknown>(DESKTOP_SETTINGS_UPDATED_EVENT, (event) => {
-    const parsed = DesktopSettingsSchema.safeParse(event.payload);
-    if (parsed.success) {
-      onUpdate(parsed.data);
-    }
+): () => void {
+  return onDesktopEvent('settings-updated', (payload) => {
+    const parsed = DesktopSettingsSchema.safeParse(payload);
+    if (parsed.success) onUpdate(parsed.data);
   });
 }
 
-export async function listenDesktopUpdateAvailable(
+export function onDesktopUpdateAvailable(
   onUpdate: (info: DesktopUpdateInfo) => void,
-): Promise<() => void> {
-  if (!isDesktopBuild() || !isTauriRuntime()) return () => {};
-
-  const { listen } = await import('@tauri-apps/api/event');
-  return await listen<unknown>(DESKTOP_UPDATE_AVAILABLE_EVENT, (event) => {
-    const parsed = DesktopUpdateInfoSchema.safeParse(event.payload);
-    if (parsed.success) {
-      onUpdate(parsed.data);
-    }
+): () => void {
+  return onDesktopEvent('update-available', (payload) => {
+    const parsed = DesktopUpdateInfoSchema.safeParse(payload);
+    if (parsed.success) onUpdate(parsed.data);
   });
 }

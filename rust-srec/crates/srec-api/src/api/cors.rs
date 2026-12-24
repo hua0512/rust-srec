@@ -19,11 +19,13 @@ pub const CORS_ORIGINS_ENV: &str = "API_CORS_ORIGINS";
 
 /// Origins allowed when `API_CORS_ORIGINS` is unset and the API runs without
 /// an `AuthService`: the Vite dev server (`frontend/package.json` runs it on
-/// 15275) and the origins a Tauri v2 webview loads from.
-pub const DEFAULT_UNAUTHENTICATED_ORIGINS: [&str; 5] = [
+/// 15275), the origin of the desktop app's page, and the ones that desktop apps
+/// up to 0.9 use when they connect to this server.
+pub const DEFAULT_UNAUTHENTICATED_ORIGINS: [&str; 6] = [
     "http://localhost:15275",
     "http://127.0.0.1:15275",
     "http://[::1]:15275",
+    "app://rust-srec",
     "tauri://localhost",
     "http://tauri.localhost",
 ];

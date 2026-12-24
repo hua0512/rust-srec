@@ -37,7 +37,7 @@ import {
   getDesktopBackendMode,
   getDesktopRemoteUrl,
 } from '@/utils/session-storage';
-import { isTauriRuntime } from '@/utils/tauri';
+import { isDesktopRuntime } from '@/desktop/bridge';
 
 export const Route = createLazyFileRoute('/_public/login')({
   component: LoginPage,
@@ -54,19 +54,14 @@ function LoginPage() {
   const router = useRouter();
   const search = Route.useSearch();
 
-  const isDesktopRuntime = isDesktopBuild() && isTauriRuntime();
-  const desktopBackendMode = isDesktopRuntime
-    ? getDesktopBackendMode()
-    : 'local';
+  const isDesktop = isDesktopRuntime();
+  const desktopBackendMode = isDesktop ? getDesktopBackendMode() : 'local';
   const desktopRemoteUrl =
-    isDesktopRuntime && desktopBackendMode === 'remote'
-      ? getDesktopRemoteUrl()
-      : null;
+    isDesktop && desktopBackendMode === 'remote' ? getDesktopRemoteUrl() : null;
   // Offered whenever the shell signs in without a password, not only after an
   // explicit logout: if an automatic sign-in failed, a user who never set a
   // password has no other way in than retrying it.
-  const canCheckLocalAutoLogin =
-    isDesktopRuntime && desktopBackendMode === 'local';
+  const canCheckLocalAutoLogin = isDesktop && desktopBackendMode === 'local';
 
   const { data: desktopSettings } = useQuery({
     queryKey: ['desktop', 'settings', 'login-check'],
@@ -133,7 +128,7 @@ function LoginPage() {
       title={<Trans>Welcome back</Trans>}
       description={<Trans>Enter your credentials to access your account</Trans>}
       afterCard={
-        isDesktopRuntime && desktopBackendMode === 'remote' ? (
+        isDesktop && desktopBackendMode === 'remote' ? (
           <RemoteBackendEscapeHatch remoteUrl={desktopRemoteUrl} />
         ) : undefined
       }

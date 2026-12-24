@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 import { containerVariants, itemVariants } from '@/lib/animation';
 import { minPriorityLabel } from '@/lib/priority';
 import { useNotificationDot } from '@/hooks/use-notification-dot';
-import { isTauriRuntime } from '@/utils/tauri';
+import { isDesktopRuntime } from '@/desktop/bridge';
 import { useDesktopNotificationConfig } from '@/hooks/use-desktop-notification-config';
 import { useWebPushSubscription } from '@/hooks/use-web-push-subscription';
 import {
@@ -57,7 +57,7 @@ export const Route = createLazyFileRoute('/_authed/_dashboard/notifications/')({
 });
 
 function NotificationsPage() {
-  const isDesktop = isTauriRuntime();
+  const isDesktop = isDesktopRuntime();
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
   const [isFormOpen, setIsFormOpen] = useState(false);

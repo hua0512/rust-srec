@@ -5,7 +5,7 @@
 //! - Event: `{"event": "...", "payload": ...}`
 //!
 //! The TypeScript side of these types is
-//! `rust-srec/desktop/src/shared/host-protocol.ts`.
+//! `rust-srec/desktop/src/main/host-protocol.ts`.
 
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Write};

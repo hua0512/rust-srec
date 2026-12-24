@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubDesktopBridge } from '@/test/desktop-bridge';
+
 import {
   getMediaDownloadUrl,
   getMediaUrl,
@@ -8,6 +10,8 @@ import {
   safeRedirectPath,
   withoutSessionToken,
 } from '../url';
+
+vi.mock('@/utils/desktop', () => ({ isDesktopBuild: () => true }));
 
 describe('safeRedirectPath', () => {
   it('keeps a path on this application, search string included', () => {
@@ -65,8 +69,6 @@ describe('getMediaDownloadUrl', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
-    delete (globalThis as { __RUST_SREC_BACKEND_URL__?: unknown })
-      .__RUST_SREC_BACKEND_URL__;
   });
 
   it('leaves a same-origin URL to the anchor download attribute', () => {
@@ -79,9 +81,7 @@ describe('getMediaDownloadUrl', () => {
   // the media route on another origin, where only the attachment header makes
   // the browser save the response instead of navigating to it.
   it('asks for an attachment when the media route is cross-origin', () => {
-    (
-      globalThis as { __RUST_SREC_BACKEND_URL__?: unknown }
-    ).__RUST_SREC_BACKEND_URL__ = 'http://127.0.0.1:12555';
+    vi.stubEnv('BACKEND_URL', 'http://127.0.0.1:12555');
 
     expect(getMediaDownloadUrl('abc', 'tok')).toBe(
       'http://127.0.0.1:12555/api/media/abc/content?token=tok&download=1',
@@ -99,9 +99,8 @@ describe('desktop media URLs', () => {
     vi.unstubAllEnvs();
   });
 
-  it('prefers the injected desktop origin over configured API bases', () => {
-    vi.stubGlobal('__TAURI_INTERNALS__', {});
-    vi.stubGlobal('__RUST_SREC_BACKEND_URL__', 'http://127.0.0.1:12555/');
+  it('prefers the desktop backend over configured API bases', () => {
+    stubDesktopBridge({ backendUrl: 'http://127.0.0.1:12555/' });
     vi.stubEnv('API_BASE_URL', 'https://server.example/api');
     vi.stubEnv('BACKEND_URL', 'https://fallback.example');
     vi.stubEnv('VITE_API_BASE_URL', 'https://browser.example/api');
@@ -115,8 +114,7 @@ describe('desktop media URLs', () => {
   });
 
   it('keeps existing query parameters when adding a token', () => {
-    vi.stubGlobal('__TAURI_INTERNALS__', {});
-    vi.stubGlobal('__RUST_SREC_BACKEND_URL__', 'http://127.0.0.1:12555');
+    stubDesktopBridge({ backendUrl: 'http://127.0.0.1:12555' });
 
     expect(getMediaUrl('api/media/abc/content?download=1', 'tok')).toBe(
       'http://127.0.0.1:12555/api/media/abc/content?download=1&token=tok',
@@ -124,8 +122,7 @@ describe('desktop media URLs', () => {
   });
 
   it('preserves remote backend subpath prefixes when resolving /api media URLs', () => {
-    vi.stubGlobal('__TAURI_INTERNALS__', {});
-    vi.stubGlobal('__RUST_SREC_BACKEND_URL__', 'https://srec.example.com/sub');
+    stubDesktopBridge({ backendUrl: 'https://srec.example.com/sub' });
 
     expect(getMediaUrl('/api/media/abc/content', 'tok')).toBe(
       'https://srec.example.com/sub/api/media/abc/content?token=tok',

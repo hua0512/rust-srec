@@ -44,7 +44,7 @@ import { saveUrl, toastSave } from '@/lib/save-file';
 import { getMediaDownloadUrl, getMediaUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { isLocalDesktopBackend } from '@/desktop/desktop-auth';
-import { openRecordingInPlayer, revealItemInDir } from '@/utils/tauri';
+import { openRecordingInPlayer, revealItemInDir } from '@/utils/desktop-files';
 import { findDanmuOutput, playerMediaTypeForFile } from '@/lib/media';
 import { resolvePlaybackTarget } from '@/lib/session-playback';
 import { isNotFoundError } from '@/lib/api-error';

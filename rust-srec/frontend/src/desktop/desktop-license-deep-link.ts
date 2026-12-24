@@ -1,7 +1,4 @@
-import { isDesktopBuild } from '@/utils/desktop';
-import { isTauriRuntime } from '@/utils/tauri';
-
-export const LICENSE_DEEP_LINK_EVENT = 'rust-srec://license-deep-link-received';
+import { invokeDesktop, isDesktopRuntime } from './bridge';
 
 /**
  * Reads a pending license token queued by a `rust-srec://license?token=...`
@@ -9,11 +6,8 @@ export const LICENSE_DEEP_LINK_EVENT = 'rust-srec://license-deep-link-received';
  * discard the token before the user sees the confirmation prompt.
  */
 export async function peekPendingLicenseDeepLink(): Promise<string | null> {
-  if (!isDesktopBuild() || !isTauriRuntime()) {
-    return null;
-  }
-  const { invoke } = await import('@tauri-apps/api/core');
-  const token = await invoke<string | null>('peek_pending_license_deep_link');
+  if (!isDesktopRuntime()) return null;
+  const token = await invokeDesktop('peek_pending_license_deep_link');
   if (typeof token !== 'string') {
     return null;
   }
@@ -28,28 +22,10 @@ export async function peekPendingLicenseDeepLink(): Promise<string | null> {
 export async function clearPendingLicenseDeepLink(
   token: string,
 ): Promise<boolean> {
-  if (!isDesktopBuild() || !isTauriRuntime()) {
-    return false;
-  }
-  const { invoke } = await import('@tauri-apps/api/core');
-  return invoke<boolean>('clear_pending_license_deep_link', { token });
-}
-
-/**
- * Subscribe to notifications that a new license activation deep link arrived.
- * The event itself carries no secret payload; callers retrieve the token via
- * `peekPendingLicenseDeepLink`.
- */
-export async function listenLicenseDeepLinkReceived(
-  handler: () => void,
-): Promise<() => void> {
-  if (!isDesktopBuild() || !isTauriRuntime()) {
-    return () => {};
-  }
-  const { listen } = await import('@tauri-apps/api/event');
-  return listen(LICENSE_DEEP_LINK_EVENT, () => {
-    handler();
-  });
+  if (!isDesktopRuntime()) return false;
+  return (
+    (await invokeDesktop('clear_pending_license_deep_link', { token })) === true
+  );
 }
 
 /**

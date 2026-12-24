@@ -88,7 +88,10 @@ import {
 import { playerMediaTypeForFile } from '@/lib/media';
 import { saveUrl, toastSave } from '@/lib/save-file';
 import { isLocalDesktopBackend } from '@/desktop/desktop-auth';
-import { openDirectDownloadInPlayer, revealItemInDir } from '@/utils/tauri';
+import {
+  openDirectDownloadInPlayer,
+  revealItemInDir,
+} from '@/utils/desktop-files';
 
 const PlayerCard = React.lazy(() =>
   import('@/components/player/player-card').then((module) => ({

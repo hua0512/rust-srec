@@ -3,17 +3,11 @@ import { toast } from 'sonner';
 
 import { queryKeys } from '@/api/query-keys';
 import type { LicenseStatus } from '@/api/schemas/license';
-import {
-  clearPendingLicenseDeepLink,
-  listenLicenseDeepLinkReceived,
-  peekPendingLicenseDeepLink,
-} from '@/desktop/desktop-license-deep-link';
 import { BackendApiError } from '@/lib/api-error';
 import { getLicenseStatus, updateLicense } from '@/server/functions/license';
 import { getSystemHealth } from '@/server/functions/system';
+import { stubDesktopBridge } from '@/test/desktop-bridge';
 import { newQueryClient, renderWithProviders } from '@/test/render';
-import { isDesktopBuild } from '@/utils/desktop';
-import { isTauriRuntime } from '@/utils/tauri';
 
 import { DesktopLicenseDeepLinkListener } from '../desktop-license-deep-link-listener';
 
@@ -21,26 +15,7 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
-vi.mock('@/utils/desktop', () => ({
-  isDesktopBuild: vi.fn(() => true),
-}));
-
-vi.mock('@/utils/tauri', () => ({
-  isTauriRuntime: vi.fn(() => true),
-}));
-
-vi.mock('@/desktop/desktop-license-deep-link', async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import('@/desktop/desktop-license-deep-link')
-    >();
-  return {
-    ...actual,
-    peekPendingLicenseDeepLink: vi.fn(),
-    clearPendingLicenseDeepLink: vi.fn(),
-    listenLicenseDeepLinkReceived: vi.fn(),
-  };
-});
+vi.mock('@/utils/desktop', () => ({ isDesktopBuild: () => true }));
 
 vi.mock('@/server/functions/license', () => ({
   getLicenseStatus: vi.fn(),
@@ -80,44 +55,36 @@ function makeLicense(overrides: Partial<LicenseStatus> = {}): LicenseStatus {
 }
 
 describe('DesktopLicenseDeepLinkListener', () => {
-  let emitDeepLink: (() => void) | null = null;
+  let shell: ReturnType<typeof stubDesktopBridge>;
   let queuedToken: string | null = null;
 
-  beforeEach(() => {
-    emitDeepLink = null;
-    queuedToken = null;
-    vi.mocked(isDesktopBuild).mockReturnValue(true);
-    vi.mocked(isTauriRuntime).mockReturnValue(true);
-    vi.mocked(peekPendingLicenseDeepLink).mockReset();
-    vi.mocked(peekPendingLicenseDeepLink).mockImplementation(
-      async () => queuedToken,
-    );
-    vi.mocked(clearPendingLicenseDeepLink).mockReset();
-    vi.mocked(clearPendingLicenseDeepLink).mockImplementation(async (token) => {
-      if (queuedToken === token) {
-        queuedToken = null;
-        return true;
+  function startShell(...args: Parameters<typeof stubDesktopBridge>) {
+    shell = stubDesktopBridge(...args);
+    shell.invoke.mockImplementation(async (command, args) => {
+      switch (command) {
+        case 'peek_pending_license_deep_link':
+          return queuedToken;
+        case 'clear_pending_license_deep_link':
+          if (queuedToken !== args?.['token']) return false;
+          queuedToken = null;
+          return true;
+        default:
+          throw new Error(`unexpected command ${command}`);
       }
-      return false;
     });
-    vi.mocked(listenLicenseDeepLinkReceived).mockReset();
-    vi.mocked(listenLicenseDeepLinkReceived).mockImplementation(
-      async (handler) => {
-        emitDeepLink = handler;
-        return () => {
-          emitDeepLink = null;
-        };
-      },
-    );
+  }
+
+  beforeEach(() => {
+    queuedToken = null;
+    startShell();
     vi.mocked(getLicenseStatus).mockReset();
     vi.mocked(updateLicense).mockReset();
     vi.mocked(getSystemHealth).mockReset();
     vi.mocked(toast.success).mockReset();
     vi.mocked(toast.error).mockReset();
     vi.mocked(toast.info).mockReset();
-    delete (globalThis as Record<string, unknown>).__RUST_SREC_BACKEND_MODE__;
-    delete (globalThis as Record<string, unknown>).__RUST_SREC_REMOTE_URL__;
   });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('requires explicit confirmation before replacing an existing license and invalidates health on confirm', async () => {
     const incomingToken = 'rsl1.eyJsaWMiOiJsaWNfbmV3In0.signature_value_123456';
@@ -183,9 +150,9 @@ describe('DesktopLicenseDeepLinkListener', () => {
 
     renderWithProviders(<DesktopLicenseDeepLinkListener />);
 
-    await waitFor(() => expect(emitDeepLink).not.toBeNull());
+    await waitFor(() => expect(shell.listens('license-link')).toBe(true));
     queuedToken = incomingToken;
-    emitDeepLink?.();
+    shell.emit('license-link');
 
     expect(await screen.findByText('Activate license?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -221,9 +188,9 @@ describe('DesktopLicenseDeepLinkListener', () => {
 
     // Clear health cache so second deep link observes updated capabilities.
     client.removeQueries({ queryKey: queryKeys.health });
-    await waitFor(() => expect(emitDeepLink).not.toBeNull());
+    await waitFor(() => expect(shell.listens('license-link')).toBe(true));
     queuedToken = tokenB;
-    emitDeepLink?.();
+    shell.emit('license-link');
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalled();
@@ -272,7 +239,7 @@ describe('DesktopLicenseDeepLinkListener', () => {
 
     // While tokenA is still saving, tokenB arrives via deep link.
     queuedToken = tokenB;
-    emitDeepLink?.();
+    shell.emit('license-link');
 
     // Must not swap or trigger a premature second status check while saving.
     expect(getLicenseStatus).toHaveBeenCalledTimes(1);
@@ -290,10 +257,10 @@ describe('DesktopLicenseDeepLinkListener', () => {
 
   it('preserves pending token on transient status failure and displays remote server + handles 409 conflict', async () => {
     const token = 'rsl1.eyJsaWMiOiJsaWNfcmVtb3RlIn0.signature_CCCCCC';
-    (globalThis as Record<string, unknown>).__RUST_SREC_BACKEND_MODE__ =
-      'remote';
-    (globalThis as Record<string, unknown>).__RUST_SREC_REMOTE_URL__ =
-      'https://srec.example.com';
+    startShell({
+      backendMode: 'remote',
+      remoteUrl: 'https://srec.example.com',
+    });
 
     queuedToken = token;
     vi.mocked(getSystemHealth).mockResolvedValue(
@@ -313,15 +280,14 @@ describe('DesktopLicenseDeepLinkListener', () => {
 
     renderWithProviders(<DesktopLicenseDeepLinkListener />, { client });
 
-    // Transient getLicenseStatus error MUST NOT clear queuedToken from Rust.
+    // Transient getLicenseStatus error MUST NOT clear the queued token.
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalled();
     });
-    expect(clearPendingLicenseDeepLink).not.toHaveBeenCalled();
     expect(queuedToken).toBe(token);
 
     // Re-triggering (e.g. after re-login) succeeds and displays remote server.
-    emitDeepLink?.();
+    shell.emit('license-link');
     expect(await screen.findByText('Activate license?')).toBeInTheDocument();
     expect(screen.getByText('https://srec.example.com')).toBeInTheDocument();
 

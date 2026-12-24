@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  initDesktopNotificationsBridge,
-  readInitialDesktopNotificationsConfig,
+  onDesktopNotificationsConfig,
+  readDesktopNotificationsConfig,
   setDesktopNotificationsConfig,
   type DesktopNotificationConfig,
 } from '@/desktop/desktop-notifications';
@@ -20,34 +20,11 @@ const DEFAULT_CONFIG: DesktopNotificationConfig = {
  */
 export function useDesktopNotificationConfig(isDesktop: boolean) {
   const [config, setConfig] = useState<DesktopNotificationConfig | null>(() =>
-    isDesktop
-      ? (readInitialDesktopNotificationsConfig() ?? DEFAULT_CONFIG)
-      : null,
+    isDesktop ? (readDesktopNotificationsConfig() ?? DEFAULT_CONFIG) : null,
   );
 
   useEffect(() => {
-    if (!isDesktop) return;
-    let alive = true;
-    let unlisten: (() => void) | null = null;
-
-    void (async () => {
-      const nextUnlisten = await initDesktopNotificationsBridge((cfg) => {
-        if (!alive) return;
-        setConfig(cfg);
-      });
-
-      if (!alive) {
-        nextUnlisten();
-        return;
-      }
-
-      unlisten = nextUnlisten;
-    })();
-
-    return () => {
-      alive = false;
-      if (unlisten) unlisten();
-    };
+    if (isDesktop) return onDesktopNotificationsConfig(setConfig);
   }, [isDesktop]);
 
   const updateConfig = (next: DesktopNotificationConfig) => {

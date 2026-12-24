@@ -1,31 +1,18 @@
+import { desktopInitialState } from '@/desktop/bridge';
+import type { DesktopBackendMode } from '@/desktop/bridge-types';
+
 import type { SessionData } from './session';
 
 export const BROWSER_SESSION_STORAGE_KEY = 'rust_srec_session_v1';
 
-export type DesktopBackendMode = 'local' | 'remote';
-
-// Injected by the desktop shell before the app loads; absent on the web.
-interface DesktopGlobals {
-  __RUST_SREC_BACKEND_MODE__?: unknown;
-  __RUST_SREC_REMOTE_URL__?: unknown;
-}
-
-function desktopGlobals(): DesktopGlobals {
-  return typeof globalThis === 'undefined'
-    ? {}
-    : (globalThis as unknown as DesktopGlobals);
-}
+export type { DesktopBackendMode };
 
 export function getDesktopBackendMode(): DesktopBackendMode {
-  return desktopGlobals().__RUST_SREC_BACKEND_MODE__ === 'remote'
-    ? 'remote'
-    : 'local';
+  return desktopInitialState()?.backendMode ?? 'local';
 }
 
 export function getDesktopRemoteUrl(): string | null {
-  const url = desktopGlobals().__RUST_SREC_REMOTE_URL__;
-  const trimmed = typeof url === 'string' ? url.trim() : '';
-  return trimmed.length > 0 ? trimmed : null;
+  return desktopInitialState()?.remoteUrl?.trim() || null;
 }
 
 export function isBrowserRuntime(): boolean {

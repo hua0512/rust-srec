@@ -25,6 +25,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
+import { invokeDesktop } from './bridge';
+import type { BootFailurePayload, DesktopCommand } from './bridge-types';
+
 export type BootFailureStage =
   | 'logging'
   | 'database'
@@ -46,15 +49,9 @@ export type BootFailureKind =
   | 'window_failed'
   | 'unknown';
 
-export interface BootFailurePayload {
+interface FatalFailure extends BootFailurePayload {
   stage: BootFailureStage;
   kind: BootFailureKind;
-  title: string;
-  message: string;
-  details: string;
-}
-
-interface FatalFailure extends BootFailurePayload {
   origin: 'native' | 'frontend';
 }
 
@@ -81,10 +78,6 @@ const bootFailureKinds = new Set<BootFailureKind>([
   'unknown',
 ]);
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
 function readStage(value: unknown): BootFailureStage {
   return typeof value === 'string' &&
     bootFailureStages.has(value as BootFailureStage)
@@ -99,35 +92,12 @@ function readKind(value: unknown): BootFailureKind {
     : 'unknown';
 }
 
-export function parseBootFailure(value: unknown): FatalFailure | null {
-  if (typeof value === 'string' && value.trim()) {
-    return {
-      origin: 'native',
-      stage: 'backend',
-      kind: 'unknown',
-      title: 'Rust-Srec could not finish starting',
-      message:
-        'Restart the application. If the problem continues, copy the details and review the logs.',
-      details: value,
-    };
-  }
-
-  if (
-    !isRecord(value) ||
-    typeof value.title !== 'string' ||
-    typeof value.message !== 'string' ||
-    typeof value.details !== 'string'
-  ) {
-    return null;
-  }
-
+export function createNativeFailure(payload: BootFailurePayload): FatalFailure {
   return {
+    ...payload,
     origin: 'native',
-    stage: readStage(value.stage),
-    kind: readKind(value.kind),
-    title: value.title,
-    message: value.message,
-    details: value.details,
+    stage: readStage(payload.stage),
+    kind: readKind(payload.kind),
   };
 }
 
@@ -144,6 +114,19 @@ export function createFrontendFailure(error: unknown): FatalFailure {
     title: 'The desktop interface could not load',
     message:
       'The local service may still be running. Reload the interface, or restart the application if the problem continues.',
+    details,
+  };
+}
+
+/** The backend kept ending by itself and is not started again. */
+export function createStoppedFailure(details: string): FatalFailure {
+  return {
+    origin: 'native',
+    stage: 'backend',
+    kind: 'service_failed',
+    title: 'The recorder stopped',
+    message:
+      'The recorder ended unexpectedly several times, so it is not started again by itself. Nothing is being recorded.',
     details,
   };
 }
@@ -245,11 +228,10 @@ function diagnosticText(failure: FatalFailure): string {
 }
 
 async function invokeRecovery(
-  command: string,
+  command: DesktopCommand,
   args?: Record<string, unknown>,
 ): Promise<void> {
-  const { invoke } = await import('@tauri-apps/api/core');
-  await invoke(command, args);
+  await invokeDesktop(command, args);
 }
 
 async function copyDiagnostic(failure: FatalFailure): Promise<void> {
