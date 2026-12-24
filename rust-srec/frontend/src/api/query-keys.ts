@@ -171,6 +171,11 @@ const cloudDrive2 = {
   status: () => [...cloudDrive2.all, 'status'] as const,
 };
 
+const openList = {
+  all: ['openlist'] as const,
+  status: () => [...openList.all, 'status'] as const,
+};
+
 const ffmpeg = {
   all: ['ffmpeg'] as const,
   capabilities: () => [...ffmpeg.all, 'capabilities'] as const,
@@ -194,6 +199,7 @@ export const queryKeys = {
   baiduPcs,
   aliyunPan,
   cloudDrive2,
+  openList,
   ffmpeg,
   streamers,
   sessions,

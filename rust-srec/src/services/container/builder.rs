@@ -421,6 +421,17 @@ impl ServiceContainer {
                 ),
             )),
         ));
+        // The saved AList/OpenList connection, installed process-wide so the
+        // /api/tools/openlist routes and StrmProcessor share one store
+        // (srec_processors::openlist::connection_store).
+        srec_processors::openlist::set_connection_store(Arc::new(
+            crate::services::openlist_connection::StoredConnection::new(Arc::new(
+                crate::database::repositories::SqlxToolCredentialRepository::new(
+                    pool.clone(),
+                    write_pool.clone(),
+                ),
+            )),
+        ));
         let web_push_enabled = web_push_service.is_some();
 
         // Build the output-root write gate AFTER both StreamerManager

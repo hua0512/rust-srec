@@ -1542,6 +1542,10 @@ msgstr "Alert"
 msgid "Alerts when disk space is running low."
 msgstr "Alerts when disk space is running low."
 
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:92
+msgid "AList / OpenList Link Signing"
+msgstr "AList / OpenList Link Signing"
+
 #: src/components/pipeline/pipeline-outcome-bar.tsx:75
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:236
 msgid "Aliyun Drive"
@@ -1836,7 +1840,7 @@ msgstr "API protocol to use for live stream extraction. WUP is the standard prot
 msgid "API Request Retries"
 msgstr "API Request Retries"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:328
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:148
 msgid "API Token"
 msgstr "API Token"
 
@@ -3667,15 +3671,15 @@ msgstr "Cloud storage"
 msgid "CloudDrive2"
 msgstr "CloudDrive2"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:431
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:269
 msgid "CloudDrive2 account"
 msgstr "CloudDrive2 account"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:206
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:139
 msgid "CloudDrive2 Connection"
 msgstr "CloudDrive2 Connection"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:487
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:325
 msgid "CloudDrive2 did not report this token's permissions."
 msgstr "CloudDrive2 did not report this token's permissions."
 
@@ -4010,10 +4014,14 @@ msgstr "Confirm sync passphrase"
 msgid "Confirmed via backstop timer."
 msgstr "Confirmed via backstop timer."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:399
-msgctxt "clouddrive2"
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:209
+msgctxt "server connection"
 msgid "Connect"
 msgstr "Connect"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:215
+msgid "Connect a server"
+msgstr "Connect a server"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:603
 msgid "Connect an AI assistant (MCP)"
@@ -4034,7 +4042,8 @@ msgstr "Connect to existing backups"
 #: src/components/config/desktop/backend-security-card.tsx:527
 #: src/components/connection-status-indicator.tsx:22
 #: src/components/logging/log-viewer.tsx:305
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:219
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:152
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:98
 msgid "Connected"
 msgstr "Connected"
 
@@ -4043,9 +4052,13 @@ msgctxt "bigo notifications"
 msgid "Connected"
 msgstr "Connected"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:125
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:97
 msgid "Connected to CloudDrive2"
 msgstr "Connected to CloudDrive2"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:56
+msgid "Connected to the AList / OpenList server"
+msgstr "Connected to the AList / OpenList server"
 
 #: src/components/player/playback-state.ts:16
 msgid "Connecting"
@@ -4277,9 +4290,13 @@ msgstr "Copy Files"
 msgid "Copy ID"
 msgstr "Copy ID"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:94
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:95
 msgid "Copy image, chat (.xml) and subtitle (.ass) files it receives into the destination folder."
 msgstr "Copy image, chat (.xml) and subtitle (.ass) files it receives into the destination folder."
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:193
+msgid "Copy it from Settings › Other › Token on the server. It gives full admin access there, and is saved unencrypted in rust-srec's database."
+msgstr "Copy it from Settings › Other › Token on the server. It gives full admin access there, and is saved unencrypted in rust-srec's database."
 
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:467
 msgid "Copy JSON"
@@ -4318,7 +4335,7 @@ msgstr "Copy the full Cookie header from a logged-in Baidu Netdisk page (browser
 msgid "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 msgstr "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:92
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:93
 msgid "Copy thumbnails and chat files"
 msgstr "Copy thumbnails and chat files"
 
@@ -4334,7 +4351,11 @@ msgstr "Core domain models & utilities"
 msgid "Corner Radius"
 msgstr "Corner Radius"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:272
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:151
+msgid "Could not check the AList / OpenList connection."
+msgstr "Could not check the AList / OpenList connection."
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:205
 msgid "Could not check the CloudDrive2 connection."
 msgstr "Could not check the CloudDrive2 connection."
 
@@ -4346,9 +4367,13 @@ msgstr "Could not check whether this tool is installed."
 msgid "Could not connect through the proxy"
 msgstr "Could not connect through the proxy"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:375
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:233
 msgid "Could not connect to CloudDrive2."
 msgstr "Could not connect to CloudDrive2."
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:200
+msgid "Could not connect to the server."
+msgstr "Could not connect to the server."
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:81
 msgid "Could not connect to the server. Please check your connection."
@@ -4382,9 +4407,13 @@ msgstr "Could not detach this recipe because its stage workflows have not loaded
 msgid "Could not detach this workflow because its definition has not loaded yet."
 msgstr "Could not detach this workflow because its definition has not loaded yet."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:141
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:111
 msgid "Could not disconnect from CloudDrive2"
 msgstr "Could not disconnect from CloudDrive2"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:71
+msgid "Could not disconnect from the server"
+msgstr "Could not disconnect from the server"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:269
 msgid "Could not load past streams"
@@ -4497,7 +4526,7 @@ msgstr "Create a template to define reusable download configurations."
 msgid "Create a ZIP archive of the file. Good for bundling with metadata."
 msgstr "Create a ZIP archive of the file. Good for bundling with metadata."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:356
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:227
 msgid "Create an API token in CloudDrive2's settings. It is saved on the server and never shown again."
 msgstr "Create an API token in CloudDrive2's settings. It is saved on the server and never shown again."
 
@@ -4534,7 +4563,7 @@ msgstr "Create Engine"
 msgid "Create filter"
 msgstr "Create filter"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:48
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:35
 msgid "Create folders"
 msgstr "Create folders"
 
@@ -5522,7 +5551,7 @@ msgstr "Destination folder"
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:378
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:235
 #: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:69
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:44
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:45
 msgid "Destination Folder"
 msgstr "Destination Folder"
 
@@ -5760,8 +5789,9 @@ msgstr "Discard"
 msgid "Discard unsaved changes?"
 msgstr "Discard unsaved changes?"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:241
-msgctxt "clouddrive2"
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:174
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:123
+msgctxt "server connection"
 msgid "Disconnect"
 msgstr "Disconnect"
 
@@ -5771,9 +5801,13 @@ msgstr "Disconnect"
 msgid "Disconnected"
 msgstr "Disconnected"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:137
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:107
 msgid "Disconnected from CloudDrive2"
 msgstr "Disconnected from CloudDrive2"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:67
+msgid "Disconnected from the AList / OpenList server"
+msgstr "Disconnected from the AList / OpenList server"
 
 #: src/components/sessions/recordings-tab.tsx:316
 #: src/components/sessions/recordings-tab.tsx:325
@@ -6596,7 +6630,7 @@ msgstr "Enter keywords to exclude..."
 msgid "Enter keywords to include..."
 msgstr "Enter keywords to include..."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:363
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:178
 msgid "Enter the API token."
 msgstr "Enter the API token."
 
@@ -6608,7 +6642,7 @@ msgstr "Enter the credentials of this one account. Never mix cookies from differ
 msgid "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 msgstr "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:322
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:142
 msgid "Enter the server URL."
 msgstr "Enter the server URL."
 
@@ -6714,7 +6748,7 @@ msgstr "Every 24 hours"
 msgid "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 msgstr "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:264
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:197
 msgid "Every CloudDrive2 upload step uses this connection. It always connects directly, without a proxy."
 msgstr "Every CloudDrive2 upload step uses this connection. It always connects directly, without a proxy."
 
@@ -7939,7 +7973,7 @@ msgstr "folder"
 msgid "Folder unavailable"
 msgstr "Folder unavailable"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:46
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:47
 msgid "Folder your media server scans for the .strm files. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y-%m-%d."
 msgstr "Folder your media server scans for the .strm files. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y-%m-%d."
 
@@ -9695,7 +9729,7 @@ msgstr "Line Spacing (px)"
 msgid "Link expired"
 msgstr "Link expired"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:58
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:59
 msgid "Link Template"
 msgstr "Link Template"
 
@@ -9721,11 +9755,15 @@ msgctxt "io chip"
 msgid "links"
 msgstr "links"
 
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:130
+msgid "Links that start with <0>{linkPrefix}</0> are signed when their .strm file is written. Signatures stay valid until the server's token is reset."
+msgstr "Links that start with <0>{linkPrefix}</0> are signed when their .strm file is written. Signatures stay valid until the server's token is reset."
+
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:176
 msgid "List"
 msgstr "List"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:47
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:34
 msgid "List files"
 msgstr "List files"
 
@@ -10128,7 +10166,7 @@ msgstr "Manage storage paths and file formats."
 msgid "Manage Subscriptions"
 msgstr "Manage Subscriptions"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:50
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:37
 msgid "Manage transfer tasks"
 msgstr "Manage transfer tasks"
 
@@ -10903,7 +10941,7 @@ msgctxt "an account never used or checked"
 msgid "Never"
 msgstr "Never"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:444
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:282
 msgctxt "token expiry"
 msgid "Never"
 msgstr "Never"
@@ -11564,7 +11602,7 @@ msgstr "Not checked yet"
 msgid "Not configured"
 msgstr "Not configured"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:215
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:148
 msgid "Not connected"
 msgstr "Not connected"
 
@@ -11602,7 +11640,7 @@ msgstr "Not linked, because these steps would wait for each other."
 msgid "Not logged in"
 msgstr "Not logged in"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:78
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:65
 msgctxt "clouddrive2 status"
 msgid "Not ready"
 msgstr "Not ready"
@@ -11621,7 +11659,7 @@ msgstr "Not responding for {duration}"
 msgid "Not selected anywhere"
 msgstr "Not selected anywhere"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:79
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:66
 msgctxt "clouddrive2 status"
 msgid "Not signed in"
 msgstr "Not signed in"
@@ -11944,6 +11982,10 @@ msgstr "Only keep the original-quality stream when TikTok offers one; other qual
 msgid "Only kicks in for files above the Cutoff size. Default is 4. Set to 0 to disable."
 msgstr "Only kicks in for files above the Cutoff size. Default is 4. Set to 0 to disable."
 
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:141
+msgid "Only needed for AList and OpenList, which refuse /d/ links without a signature by default. Connect the server and its links are signed for you."
+msgstr "Only needed for AList and OpenList, which refuse /d/ links without a signature by default. Connect the server and its links are signed for you."
+
 #: src/components/pipeline/skip-reasons.ts:20
 msgid "Only one video part was recorded, so there was nothing to merge."
 msgstr "Only one video part was recorded, so there was nothing to merge."
@@ -12086,7 +12128,7 @@ msgstr "Optional."
 #: src/components/pipeline/presets/processors/compression-config-form.tsx:67
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:107
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:104
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:87
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:88
 msgid "Options"
 msgstr "Options"
 
@@ -13592,7 +13634,7 @@ msgstr "Receive a notification when a stream ends."
 msgid "Receive a notification when a streamer goes live."
 msgstr "Receive a notification when a streamer goes live."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:51
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:38
 msgid "Receive push messages"
 msgstr "Receive push messages"
 
@@ -13949,7 +13991,7 @@ msgstr "Refresh Retries"
 msgid "Refresh Retry Delay (ms)"
 msgstr "Refresh Retry Delay (ms)"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:249
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:182
 #: src/components/pipeline/presets/processors/netdisk-account-card.tsx:257
 msgid "Refresh status"
 msgstr "Refresh status"
@@ -15496,8 +15538,8 @@ msgstr "Server registration"
 #: src/components/config/desktop/backend-security-card.tsx:446
 #: src/components/notifications/channel-card.tsx:121
 #: src/components/notifications/forms/gotify-form.tsx:36
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:288
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:427
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:265
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:110
 msgid "Server URL"
 msgstr "Server URL"
 
@@ -15530,7 +15572,7 @@ msgstr "Set password and require sign-in"
 msgid "Set priority"
 msgstr "Set priority"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:76
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:77
 msgid "Set the upload step to stream start time too, so the link matches the upload folder."
 msgstr "Set the upload step to stream start time too, so the link matches the upload folder."
 
@@ -16585,7 +16627,7 @@ msgstr "Streams without a category are not recorded. Some platforms, such as Tik
 msgid "Streams, Tags & Custom Flags"
 msgstr "Streams, Tags & Custom Flags"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:40
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:41
 msgid "STRM Files"
 msgstr "STRM Files"
 
@@ -16945,7 +16987,7 @@ msgstr "The account the active recording uses can no longer be used."
 msgid "The account the recording uses can no longer be used."
 msgstr "The account the recording uses can no longer be used."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:315
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:221
 msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
 msgstr "The address CloudDrive2 is reached at, with its port (19798 by default)."
 
@@ -17102,9 +17144,17 @@ msgstr "The secure connection to the site failed"
 msgid "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 msgstr "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:157
+msgid "The server did not answer. Links are still signed with the saved token."
+msgstr "The server did not answer. Links are still signed with the saved token."
+
 #: src/components/player/playback-state.ts:28
 msgid "The server rejected this source. Check the URL and, for local sources, the private network access setting."
 msgstr "The server rejected this source. Check the URL and, for local sources, the private network access setting."
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:170
+msgid "The server's API token has changed, so links signed with the old one no longer open. Disconnect, connect with the new token, then create the .strm files again."
+msgstr "The server's API token has changed, so links signed with the old one no longer open. Disconnect, connect with the new token, then create the .strm files again."
 
 #: src/components/config/engines/forms/mesio-sections.tsx:654
 msgid "The smallest picture is used when none fits."
@@ -17150,7 +17200,7 @@ msgstr "The streamer's BIGO account is not known yet; its next check finds it"
 msgid "The streaming source could not be reached through the server. Retry or choose another source."
 msgstr "The streaming source could not be reached through the server. Retry or choose another source."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:458
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:296
 msgid "The token may be missing permissions that uploads need. If uploads fail, allow these for the token in CloudDrive2:"
 msgstr "The token may be missing permissions that uploads need. If uploads fail, allow these for the token in CloudDrive2:"
 
@@ -17460,7 +17510,7 @@ msgstr "This streamer is live, but the time, title or category does not match yo
 msgid "This streamer only uses disabled accounts."
 msgstr "This streamer only uses disabled accounts."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:477
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:315
 msgid "This token is limited to the folder {rootDir}. Uploads through a token limited to a folder are untested; use a token without a root directory."
 msgstr "This token is limited to the folder {rootDir}. Uploads through a token limited to a folder are untested; use a token without a root directory."
 
@@ -17662,16 +17712,21 @@ msgstr "Toggle Sidebar"
 msgid "Token"
 msgstr "Token"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:441
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:279
 msgid "Token expires"
 msgstr "Token expires"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:436
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:274
 msgid "Token name"
 msgstr "Token name"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:74
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:61
 msgctxt "clouddrive2 status"
+msgid "Token not accepted"
+msgstr "Token not accepted"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:106
+msgctxt "openlist status"
 msgid "Token not accepted"
 msgstr "Token not accepted"
 
@@ -18179,8 +18234,13 @@ msgstr "Unnamed device"
 msgid "Unnamed device · {count}"
 msgstr "Unnamed device · {count}"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:73
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:60
 msgctxt "clouddrive2 status"
+msgid "Unreachable"
+msgstr "Unreachable"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:102
+msgctxt "openlist status"
 msgid "Unreachable"
 msgstr "Unreachable"
 
@@ -18367,7 +18427,7 @@ msgstr "Upload file to cloud storage and delete local copy after successful uplo
 msgid "Upload file to cloud storage using rclone. Configure remote in rclone config."
 msgstr "Upload file to cloud storage using rclone. Configure remote in rclone config."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:46
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:33
 msgid "Upload files"
 msgstr "Upload files"
 
@@ -18522,6 +18582,10 @@ msgstr "Use stream start time to keep a midnight-crossing stream in one dated fo
 #: src/components/player/playback-presets.ts:9
 msgid "Use the player's default balance of buffering and delay."
 msgstr "Use the player's default balance of buffering and delay."
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:188
+msgid "Use the same address as in the link template, up to /d/."
+msgstr "Use the same address as in the link template, up to /d/."
 
 #: src/components/pipeline/recipes/recipe-card.tsx:290
 msgid "Use this"
@@ -18883,7 +18947,7 @@ msgstr "View processing jobs"
 msgid "View release"
 msgstr "View release"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:49
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:36
 msgid "View transfer tasks"
 msgstr "View transfer tasks"
 
@@ -19212,7 +19276,7 @@ msgstr "Worst"
 msgid "Write Timeout (ms)"
 msgstr "Write Timeout (ms)"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:60
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:61
 msgid "Written into each .strm file, usually the address of the uploaded recording. Supports the same placeholders and time tokens, plus {FILENAME_TOKEN} (file name), {STEM_TOKEN} (name without extension) and {EXT_TOKEN} (extension). Names with spaces or special characters are encoded in http(s) links."
 msgstr "Written into each .strm file, usually the address of the uploaded recording. Supports the same placeholders and time tokens, plus {FILENAME_TOKEN} (file name), {STEM_TOKEN} (name without extension) and {EXT_TOKEN} (extension). Names with spaces or special characters are encoded in http(s) links."
 

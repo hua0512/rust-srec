@@ -1542,6 +1542,10 @@ msgstr "告警"
 msgid "Alerts when disk space is running low."
 msgstr "磁盘空间不足时发出警报。"
 
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:92
+msgid "AList / OpenList Link Signing"
+msgstr "AList / OpenList 链接签名"
+
 #: src/components/pipeline/pipeline-outcome-bar.tsx:75
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:236
 msgid "Aliyun Drive"
@@ -1836,7 +1840,7 @@ msgstr "用于直播流提取的 API 协议。WUP 是 PC 客户端的标准协�
 msgid "API Request Retries"
 msgstr "API 请求重试次数"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:328
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:148
 msgid "API Token"
 msgstr "API 令牌"
 
@@ -3667,15 +3671,15 @@ msgstr "云端占用"
 msgid "CloudDrive2"
 msgstr "CloudDrive2"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:431
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:269
 msgid "CloudDrive2 account"
 msgstr "CloudDrive2 账号"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:206
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:139
 msgid "CloudDrive2 Connection"
 msgstr "CloudDrive2 连接"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:487
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:325
 msgid "CloudDrive2 did not report this token's permissions."
 msgstr "CloudDrive2 没有返回此令牌的权限。"
 
@@ -4010,10 +4014,14 @@ msgstr "确认同步口令"
 msgid "Confirmed via backstop timer."
 msgstr "等待恢复超时后确认。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:399
-msgctxt "clouddrive2"
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:209
+msgctxt "server connection"
 msgid "Connect"
 msgstr "连接"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:215
+msgid "Connect a server"
+msgstr "连接服务器"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:603
 msgid "Connect an AI assistant (MCP)"
@@ -4034,7 +4042,8 @@ msgstr "连接已有备份"
 #: src/components/config/desktop/backend-security-card.tsx:527
 #: src/components/connection-status-indicator.tsx:22
 #: src/components/logging/log-viewer.tsx:305
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:219
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:152
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:98
 msgid "Connected"
 msgstr "已连接"
 
@@ -4043,9 +4052,13 @@ msgctxt "bigo notifications"
 msgid "Connected"
 msgstr "已连接"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:125
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:97
 msgid "Connected to CloudDrive2"
 msgstr "已连接到 CloudDrive2"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:56
+msgid "Connected to the AList / OpenList server"
+msgstr "已连接到 AList / OpenList 服务器"
 
 #: src/components/player/playback-state.ts:16
 msgid "Connecting"
@@ -4277,9 +4290,13 @@ msgstr "复制文件"
 msgid "Copy ID"
 msgstr "复制 ID"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:94
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:95
 msgid "Copy image, chat (.xml) and subtitle (.ass) files it receives into the destination folder."
 msgstr "将收到的图片、弹幕（.xml）和字幕（.ass）文件复制到目标文件夹。"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:193
+msgid "Copy it from Settings › Other › Token on the server. It gives full admin access there, and is saved unencrypted in rust-srec's database."
+msgstr "在该服务器的“设置 › 其他 › 令牌”中复制。该令牌拥有服务器的全部管理权限，并以未加密的形式保存在 rust-srec 的数据库中。"
 
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:467
 msgid "Copy JSON"
@@ -4318,7 +4335,7 @@ msgstr "在已登录的百度网盘页面中（浏览器开发者工具的 Netwo
 msgid "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 msgstr "请立即复制此密钥。出于安全考虑，它只显示一次，之后无法找回。"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:92
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:93
 msgid "Copy thumbnails and chat files"
 msgstr "复制缩略图和弹幕文件"
 
@@ -4334,7 +4351,11 @@ msgstr "核心领域模型与工具"
 msgid "Corner Radius"
 msgstr "圆角风格"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:272
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:151
+msgid "Could not check the AList / OpenList connection."
+msgstr "无法检查 AList / OpenList 连接。"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:205
 msgid "Could not check the CloudDrive2 connection."
 msgstr "无法检查 CloudDrive2 连接。"
 
@@ -4346,9 +4367,13 @@ msgstr "无法检测该工具是否已安装。"
 msgid "Could not connect through the proxy"
 msgstr "无法通过代理连接"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:375
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:233
 msgid "Could not connect to CloudDrive2."
 msgstr "无法连接到 CloudDrive2。"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:200
+msgid "Could not connect to the server."
+msgstr "无法连接到服务器。"
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:81
 msgid "Could not connect to the server. Please check your connection."
@@ -4382,9 +4407,13 @@ msgstr "暂无法解除此配方的关联，因为其阶段工作流尚未加载
 msgid "Could not detach this workflow because its definition has not loaded yet."
 msgstr "暂无法解除此工作流的关联，因为其定义尚未加载完成。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:141
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:111
 msgid "Could not disconnect from CloudDrive2"
 msgstr "无法断开 CloudDrive2 连接"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:71
+msgid "Could not disconnect from the server"
+msgstr "无法断开与服务器的连接"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:269
 msgid "Could not load past streams"
@@ -4497,7 +4526,7 @@ msgstr "创建模板以定义可复用的录制配置。"
 msgid "Create a ZIP archive of the file. Good for bundling with metadata."
 msgstr "为文件创建 ZIP 压缩包，适合与元数据一起打包。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:356
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:227
 msgid "Create an API token in CloudDrive2's settings. It is saved on the server and never shown again."
 msgstr "请在 CloudDrive2 的设置中创建 API 令牌。令牌保存在服务器上，之后不会再显示。"
 
@@ -4534,7 +4563,7 @@ msgstr "创建引擎"
 msgid "Create filter"
 msgstr "创建过滤器"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:48
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:35
 msgid "Create folders"
 msgstr "创建文件夹"
 
@@ -5522,7 +5551,7 @@ msgstr "目标文件夹"
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:378
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:235
 #: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:69
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:44
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:45
 msgid "Destination Folder"
 msgstr "目标文件夹"
 
@@ -5760,8 +5789,9 @@ msgstr "放弃更改"
 msgid "Discard unsaved changes?"
 msgstr "放弃未保存的更改？"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:241
-msgctxt "clouddrive2"
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:174
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:123
+msgctxt "server connection"
 msgid "Disconnect"
 msgstr "断开连接"
 
@@ -5771,9 +5801,13 @@ msgstr "断开连接"
 msgid "Disconnected"
 msgstr "已断开"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:137
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:107
 msgid "Disconnected from CloudDrive2"
 msgstr "已断开与 CloudDrive2 的连接"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:67
+msgid "Disconnected from the AList / OpenList server"
+msgstr "已断开与 AList / OpenList 服务器的连接"
 
 #: src/components/sessions/recordings-tab.tsx:316
 #: src/components/sessions/recordings-tab.tsx:325
@@ -6596,7 +6630,7 @@ msgstr "输入要排除的关键词..."
 msgid "Enter keywords to include..."
 msgstr "输入要包含的关键词..."
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:363
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:178
 msgid "Enter the API token."
 msgstr "请输入 API 令牌。"
 
@@ -6608,7 +6642,7 @@ msgstr "只填写这一个账号的凭据。切勿混用不同账号的 Cookie�
 msgid "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 msgstr "请完整填写新的凭据。留空的令牌和登录字段会被清除。已保存的凭据不会显示。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:322
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:142
 msgid "Enter the server URL."
 msgstr "请输入服务器地址。"
 
@@ -6714,7 +6748,7 @@ msgstr "每 24 小时"
 msgid "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 msgstr "每次检查都会向 BIGO 询问该主播是否在直播。开播最多会晚一个检查间隔才被发现，因此短时直播可能被漏掉。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:264
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:197
 msgid "Every CloudDrive2 upload step uses this connection. It always connects directly, without a proxy."
 msgstr "所有 CloudDrive2 上传步骤共用这个连接，且始终直连，不经过代理。"
 
@@ -7939,7 +7973,7 @@ msgstr "文件夹"
 msgid "Folder unavailable"
 msgstr "文件夹无法访问"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:46
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:47
 msgid "Folder your media server scans for the .strm files. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y-%m-%d."
 msgstr "存放 .strm 文件、供媒体服务器扫描的文件夹。支持占位符：{PLACEHOLDER_TOKENS}，以及 %Y-%m-%d 等时间占位符。"
 
@@ -9695,7 +9729,7 @@ msgstr "行间距（px）"
 msgid "Link expired"
 msgstr "链接已过期"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:58
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:59
 msgid "Link Template"
 msgstr "链接模板"
 
@@ -9721,11 +9755,15 @@ msgctxt "io chip"
 msgid "links"
 msgstr "链接"
 
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:130
+msgid "Links that start with <0>{linkPrefix}</0> are signed when their .strm file is written. Signatures stay valid until the server's token is reset."
+msgstr "以 <0>{linkPrefix}</0> 开头的链接会在写入 .strm 文件时自动签名；在服务器重置令牌之前，签名一直有效。"
+
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:176
 msgid "List"
 msgstr "列表"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:47
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:34
 msgid "List files"
 msgstr "列出文件"
 
@@ -10128,7 +10166,7 @@ msgstr "管理存储路径和文件格式。"
 msgid "Manage Subscriptions"
 msgstr "管理订阅"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:50
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:37
 msgid "Manage transfer tasks"
 msgstr "管理传输任务"
 
@@ -10903,7 +10941,7 @@ msgctxt "an account never used or checked"
 msgid "Never"
 msgstr "从未"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:444
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:282
 msgctxt "token expiry"
 msgid "Never"
 msgstr "永不过期"
@@ -11564,7 +11602,7 @@ msgstr "尚未检查"
 msgid "Not configured"
 msgstr "未配置"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:215
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:148
 msgid "Not connected"
 msgstr "未连接"
 
@@ -11602,7 +11640,7 @@ msgstr "未连接：这些步骤会互相等待。"
 msgid "Not logged in"
 msgstr "未登录"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:78
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:65
 msgctxt "clouddrive2 status"
 msgid "Not ready"
 msgstr "尚未就绪"
@@ -11621,7 +11659,7 @@ msgstr "已无响应 {duration}"
 msgid "Not selected anywhere"
 msgstr "未被任何配置选用"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:79
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:66
 msgctxt "clouddrive2 status"
 msgid "Not signed in"
 msgstr "未登录"
@@ -11944,6 +11982,10 @@ msgstr "当 TikTok 提供原画流时只保留原画，忽略其他画质。"
 msgid "Only kicks in for files above the Cutoff size. Default is 4. Set to 0 to disable."
 msgstr "仅对超过阈值大小的文件生效。默认值为 4，设为 0 可禁用。"
 
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:141
+msgid "Only needed for AList and OpenList, which refuse /d/ links without a signature by default. Connect the server and its links are signed for you."
+msgstr "仅 AList 和 OpenList 需要：它们默认拒绝不带签名的 /d/ 链接。连接服务器后，指向它的链接会自动签名。"
+
 #: src/components/pipeline/skip-reasons.ts:20
 msgid "Only one video part was recorded, so there was nothing to merge."
 msgstr "本场只录到了一个视频分段，无需合并。"
@@ -12086,7 +12128,7 @@ msgstr "可选。"
 #: src/components/pipeline/presets/processors/compression-config-form.tsx:67
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:107
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:104
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:87
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:88
 msgid "Options"
 msgstr "选项"
 
@@ -13592,7 +13634,7 @@ msgstr "当直播结束时接收通知。"
 msgid "Receive a notification when a streamer goes live."
 msgstr "当主播开播时接收通知。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:51
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:38
 msgid "Receive push messages"
 msgstr "接收推送消息"
 
@@ -13949,7 +13991,7 @@ msgstr "刷新重试次数"
 msgid "Refresh Retry Delay (ms)"
 msgstr "刷新重试延迟（毫秒）"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:249
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:182
 #: src/components/pipeline/presets/processors/netdisk-account-card.tsx:257
 msgid "Refresh status"
 msgstr "刷新状态"
@@ -15496,8 +15538,8 @@ msgstr "服务端注册"
 #: src/components/config/desktop/backend-security-card.tsx:446
 #: src/components/notifications/channel-card.tsx:121
 #: src/components/notifications/forms/gotify-form.tsx:36
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:288
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:427
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:265
+#: src/components/pipeline/presets/processors/server-connection-fields.tsx:110
 msgid "Server URL"
 msgstr "服务器地址"
 
@@ -15530,7 +15572,7 @@ msgstr "设置密码并启用密码登录"
 msgid "Set priority"
 msgstr "设置优先级"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:76
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:77
 msgid "Set the upload step to stream start time too, so the link matches the upload folder."
 msgstr "请把上传步骤也设为直播开始时间，使链接与上传目录一致。"
 
@@ -16585,7 +16627,7 @@ msgstr "没有分类的直播不会被录制。部分平台（例如 TikTok 和 
 msgid "Streams, Tags & Custom Flags"
 msgstr "流映射、标签与自定义参数"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:40
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:41
 msgid "STRM Files"
 msgstr "STRM 文件"
 
@@ -16945,7 +16987,7 @@ msgstr "当前录制使用的账号已无法使用。"
 msgid "The account the recording uses can no longer be used."
 msgstr "录制使用的账号已无法使用。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:315
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:221
 msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
 msgstr "CloudDrive2 的访问地址，需包含端口（默认为 19798）。"
 
@@ -17102,9 +17144,17 @@ msgstr "与站点的安全连接失败"
 msgid "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 msgstr "当前录制期间账号选择已更改，录制下次重新连接时将使用新的选择。"
 
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:157
+msgid "The server did not answer. Links are still signed with the saved token."
+msgstr "服务器没有响应。链接仍会使用已保存的令牌签名。"
+
 #: src/components/player/playback-state.ts:28
 msgid "The server rejected this source. Check the URL and, for local sources, the private network access setting."
 msgstr "服务器拒绝了此直播源。请检查地址；如果是本地源，请同时检查私有网络访问设置。"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:170
+msgid "The server's API token has changed, so links signed with the old one no longer open. Disconnect, connect with the new token, then create the .strm files again."
+msgstr "服务器的 API 令牌已更改，用旧令牌签名的链接无法再打开。请断开连接，用新令牌重新连接，然后重新生成 .strm 文件。"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:654
 msgid "The smallest picture is used when none fits."
@@ -17150,7 +17200,7 @@ msgstr "尚不知道该主播的 BIGO 账号，下次检查时会获取"
 msgid "The streaming source could not be reached through the server. Retry or choose another source."
 msgstr "服务器无法连接直播源。请重试或切换直播源。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:458
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:296
 msgid "The token may be missing permissions that uploads need. If uploads fail, allow these for the token in CloudDrive2:"
 msgstr "此令牌可能缺少上传所需的权限。如果上传失败，请在 CloudDrive2 中为该令牌开启以下权限："
 
@@ -17460,7 +17510,7 @@ msgstr "该主播正在直播，但时间、标题或分类不符合你的录制
 msgid "This streamer only uses disabled accounts."
 msgstr "该主播只使用已禁用的账号。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:477
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:315
 msgid "This token is limited to the folder {rootDir}. Uploads through a token limited to a folder are untested; use a token without a root directory."
 msgstr "此令牌只能访问文件夹 {rootDir}。通过限定文件夹的令牌上传尚未经过测试，请改用未设置根目录的令牌。"
 
@@ -17662,16 +17712,21 @@ msgstr "切换侧边栏"
 msgid "Token"
 msgstr "令牌"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:441
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:279
 msgid "Token expires"
 msgstr "令牌到期"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:436
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:274
 msgid "Token name"
 msgstr "令牌名称"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:74
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:61
 msgctxt "clouddrive2 status"
+msgid "Token not accepted"
+msgstr "令牌未被接受"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:106
+msgctxt "openlist status"
 msgid "Token not accepted"
 msgstr "令牌未被接受"
 
@@ -18179,8 +18234,13 @@ msgstr "未命名设备"
 msgid "Unnamed device · {count}"
 msgstr "未命名设备 · {count}"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:73
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:60
 msgctxt "clouddrive2 status"
+msgid "Unreachable"
+msgstr "无法访问"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:102
+msgctxt "openlist status"
 msgid "Unreachable"
 msgstr "无法访问"
 
@@ -18367,7 +18427,7 @@ msgstr "将文件上传到云存储，上传成功后删除本地副本。"
 msgid "Upload file to cloud storage using rclone. Configure remote in rclone config."
 msgstr "使用 rclone 将文件上传到云存储。在 rclone 配置中设置远端。"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:46
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:33
 msgid "Upload files"
 msgstr "上传文件"
 
@@ -18522,6 +18582,10 @@ msgstr "使用直播开始时间可让跨午夜直播保存在同一个日期文
 #: src/components/player/playback-presets.ts:9
 msgid "Use the player's default balance of buffering and delay."
 msgstr "使用播放器默认的缓冲与延迟平衡设置。"
+
+#: src/components/pipeline/presets/processors/openlist-connection-card.tsx:188
+msgid "Use the same address as in the link template, up to /d/."
+msgstr "填写链接模板中 /d/ 之前的地址，两者必须一致。"
 
 #: src/components/pipeline/recipes/recipe-card.tsx:290
 msgid "Use this"
@@ -18883,7 +18947,7 @@ msgstr "查看处理中的任务"
 msgid "View release"
 msgstr "查看新版本"
 
-#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:49
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:36
 msgid "View transfer tasks"
 msgstr "查看传输任务"
 
@@ -19212,7 +19276,7 @@ msgstr "最差"
 msgid "Write Timeout (ms)"
 msgstr "写入超时（毫秒）"
 
-#: src/components/pipeline/presets/processors/strm-config-form.tsx:60
+#: src/components/pipeline/presets/processors/strm-config-form.tsx:61
 msgid "Written into each .strm file, usually the address of the uploaded recording. Supports the same placeholders and time tokens, plus {FILENAME_TOKEN} (file name), {STEM_TOKEN} (name without extension) and {EXT_TOKEN} (extension). Names with spaces or special characters are encoded in http(s) links."
 msgstr "写入每个 .strm 文件的内容，通常是录像上传后的地址。支持相同的占位符和时间占位符，另外还支持 {FILENAME_TOKEN}（文件名）、{STEM_TOKEN}（不含扩展名的文件名）和 {EXT_TOKEN}（扩展名）。在 http(s) 链接中，含空格或特殊字符的名称会自动编码。"
 

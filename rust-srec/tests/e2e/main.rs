@@ -35,6 +35,7 @@ mod mcp;
 mod monitoring;
 mod no_auth;
 mod notifications;
+mod openlist;
 mod output_names;
 mod parse;
 mod pipeline;

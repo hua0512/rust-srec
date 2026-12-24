@@ -5,6 +5,7 @@ import {
   ProcessorConfigFormProps,
   useProcessorFieldPath,
 } from './common-props';
+import { OpenListConnectionCard } from './openlist-connection-card';
 import { ProcessorFormRoot } from './processor-form-context';
 import {
   ProcessorBentoGrid,
@@ -99,6 +100,8 @@ export function StrmConfigForm({
           />
         </ProcessorSection>
       </ProcessorBentoGrid>
+
+      <OpenListConnectionCard />
     </ProcessorFormRoot>
   );
 }

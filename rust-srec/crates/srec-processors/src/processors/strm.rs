@@ -20,6 +20,7 @@ use super::outputs::OutputBatch;
 use super::traits::{
     Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
 };
+use crate::openlist;
 use srec_core::CoreResult as Result;
 use srec_core::domain::filename::sanitize_filename;
 use srec_core::domain::processor::{
@@ -165,6 +166,19 @@ fn link_for(template: &str, input: &ProcessorInput, media: &Path) -> String {
     })
 }
 
+/// The saved AList/OpenList connection that signs links from `template`, when
+/// they can be download links of such a server. Other links never load it, so
+/// a connection that cannot be read fails only the jobs that may need it.
+async fn link_signer(template: &str) -> Result<Option<openlist::Connection>> {
+    if !is_http_link(template) || !template.contains("/d/") {
+        return Ok(None);
+    }
+    match openlist::connection_store() {
+        Some(store) => store.load().await,
+        None => Ok(None),
+    }
+}
+
 /// The name `path` shares with other inputs, ignoring case as some file
 /// systems do.
 fn name_key(path: &str) -> String {
@@ -302,6 +316,13 @@ impl Processor for StrmProcessor {
             links.push((path, strm_path));
         }
 
+        let signer = if links.is_empty() {
+            None
+        } else {
+            link_signer(&content_template).await?
+        };
+        let mut signed = 0_usize;
+
         let mut batch = OutputBatch::new(&input.inputs, ctx);
         let mut items_produced = Vec::with_capacity(links.len() + companions.len());
         let mut succeeded_inputs = Vec::with_capacity(links.len() + companions.len());
@@ -315,10 +336,14 @@ impl Processor for StrmProcessor {
         }
 
         for (path, strm_path) in links {
-            let link = link_for(&content_template, input, Path::new(path));
+            let mut link = link_for(&content_template, input, Path::new(path));
             if link.trim().is_empty() {
                 failed_inputs.push((path.clone(), "Link content expanded to nothing".to_string()));
                 continue;
+            }
+            if let Some(with_signature) = signer.as_ref().and_then(|signer| signer.sign(&link)) {
+                link = with_signature;
+                signed += 1;
             }
             // Staging refuses a second input with the same file name, from
             // another folder: both would name one `.strm` file.
@@ -330,6 +355,10 @@ impl Processor for StrmProcessor {
             ctx.info(format!("Writing {}", strm_path.display()));
             items_produced.push(strm_path.to_string_lossy().into_owned());
             succeeded_inputs.push(path.clone());
+        }
+
+        if let Some(signer) = signer.as_ref().filter(|_| signed > 0) {
+            ctx.info(format!("Signed {signed} link(s) for {}", signer.server_url));
         }
 
         for (path, dest) in companions {

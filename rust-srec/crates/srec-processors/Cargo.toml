@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 async-trait = { workspace = true }
+base64 = { workspace = true }
 bytes = { workspace = true }
 clouddrive2 = { path = "../../../crates/clouddrive2" }
 danmaku = { workspace = true }
@@ -19,6 +20,7 @@ dashmap = { workspace = true }
 flate2 = { workspace = true }
 flv = { path = "../../../crates/flv" }
 futures = { workspace = true }
+hmac = { workspace = true }
 jiff = { workspace = true }
 media-types = { path = "../../../crates/media-types" }
 mp4 = { path = "../../../crates/mp4" }
@@ -27,6 +29,7 @@ percent-encoding = { workspace = true }
 pipeline-common = { path = "../../../crates/pipeline-common" }
 process-utils = { path = "../../../crates/process-utils" }
 regex = { workspace = true }
+reqwest = { workspace = true }
 same-file = "1.0.6"
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -40,6 +43,7 @@ tokio-util = { workspace = true }
 tracing = { workspace = true }
 ts = { path = "../../../crates/ts" }
 unicode-normalization = "0.1"
+url = { workspace = true }
 uuid = { workspace = true }
 zip = { workspace = true }
 

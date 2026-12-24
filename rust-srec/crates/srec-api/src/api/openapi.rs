@@ -57,6 +57,7 @@ use crate::api::routes::logging::{LoggingConfigResponse, ModuleInfo, UpdateLogFi
 use crate::api::routes::notifications::{
     CreateChannelRequest, UpdateChannelRequest, UpdateSubscriptionsRequest,
 };
+use crate::api::routes::openlist::{OpenListConnectRequest, OpenListState, OpenListStatusResponse};
 use crate::api::routes::pipeline::interrupted::{
     BatchDeleteInterruptedOutputsRequest, DeleteInterruptedOutputResponse,
     InterruptedOutputListResponse, InterruptedOutputResponse,
@@ -121,7 +122,7 @@ pub struct MessageResponse {
         (name = "credentials", description = "Account profile, selection and sign-in endpoints"),
         (name = "proxies", description = "Saved proxies that scope and account routes name"),
         (name = "direct_downloads", description = "One-shot direct FLV and HLS (M3U8) stream download endpoints"),
-        (name = "tools", description = "External tool integration endpoints (BaiduPCS-Go, Aliyunpan, CloudDrive2, FFmpeg)")
+        (name = "tools", description = "External tool integration endpoints (BaiduPCS-Go, Aliyunpan, CloudDrive2, AList/OpenList, FFmpeg)")
     ),
     paths(
         crate::api::routes::downloads::request_manual_split,
@@ -325,6 +326,10 @@ pub struct MessageResponse {
         crate::api::routes::clouddrive2::clouddrive2_status,
         crate::api::routes::clouddrive2::clouddrive2_connect,
         crate::api::routes::clouddrive2::clouddrive2_disconnect,
+        // AList/OpenList connection endpoints
+        crate::api::routes::openlist::openlist_status,
+        crate::api::routes::openlist::openlist_connect,
+        crate::api::routes::openlist::openlist_disconnect,
         // FFmpeg tool endpoints
         crate::api::routes::ffmpeg::ffmpeg_capabilities,
     ),
@@ -546,6 +551,10 @@ pub struct MessageResponse {
             CloudDrive2ConnectRequest,
             CloudDrive2StatusResponse,
             CloudDrive2ConnectionStatus,
+            // AList/OpenList connection schemas
+            OpenListConnectRequest,
+            OpenListStatusResponse,
+            OpenListState,
             // FFmpeg tool schemas
             FfmpegCapabilitiesResponse,
             // Pipeline DAG schemas
