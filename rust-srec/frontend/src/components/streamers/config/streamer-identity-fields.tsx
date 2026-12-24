@@ -42,6 +42,8 @@ interface StreamerIdentityFieldsProps {
   form: UseFormReturn<StreamerFormValues>;
   onAutofillName?: () => void;
   isAutofilling?: boolean;
+  /** Holds the values still while they are checked, without taking the focus away. */
+  readOnly?: boolean;
 }
 
 /**
@@ -54,6 +56,7 @@ export function StreamerIdentityFields({
   form,
   onAutofillName,
   isAutofilling = false,
+  readOnly = false,
 }: StreamerIdentityFieldsProps) {
   const { i18n } = useLingui();
   const url = useWatch({ control: form.control, name: 'url' });
@@ -81,6 +84,7 @@ export function StreamerIdentityFields({
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
+                readOnly={readOnly}
                 {...field}
                 onBlur={(event) => {
                   const normalized = normalizeStreamerUrl(event.target.value);
@@ -113,6 +117,7 @@ export function StreamerIdentityFields({
                 <IconInput
                   icon={User}
                   placeholder={i18n._(msg`e.g. My Favorite Streamer`)}
+                  readOnly={readOnly}
                   {...field}
                   className={CONFIG_INPUT}
                 />
@@ -127,7 +132,7 @@ export function StreamerIdentityFields({
                         size="icon"
                         className="h-11 w-11 shrink-0 rounded-xl border-border/50 shadow-sm"
                         onClick={onAutofillName}
-                        disabled={isAutofilling || !url}
+                        disabled={isAutofilling || readOnly || !url}
                       >
                         {isAutofilling ? (
                           <Loader2 className="h-4 w-4 animate-spin" />

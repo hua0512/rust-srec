@@ -24,6 +24,7 @@ import {
   useStreamerForm,
   type StreamerPayload,
 } from '@/hooks/use-streamer-form';
+import { startSave } from '@/hooks/use-form-record-sync';
 import { useStreamerNameAutofill } from '@/hooks/use-streamer-name-autofill';
 import type { getStreamer } from '@/server/functions';
 
@@ -42,7 +43,7 @@ interface StreamerEditorProps {
   mode: 'create' | 'edit';
   /** Required in edit mode; seeds and re-seeds the form. */
   streamer?: Streamer;
-  /** `onSaved` takes the streamer as stored, so the form no longer counts as edited. */
+  /** `onSaved` takes the streamer as stored, so what was submitted no longer counts as edited. */
   onSubmit: (
     payload: StreamerPayload,
     onSaved: (saved: Streamer) => void,
@@ -110,13 +111,10 @@ export function StreamerEditor({
     <UnsavedChangesGuard when={isDirty && !isSubmitting} />
   );
 
-  const submit = form.handleSubmit(
-    (data) =>
-      onSubmit(toPayload(data), (saved) =>
-        form.reset(toStreamerFormValues(saved)),
-      ),
-    onInvalid,
-  );
+  const submit = form.handleSubmit((data) => {
+    const onSaved = startSave(form);
+    onSubmit(toPayload(data), (saved) => onSaved(toStreamerFormValues(saved)));
+  }, onInvalid);
 
   const tabs: StreamerTab[] = [
     {

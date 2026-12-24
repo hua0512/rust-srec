@@ -229,6 +229,33 @@ describe('recipe-plan', () => {
     expect(stages.session[1].depends_on).toEqual([stages.session[0].id]);
   });
 
+  it('burns the chat in before it uploads, whichever recipe was picked first', () => {
+    const upload: PipelineRecipe = {
+      ...RECIPES[1],
+      id: 'recipe-upload-parts',
+      name: 'Upload Parts',
+      paired_workflow: 'Upload Part',
+      paired_dag: {
+        name: 'Upload Part',
+        steps: [
+          {
+            id: 'upload',
+            step: { type: 'preset', name: 'upload' },
+            depends_on: [],
+          },
+        ],
+      },
+      session_workflow: null,
+      session_dag: null,
+      stages: ['paired'],
+    };
+    const { stages } = planRecipeApplication([upload, RECIPES[1]], PRESETS);
+    expect(stages.paired.map((step) => step.step)).toEqual([
+      { type: 'workflow', name: 'Burn Chat into Video' },
+      { type: 'workflow', name: 'Upload Part' },
+    ]);
+  });
+
   it('detaches a workflow step into local steps, rewiring upstream/downstream edges and deduplicating IDs', () => {
     const stageSteps: DagStepDefinition[] = [
       {

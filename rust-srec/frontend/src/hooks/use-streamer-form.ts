@@ -109,7 +109,11 @@ export function useStreamerForm({ streamer }: UseStreamerFormOptions = {}) {
 
     setIsAutofilling(true);
     try {
-      const name = await queryClient.fetchQuery(streamerNameQueryOptions(url));
+      const name = await queryClient.fetchQuery({
+        ...streamerNameQueryOptions(url),
+        // Pressing the button again asks the platform again.
+        staleTime: 0,
+      });
       if (name) {
         form.setValue('name', name, {
           shouldDirty: true,

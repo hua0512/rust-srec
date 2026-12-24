@@ -14,7 +14,6 @@ import {
   StreamerGroupSchema,
   type Streamer,
   type StreamerGroup,
-  type StreamerGroupCounts,
 } from '@/api/schemas/streamer';
 import { templatesQueryOptions } from '@/api/templates';
 import { streamersListQueryOptions } from '@/api/streamers';
@@ -95,13 +94,6 @@ const GROUP_TABS: { value: GroupFilter; label: MessageDescriptor }[] = [
   { value: 'waiting', label: msg`Waiting` },
   { value: 'disabled', label: msg`Disabled` },
 ];
-
-const NO_COUNTS: StreamerGroupCounts = {
-  live: 0,
-  attention: 0,
-  waiting: 0,
-  disabled: 0,
-};
 
 /**
  * The page's streamers by group, without the empty ones. Disabled streamers
@@ -219,8 +211,8 @@ function StreamersPage() {
 
   const streamers = useMemo(() => streamersData?.items ?? [], [streamersData]);
   const totalCount = streamersData?.total || 0;
-  const groupCounts = streamersData?.group_counts ?? NO_COUNTS;
-  const attentionCount = groupCounts.attention;
+  const groupCounts = streamersData?.group_counts;
+  const attentionCount = groupCounts?.attention ?? 0;
   const liveTitles = useLiveTitles(
     streamers.some((streamer) => streamer.group === 'live'),
   );
@@ -660,7 +652,7 @@ function StreamersPage() {
                       >
                         <StreamerSectionHeading
                           group={group}
-                          count={groupCounts[group]}
+                          count={groupCounts?.[group]}
                           {...(foldable && {
                             expanded: showsDisabled,
                             onToggle: () => setShowsDisabled((shown) => !shown),

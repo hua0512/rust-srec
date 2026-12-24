@@ -32,14 +32,23 @@ const RECORDINGS_POLL_MS = 30_000;
 /** Finished recordings the overview shows. */
 const LATEST_COUNT = 3;
 
+/** States a single failure leads to, without raising the error count. */
+const FAILED_STATES: readonly Streamer['state'][] = [
+  'ERROR',
+  'FATAL_ERROR',
+  'NOT_FOUND',
+  'OUT_OF_SPACE',
+];
+
 /**
  * What the last check failed with, folded away because it is often technical,
  * or null when it succeeded.
  */
 function errorDetailsOf(streamer: Streamer) {
-  if (!streamer.last_error || streamer.consecutive_error_count === 0) {
-    return null;
-  }
+  const hasFailed =
+    streamer.consecutive_error_count > 0 ||
+    FAILED_STATES.includes(streamer.state);
+  if (!streamer.last_error || !hasFailed) return null;
   return (
     <details className="text-[13px] text-muted-foreground">
       <summary className="w-fit cursor-pointer rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -95,15 +104,19 @@ function ProblemPanel({
 function IdlePanel({
   streamer,
   isQueued,
+  knowsDownloads,
 }: {
   streamer: Streamer;
   isQueued: boolean;
+  knowsDownloads: boolean;
 }) {
-  const isLive = streamer.enabled && streamer.state === 'LIVE';
-  const isOutOfSchedule =
+  const isLive =
+    streamer.enabled && streamer.state === 'LIVE' && knowsDownloads;
+  // Any filter puts a live streamer in this state, not only a schedule.
+  const isFilteredOut =
     streamer.enabled && streamer.state === 'OUT_OF_SCHEDULE';
   const errorDetails = errorDetailsOf(streamer);
-  if (!isLive && !isOutOfSchedule && !errorDetails) return null;
+  if (!isLive && !isFilteredOut && !errorDetails) return null;
 
   return (
     <Panel
@@ -118,18 +131,18 @@ function IdlePanel({
           />
           {isLive ? (
             <Trans>Live now</Trans>
-          ) : isOutOfSchedule ? (
-            <Trans>Live outside your schedule</Trans>
+          ) : isFilteredOut ? (
+            <Trans>Live, but held back by your recording filters</Trans>
           ) : (
             <Trans>The last check failed</Trans>
           )}
         </>
       }
     >
-      {(isLive || isOutOfSchedule) && (
+      {(isLive || isFilteredOut) && (
         <p className="text-lg leading-snug font-semibold tracking-tight">
-          {isOutOfSchedule ? (
-            <Trans>Recording will start when schedule allows</Trans>
+          {isFilteredOut ? (
+            <Trans>Recording starts once the stream matches them</Trans>
           ) : isQueued ? (
             <Trans>Waiting for a free download slot</Trans>
           ) : (
@@ -312,7 +325,7 @@ function SetupPanel({ streamer }: { streamer: Streamer }) {
 /** What a streamer is doing now, what they recorded last, and their setup. */
 export function StreamerOverview({
   streamer,
-  live: { isRecording, isQueued, status, problem },
+  live: { isRecording, isQueued, knowsDownloads, status, problem },
 }: {
   streamer: Streamer;
   live: StreamerLiveState;
@@ -330,7 +343,11 @@ export function StreamerOverview({
                 problem={problem}
               />
             ) : (
-              <IdlePanel streamer={streamer} isQueued={isQueued} />
+              <IdlePanel
+                streamer={streamer}
+                isQueued={isQueued}
+                knowsDownloads={knowsDownloads}
+              />
             ))}
           <LatestRecordings streamerId={streamer.id} />
         </div>

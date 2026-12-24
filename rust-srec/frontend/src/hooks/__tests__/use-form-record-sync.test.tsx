@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { useController, useForm } from 'react-hook-form';
 
-import { useFormRecordSync } from '../use-form-record-sync';
+import { startSave, useFormRecordSync } from '../use-form-record-sync';
 
 interface Values {
   output_folder?: string | null;
@@ -138,12 +138,36 @@ describe('useFormRecordSync', () => {
     expect(result.current.isDirty).toBe(false);
 
     await act(async () => result.current.folder.onChange('/typed'));
-    act(() =>
-      result.current.form.reset({ ...STORED, output_folder: '/typed' }),
-    );
+    act(() => {
+      const onSaved = startSave(result.current.form);
+      onSaved({ ...STORED, output_folder: '/typed' });
+    });
     rerender({ id: 'a', values: { ...STORED, output_folder: '/third' } });
     expect(result.current.folder.value).toBe('/third');
     expect(result.current.isDirty).toBe(false);
+  });
+
+  it('keeps what the user edits while a save is under way', async () => {
+    const { result } = mount();
+    await act(async () => result.current.folder.onChange('/typed '));
+    const onSaved = startSave(result.current.form);
+    act(() =>
+      result.current.form.setValue(
+        'platform_overrides.huya.output_folder',
+        '/late',
+        {
+          shouldDirty: true,
+        },
+      ),
+    );
+    // The server trims what was submitted.
+    act(() => onSaved({ ...STORED, output_folder: '/typed' }));
+
+    expect(result.current.folder.value).toBe('/typed');
+    expect(
+      result.current.form.getValues('platform_overrides.huya.output_folder'),
+    ).toBe('/late');
+    expect(result.current.isDirty).toBe(true);
   });
 
   it('starts over for another record', async () => {

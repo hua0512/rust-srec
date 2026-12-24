@@ -712,11 +712,11 @@ msgstr "{succeeded, plural, other {已处理 # 个任务}}"
 msgid "{succeeded, plural, one {Processed # job} other {Processed # jobs}}; {failed} failed"
 msgstr "{succeeded, plural, other {已处理 # 个任务}}；{failed} 个失败"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:281
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:273
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}"
 msgstr "{succeeded, plural, other {已处理 # 个主播}}"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:288
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:280
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}; {failed} failed"
 msgstr "{succeeded, plural, other {已处理 # 个主播}}；{failed} 个失败"
 
@@ -1412,14 +1412,14 @@ msgstr "添加流"
 msgid "Add stream room and Web UI quick-open links below cards."
 msgstr "在卡片底部添加直播间与 Web 界面快捷跳转按钮。"
 
-#: src/components/streamers/add-streamer-step.tsx:174
-#: src/components/streamers/streamer-editor.tsx:227
+#: src/components/streamers/add-streamer-step.tsx:176
+#: src/components/streamers/streamer-editor.tsx:225
 msgid "Add streamer"
 msgstr "添加主播"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:841
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:717
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:733
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:709
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:725
 msgid "Add Streamer"
 msgstr "添加主播"
 
@@ -1439,7 +1439,7 @@ msgstr "请在平台设置中添加。"
 msgid "Add there instead"
 msgstr "改为添加到那里"
 
-#: src/components/streamers/detail/streamer-overview.tsx:285
+#: src/components/streamers/detail/streamer-overview.tsx:298
 msgid "Added"
 msgstr "添加时间"
 
@@ -1487,7 +1487,7 @@ msgid "Address to check"
 msgstr "要检查的地址"
 
 #: src/components/config/engines/forms/setting-sections.tsx:559
-#: src/components/streamers/streamer-editor.tsx:147
+#: src/components/streamers/streamer-editor.tsx:145
 msgid "Advanced"
 msgstr "高级"
 
@@ -1495,7 +1495,7 @@ msgstr "高级"
 msgid "Advanced · Import Custom CSS"
 msgstr "高级 · 导入自定义 CSS"
 
-#: src/components/streamers/streamer-editor.tsx:151
+#: src/components/streamers/streamer-editor.tsx:149
 msgid "Advanced Configuration"
 msgstr "高级配置"
 
@@ -1595,7 +1595,7 @@ msgstr "aliyunpan 可执行文件（可选）"
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:285
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:243
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:163
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:92
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:91
 msgid "All"
 msgstr "全部"
 
@@ -1631,7 +1631,7 @@ msgstr "本场直播的全部文件"
 msgid "All Levels"
 msgstr "所有级别"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:385
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:377
 msgid "All Platforms"
 msgstr "所有平台"
 
@@ -1647,7 +1647,7 @@ msgstr "所选账号都需要重新登录。请重新登录其中一个，或替
 msgid "All stream files"
 msgstr "整场直播的全部文件"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:419
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:411
 msgid "All Templates"
 msgstr "所有模板"
 
@@ -1801,7 +1801,7 @@ msgstr "“任何头部变化”会在流头部字节变化时分割，较安全
 msgid "Any language"
 msgstr "任意语言"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:506
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:498
 msgid "Any priority"
 msgstr "任意优先级"
 
@@ -2084,7 +2084,7 @@ msgstr "尝试次数（含首次运行）"
 msgid "Attempts to get origin quality by replacing the audio stream. May result in audio-only streams if it fails."
 msgstr "尝试通过替换音频流获取原画质量。如果失败，可能会导致仅有音频。"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:94
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:93
 msgid "Attention"
 msgstr "需关注"
 
@@ -2246,8 +2246,8 @@ msgstr "已关闭自动滚动"
 msgid "Auto-scroll enabled"
 msgstr "已开启自动滚动"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:138
 #: src/components/streamers/config/streamer-identity-fields.tsx:143
+#: src/components/streamers/config/streamer-identity-fields.tsx:148
 msgid "Autofill name from URL"
 msgstr "从 URL 自动填充名称"
 
@@ -2344,7 +2344,7 @@ msgstr "返回首页"
 msgid "Back to Jobs"
 msgstr "返回处理任务列表"
 
-#: src/components/streamers/streamer-editor.tsx:205
+#: src/components/streamers/streamer-editor.tsx:203
 msgid "Back to link"
 msgstr "返回链接"
 
@@ -2531,7 +2531,7 @@ msgstr "基本信息"
 msgid "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 msgstr "基础后处理：将 FLV 重封装为 MP4，并生成缩略图预览。"
 
-#: src/components/streamers/streamer-editor.tsx:129
+#: src/components/streamers/streamer-editor.tsx:127
 msgid "Basic settings for the streamer."
 msgstr "主播的基础设置。"
 
@@ -2900,7 +2900,7 @@ msgstr "字节"
 #: src/components/proxies/delete-proxy-dialog.tsx:105
 #: src/components/proxies/proxy-editor-dialog.tsx:358
 #: src/components/shared/confirm-dialog.tsx:54
-#: src/components/streamers/add-streamer-step.tsx:153
+#: src/components/streamers/add-streamer-step.tsx:155
 #: src/desktop/desktop-license-deep-link-listener.tsx:312
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:522
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:250
@@ -3032,7 +3032,7 @@ msgstr "CDN"
 msgid "Change"
 msgstr "更改"
 
-#: src/components/streamers/detail/streamer-overview.tsx:263
+#: src/components/streamers/detail/streamer-overview.tsx:276
 msgctxt "streamer setup"
 msgid "Change"
 msgstr "修改"
@@ -3267,7 +3267,7 @@ msgstr "转换后检查文件是否存在"
 msgid "Check multiple offline streamers in one request to reduce polling. A stream start can be noticed up to a quarter of the check interval later."
 msgstr "单次请求同时检测多位未开播主播以减少轮询请求。开播最多可能晚四分之一个检查间隔才被发现。"
 
-#: src/components/streamers/card/streamer-problem.tsx:163
+#: src/components/streamers/card/streamer-problem.tsx:165
 msgid "Check now"
 msgstr "立即检查"
 
@@ -3311,7 +3311,7 @@ msgstr "校验数帮助"
 msgid "Checking"
 msgstr "检查中"
 
-#: src/components/streamers/card/streamer-problem.tsx:142
+#: src/components/streamers/card/streamer-problem.tsx:144
 msgid "Checking again"
 msgstr "正在重新检查"
 
@@ -3339,7 +3339,7 @@ msgstr "系统会继续检测，限制解除后将自动恢复录制。"
 msgid "Checks continue, and recording resumes on its own once an account works again."
 msgstr "检查会继续进行，账号恢复可用后录制会自动恢复。"
 
-#: src/components/streamers/card/streamer-problem.tsx:105
+#: src/components/streamers/card/streamer-problem.tsx:107
 msgid "Checks stopped after an error and do not resume by themselves."
 msgstr "检查因出错而停止，不会自动恢复。"
 
@@ -3469,7 +3469,7 @@ msgstr "清理"
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:263
 #: src/components/sidebar/mode-toggle.tsx:209
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:220
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:476
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:468
 msgid "Clear"
 msgstr "清空"
 
@@ -4450,7 +4450,7 @@ msgid "CQ (Constant Quality)"
 msgstr "CQ (恒定质量)"
 
 #: src/components/config/engines/engine-editor.tsx:216
-#: src/components/config/templates/template-editor.tsx:209
+#: src/components/config/templates/template-editor.tsx:208
 #: src/components/layout/page-breadcrumb.tsx:92
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:531
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
@@ -4558,7 +4558,7 @@ msgstr "创建配方"
 msgid "Create Recipe"
 msgstr "创建配方"
 
-#: src/components/config/templates/template-editor.tsx:188
+#: src/components/config/templates/template-editor.tsx:187
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:213
 msgid "Create Template"
 msgstr "创建模板"
@@ -4988,7 +4988,7 @@ msgstr "默认"
 #: src/components/pipeline/presets/processors/video-encoding.ts:96
 #: src/components/pipeline/presets/processors/video-encoding.ts:105
 #: src/components/player/stream-info-card.tsx:47
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:545
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:537
 msgid "Default"
 msgstr "默认"
 
@@ -5057,7 +5057,7 @@ msgid "Default proxy"
 msgstr "默认代理"
 
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:254
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:461
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:463
 msgid "Default settings inherited by platforms, templates, and streamers unless overridden."
 msgstr "未单独覆盖时，平台、模板和主播默认继承的全局设置。"
 
@@ -5594,7 +5594,7 @@ msgstr "已识别为 {0} 流"
 msgid "Detected HLS variants (click to select a specific stream):"
 msgstr "检测到多个 HLS 清晰度（点击可选择指定流）："
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:191
+#: src/components/streamers/config/streamer-identity-fields.tsx:196
 msgid "Detecting…"
 msgstr "识别中…"
 
@@ -5606,7 +5606,7 @@ msgstr "自动识别各分段视频的实际显示像素分辨率（含旋转元
 msgid "Detects each segment video's orientation and aspect ratio while aligning the short edge to the fallback baseline (1080px by default), keeping font size and borders consistent across landscape, portrait, 720p and 4K."
 msgstr "自动识别各分段视频的横竖屏与宽高比，并将短边对齐到回退基准（默认 1080px），让横屏、竖屏、720p 与 4K 视频的字号与描边比例保持一致。"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:218
+#: src/components/streamers/config/streamer-identity-fields.tsx:223
 msgid "Determined from the URL. Platform settings apply automatically."
 msgstr "根据链接自动识别，并自动应用该平台的设置。"
 
@@ -5705,7 +5705,7 @@ msgstr "禁用"
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:325
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:348
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:357
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:96
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:95
 msgid "Disabled"
 msgstr "已禁用"
 
@@ -5733,7 +5733,7 @@ msgstr "此处已禁用"
 
 #: src/components/logging/module-log-levels-card.tsx:1384
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:76
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:569
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:571
 msgctxt "form action"
 msgid "Discard"
 msgstr "放弃更改"
@@ -6199,7 +6199,7 @@ msgstr "例如 mp4"
 msgid "e.g. MP4 + Cloud Archive"
 msgstr "例如：MP4 + 云盘归档"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:115
+#: src/components/streamers/config/streamer-identity-fields.tsx:119
 msgid "e.g. My Favorite Streamer"
 msgstr "例如 我喜欢的主播"
 
@@ -6275,7 +6275,7 @@ msgstr "编辑过滤器"
 msgid "Edit in Graph"
 msgstr "在流程图中编辑"
 
-#: src/components/streamers/card/streamer-problem.tsx:203
+#: src/components/streamers/card/streamer-problem.tsx:205
 msgid "Edit link"
 msgstr "修改链接"
 
@@ -6478,7 +6478,7 @@ msgstr "引擎、输出与工作流"
 #: src/components/config/backup/restore-shared.tsx:150
 #: src/components/config/backup/restore-shared.tsx:155
 #: src/components/config/engines/engines-panel.tsx:363
-#: src/components/config/templates/template-editor.tsx:251
+#: src/components/config/templates/template-editor.tsx:250
 #: src/components/layout/page-breadcrumb.tsx:78
 #: src/components/sidebar/settings-menu.tsx:87
 msgid "Engines"
@@ -6519,7 +6519,7 @@ msgstr "请按 HH:MM 或 HH:MM:SS 格式输入时间"
 msgid "Enter a unique name"
 msgstr "输入唯一名称"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:208
+#: src/components/streamers/config/streamer-identity-fields.tsx:213
 msgid "Enter a URL above"
 msgstr "请在上方输入链接"
 
@@ -6617,7 +6617,7 @@ msgstr "环境变量"
 msgid "Error"
 msgstr "错误"
 
-#: src/components/streamers/detail/streamer-overview.tsx:46
+#: src/components/streamers/detail/streamer-overview.tsx:55
 msgid "Error details"
 msgstr "错误详情"
 
@@ -6972,7 +6972,7 @@ msgstr "激活许可证失败"
 msgid "Failed to add streamer"
 msgstr "添加主播失败"
 
-#: src/hooks/use-streamer-form.ts:124
+#: src/hooks/use-streamer-form.ts:128
 msgid "Failed to autofill name"
 msgstr "自动填充名称失败"
 
@@ -6994,7 +6994,7 @@ msgstr "切换语言失败"
 msgid "Failed to change password"
 msgstr "修改密码失败"
 
-#: src/components/streamers/card/streamer-problem.tsx:148
+#: src/components/streamers/card/streamer-problem.tsx:150
 msgid "Failed to check again"
 msgstr "重新检查失败"
 
@@ -7146,7 +7146,7 @@ msgstr "启用 Web 推送失败"
 msgid "Failed to export configuration"
 msgstr "导出配置失败"
 
-#: src/hooks/use-streamer-form.ts:120
+#: src/hooks/use-streamer-form.ts:124
 msgid "Failed to extract name from URL"
 msgstr "从 URL 提取名称失败"
 
@@ -7244,13 +7244,13 @@ msgstr "加载代理失败"
 msgid "Failed to load recipes"
 msgstr "加载配方失败"
 
-#: src/components/streamers/detail/streamer-overview.tsx:192
+#: src/components/streamers/detail/streamer-overview.tsx:205
 #: src/components/streamers/detail/streamer-recordings.tsx:47
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:405
 msgid "Failed to load recordings"
 msgstr "加载录播失败"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:611
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:603
 msgid "Failed to load streamers"
 msgstr "加载主播失败"
 
@@ -7306,7 +7306,7 @@ msgstr "探测流链接失败"
 msgid "Failed to process selected jobs"
 msgstr "处理所选任务失败"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:293
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:285
 msgid "Failed to process selected streamers"
 msgstr "处理所选主播失败"
 
@@ -7482,7 +7482,7 @@ msgstr "更新预设失败：{0}"
 msgid "Failed to update priority"
 msgstr "更新优先级失败"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:410
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:409
 msgid "Failed to update settings"
 msgstr "更新设置失败"
 
@@ -7801,7 +7801,7 @@ msgstr "过滤、付费卡片与统计图表"
 
 #: src/components/config/shared-config-editor.tsx:339
 #: src/components/config/templates/template-card.tsx:140
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:446
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:438
 msgid "Filters"
 msgstr "过滤器"
 
@@ -8182,12 +8182,12 @@ msgstr "缺口与停顿"
 msgid "GB"
 msgstr "GB"
 
-#: src/components/config/templates/template-editor.tsx:240
-#: src/components/streamers/streamer-editor.tsx:124
+#: src/components/config/templates/template-editor.tsx:239
+#: src/components/streamers/streamer-editor.tsx:122
 msgid "General"
 msgstr "常规"
 
-#: src/components/streamers/streamer-editor.tsx:128
+#: src/components/streamers/streamer-editor.tsx:126
 msgid "General Configuration"
 msgstr "常规配置"
 
@@ -8295,7 +8295,7 @@ msgid "Global settings"
 msgstr "全局设置"
 
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:252
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:459
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:461
 msgid "Global Settings"
 msgstr "全局设置"
 
@@ -8513,6 +8513,10 @@ msgstr "正常"
 msgid "Height"
 msgstr "高度"
 
+#: src/components/streamers/card/use-streamer-status.tsx:533
+msgid "Held back by your recording filters"
+msgstr "不符合你的录制过滤器"
+
 #: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:710
 msgctxt "danmaku preview zoom"
 msgid "Hide"
@@ -8548,9 +8552,9 @@ msgid "Hide web page preview cards in text notifications."
 msgstr "在文字通知中隐藏网页链接预览卡片。"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:107
-#: src/components/streamers/detail/streamer-overview.tsx:278
+#: src/components/streamers/detail/streamer-overview.tsx:291
 #: src/components/streamers/streamer-batch-action-bar.tsx:172
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:509
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:501
 msgid "High"
 msgstr "高"
 
@@ -8809,7 +8813,7 @@ msgstr "仅 HTTP/2"
 msgid "HTTP/2 protocol"
 msgstr "HTTP/2 协议"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:79
+#: src/components/streamers/config/streamer-identity-fields.tsx:82
 msgid "https://twitch.tv/..."
 msgstr "https://twitch.tv/..."
 
@@ -8822,7 +8826,7 @@ msgid "I have saved this recovery key in a safe place and understand it will not
 msgstr "我已妥善保存此恢复码，并知晓关闭后将无法再次查看。"
 
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:139
-#: src/components/streamers/detail/streamer-overview.tsx:301
+#: src/components/streamers/detail/streamer-overview.tsx:314
 msgid "ID"
 msgstr "ID"
 
@@ -9112,8 +9116,8 @@ msgstr "无效的过滤项“{token}”。请使用 模块=级别 格式（例�
 msgid "Invalid JSON: {error}"
 msgstr "JSON 格式有误：{error}"
 
-#: src/api/schemas/streamer.ts:346
-#: src/api/schemas/streamer.ts:381
+#: src/api/schemas/streamer.ts:377
+#: src/api/schemas/streamer.ts:412
 msgid "Invalid URL"
 msgstr "无效的 URL"
 
@@ -9485,7 +9489,7 @@ msgctxt "cloud-backup"
 msgid "Latest"
 msgstr "最新"
 
-#: src/components/streamers/detail/streamer-overview.tsx:188
+#: src/components/streamers/detail/streamer-overview.tsx:201
 msgid "Latest recordings"
 msgstr "近期录播"
 
@@ -9698,7 +9702,7 @@ msgstr "直播中"
 #: src/components/streamers/detail/status-check-history.tsx:438
 #: src/components/streamers/detail/status-check-history.tsx:459
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:164
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:93
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:92
 msgid "Live"
 msgstr "直播"
 
@@ -9746,14 +9750,10 @@ msgstr "开播通知已关闭"
 msgid "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
 msgstr "开播通知需要一个已登录的 BIGO 账号。rust-srec 会用此账号登录 BIGO 的应用服务，并让它<0>关注你监控的每一位 Bigo 主播（对方能看到）</0>，同时打开开播提醒。请在该账号的 BIGO 设置中打开开播通知。请使用专用账号：用同一账号打开 BIGO 会让 rust-srec 断开连接，反之亦然。"
 
-#: src/components/streamers/detail/streamer-overview.tsx:120
+#: src/components/streamers/detail/streamer-overview.tsx:133
 #: src/components/streamers/streamer-section-heading.tsx:13
 msgid "Live now"
 msgstr "正在直播"
-
-#: src/components/streamers/detail/streamer-overview.tsx:122
-msgid "Live outside your schedule"
-msgstr "正在直播，但不在计划时间内"
 
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:54
 msgid "Live page HTML"
@@ -9792,6 +9792,10 @@ msgstr "直播录制起点"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:288
 msgid "Live Stream Full Archive"
 msgstr "直播全屏完整归档"
+
+#: src/components/streamers/detail/streamer-overview.tsx:135
+msgid "Live, but held back by your recording filters"
+msgstr "正在直播，但不符合你的录制过滤器"
 
 #: src/components/config/license/license-panel.tsx:613
 msgctxt "license"
@@ -10006,9 +10010,9 @@ msgstr "浮世绘 · 神奈川浪"
 
 #: src/components/player/player-card.tsx:359
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
-#: src/components/streamers/detail/streamer-overview.tsx:280
+#: src/components/streamers/detail/streamer-overview.tsx:293
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:515
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:507
 msgid "Low"
 msgstr "低"
 
@@ -10059,7 +10063,7 @@ msgstr "主程序（全部后端模块）"
 msgid "Maintenance"
 msgstr "维护"
 
-#: src/components/streamers/card/streamer-problem.tsx:187
+#: src/components/streamers/card/streamer-problem.tsx:189
 #: src/components/streamers/card/use-streamer-status.tsx:131
 msgid "Manage accounts"
 msgstr "管理账号"
@@ -10093,7 +10097,7 @@ msgstr "管理传输任务"
 msgid "Manage where system notifications are sent"
 msgstr "管理系统通知发送到哪里"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:310
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:302
 msgid "Manage your monitored channels and downloads"
 msgstr "管理你监控的主播及录制"
 
@@ -10553,8 +10557,8 @@ msgstr "{0} 的更多操作"
 msgid "More actions for {displayName}"
 msgstr "{displayName} 的更多操作"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:437
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:462
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:454
 msgid "More filters"
 msgstr "更多筛选"
 
@@ -10562,7 +10566,7 @@ msgstr "更多筛选"
 msgid "More pages"
 msgstr "更多页面"
 
-#: src/components/streamers/add-streamer-step.tsx:166
+#: src/components/streamers/add-streamer-step.tsx:168
 msgid "More settings"
 msgstr "更多设置"
 
@@ -10742,7 +10746,7 @@ msgstr "我的模板"
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:199
 #: src/components/pipeline/workflows/workflow-editor.tsx:212
 #: src/components/proxies/proxy-editor-dialog.tsx:231
-#: src/components/streamers/config/streamer-identity-fields.tsx:109
+#: src/components/streamers/config/streamer-identity-fields.tsx:113
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:205
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:452
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:456
@@ -10753,11 +10757,11 @@ msgstr "名称"
 msgid "Name (Optional)"
 msgstr "名称（可选）"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:551
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:543
 msgid "Name A-Z"
 msgstr "名称 A-Z"
 
-#: src/hooks/use-streamer-form.ts:118
+#: src/hooks/use-streamer-form.ts:122
 msgid "Name autofilled successfully"
 msgstr "名称自动填充成功"
 
@@ -10768,15 +10772,15 @@ msgstr "名称自动填充成功"
 #: src/api/schemas/notifications.ts:226
 #: src/api/schemas/notifications.ts:232
 #: src/api/schemas/notifications.ts:238
-#: src/api/schemas/streamer.ts:345
-#: src/api/schemas/streamer.ts:380
+#: src/api/schemas/streamer.ts:376
+#: src/api/schemas/streamer.ts:411
 #: src/api/schemas/template.ts:84
 #: src/components/pipeline/presets/preset-editor.tsx:80
 #: src/components/pipeline/workflows/workflow-editor.tsx:49
 msgid "Name is required"
 msgstr "必须填写名称"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:554
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:546
 msgid "Name Z-A"
 msgstr "名称 Z-A"
 
@@ -11218,7 +11222,7 @@ msgid "No platform overrides configured"
 msgstr "未配置平台覆盖项"
 
 #: src/components/streamers/add-streamer-step.tsx:72
-#: src/components/streamers/config/streamer-identity-fields.tsx:214
+#: src/components/streamers/config/streamer-identity-fields.tsx:219
 msgid "No platform recognizes this link, so it cannot be recorded."
 msgstr "无法识别该链接所属的平台，因此无法录制。"
 
@@ -11289,7 +11293,7 @@ msgstr "未找到录播"
 msgid "No recordings match the current search or filters."
 msgstr "没有符合当前搜索或筛选条件的录播。"
 
-#: src/components/streamers/detail/streamer-overview.tsx:203
+#: src/components/streamers/detail/streamer-overview.tsx:216
 #: src/components/streamers/detail/streamer-recordings.tsx:75
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:470
 msgid "No recordings yet"
@@ -11348,11 +11352,11 @@ msgstr "此处未定义步骤——录制文件将沿用平台或全局的后处
 msgid "No streamers"
 msgstr "无主播"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:693
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:685
 msgid "No streamers found"
 msgstr "未找到主播"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:695
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:687
 msgid "No streamers yet"
 msgstr "还没有主播"
 
@@ -11373,7 +11377,7 @@ msgid "No talker data"
 msgstr "暂无发言用户数据"
 
 #: src/components/streamers/streamer-batch-action-bar.tsx:128
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:422
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:414
 msgid "No template assigned"
 msgstr "未分配模板"
 
@@ -11438,7 +11442,7 @@ msgctxt "notification account"
 msgid "None"
 msgstr "无"
 
-#: src/components/streamers/detail/streamer-overview.tsx:273
+#: src/components/streamers/detail/streamer-overview.tsx:286
 msgctxt "template"
 msgid "None"
 msgstr "无"
@@ -11474,9 +11478,9 @@ msgid "Nordic · Frosted glass"
 msgstr "北欧 · 液态毛玻璃"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:110
-#: src/components/streamers/detail/streamer-overview.tsx:282
+#: src/components/streamers/detail/streamer-overview.tsx:295
 #: src/components/streamers/streamer-batch-action-bar.tsx:174
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:512
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:504
 msgid "Normal"
 msgstr "正常"
 
@@ -11983,7 +11987,7 @@ msgstr "打开画质选项"
 msgid "Open recording"
 msgstr "打开录播"
 
-#: src/components/streamers/card/streamer-problem.tsx:208
+#: src/components/streamers/card/streamer-problem.tsx:210
 msgid "Open settings"
 msgstr "打开设置"
 
@@ -12196,10 +12200,6 @@ msgstr "输出"
 msgid "outputs subtitles only"
 msgstr "仅输出字幕"
 
-#: src/components/streamers/card/use-streamer-status.tsx:533
-msgid "Outside Schedule"
-msgstr "不在计划时间内"
-
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:162
 msgid "Overall system status"
 msgstr "整体系统状态"
@@ -12212,7 +12212,7 @@ msgstr "覆盖文件名模板。"
 msgid "Override global default."
 msgstr "覆盖全局默认值。"
 
-#: src/components/streamers/streamer-editor.tsx:153
+#: src/components/streamers/streamer-editor.tsx:151
 msgid "Override global defaults for this streamer."
 msgstr "为该主播覆盖全局默认设置。"
 
@@ -12497,7 +12497,7 @@ msgstr "粘贴 Cookie"
 msgid "Paste shadcn/ui or tweakcn CSS variables for light and dark modes."
 msgstr "粘贴包含浅色和深色模式的 shadcn/ui 或 tweakcn CSS 变量。"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:705
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:697
 msgid "Paste the address of a channel to record it whenever it goes live."
 msgstr "粘贴频道地址，开播时会自动录制。"
 
@@ -12648,9 +12648,9 @@ msgstr "平台"
 
 #: src/components/config/shared/pipeline-scope-strip.tsx:249
 #: src/components/notifications/events/payload-preview.tsx:48
-#: src/components/streamers/config/streamer-identity-fields.tsx:181
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:363
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:379
+#: src/components/streamers/config/streamer-identity-fields.tsx:186
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:355
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:371
 msgid "Platform"
 msgstr "平台"
 
@@ -12671,7 +12671,7 @@ msgstr "平台配置更新成功"
 msgid "Platform configurations will appear here when available."
 msgstr "平台配置可用时将显示在此处。"
 
-#: src/components/config/platforms/platform-editor.tsx:159
+#: src/components/config/platforms/platform-editor.tsx:158
 msgid "Platform defaults inherited by streamers on this platform unless overridden."
 msgstr "未单独覆盖时，该平台上的主播默认继承的平台设置。"
 
@@ -12712,7 +12712,7 @@ msgid "Platform URL extractors"
 msgstr "平台 URL 提取器"
 
 #: src/components/config/backup/restore-shared.tsx:161
-#: src/components/config/templates/template-editor.tsx:262
+#: src/components/config/templates/template-editor.tsx:261
 #: src/components/layout/page-breadcrumb.tsx:85
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
@@ -12803,9 +12803,9 @@ msgstr "请至少输入一个 URL"
 msgid "Please enter your new password details"
 msgstr "请输入你的新密码信息"
 
-#: src/components/config/platforms/platform-editor.tsx:127
-#: src/components/config/templates/template-editor.tsx:166
-#: src/hooks/use-streamer-form.ts:151
+#: src/components/config/platforms/platform-editor.tsx:126
+#: src/components/config/templates/template-editor.tsx:165
+#: src/hooks/use-streamer-form.ts:155
 msgid "Please fix validation errors"
 msgstr "请修正校验错误"
 
@@ -13148,9 +13148,9 @@ msgid "Prioritize specific streaming protocols. Press Enter to add."
 msgstr "优先选择特定流媒体协议。按 Enter 添加。"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:97
-#: src/components/streamers/detail/streamer-overview.tsx:276
+#: src/components/streamers/detail/streamer-overview.tsx:289
 #: src/components/streamers/streamer-batch-action-bar.tsx:158
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:484
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:476
 msgid "Priority"
 msgstr "优先级"
 
@@ -13159,11 +13159,11 @@ msgstr "优先级"
 msgid "Priority Filter"
 msgstr "优先级过滤器"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:557
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:549
 msgid "Priority high-low"
 msgstr "优先级从高到低"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:560
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:552
 msgid "Priority low-high"
 msgstr "优先级从低到高"
 
@@ -13563,7 +13563,7 @@ msgstr "没有从前面的步骤收到文件。"
 msgid "Recent Recordings"
 msgstr "近期录播"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:548
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:540
 msgid "Recently updated"
 msgstr "最近更新"
 
@@ -13736,7 +13736,7 @@ msgstr "录制完成"
 msgid "Recording ID"
 msgstr "录播 ID"
 
-#: src/components/streamers/detail/streamer-overview.tsx:136
+#: src/components/streamers/detail/streamer-overview.tsx:149
 msgid "Recording is about to start"
 msgstr "即将开始录制"
 
@@ -13780,7 +13780,7 @@ msgstr "录制被拒绝"
 msgid "Recording resumed. Additional details are unavailable."
 msgstr "录播已恢复。其他详细信息不可用。"
 
-#: src/components/streamers/card/streamer-problem.tsx:118
+#: src/components/streamers/card/streamer-problem.tsx:120
 msgid "Recording resumes on its own once an account works again."
 msgstr "账号恢复可用后，录制会自动恢复。"
 
@@ -13801,6 +13801,11 @@ msgstr "录播已开始"
 msgid "Recording started. Additional details are unavailable."
 msgstr "录播已开始。其他详细信息不可用。"
 
+#: src/components/streamers/card/use-streamer-status.tsx:543
+#: src/components/streamers/detail/streamer-overview.tsx:145
+msgid "Recording starts once the stream matches them"
+msgstr "直播符合过滤器后将开始录制"
+
 #: src/components/sessions/overview-tab.tsx:211
 msgid "Recording thumbnail"
 msgstr "录播缩略图"
@@ -13812,11 +13817,6 @@ msgstr "录制话题 ID"
 #: src/components/config/engines/forms/lossless-cutting-field.tsx:88
 msgid "Recording uses temporary chunks"
 msgstr "录制将使用临时分块"
-
-#: src/components/streamers/card/use-streamer-status.tsx:543
-#: src/components/streamers/detail/streamer-overview.tsx:132
-msgid "Recording will start when schedule allows"
-msgstr "录制将在计划允许时开始"
 
 #: src/components/streamers/detail/streamer-header.tsx:29
 #: src/lib/app-sections.ts:24
@@ -13875,7 +13875,7 @@ msgstr "小红书批量检测"
 msgid "Referer"
 msgstr "Referer"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:465
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:457
 msgid "Refine and sort streamers"
 msgstr "筛选并排序主播"
 
@@ -14543,7 +14543,7 @@ msgstr "即将重试"
 msgid "Retrying..."
 msgstr "等待重试…"
 
-#: src/components/config/templates/template-editor.tsx:193
+#: src/components/config/templates/template-editor.tsx:192
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:121
 msgid "Reusable recording, engine, and post-processing presets shared across streamers."
 msgstr "供多位主播复用的录制、引擎和后处理配置模板。"
@@ -14825,18 +14825,18 @@ msgstr "屏蔽项存为注释"
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:272
 #: src/components/proxies/proxy-editor-dialog.tsx:361
 #: src/components/shared/save-fab.tsx:93
-#: src/components/streamers/streamer-editor.tsx:229
+#: src/components/streamers/streamer-editor.tsx:227
 msgid "Save changes"
 msgstr "保存更改"
 
 #: src/components/config/engines/engine-editor.tsx:216
 #: src/components/config/settings-card.tsx:237
-#: src/components/config/templates/template-editor.tsx:211
+#: src/components/config/templates/template-editor.tsx:210
 #: src/components/logging/module-log-levels-card.tsx:1404
 #: src/components/notifications/subscription-manager.tsx:354
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:95
 #: src/components/pipeline/workflows/step-config-dialog.tsx:856
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:589
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:591
 msgid "Save Changes"
 msgstr "保存更改"
 
@@ -14971,7 +14971,7 @@ msgstr "在此保存更改会同步应用到引用此预设的 {usageSummary}。
 #: src/components/logging/module-log-levels-card.tsx:1402
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:153
 #: src/components/pipeline/workflows/workflow-editor.tsx:171
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:587
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:589
 msgid "Saving..."
 msgstr "保存中..."
 
@@ -15145,7 +15145,7 @@ msgstr "搜索录播..."
 msgid "Search streamer..."
 msgstr "搜索主播..."
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:318
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:310
 msgid "Search streamers..."
 msgstr "搜索主播..."
 
@@ -15227,7 +15227,7 @@ msgid "Segments downloaded at once."
 msgstr "同时下载的分段数。"
 
 #: src/components/shared/page-actions.tsx:67
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:589
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:581
 msgid "Select"
 msgstr "选择"
 
@@ -15353,7 +15353,7 @@ msgstr "选择录播"
 msgid "Select strategy"
 msgstr "选择策略"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:580
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:572
 msgid "Select streamers"
 msgstr "选择主播"
 
@@ -15532,7 +15532,7 @@ msgstr "正在移除的配置会在使用它们的录制结束后释放它。"
 msgid "Settings updated successfully"
 msgstr "设置更新成功"
 
-#: src/components/streamers/detail/streamer-overview.tsx:254
+#: src/components/streamers/detail/streamer-overview.tsx:267
 msgctxt "streamer setup"
 msgid "Setup"
 msgstr "配置"
@@ -15896,7 +15896,7 @@ msgctxt "license-network-route"
 msgid "Soon"
 msgstr "即将推出"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:523
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:515
 msgid "Sort by"
 msgstr "排序方式"
 
@@ -15916,7 +15916,7 @@ msgstr "原始字幕（.ass）"
 msgid "Space Saver"
 msgstr "空间节省"
 
-#: src/components/config/platforms/platform-editor.tsx:197
+#: src/components/config/platforms/platform-editor.tsx:196
 #: src/components/config/templates/tabs/platform-override-card.tsx:118
 msgid "Specific"
 msgstr "特定"
@@ -16292,7 +16292,7 @@ msgstr "直播归档"
 msgid "stream copy"
 msgstr "流复制"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:65
+#: src/components/streamers/config/streamer-identity-fields.tsx:68
 msgid "Stream Details"
 msgstr "流详情"
 
@@ -16449,7 +16449,7 @@ msgctxt "terminal-cause"
 msgid "Streamer Offline"
 msgstr "主播离线"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:727
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:719
 msgid "Streamer pagination"
 msgstr "主播分页"
 
@@ -16470,7 +16470,7 @@ msgstr "主播更新成功"
 #: src/components/proxies/proxy-references.tsx:119
 #: src/lib/menu-list.ts:45
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:309
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:301
 msgid "Streamers"
 msgstr "主播"
 
@@ -16773,10 +16773,10 @@ msgstr "TB"
 
 #: src/components/config/shared/pipeline-scope-strip.tsx:264
 #: src/components/streamers/config/streamer-recording-fields.tsx:59
-#: src/components/streamers/detail/streamer-overview.tsx:269
+#: src/components/streamers/detail/streamer-overview.tsx:282
 #: src/components/streamers/streamer-batch-action-bar.tsx:115
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:397
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:413
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:389
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:405
 msgid "Template"
 msgstr "模板"
 
@@ -16908,7 +16908,7 @@ msgstr "浏览器无法解码此直播流。请选择其他画质或格式。"
 msgid "The built-in local backend is saved and takes effect after Rust-Srec restarts."
 msgstr "已保存为内置本地后端，重启 Rust-Srec 后生效。"
 
-#: src/components/streamers/card/streamer-problem.tsx:85
+#: src/components/streamers/card/streamer-problem.tsx:97
 msgid "The channel may have been deleted or banned, or the link is wrong."
 msgstr "频道可能已被删除或封禁，或者链接有误。"
 
@@ -16936,13 +16936,9 @@ msgstr "当前配置的账号已被此直播间拉黑或禁止访问。"
 msgid "The cut could not be completed."
 msgstr "无法完成分段。"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:96
+#: src/components/streamers/config/streamer-identity-fields.tsx:100
 msgid "The direct link to the channel or stream."
 msgstr "频道或直播流的直接链接。"
-
-#: src/components/streamers/card/streamer-problem.tsx:95
-msgid "The disk ran out of space. Free some up, then check again."
-msgstr "磁盘空间不足。请先清理出一些空间，再重新检查。"
 
 #: src/components/config/engines/engines-panel.tsx:365
 msgid "The download tools recordings can use. Each one is checked on the server to confirm it is installed."
@@ -16977,7 +16973,7 @@ msgstr "密钥继承你账户的权限，并受此处选择的权限级别限制
 msgid "The language this channel's messages are written in, whoever reads them."
 msgstr "该渠道所发送消息使用的语言，与谁查看无关。"
 
-#: src/components/streamers/detail/streamer-overview.tsx:124
+#: src/components/streamers/detail/streamer-overview.tsx:137
 msgid "The last check failed"
 msgstr "最近一次检查失败"
 
@@ -17004,6 +17000,10 @@ msgstr "通知账号不存在、已禁用或不是 BIGO 账号"
 #: src/components/shared/bigo-notifications.tsx:121
 msgid "The notification account needs a new login"
 msgstr "通知账号需要重新登录"
+
+#: src/components/streamers/card/streamer-problem.tsx:81
+msgid "The output folder is full or unavailable. Fix that, then check again."
+msgstr "输出文件夹已满或不可用。请先解决该问题，再重新检查。"
 
 #: src/components/not-found.tsx:17
 msgid "The page you are looking for does not exist."
@@ -17400,8 +17400,8 @@ msgid "This streamer has no account with a valid login."
 msgstr "该主播没有登录有效的账号。"
 
 #: src/components/streamers/card/use-streamer-status.tsx:536
-msgid "This streamer is currently live, but outside your configured recording schedule."
-msgstr "该主播当前正在直播，但不在你配置的录制时间表内。"
+msgid "This streamer is live, but the time, title or category does not match your recording filters."
+msgstr "该主播正在直播，但时间、标题或分类不符合你的录制过滤器。"
 
 #: src/components/streamers/card/use-streamer-status.tsx:60
 msgid "This streamer only uses disabled accounts."
@@ -17690,7 +17690,7 @@ msgstr "话题 ID 必须为整数"
 msgid "Topic ID must be greater than zero"
 msgstr "话题 ID 必须大于 0"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:326
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:318
 msgid "total"
 msgstr "总计"
 
@@ -17908,7 +17908,7 @@ msgstr "尝试调整过滤器或限制"
 msgid "Try adjusting your search or filters"
 msgstr "尝试调整搜索或过滤器"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:700
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:692
 msgid "Try adjusting your search or filters, or add a new streamer to start monitoring."
 msgstr "尝试调整搜索或过滤器，或添加新主播以开始监控。"
 
@@ -18147,7 +18147,7 @@ msgstr "未保存"
 msgid "Unsaved changes"
 msgstr "有未保存的更改"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:203
+#: src/components/streamers/config/streamer-identity-fields.tsx:208
 msgid "Unsupported link"
 msgstr "不支持的链接"
 
@@ -18403,8 +18403,8 @@ msgid "Uptime {0}"
 msgstr "运行 {0}"
 
 #: src/components/notifications/channel-card.tsx:126
-#: src/components/streamers/config/streamer-identity-fields.tsx:74
-#: src/components/streamers/detail/streamer-overview.tsx:293
+#: src/components/streamers/config/streamer-identity-fields.tsx:77
+#: src/components/streamers/detail/streamer-overview.tsx:306
 #: src/components/streamers/progress-indicator.tsx:114
 msgid "URL"
 msgstr "URL"
@@ -18784,7 +18784,7 @@ msgstr "VideoToolbox HEVC"
 msgid "View"
 msgstr "查看"
 
-#: src/components/streamers/detail/streamer-overview.tsx:182
+#: src/components/streamers/detail/streamer-overview.tsx:195
 msgid "View all"
 msgstr "查看全部"
 
@@ -18865,11 +18865,11 @@ msgid "Wait indefinitely"
 msgstr "无限等待"
 
 #: src/components/streamers/streamer-section-heading.tsx:15
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:95
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:94
 msgid "Waiting"
 msgstr "等待中"
 
-#: src/components/streamers/detail/streamer-overview.tsx:134
+#: src/components/streamers/detail/streamer-overview.tsx:147
 msgid "Waiting for a free download slot"
 msgstr "等待空闲的下载槽位"
 
@@ -19191,7 +19191,7 @@ msgstr "最终得到"
 
 #: src/components/logging/module-log-levels-card.tsx:1365
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:49
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:556
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:558
 msgid "You have unsaved changes."
 msgstr "有尚未保存的更改。"
 

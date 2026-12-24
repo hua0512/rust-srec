@@ -995,7 +995,7 @@ const LiveBandwidthCard = memo(
     return (
       <Link
         to={isDegradedOrUnhealthy ? '/system/health' : '/streamers'}
-        search={isDegradedOrUnhealthy ? undefined : { state: 'LIVE' }}
+        search={isDegradedOrUnhealthy ? undefined : { group: 'live' }}
         className={CARD_LINK_CLASS}
       >
         <OverviewStatCard

@@ -712,11 +712,11 @@ msgstr "{succeeded, plural, one {Processed # job} other {Processed # jobs}}"
 msgid "{succeeded, plural, one {Processed # job} other {Processed # jobs}}; {failed} failed"
 msgstr "{succeeded, plural, one {Processed # job} other {Processed # jobs}}; {failed} failed"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:281
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:273
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}"
 msgstr "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:288
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:280
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}; {failed} failed"
 msgstr "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}; {failed} failed"
 
@@ -1412,14 +1412,14 @@ msgstr "Add Stream"
 msgid "Add stream room and Web UI quick-open links below cards."
 msgstr "Add stream room and Web UI quick-open links below cards."
 
-#: src/components/streamers/add-streamer-step.tsx:174
-#: src/components/streamers/streamer-editor.tsx:227
+#: src/components/streamers/add-streamer-step.tsx:176
+#: src/components/streamers/streamer-editor.tsx:225
 msgid "Add streamer"
 msgstr "Add streamer"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:841
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:717
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:733
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:709
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:725
 msgid "Add Streamer"
 msgstr "Add Streamer"
 
@@ -1439,7 +1439,7 @@ msgstr "Add them in the platform settings."
 msgid "Add there instead"
 msgstr "Add there instead"
 
-#: src/components/streamers/detail/streamer-overview.tsx:285
+#: src/components/streamers/detail/streamer-overview.tsx:298
 msgid "Added"
 msgstr "Added"
 
@@ -1487,7 +1487,7 @@ msgid "Address to check"
 msgstr "Address to check"
 
 #: src/components/config/engines/forms/setting-sections.tsx:559
-#: src/components/streamers/streamer-editor.tsx:147
+#: src/components/streamers/streamer-editor.tsx:145
 msgid "Advanced"
 msgstr "Advanced"
 
@@ -1495,7 +1495,7 @@ msgstr "Advanced"
 msgid "Advanced · Import Custom CSS"
 msgstr "Advanced · Import Custom CSS"
 
-#: src/components/streamers/streamer-editor.tsx:151
+#: src/components/streamers/streamer-editor.tsx:149
 msgid "Advanced Configuration"
 msgstr "Advanced Configuration"
 
@@ -1595,7 +1595,7 @@ msgstr "Aliyunpan Executable (Optional)"
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:285
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:243
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:163
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:92
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:91
 msgid "All"
 msgstr "All"
 
@@ -1631,7 +1631,7 @@ msgstr "All files from stream"
 msgid "All Levels"
 msgstr "All Levels"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:385
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:377
 msgid "All Platforms"
 msgstr "All Platforms"
 
@@ -1647,7 +1647,7 @@ msgstr "All selected accounts need a new login. Log in again to one of them or r
 msgid "All stream files"
 msgstr "All stream files"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:419
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:411
 msgid "All Templates"
 msgstr "All Templates"
 
@@ -1801,7 +1801,7 @@ msgstr "Any header change splits whenever the stream header bytes change, which 
 msgid "Any language"
 msgstr "Any language"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:506
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:498
 msgid "Any priority"
 msgstr "Any priority"
 
@@ -2084,7 +2084,7 @@ msgstr "Attempts (including the first run)"
 msgid "Attempts to get origin quality by replacing the audio stream. May result in audio-only streams if it fails."
 msgstr "Attempts to get origin quality by replacing the audio stream. May result in audio-only streams if it fails."
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:94
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:93
 msgid "Attention"
 msgstr "Attention"
 
@@ -2246,8 +2246,8 @@ msgstr "Auto-scroll disabled"
 msgid "Auto-scroll enabled"
 msgstr "Auto-scroll enabled"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:138
 #: src/components/streamers/config/streamer-identity-fields.tsx:143
+#: src/components/streamers/config/streamer-identity-fields.tsx:148
 msgid "Autofill name from URL"
 msgstr "Autofill name from URL"
 
@@ -2344,7 +2344,7 @@ msgstr "Back to Home"
 msgid "Back to Jobs"
 msgstr "Back to Jobs"
 
-#: src/components/streamers/streamer-editor.tsx:205
+#: src/components/streamers/streamer-editor.tsx:203
 msgid "Back to link"
 msgstr "Back to link"
 
@@ -2531,7 +2531,7 @@ msgstr "Basic Information"
 msgid "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 msgstr "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 
-#: src/components/streamers/streamer-editor.tsx:129
+#: src/components/streamers/streamer-editor.tsx:127
 msgid "Basic settings for the streamer."
 msgstr "Basic settings for the streamer."
 
@@ -2900,7 +2900,7 @@ msgstr "Bytes"
 #: src/components/proxies/delete-proxy-dialog.tsx:105
 #: src/components/proxies/proxy-editor-dialog.tsx:358
 #: src/components/shared/confirm-dialog.tsx:54
-#: src/components/streamers/add-streamer-step.tsx:153
+#: src/components/streamers/add-streamer-step.tsx:155
 #: src/desktop/desktop-license-deep-link-listener.tsx:312
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:522
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:250
@@ -3032,7 +3032,7 @@ msgstr "CDN"
 msgid "Change"
 msgstr "Change"
 
-#: src/components/streamers/detail/streamer-overview.tsx:263
+#: src/components/streamers/detail/streamer-overview.tsx:276
 msgctxt "streamer setup"
 msgid "Change"
 msgstr "Change"
@@ -3267,7 +3267,7 @@ msgstr "Check if file exists after conversion"
 msgid "Check multiple offline streamers in one request to reduce polling. A stream start can be noticed up to a quarter of the check interval later."
 msgstr "Check multiple offline streamers in one request to reduce polling. A stream start can be noticed up to a quarter of the check interval later."
 
-#: src/components/streamers/card/streamer-problem.tsx:163
+#: src/components/streamers/card/streamer-problem.tsx:165
 msgid "Check now"
 msgstr "Check now"
 
@@ -3311,7 +3311,7 @@ msgstr "Checkers help"
 msgid "Checking"
 msgstr "Checking"
 
-#: src/components/streamers/card/streamer-problem.tsx:142
+#: src/components/streamers/card/streamer-problem.tsx:144
 msgid "Checking again"
 msgstr "Checking again"
 
@@ -3339,7 +3339,7 @@ msgstr "Checks continue, and recording resumes automatically once the restrictio
 msgid "Checks continue, and recording resumes on its own once an account works again."
 msgstr "Checks continue, and recording resumes on its own once an account works again."
 
-#: src/components/streamers/card/streamer-problem.tsx:105
+#: src/components/streamers/card/streamer-problem.tsx:107
 msgid "Checks stopped after an error and do not resume by themselves."
 msgstr "Checks stopped after an error and do not resume by themselves."
 
@@ -3469,7 +3469,7 @@ msgstr "Cleanup"
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:263
 #: src/components/sidebar/mode-toggle.tsx:209
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:220
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:476
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:468
 msgid "Clear"
 msgstr "Clear"
 
@@ -4450,7 +4450,7 @@ msgid "CQ (Constant Quality)"
 msgstr "CQ (Constant Quality)"
 
 #: src/components/config/engines/engine-editor.tsx:216
-#: src/components/config/templates/template-editor.tsx:209
+#: src/components/config/templates/template-editor.tsx:208
 #: src/components/layout/page-breadcrumb.tsx:92
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:531
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
@@ -4558,7 +4558,7 @@ msgstr "Create recipe"
 msgid "Create Recipe"
 msgstr "Create Recipe"
 
-#: src/components/config/templates/template-editor.tsx:188
+#: src/components/config/templates/template-editor.tsx:187
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:213
 msgid "Create Template"
 msgstr "Create Template"
@@ -4988,7 +4988,7 @@ msgstr "default"
 #: src/components/pipeline/presets/processors/video-encoding.ts:96
 #: src/components/pipeline/presets/processors/video-encoding.ts:105
 #: src/components/player/stream-info-card.tsx:47
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:545
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:537
 msgid "Default"
 msgstr "Default"
 
@@ -5057,7 +5057,7 @@ msgid "Default proxy"
 msgstr "Default proxy"
 
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:254
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:461
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:463
 msgid "Default settings inherited by platforms, templates, and streamers unless overridden."
 msgstr "Default settings inherited by platforms, templates, and streamers unless overridden."
 
@@ -5594,7 +5594,7 @@ msgstr "Detected {0} stream"
 msgid "Detected HLS variants (click to select a specific stream):"
 msgstr "Detected HLS variants (click to select a specific stream):"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:191
+#: src/components/streamers/config/streamer-identity-fields.tsx:196
 msgid "Detecting…"
 msgstr "Detecting…"
 
@@ -5606,7 +5606,7 @@ msgstr "Detects each segment video's display pixel dimensions (including rotatio
 msgid "Detects each segment video's orientation and aspect ratio while aligning the short edge to the fallback baseline (1080px by default), keeping font size and borders consistent across landscape, portrait, 720p and 4K."
 msgstr "Detects each segment video's orientation and aspect ratio while aligning the short edge to the fallback baseline (1080px by default), keeping font size and borders consistent across landscape, portrait, 720p and 4K."
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:218
+#: src/components/streamers/config/streamer-identity-fields.tsx:223
 msgid "Determined from the URL. Platform settings apply automatically."
 msgstr "Determined from the URL. Platform settings apply automatically."
 
@@ -5705,7 +5705,7 @@ msgstr "disabled"
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:325
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:348
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:357
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:96
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:95
 msgid "Disabled"
 msgstr "Disabled"
 
@@ -5733,7 +5733,7 @@ msgstr "Disabled here"
 
 #: src/components/logging/module-log-levels-card.tsx:1384
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:76
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:569
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:571
 msgctxt "form action"
 msgid "Discard"
 msgstr "Discard"
@@ -6199,7 +6199,7 @@ msgstr "e.g. mp4"
 msgid "e.g. MP4 + Cloud Archive"
 msgstr "e.g. MP4 + Cloud Archive"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:115
+#: src/components/streamers/config/streamer-identity-fields.tsx:119
 msgid "e.g. My Favorite Streamer"
 msgstr "e.g. My Favorite Streamer"
 
@@ -6275,7 +6275,7 @@ msgstr "Edit filter"
 msgid "Edit in Graph"
 msgstr "Edit in Graph"
 
-#: src/components/streamers/card/streamer-problem.tsx:203
+#: src/components/streamers/card/streamer-problem.tsx:205
 msgid "Edit link"
 msgstr "Edit link"
 
@@ -6478,7 +6478,7 @@ msgstr "Engine, Output & Workflow"
 #: src/components/config/backup/restore-shared.tsx:150
 #: src/components/config/backup/restore-shared.tsx:155
 #: src/components/config/engines/engines-panel.tsx:363
-#: src/components/config/templates/template-editor.tsx:251
+#: src/components/config/templates/template-editor.tsx:250
 #: src/components/layout/page-breadcrumb.tsx:78
 #: src/components/sidebar/settings-menu.tsx:87
 msgid "Engines"
@@ -6519,7 +6519,7 @@ msgstr "Enter a time as HH:MM or HH:MM:SS"
 msgid "Enter a unique name"
 msgstr "Enter a unique name"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:208
+#: src/components/streamers/config/streamer-identity-fields.tsx:213
 msgid "Enter a URL above"
 msgstr "Enter a URL above"
 
@@ -6617,7 +6617,7 @@ msgstr "Environment variable"
 msgid "Error"
 msgstr "Error"
 
-#: src/components/streamers/detail/streamer-overview.tsx:46
+#: src/components/streamers/detail/streamer-overview.tsx:55
 msgid "Error details"
 msgstr "Error details"
 
@@ -6972,7 +6972,7 @@ msgstr "Failed to activate license"
 msgid "Failed to add streamer"
 msgstr "Failed to add streamer"
 
-#: src/hooks/use-streamer-form.ts:124
+#: src/hooks/use-streamer-form.ts:128
 msgid "Failed to autofill name"
 msgstr "Failed to autofill name"
 
@@ -6994,7 +6994,7 @@ msgstr "Failed to change language"
 msgid "Failed to change password"
 msgstr "Failed to change password"
 
-#: src/components/streamers/card/streamer-problem.tsx:148
+#: src/components/streamers/card/streamer-problem.tsx:150
 msgid "Failed to check again"
 msgstr "Failed to check again"
 
@@ -7146,7 +7146,7 @@ msgstr "Failed to enable Web Push"
 msgid "Failed to export configuration"
 msgstr "Failed to export configuration"
 
-#: src/hooks/use-streamer-form.ts:120
+#: src/hooks/use-streamer-form.ts:124
 msgid "Failed to extract name from URL"
 msgstr "Failed to extract name from URL"
 
@@ -7244,13 +7244,13 @@ msgstr "Failed to load proxies"
 msgid "Failed to load recipes"
 msgstr "Failed to load recipes"
 
-#: src/components/streamers/detail/streamer-overview.tsx:192
+#: src/components/streamers/detail/streamer-overview.tsx:205
 #: src/components/streamers/detail/streamer-recordings.tsx:47
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:405
 msgid "Failed to load recordings"
 msgstr "Failed to load recordings"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:611
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:603
 msgid "Failed to load streamers"
 msgstr "Failed to load streamers"
 
@@ -7306,7 +7306,7 @@ msgstr "Failed to probe stream URL"
 msgid "Failed to process selected jobs"
 msgstr "Failed to process selected jobs"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:293
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:285
 msgid "Failed to process selected streamers"
 msgstr "Failed to process selected streamers"
 
@@ -7482,7 +7482,7 @@ msgstr "Failed to update preset: {0}"
 msgid "Failed to update priority"
 msgstr "Failed to update priority"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:410
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:409
 msgid "Failed to update settings"
 msgstr "Failed to update settings"
 
@@ -7801,7 +7801,7 @@ msgstr "Filtering, Paid Events & Stats"
 
 #: src/components/config/shared-config-editor.tsx:339
 #: src/components/config/templates/template-card.tsx:140
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:446
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:438
 msgid "Filters"
 msgstr "Filters"
 
@@ -8182,12 +8182,12 @@ msgstr "Gaps and stalls"
 msgid "GB"
 msgstr "GB"
 
-#: src/components/config/templates/template-editor.tsx:240
-#: src/components/streamers/streamer-editor.tsx:124
+#: src/components/config/templates/template-editor.tsx:239
+#: src/components/streamers/streamer-editor.tsx:122
 msgid "General"
 msgstr "General"
 
-#: src/components/streamers/streamer-editor.tsx:128
+#: src/components/streamers/streamer-editor.tsx:126
 msgid "General Configuration"
 msgstr "General Configuration"
 
@@ -8295,7 +8295,7 @@ msgid "Global settings"
 msgstr "Global settings"
 
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:252
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:459
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:461
 msgid "Global Settings"
 msgstr "Global Settings"
 
@@ -8513,6 +8513,10 @@ msgstr "Healthy"
 msgid "Height"
 msgstr "Height"
 
+#: src/components/streamers/card/use-streamer-status.tsx:533
+msgid "Held back by your recording filters"
+msgstr "Held back by your recording filters"
+
 #: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:710
 msgctxt "danmaku preview zoom"
 msgid "Hide"
@@ -8548,9 +8552,9 @@ msgid "Hide web page preview cards in text notifications."
 msgstr "Hide web page preview cards in text notifications."
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:107
-#: src/components/streamers/detail/streamer-overview.tsx:278
+#: src/components/streamers/detail/streamer-overview.tsx:291
 #: src/components/streamers/streamer-batch-action-bar.tsx:172
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:509
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:501
 msgid "High"
 msgstr "High"
 
@@ -8809,7 +8813,7 @@ msgstr "HTTP/2 only"
 msgid "HTTP/2 protocol"
 msgstr "HTTP/2 protocol"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:79
+#: src/components/streamers/config/streamer-identity-fields.tsx:82
 msgid "https://twitch.tv/..."
 msgstr "https://twitch.tv/..."
 
@@ -8822,7 +8826,7 @@ msgid "I have saved this recovery key in a safe place and understand it will not
 msgstr "I have saved this recovery key in a safe place and understand it will not be shown again."
 
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:139
-#: src/components/streamers/detail/streamer-overview.tsx:301
+#: src/components/streamers/detail/streamer-overview.tsx:314
 msgid "ID"
 msgstr "ID"
 
@@ -9112,8 +9116,8 @@ msgstr "Invalid filter entry “{token}”. Use module=level (for example, rust_
 msgid "Invalid JSON: {error}"
 msgstr "Invalid JSON: {error}"
 
-#: src/api/schemas/streamer.ts:346
-#: src/api/schemas/streamer.ts:381
+#: src/api/schemas/streamer.ts:377
+#: src/api/schemas/streamer.ts:412
 msgid "Invalid URL"
 msgstr "Invalid URL"
 
@@ -9485,7 +9489,7 @@ msgctxt "cloud-backup"
 msgid "Latest"
 msgstr "Latest"
 
-#: src/components/streamers/detail/streamer-overview.tsx:188
+#: src/components/streamers/detail/streamer-overview.tsx:201
 msgid "Latest recordings"
 msgstr "Latest recordings"
 
@@ -9698,7 +9702,7 @@ msgstr "live"
 #: src/components/streamers/detail/status-check-history.tsx:438
 #: src/components/streamers/detail/status-check-history.tsx:459
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:164
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:93
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:92
 msgid "Live"
 msgstr "Live"
 
@@ -9746,14 +9750,10 @@ msgstr "Live notifications are off"
 msgid "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
 msgstr "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
 
-#: src/components/streamers/detail/streamer-overview.tsx:120
+#: src/components/streamers/detail/streamer-overview.tsx:133
 #: src/components/streamers/streamer-section-heading.tsx:13
 msgid "Live now"
 msgstr "Live now"
-
-#: src/components/streamers/detail/streamer-overview.tsx:122
-msgid "Live outside your schedule"
-msgstr "Live outside your schedule"
 
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:54
 msgid "Live page HTML"
@@ -9792,6 +9792,10 @@ msgstr "Live Start Position"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:288
 msgid "Live Stream Full Archive"
 msgstr "Live Stream Full Archive"
+
+#: src/components/streamers/detail/streamer-overview.tsx:135
+msgid "Live, but held back by your recording filters"
+msgstr "Live, but held back by your recording filters"
 
 #: src/components/config/license/license-panel.tsx:613
 msgctxt "license"
@@ -10006,9 +10010,9 @@ msgstr "Lotus & Great Wave"
 
 #: src/components/player/player-card.tsx:359
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
-#: src/components/streamers/detail/streamer-overview.tsx:280
+#: src/components/streamers/detail/streamer-overview.tsx:293
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:515
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:507
 msgid "Low"
 msgstr "Low"
 
@@ -10059,7 +10063,7 @@ msgstr "Main application (all backend modules)"
 msgid "Maintenance"
 msgstr "Maintenance"
 
-#: src/components/streamers/card/streamer-problem.tsx:187
+#: src/components/streamers/card/streamer-problem.tsx:189
 #: src/components/streamers/card/use-streamer-status.tsx:131
 msgid "Manage accounts"
 msgstr "Manage accounts"
@@ -10093,7 +10097,7 @@ msgstr "Manage transfer tasks"
 msgid "Manage where system notifications are sent"
 msgstr "Manage where system notifications are sent"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:310
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:302
 msgid "Manage your monitored channels and downloads"
 msgstr "Manage your monitored channels and downloads"
 
@@ -10553,8 +10557,8 @@ msgstr "More actions for {0}"
 msgid "More actions for {displayName}"
 msgstr "More actions for {displayName}"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:437
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:462
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:454
 msgid "More filters"
 msgstr "More filters"
 
@@ -10562,7 +10566,7 @@ msgstr "More filters"
 msgid "More pages"
 msgstr "More pages"
 
-#: src/components/streamers/add-streamer-step.tsx:166
+#: src/components/streamers/add-streamer-step.tsx:168
 msgid "More settings"
 msgstr "More settings"
 
@@ -10742,7 +10746,7 @@ msgstr "My Template"
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:199
 #: src/components/pipeline/workflows/workflow-editor.tsx:212
 #: src/components/proxies/proxy-editor-dialog.tsx:231
-#: src/components/streamers/config/streamer-identity-fields.tsx:109
+#: src/components/streamers/config/streamer-identity-fields.tsx:113
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:205
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:452
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:456
@@ -10753,11 +10757,11 @@ msgstr "Name"
 msgid "Name (Optional)"
 msgstr "Name (Optional)"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:551
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:543
 msgid "Name A-Z"
 msgstr "Name A-Z"
 
-#: src/hooks/use-streamer-form.ts:118
+#: src/hooks/use-streamer-form.ts:122
 msgid "Name autofilled successfully"
 msgstr "Name autofilled successfully"
 
@@ -10768,15 +10772,15 @@ msgstr "Name autofilled successfully"
 #: src/api/schemas/notifications.ts:226
 #: src/api/schemas/notifications.ts:232
 #: src/api/schemas/notifications.ts:238
-#: src/api/schemas/streamer.ts:345
-#: src/api/schemas/streamer.ts:380
+#: src/api/schemas/streamer.ts:376
+#: src/api/schemas/streamer.ts:411
 #: src/api/schemas/template.ts:84
 #: src/components/pipeline/presets/preset-editor.tsx:80
 #: src/components/pipeline/workflows/workflow-editor.tsx:49
 msgid "Name is required"
 msgstr "Name is required"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:554
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:546
 msgid "Name Z-A"
 msgstr "Name Z-A"
 
@@ -11218,7 +11222,7 @@ msgid "No platform overrides configured"
 msgstr "No platform overrides configured"
 
 #: src/components/streamers/add-streamer-step.tsx:72
-#: src/components/streamers/config/streamer-identity-fields.tsx:214
+#: src/components/streamers/config/streamer-identity-fields.tsx:219
 msgid "No platform recognizes this link, so it cannot be recorded."
 msgstr "No platform recognizes this link, so it cannot be recorded."
 
@@ -11289,7 +11293,7 @@ msgstr "No recordings found"
 msgid "No recordings match the current search or filters."
 msgstr "No recordings match the current search or filters."
 
-#: src/components/streamers/detail/streamer-overview.tsx:203
+#: src/components/streamers/detail/streamer-overview.tsx:216
 #: src/components/streamers/detail/streamer-recordings.tsx:75
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:470
 msgid "No recordings yet"
@@ -11348,11 +11352,11 @@ msgstr "No steps defined here — recordings follow the platform or global post-
 msgid "No streamers"
 msgstr "No streamers"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:693
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:685
 msgid "No streamers found"
 msgstr "No streamers found"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:695
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:687
 msgid "No streamers yet"
 msgstr "No streamers yet"
 
@@ -11373,7 +11377,7 @@ msgid "No talker data"
 msgstr "No talker data"
 
 #: src/components/streamers/streamer-batch-action-bar.tsx:128
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:422
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:414
 msgid "No template assigned"
 msgstr "No template assigned"
 
@@ -11438,7 +11442,7 @@ msgctxt "notification account"
 msgid "None"
 msgstr "None"
 
-#: src/components/streamers/detail/streamer-overview.tsx:273
+#: src/components/streamers/detail/streamer-overview.tsx:286
 msgctxt "template"
 msgid "None"
 msgstr "None"
@@ -11474,9 +11478,9 @@ msgid "Nordic · Frosted glass"
 msgstr "Nordic · Frosted glass"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:110
-#: src/components/streamers/detail/streamer-overview.tsx:282
+#: src/components/streamers/detail/streamer-overview.tsx:295
 #: src/components/streamers/streamer-batch-action-bar.tsx:174
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:512
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:504
 msgid "Normal"
 msgstr "Normal"
 
@@ -11983,7 +11987,7 @@ msgstr "Open quality options"
 msgid "Open recording"
 msgstr "Open recording"
 
-#: src/components/streamers/card/streamer-problem.tsx:208
+#: src/components/streamers/card/streamer-problem.tsx:210
 msgid "Open settings"
 msgstr "Open settings"
 
@@ -12196,10 +12200,6 @@ msgstr "Outputs"
 msgid "outputs subtitles only"
 msgstr "outputs subtitles only"
 
-#: src/components/streamers/card/use-streamer-status.tsx:533
-msgid "Outside Schedule"
-msgstr "Outside Schedule"
-
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:162
 msgid "Overall system status"
 msgstr "Overall system status"
@@ -12212,7 +12212,7 @@ msgstr "Override filename template."
 msgid "Override global default."
 msgstr "Override global default."
 
-#: src/components/streamers/streamer-editor.tsx:153
+#: src/components/streamers/streamer-editor.tsx:151
 msgid "Override global defaults for this streamer."
 msgstr "Override global defaults for this streamer."
 
@@ -12497,7 +12497,7 @@ msgstr "Paste cookies"
 msgid "Paste shadcn/ui or tweakcn CSS variables for light and dark modes."
 msgstr "Paste shadcn/ui or tweakcn CSS variables for light and dark modes."
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:705
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:697
 msgid "Paste the address of a channel to record it whenever it goes live."
 msgstr "Paste the address of a channel to record it whenever it goes live."
 
@@ -12648,9 +12648,9 @@ msgstr "platform"
 
 #: src/components/config/shared/pipeline-scope-strip.tsx:249
 #: src/components/notifications/events/payload-preview.tsx:48
-#: src/components/streamers/config/streamer-identity-fields.tsx:181
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:363
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:379
+#: src/components/streamers/config/streamer-identity-fields.tsx:186
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:355
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:371
 msgid "Platform"
 msgstr "Platform"
 
@@ -12671,7 +12671,7 @@ msgstr "Platform configuration updated successfully"
 msgid "Platform configurations will appear here when available."
 msgstr "Platform configurations will appear here when available."
 
-#: src/components/config/platforms/platform-editor.tsx:159
+#: src/components/config/platforms/platform-editor.tsx:158
 msgid "Platform defaults inherited by streamers on this platform unless overridden."
 msgstr "Platform defaults inherited by streamers on this platform unless overridden."
 
@@ -12712,7 +12712,7 @@ msgid "Platform URL extractors"
 msgstr "Platform URL extractors"
 
 #: src/components/config/backup/restore-shared.tsx:161
-#: src/components/config/templates/template-editor.tsx:262
+#: src/components/config/templates/template-editor.tsx:261
 #: src/components/layout/page-breadcrumb.tsx:85
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
@@ -12803,9 +12803,9 @@ msgstr "Please enter at least one URL"
 msgid "Please enter your new password details"
 msgstr "Please enter your new password details"
 
-#: src/components/config/platforms/platform-editor.tsx:127
-#: src/components/config/templates/template-editor.tsx:166
-#: src/hooks/use-streamer-form.ts:151
+#: src/components/config/platforms/platform-editor.tsx:126
+#: src/components/config/templates/template-editor.tsx:165
+#: src/hooks/use-streamer-form.ts:155
 msgid "Please fix validation errors"
 msgstr "Please fix validation errors"
 
@@ -13148,9 +13148,9 @@ msgid "Prioritize specific streaming protocols. Press Enter to add."
 msgstr "Prioritize specific streaming protocols. Press Enter to add."
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:97
-#: src/components/streamers/detail/streamer-overview.tsx:276
+#: src/components/streamers/detail/streamer-overview.tsx:289
 #: src/components/streamers/streamer-batch-action-bar.tsx:158
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:484
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:476
 msgid "Priority"
 msgstr "Priority"
 
@@ -13159,11 +13159,11 @@ msgstr "Priority"
 msgid "Priority Filter"
 msgstr "Priority Filter"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:557
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:549
 msgid "Priority high-low"
 msgstr "Priority high-low"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:560
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:552
 msgid "Priority low-high"
 msgstr "Priority low-high"
 
@@ -13563,7 +13563,7 @@ msgstr "Received no files from earlier steps."
 msgid "Recent Recordings"
 msgstr "Recent Recordings"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:548
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:540
 msgid "Recently updated"
 msgstr "Recently updated"
 
@@ -13736,7 +13736,7 @@ msgstr "Recording finished"
 msgid "Recording ID"
 msgstr "Recording ID"
 
-#: src/components/streamers/detail/streamer-overview.tsx:136
+#: src/components/streamers/detail/streamer-overview.tsx:149
 msgid "Recording is about to start"
 msgstr "Recording is about to start"
 
@@ -13780,7 +13780,7 @@ msgstr "Recording rejected"
 msgid "Recording resumed. Additional details are unavailable."
 msgstr "Recording resumed. Additional details are unavailable."
 
-#: src/components/streamers/card/streamer-problem.tsx:118
+#: src/components/streamers/card/streamer-problem.tsx:120
 msgid "Recording resumes on its own once an account works again."
 msgstr "Recording resumes on its own once an account works again."
 
@@ -13801,6 +13801,11 @@ msgstr "RECORDING STARTED"
 msgid "Recording started. Additional details are unavailable."
 msgstr "Recording started. Additional details are unavailable."
 
+#: src/components/streamers/card/use-streamer-status.tsx:543
+#: src/components/streamers/detail/streamer-overview.tsx:145
+msgid "Recording starts once the stream matches them"
+msgstr "Recording starts once the stream matches them"
+
 #: src/components/sessions/overview-tab.tsx:211
 msgid "Recording thumbnail"
 msgstr "Recording thumbnail"
@@ -13812,11 +13817,6 @@ msgstr "Recording topic ID"
 #: src/components/config/engines/forms/lossless-cutting-field.tsx:88
 msgid "Recording uses temporary chunks"
 msgstr "Recording uses temporary chunks"
-
-#: src/components/streamers/card/use-streamer-status.tsx:543
-#: src/components/streamers/detail/streamer-overview.tsx:132
-msgid "Recording will start when schedule allows"
-msgstr "Recording will start when schedule allows"
 
 #: src/components/streamers/detail/streamer-header.tsx:29
 #: src/lib/app-sections.ts:24
@@ -13875,7 +13875,7 @@ msgstr "Redbook Batch Detection"
 msgid "Referer"
 msgstr "Referer"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:465
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:457
 msgid "Refine and sort streamers"
 msgstr "Refine and sort streamers"
 
@@ -14543,7 +14543,7 @@ msgstr "Retrying shortly"
 msgid "Retrying..."
 msgstr "Retrying..."
 
-#: src/components/config/templates/template-editor.tsx:193
+#: src/components/config/templates/template-editor.tsx:192
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:121
 msgid "Reusable recording, engine, and post-processing presets shared across streamers."
 msgstr "Reusable recording, engine, and post-processing presets shared across streamers."
@@ -14825,18 +14825,18 @@ msgstr "Save Blocked as Comments"
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:272
 #: src/components/proxies/proxy-editor-dialog.tsx:361
 #: src/components/shared/save-fab.tsx:93
-#: src/components/streamers/streamer-editor.tsx:229
+#: src/components/streamers/streamer-editor.tsx:227
 msgid "Save changes"
 msgstr "Save changes"
 
 #: src/components/config/engines/engine-editor.tsx:216
 #: src/components/config/settings-card.tsx:237
-#: src/components/config/templates/template-editor.tsx:211
+#: src/components/config/templates/template-editor.tsx:210
 #: src/components/logging/module-log-levels-card.tsx:1404
 #: src/components/notifications/subscription-manager.tsx:354
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:95
 #: src/components/pipeline/workflows/step-config-dialog.tsx:856
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:589
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:591
 msgid "Save Changes"
 msgstr "Save Changes"
 
@@ -14971,7 +14971,7 @@ msgstr "Saving changes here applies to {usageSummary} referencing this preset."
 #: src/components/logging/module-log-levels-card.tsx:1402
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:153
 #: src/components/pipeline/workflows/workflow-editor.tsx:171
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:587
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:589
 msgid "Saving..."
 msgstr "Saving..."
 
@@ -15145,7 +15145,7 @@ msgstr "Search recordings..."
 msgid "Search streamer..."
 msgstr "Search streamer..."
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:318
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:310
 msgid "Search streamers..."
 msgstr "Search streamers..."
 
@@ -15227,7 +15227,7 @@ msgid "Segments downloaded at once."
 msgstr "Segments downloaded at once."
 
 #: src/components/shared/page-actions.tsx:67
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:589
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:581
 msgid "Select"
 msgstr "Select"
 
@@ -15353,7 +15353,7 @@ msgstr "Select recordings"
 msgid "Select strategy"
 msgstr "Select strategy"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:580
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:572
 msgid "Select streamers"
 msgstr "Select streamers"
 
@@ -15532,7 +15532,7 @@ msgstr "Settings being removed let go of it once the recordings using them finis
 msgid "Settings updated successfully"
 msgstr "Settings updated successfully"
 
-#: src/components/streamers/detail/streamer-overview.tsx:254
+#: src/components/streamers/detail/streamer-overview.tsx:267
 msgctxt "streamer setup"
 msgid "Setup"
 msgstr "Setup"
@@ -15896,7 +15896,7 @@ msgctxt "license-network-route"
 msgid "Soon"
 msgstr "Soon"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:523
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:515
 msgid "Sort by"
 msgstr "Sort by"
 
@@ -15916,7 +15916,7 @@ msgstr "Source subtitles (.ass)"
 msgid "Space Saver"
 msgstr "Space Saver"
 
-#: src/components/config/platforms/platform-editor.tsx:197
+#: src/components/config/platforms/platform-editor.tsx:196
 #: src/components/config/templates/tabs/platform-override-card.tsx:118
 msgid "Specific"
 msgstr "Specific"
@@ -16292,7 +16292,7 @@ msgstr "Stream Archive"
 msgid "stream copy"
 msgstr "stream copy"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:65
+#: src/components/streamers/config/streamer-identity-fields.tsx:68
 msgid "Stream Details"
 msgstr "Stream Details"
 
@@ -16449,7 +16449,7 @@ msgctxt "terminal-cause"
 msgid "Streamer Offline"
 msgstr "Streamer Offline"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:727
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:719
 msgid "Streamer pagination"
 msgstr "Streamer pagination"
 
@@ -16470,7 +16470,7 @@ msgstr "Streamer updated successfully"
 #: src/components/proxies/proxy-references.tsx:119
 #: src/lib/menu-list.ts:45
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:309
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:301
 msgid "Streamers"
 msgstr "Streamers"
 
@@ -16773,10 +16773,10 @@ msgstr "TB"
 
 #: src/components/config/shared/pipeline-scope-strip.tsx:264
 #: src/components/streamers/config/streamer-recording-fields.tsx:59
-#: src/components/streamers/detail/streamer-overview.tsx:269
+#: src/components/streamers/detail/streamer-overview.tsx:282
 #: src/components/streamers/streamer-batch-action-bar.tsx:115
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:397
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:413
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:389
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:405
 msgid "Template"
 msgstr "Template"
 
@@ -16908,7 +16908,7 @@ msgstr "The browser could not decode this stream. Choose another quality or form
 msgid "The built-in local backend is saved and takes effect after Rust-Srec restarts."
 msgstr "The built-in local backend is saved and takes effect after Rust-Srec restarts."
 
-#: src/components/streamers/card/streamer-problem.tsx:85
+#: src/components/streamers/card/streamer-problem.tsx:97
 msgid "The channel may have been deleted or banned, or the link is wrong."
 msgstr "The channel may have been deleted or banned, or the link is wrong."
 
@@ -16936,13 +16936,9 @@ msgstr "The configured account is blocked from accessing this room."
 msgid "The cut could not be completed."
 msgstr "The cut could not be completed."
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:96
+#: src/components/streamers/config/streamer-identity-fields.tsx:100
 msgid "The direct link to the channel or stream."
 msgstr "The direct link to the channel or stream."
-
-#: src/components/streamers/card/streamer-problem.tsx:95
-msgid "The disk ran out of space. Free some up, then check again."
-msgstr "The disk ran out of space. Free some up, then check again."
 
 #: src/components/config/engines/engines-panel.tsx:365
 msgid "The download tools recordings can use. Each one is checked on the server to confirm it is installed."
@@ -16977,7 +16973,7 @@ msgstr "The key inherits your account's permissions, limited by the access level
 msgid "The language this channel's messages are written in, whoever reads them."
 msgstr "The language this channel's messages are written in, whoever reads them."
 
-#: src/components/streamers/detail/streamer-overview.tsx:124
+#: src/components/streamers/detail/streamer-overview.tsx:137
 msgid "The last check failed"
 msgstr "The last check failed"
 
@@ -17004,6 +17000,10 @@ msgstr "The notification account is missing, disabled or not a BIGO account"
 #: src/components/shared/bigo-notifications.tsx:121
 msgid "The notification account needs a new login"
 msgstr "The notification account needs a new login"
+
+#: src/components/streamers/card/streamer-problem.tsx:81
+msgid "The output folder is full or unavailable. Fix that, then check again."
+msgstr "The output folder is full or unavailable. Fix that, then check again."
 
 #: src/components/not-found.tsx:17
 msgid "The page you are looking for does not exist."
@@ -17400,8 +17400,8 @@ msgid "This streamer has no account with a valid login."
 msgstr "This streamer has no account with a valid login."
 
 #: src/components/streamers/card/use-streamer-status.tsx:536
-msgid "This streamer is currently live, but outside your configured recording schedule."
-msgstr "This streamer is currently live, but outside your configured recording schedule."
+msgid "This streamer is live, but the time, title or category does not match your recording filters."
+msgstr "This streamer is live, but the time, title or category does not match your recording filters."
 
 #: src/components/streamers/card/use-streamer-status.tsx:60
 msgid "This streamer only uses disabled accounts."
@@ -17690,7 +17690,7 @@ msgstr "Topic ID must be a whole number"
 msgid "Topic ID must be greater than zero"
 msgstr "Topic ID must be greater than zero"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:326
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:318
 msgid "total"
 msgstr "total"
 
@@ -17908,7 +17908,7 @@ msgstr "Try adjusting your filters or limit"
 msgid "Try adjusting your search or filters"
 msgstr "Try adjusting your search or filters"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:700
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:692
 msgid "Try adjusting your search or filters, or add a new streamer to start monitoring."
 msgstr "Try adjusting your search or filters, or add a new streamer to start monitoring."
 
@@ -18147,7 +18147,7 @@ msgstr "Unsaved"
 msgid "Unsaved changes"
 msgstr "Unsaved changes"
 
-#: src/components/streamers/config/streamer-identity-fields.tsx:203
+#: src/components/streamers/config/streamer-identity-fields.tsx:208
 msgid "Unsupported link"
 msgstr "Unsupported link"
 
@@ -18403,8 +18403,8 @@ msgid "Uptime {0}"
 msgstr "Uptime {0}"
 
 #: src/components/notifications/channel-card.tsx:126
-#: src/components/streamers/config/streamer-identity-fields.tsx:74
-#: src/components/streamers/detail/streamer-overview.tsx:293
+#: src/components/streamers/config/streamer-identity-fields.tsx:77
+#: src/components/streamers/detail/streamer-overview.tsx:306
 #: src/components/streamers/progress-indicator.tsx:114
 msgid "URL"
 msgstr "URL"
@@ -18784,7 +18784,7 @@ msgstr "VideoToolbox HEVC"
 msgid "View"
 msgstr "View"
 
-#: src/components/streamers/detail/streamer-overview.tsx:182
+#: src/components/streamers/detail/streamer-overview.tsx:195
 msgid "View all"
 msgstr "View all"
 
@@ -18865,11 +18865,11 @@ msgid "Wait indefinitely"
 msgstr "Wait indefinitely"
 
 #: src/components/streamers/streamer-section-heading.tsx:15
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:95
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:94
 msgid "Waiting"
 msgstr "Waiting"
 
-#: src/components/streamers/detail/streamer-overview.tsx:134
+#: src/components/streamers/detail/streamer-overview.tsx:147
 msgid "Waiting for a free download slot"
 msgstr "Waiting for a free download slot"
 
@@ -19191,7 +19191,7 @@ msgstr "You end up with"
 
 #: src/components/logging/module-log-levels-card.tsx:1365
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:49
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:556
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:558
 msgid "You have unsaved changes."
 msgstr "You have unsaved changes."
 

@@ -141,6 +141,8 @@ export function AddStreamerStep({
                 form={form}
                 onAutofillName={onAutofillName}
                 isAutofilling={isAutofilling}
+                // What is added must be what was checked.
+                readOnly={isBusy}
               />
 
               <div className="grid grid-cols-2 gap-2 pt-2 sm:flex sm:justify-end">

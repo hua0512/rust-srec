@@ -64,7 +64,7 @@ import { QueryError } from '@/components/shared/query-error';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { danmuStatisticsFormValue } from '@/components/config/shared/danmu-statistics-value';
 import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
-import { useFormRecordSync } from '@/hooks/use-form-record-sync';
+import { startSave, useFormRecordSync } from '@/hooks/use-form-record-sync';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 
 const PipelineConfigCard = lazy(() =>
@@ -404,7 +404,6 @@ export function GlobalConfigForm({
       toast.success(i18n._(msg`Settings updated successfully`));
       queryClient.setQueryData(queryKeys.config.global(), saved);
       void invalidateLintReport(queryClient);
-      form.reset(toFormValues(saved));
     },
     onError: (error) => {
       toast.error(error.message || i18n._(msg`Failed to update settings`));
@@ -416,9 +415,12 @@ export function GlobalConfigForm({
 
   const onSubmit = useCallback(
     (data: GlobalConfigFormValues) => {
-      updateMutation.mutate(data);
+      const onSaved = startSave(form);
+      updateMutation.mutate(data, {
+        onSuccess: (saved) => onSaved(toFormValues(saved)),
+      });
     },
-    [updateMutation],
+    [form, updateMutation],
   );
 
   const onInvalid = useCallback(

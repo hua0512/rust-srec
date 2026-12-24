@@ -530,17 +530,17 @@ export function useStreamerStatus(
           <StatusInfoTooltip
             theme="violet"
             icon={<Calendar className="h-3.5 w-3.5" />}
-            title={<Trans>Outside Schedule</Trans>}
+            title={<Trans>Held back by your recording filters</Trans>}
           >
             <div className="text-xs text-muted-foreground leading-relaxed">
               <Trans>
-                This streamer is currently live, but outside your configured
-                recording schedule.
+                This streamer is live, but the time, title or category does not
+                match your recording filters.
               </Trans>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-violet-600 dark:text-violet-400 font-medium">
               <Calendar className="h-3.5 w-3.5 text-[var(--tooltip-theme-color)]" />
-              <Trans>Recording will start when schedule allows</Trans>
+              <Trans>Recording starts once the stream matches them</Trans>
             </div>
           </StatusInfoTooltip>
         ),

@@ -24,8 +24,8 @@ export function StreamerSectionHeading({
   onToggle,
 }: {
   group: StreamerGroup;
-  /** Streamers in the whole group, not only on this page. */
-  count: number;
+  /** Streamers in the whole group, not only on this page, when known. */
+  count?: number;
   expanded?: boolean;
   onToggle?: () => void;
 }) {

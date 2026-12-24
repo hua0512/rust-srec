@@ -41,6 +41,8 @@ export function useStreamerLiveState(streamer: Streamer) {
     useShallow((state) => state.getQueuedForStreamer(streamer.id)),
   );
 
+  const knowsDownloads = useDownloadStore((state) => state.hasSnapshot);
+
   const hydrated = useHydrated();
   const monitoring = monitoringState(
     streamer,
@@ -49,7 +51,12 @@ export function useStreamerLiveState(streamer: Streamer) {
   );
   useRenderAfter(monitoring.disabledUntil);
 
-  const isRecording = activeDownloadId !== undefined;
+  const problem = streamerProblem(streamer, monitoring);
+  // Until the live connection has listed the downloads, the group tells: the
+  // server puts a streamer with a problem under live only while it records them.
+  const isRecording =
+    activeDownloadId !== undefined ||
+    (!knowsDownloads && problem !== null && streamer.group === 'live');
   const status = useStreamerStatus(
     streamer,
     monitoring,
@@ -61,9 +68,11 @@ export function useStreamerLiveState(streamer: Streamer) {
     activeDownloadId,
     isRecording,
     isQueued: queuedEntry !== undefined,
+    /** False until the live connection has listed the running downloads. */
+    knowsDownloads,
     monitoring,
     status,
-    problem: isRecording ? null : streamerProblem(streamer, monitoring),
+    problem: isRecording ? null : problem,
   };
 }
 

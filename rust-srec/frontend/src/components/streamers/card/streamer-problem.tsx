@@ -65,14 +65,26 @@ function unrecordableFix(
 
 /**
  * What keeps an enabled streamer without a running recording from recording,
- * or null when nothing does. The order matches `useStreamerStatus`, so the
- * explanation fits the badge above it.
+ * or null when nothing does. The order fits that of `useStreamerStatus`, whose
+ * badge stands above the explanation.
  */
 export function streamerProblem(
   streamer: Streamer,
   { disabledUntil, isTemporarilyPaused, stopState }: MonitoringState,
 ): StreamerProblem | null {
   if (!streamer.enabled) return null;
+  // The state also stands for a folder that is missing or read-only. It comes
+  // before the pause that goes with it, which does not say what to fix.
+  if (stopState === 'OUT_OF_SPACE') {
+    return {
+      reason: (
+        <Trans>
+          The output folder is full or unavailable. Fix that, then check again.
+        </Trans>
+      ),
+      fix: { kind: 'check' },
+    };
+  }
   if (isTemporarilyPaused) {
     return {
       reason: <PausedReason until={disabledUntil} />,
@@ -87,16 +99,6 @@ export function streamerProblem(
         </Trans>
       ),
       fix: { kind: 'link' },
-    };
-  }
-  if (stopState === 'OUT_OF_SPACE') {
-    return {
-      reason: (
-        <Trans>
-          The disk ran out of space. Free some up, then check again.
-        </Trans>
-      ),
-      fix: { kind: 'check' },
     };
   }
   if (stopState) {

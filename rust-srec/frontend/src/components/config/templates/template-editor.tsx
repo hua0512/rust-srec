@@ -29,7 +29,7 @@ import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import { enginesQueryOptions } from '@/api/engines';
 import { withEngineOverrideChecks } from './engine-override-checks';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
-import { useFormRecordSync } from '@/hooks/use-form-record-sync';
+import { startSave, useFormRecordSync } from '@/hooks/use-form-record-sync';
 import { useGoBack } from '@/hooks/use-go-back';
 
 export type TemplateFormValues = z.input<typeof UpdateTemplateRequestSchema>;
@@ -156,9 +156,8 @@ export function TemplateEditor({
   useFormRecordSync(form, template?.id, defaultValues);
 
   const handleSubmit = (data: TemplateFormValues) => {
-    onSubmit(data, (saved) => {
-      form.reset(toTemplateFormValues(saved));
-    });
+    const onSaved = startSave(form);
+    onSubmit(data, (saved) => onSaved(toTemplateFormValues(saved)));
   };
 
   // The invalid field can be on a tab that is not open.

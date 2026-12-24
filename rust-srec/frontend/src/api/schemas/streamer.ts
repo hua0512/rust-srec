@@ -303,7 +303,24 @@ export const StreamerGroupSchema = z.enum([
 ]);
 export type StreamerGroup = z.infer<typeof StreamerGroupSchema>;
 
-export const StreamerSchema = z.object({
+/** The states each group stands for with an older backend, which has no groups. */
+export const STREAMER_GROUP_STATES: Record<
+  StreamerGroup,
+  readonly z.infer<typeof StreamerStateSchema>[]
+> = {
+  live: ['LIVE'],
+  attention: [
+    'ERROR',
+    'FATAL_ERROR',
+    'OUT_OF_SPACE',
+    'NOT_FOUND',
+    'TEMPORAL_DISABLED',
+  ],
+  waiting: ['NOT_LIVE', 'OUT_OF_SCHEDULE', 'INSPECTING_LIVE'],
+  disabled: ['DISABLED'],
+};
+
+const StreamerResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
   url: z.url(),
@@ -311,7 +328,8 @@ export const StreamerSchema = z.object({
   platform_config_id: z.string(),
   template_id: z.string().nullable().optional(),
   state: StreamerStateSchema,
-  group: StreamerGroupSchema,
+  // Absent from older backends.
+  group: StreamerGroupSchema.optional(),
   priority: PrioritySchema,
   enabled: z.boolean(),
   consecutive_error_count: z.number(),
@@ -326,6 +344,16 @@ export const StreamerSchema = z.object({
   streamer_specific_config:
     StreamerSpecificConfigReadSchema.nullable().optional(),
 });
+
+export const StreamerSchema = StreamerResponseSchema.transform((streamer) => ({
+  ...streamer,
+  group:
+    streamer.group ??
+    StreamerGroupSchema.options.find((group) =>
+      STREAMER_GROUP_STATES[group].includes(streamer.state),
+    ) ??
+    'waiting',
+}));
 export type Streamer = z.infer<typeof StreamerSchema>;
 
 export const StreamerGroupCountsSchema = z.record(
@@ -335,8 +363,11 @@ export const StreamerGroupCountsSchema = z.record(
 export type StreamerGroupCounts = z.infer<typeof StreamerGroupCountsSchema>;
 
 export const StreamerListSchema = paginated(StreamerSchema).extend({
-  /** Streamers matching every filter but the group, counted by group. */
-  group_counts: StreamerGroupCountsSchema,
+  /**
+   * Streamers matching every filter but the group, counted by group. Absent
+   * from older backends, which ignore the group filter too.
+   */
+  group_counts: StreamerGroupCountsSchema.optional(),
 });
 export type StreamerList = z.infer<typeof StreamerListSchema>;
 

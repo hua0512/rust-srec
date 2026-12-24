@@ -6,6 +6,8 @@ import {
   StreamerSchema,
   StreamerListSchema,
   StreamerGroupSchema,
+  STREAMER_GROUP_STATES,
+  type StreamerGroup,
   type StreamerGroupCounts,
   CreateStreamerSchema,
   UpdateStreamerSchema,
@@ -54,13 +56,37 @@ const StreamerSummarySchema = StreamerListSchema.pick({
   group_counts: true,
 });
 
+/** The streamers of a group by their states, for a backend without groups. */
+function setGroupStates(params: URLSearchParams, group: StreamerGroup) {
+  params.delete('group');
+  params.set('state', STREAMER_GROUP_STATES[group].join(','));
+}
+
 export const getStreamerSummary = createServerFn({ method: 'GET' }).handler(
   async (): Promise<StreamerSummary> => {
     // `limit=0` returns the counts without any streamer, and skips the per-row
     // credential and proxy lookups on the backend.
-    const json = await fetchBackend('/streamers?limit=0');
-    const { total, group_counts } = StreamerSummarySchema.parse(json);
-    return { total, ...group_counts };
+    const fetchCounts = async (params: URLSearchParams) =>
+      StreamerSummarySchema.parse(
+        await fetchBackend(withQuery('/streamers', params)),
+      );
+    const { total, group_counts } = await fetchCounts(
+      new URLSearchParams({ limit: '0' }),
+    );
+    if (group_counts) return { total, ...group_counts };
+
+    const countOf = async (group: StreamerGroup) => {
+      const params = new URLSearchParams({ limit: '0' });
+      setGroupStates(params, group);
+      return (await fetchCounts(params)).total;
+    };
+    const [live, attention, waiting, disabled] = await Promise.all([
+      countOf('live'),
+      countOf('attention'),
+      countOf('waiting'),
+      countOf('disabled'),
+    ]);
+    return { total, live, attention, waiting, disabled };
   },
 );
 
@@ -85,9 +111,14 @@ export const listStreamers = createServerFn({ method: 'GET' })
     if (data.sortBy) params.set('sort_by', data.sortBy);
     if (data.sortDir) params.set('sort_dir', data.sortDir);
 
-    const json = await fetchBackend(withQuery('/streamers', params));
-
-    return StreamerListSchema.parse(json);
+    const fetchList = async () =>
+      StreamerListSchema.parse(
+        await fetchBackend(withQuery('/streamers', params)),
+      );
+    const list = await fetchList();
+    if (!data.group || list.group_counts) return list;
+    setGroupStates(params, data.group);
+    return fetchList();
   });
 
 export const batchUpdateStreamers = createServerFn({ method: 'POST' })

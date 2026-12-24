@@ -41,7 +41,7 @@ import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import type { CredentialOwner } from '@/api/schemas/credential-profiles';
 import { enginesQueryOptions } from '@/api/engines';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
-import { useFormRecordSync } from '@/hooks/use-form-record-sync';
+import { startSave, useFormRecordSync } from '@/hooks/use-form-record-sync';
 import { useGoBack } from '@/hooks/use-go-back';
 
 const EditPlatformSchema = PlatformConfigFormSchema.partial();
@@ -117,9 +117,8 @@ export function PlatformEditor({
   useFormRecordSync(form, platform.id, defaultValues);
 
   const handleSubmit = (values: EditPlatformFormValues) => {
-    onSubmit(values, (saved) => {
-      form.reset(toPlatformFormValues(saved));
-    });
+    const onSaved = startSave(form);
+    onSubmit(values, (saved) => onSaved(toPlatformFormValues(saved)));
   };
 
   // The invalid field can be on a tab that is not open.

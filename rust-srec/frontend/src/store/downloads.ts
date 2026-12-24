@@ -176,6 +176,9 @@ interface DownloadStoreState {
   // Bumps on any mutation; can be selected to force rerenders.
   version: number;
   connectionStatus: ConnectionStatus;
+  // Whether the server has listed its downloads, so that a streamer without
+  // one here is known to have none.
+  hasSnapshot: boolean;
 
   // Actions
   setSnapshot: (downloads: DownloadState[], queued: QueuedEntry[]) => void;
@@ -213,6 +216,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
   queuedByStreamer: new Map(),
   version: 0,
   connectionStatus: 'disconnected',
+  hasSnapshot: false,
 
   setSnapshot: (downloads, queued) =>
     set((state) => {
@@ -240,6 +244,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         terminatedIds: state.terminatedIds,
         queuedByStreamer: state.queuedByStreamer,
         version: state.version + 1,
+        hasSnapshot: true,
       };
     }),
 
@@ -392,6 +397,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
         queuedByStreamer: state.queuedByStreamer,
         version: state.version + 1,
         connectionStatus: 'disconnected',
+        hasSnapshot: false,
       };
     }),
 

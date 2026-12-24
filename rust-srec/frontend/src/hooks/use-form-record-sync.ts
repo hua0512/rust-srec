@@ -45,16 +45,58 @@ function reapplyEdits(loaded: unknown, edited: unknown, next: unknown) {
   return merged;
 }
 
+/** Fills `form` with `values`, keeping the edits made since it held `loaded`. */
+function fillAround<
+  TFieldValues extends FieldValues,
+  TContext,
+  TTransformedValues,
+>(
+  form: UseFormReturn<TFieldValues, TContext, TTransformedValues>,
+  loaded: unknown,
+  values: TFieldValues,
+) {
+  const merged = reapplyEdits(loaded, form.getValues(), values) as TFieldValues;
+  if (sameValue(merged, values)) {
+    form.reset(values);
+    return;
+  }
+  // Two steps, because `keepDirtyValues` goes by `dirtyFields`, which misses edits below a
+  // `null` group and keys no field is registered for.
+  form.resetDefaultValues(values);
+  form.reset(merged, {
+    keepDefaultValues: true,
+    // A field registered anew takes the default for a value the user cleared to `undefined`.
+    keepFieldsRef: true,
+    keepErrors: true,
+    keepTouched: true,
+    keepIsSubmitted: true,
+    keepSubmitCount: true,
+  });
+}
+
+/**
+ * Call when a form is submitted, and the function it returns with the values of the saved record.
+ *
+ * The form then holds no edits, also when the save left the record as it was, except those made
+ * while the save was under way.
+ */
+export function startSave<
+  TFieldValues extends FieldValues,
+  TContext,
+  TTransformedValues,
+>(form: UseFormReturn<TFieldValues, TContext, TTransformedValues>) {
+  // Copied, because the form changes nested values in place.
+  const submitted = structuredClone(form.getValues());
+  return (saved: TFieldValues) => fillAround(form, submitted, saved);
+}
+
 /**
  * Keeps a form in step with the stored record it edits.
  *
  * Another `recordId` fills the form from `values`. Newer `values` of the same record replace what
  * the user has not edited; edited fields keep the user's value and stay unsaved changes, measured
  * against the newer record. Pass the same `values` object until the record changes, and start the
- * form from it (`defaultValues`).
- *
- * After a save, call `form.reset(...)` with the values of the saved record: the form then holds
- * no edits, also when the save left the record, and so `values`, as they were.
+ * form from it (`defaultValues`). See `startSave` for what to do on a save.
  */
 export function useFormRecordSync<
   TFieldValues extends FieldValues,
@@ -76,27 +118,6 @@ export function useFormRecordSync<
     // What the form was last filled with, by this hook or by a reset after a save.
     const loaded = form.formState.defaultValues;
     if (sameValue(loaded, values)) return;
-
-    const merged = reapplyEdits(
-      loaded,
-      form.getValues(),
-      values,
-    ) as TFieldValues;
-    if (sameValue(merged, values)) {
-      form.reset(values);
-      return;
-    }
-    // Two steps, because `keepDirtyValues` goes by `dirtyFields`, which misses edits below a
-    // `null` group and keys no field is registered for.
-    form.resetDefaultValues(values);
-    form.reset(merged, {
-      keepDefaultValues: true,
-      // A field registered anew takes the default for a value the user cleared to `undefined`.
-      keepFieldsRef: true,
-      keepErrors: true,
-      keepTouched: true,
-      keepIsSubmitted: true,
-      keepSubmitCount: true,
-    });
+    fillAround(form, loaded, values);
   }, [form, recordId, values]);
 }

@@ -100,15 +100,20 @@ export function detectLinkedRecipe(
  */
 function chainRank(
   step: DagStepDefinition,
+  stage: Stage,
   recipes: readonly PipelineRecipe[],
   presets: readonly JobPreset[],
 ): number {
   const video: PipelineFile = { kind: 'video' };
-  const { outputs } = simulateSteps([step], [video], {
+  // "Every part" runs once per file; the later stages get the chat file along
+  // with the video, without which burning it in does nothing.
+  const files: PipelineFile[] =
+    stage === 'segment' ? [video] : [video, { kind: 'chat' }];
+  const { outputs } = simulateSteps([step], files, {
     presets,
     workflows: workflowsFromRecipes(recipes),
     parts: 'all',
-    files: [video],
+    files,
     runs: [],
   });
   const videos = outputs.filter((file) => file.kind === 'video');
@@ -135,7 +140,7 @@ export function planRecipeApplication(
     return [...new Set(names)]
       .map((name) => {
         const step = linkedWorkflowStep(name);
-        return { step, rank: chainRank(step, selectedRecipes, presets) };
+        return { step, rank: chainRank(step, stage, selectedRecipes, presets) };
       })
       .sort((a, b) => a.rank - b.rank)
       .reduce<DagStepDefinition[]>(
