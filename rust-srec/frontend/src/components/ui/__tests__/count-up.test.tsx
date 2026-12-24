@@ -51,20 +51,35 @@ describe('CountUp', () => {
     expect(container.querySelector('span')?.textContent).toBe('new');
   });
 
-  // React must not overwrite the live DOM text node with the new target value
-  // on re-render before the tween picks up from `currentAnimatedValue`.
-  it('keeps the live DOM text at the current animated value when a new target arrives', () => {
-    const { container, rerender } = render(<CountUp value={0} />);
-    rerender(<CountUp value={100} />);
-    lastOnUpdate()(50);
-    expect(container.querySelector('span')?.textContent).toBe('50');
+  // Rolling on every update of a live figure never ends, which keeps the whole
+  // page drawing at the display's refresh rate.
+  it('jumps to values that keep changing and rolls again after a quiet spell', () => {
+    const now = vi.spyOn(performance, 'now');
+    try {
+      now.mockReturnValue(0);
+      const { container, rerender } = render(<CountUp value={0} />);
+      const text = () => container.querySelector('span')?.textContent;
+      rerender(<CountUp value={100} />);
+      lastOnUpdate()(50);
 
-    rerender(<CountUp value={200} />);
+      now.mockReturnValue(500);
+      rerender(<CountUp value={200} />);
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(text()).toBe('200');
 
-    // Before the new tween fires its first frame, the text must stay at 50
-    // rather than flashing forward to 200 and snapping back.
-    expect(container.querySelector('span')?.textContent).toBe('50');
-    expect(animate.mock.calls.at(-1)?.slice(0, 2)).toEqual([50, 200]);
+      now.mockReturnValue(5_500);
+      rerender(<CountUp value={300} />);
+      expect(text()).toBe('300');
+      expect(animate).toHaveBeenCalledTimes(1);
+
+      now.mockReturnValue(60_000);
+      rerender(<CountUp value={400} />);
+      // React must not overwrite the text with the target before the roll starts.
+      expect(text()).toBe('300');
+      expect(animate.mock.calls.at(-1)?.slice(0, 2)).toEqual([300, 400]);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('updates value and unit spans independently with formatParts', () => {

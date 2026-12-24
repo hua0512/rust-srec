@@ -463,19 +463,6 @@ html {
   }
 }
 
-@keyframes rs-notification-ping {
-  0%,
-  100% {
-    opacity: 0.5;
-    transform: scale(1);
-  }
-
-  50% {
-    opacity: 0;
-    transform: scale(1.8);
-  }
-}
-
 /* Notification badge (transitions.dev "Notification badge"): the wrapper
    slides in from below-left while the dot pops open; closing collapses the
    dot with a shorter, non-overshooting curve. */
@@ -538,10 +525,6 @@ html {
   animation: rs-tooltip-status-label-enter 200ms ease-out both;
 }
 
-.rs-notification-ping {
-  animation: rs-notification-ping 2s ease-in-out infinite;
-}
-
 .rs-notification-badge {
   --rs-notification-badge-slide-dur: 260ms;
   --rs-notification-badge-pop-dur: 500ms;
@@ -591,11 +574,6 @@ html {
       var(--rs-notification-badge-close-ease),
     filter var(--rs-notification-badge-pop-close-dur)
       var(--rs-notification-badge-close-ease);
-}
-
-/* No point pinging an invisible dot. */
-.rs-notification-badge[data-open='false'] .rs-notification-ping {
-  animation-play-state: paused;
 }
 
 /* Disclosure panel (transitions.dev "Accordion expand"), see
@@ -697,21 +675,6 @@ html {
   animation: rs-dashboard-grid-enter 120ms ease-out both;
 }
 
-@keyframes rs-download-flow {
-  0%,
-  100% {
-    transform: translateX(-20%);
-  }
-
-  50% {
-    transform: translateX(170%);
-  }
-}
-
-.rs-download-flow {
-  animation: rs-download-flow 2.4s ease-in-out infinite;
-}
-
 /* Higher specificity (0-4-0) than user-theme-vars (0-3-0) so OS accessibility
    preferences always take precedence over theme translucency and shadows. */
 @media (prefers-reduced-transparency: reduce) {
@@ -743,12 +706,10 @@ html {
   .rs-connection-dot,
   .rs-tooltip-status-dot,
   .rs-tooltip-status-label,
-  .rs-notification-ping,
   .rs-notification-badge,
   .rs-dashboard-grid,
   .rs-dashboard-grid-item,
   .rs-dashboard-empty-enter,
-  .rs-download-flow,
   .rs-auth-card-enter {
     animation: none;
   }

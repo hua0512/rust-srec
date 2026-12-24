@@ -34,8 +34,7 @@ export function CriticalEventsDot({ className }: { className?: string }) {
       onEntered={() => setEntering(false)}
       className={className}
     >
-      <span className="rs-notification-ping absolute h-3 w-3 rounded-full bg-red-500/60 blur-[1px]" />
-      <span className="relative h-2 w-2 rounded-full bg-red-500 ring-2 ring-background shadow-[0_0_10px_rgba(239,68,68,0.6)]" />
+      <span className="h-2 w-2 rounded-full bg-red-500 ring-2 ring-background shadow-[0_0_10px_rgba(239,68,68,0.6)]" />
     </NotificationBadge>
   );
 }

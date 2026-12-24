@@ -461,7 +461,7 @@ export function TimelineTab({ session }: TimelineTabProps) {
                       )}
                     >
                       {isLive ? (
-                        <div className="h-2.5 w-2.5 bg-background rounded-full animate-pulse" />
+                        <div className="h-2.5 w-2.5 bg-background rounded-full" />
                       ) : (
                         entryNodeIcon(entry)
                       )}

@@ -154,7 +154,7 @@ export default defineConfig({
   build: {
     outDir: 'dist-desktop',
     emptyOutDir: true,
-    chunkSizeWarningLimit: 600,
+    chunkSizeWarningLimit: 1200,
     rollupOptions: {
       input: {
         desktop: path.resolve(__dirname, 'index.desktop.html'),
@@ -167,6 +167,13 @@ export default defineConfig({
             {
               name: 'vendor-player-mpegts',
               test: /node_modules[\\/]mpegts\.js/,
+            },
+            // The app opens on the dashboard, whose routes would otherwise load
+            // about 150 small chunks of code that other pages use as well. This
+            // one holds them and everything they import.
+            {
+              name: 'first-screen',
+              test: /src[\\/]routes[\\/](__root|_authed([\\/]_dashboard([\\/]dashboard(\.lazy)?)?)?)\.tsx/,
             },
           ],
         },

@@ -75,27 +75,13 @@ export const StatusBadge = ({ status, streamTitle }: StatusBadgeProps) => (
     }
   >
     {status.variant === 'live' ? (
-      <span className="relative flex h-2 w-2 mr-1.5">
-        <span
-          className={cn(
-            'animate-ping absolute inline-flex h-full w-full rounded-full opacity-75',
-            status.pingColor,
-          )}
-        ></span>
-        <span
-          className={cn(
-            'relative inline-flex rounded-full h-2 w-2',
-            status.iconColor,
-          )}
-        ></span>
-      </span>
+      <span className={cn('h-2 w-2 mr-1.5 rounded-full', status.iconColor)} />
     ) : (
       <span
         className={cn(
           'h-1.5 w-1.5 rounded-full min-w-[6px]',
           status.iconColor,
-          status.pulsing &&
-            'animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.6)]',
+          status.glowing && 'shadow-[0_0_8px_rgba(239,68,68,0.6)]',
         )}
       />
     )}

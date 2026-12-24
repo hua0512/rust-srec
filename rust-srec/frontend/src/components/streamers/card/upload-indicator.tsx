@@ -18,7 +18,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useUploadStore, type UploadView } from '@/store/uploads';
 
 /**
- * Pulsing cloud badge on the streamer card while upload job(s) for this
+ * Cloud badge on the streamer card while upload job(s) for this
  * streamer are in flight, with real-time percent from the WS upload events.
  * Presence-only in the card layout — the download ProgressIndicator keeps
  * the card's progress-bar real estate.
@@ -38,7 +38,7 @@ export function UploadIndicator({ streamerId }: { streamerId: string }) {
     <Tooltip>
       <TooltipTrigger asChild>
         <div className="flex h-6 items-center gap-1 rounded-full border border-sky-500/20 bg-sky-500/10 px-2 text-sky-600 dark:text-sky-400">
-          <CloudUpload className="h-3 w-3 animate-pulse" />
+          <CloudUpload className="h-3 w-3" />
           {singlePercent != null ? (
             <span className="font-mono text-[10px] font-semibold tabular-nums">
               {singlePercent.toFixed(0)}%

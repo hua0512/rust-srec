@@ -207,7 +207,7 @@ export function DanmuViewer({ url: currentUrl, title }: DanmuViewerProps) {
             {title}
           </h3>
           <div className="flex items-center gap-2 mt-0.5 max-w-full">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse shrink-0" />
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" />
             <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider truncate">
               {t(
                 i18n,
