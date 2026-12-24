@@ -12,10 +12,19 @@ use rust_srec::backend::{
     self, ApiServerConfig, DownloadManagerConfig, ServiceContainer, ServiceContainerConfig,
 };
 
+use tempfile::TempDir;
+use tokio::sync::OnceCell;
+
 use super::seed::Seed;
 use super::{
-    ConnectRecorder, JWT_SECRET, SHUTDOWN_GRACE_PERIOD, SHUTDOWN_TIMEOUT, TestApp, logging,
+    ConnectRecorder, DataDir, JWT_SECRET, SHUTDOWN_GRACE_PERIOD, SHUTDOWN_TIMEOUT, TestApp,
+    database_url, http_client, logging,
 };
+
+/// The data directory of a [`BackendProcess`], in that process only.
+pub(super) const PROCESS_DATA_DIR_ENV: &str = "RUST_SREC_E2E_PROCESS_DATA_DIR";
+/// The rows a [`BackendProcess`] adds to its database before it starts.
+const PROCESS_ROWS_ENV: &str = "RUST_SREC_E2E_PROCESS_ROWS";
 
 /// How the API server authenticates its callers.
 #[derive(Clone, Copy)]
@@ -166,32 +175,119 @@ impl TestApp {
 
         between().await;
 
-        let migration_pool = backend::init_migration_pool(&database_url)
-            .await
-            .expect("open the migration pool");
-        rust_srec::services::legacy_upgrade::run_migrations_with_environment_proxy(
-            &migration_pool,
-            false,
-        )
-        .await
-        .expect("run migrations");
-        migration_pool.close().await;
-        let (container, address) = serve(
-            &database_url,
-            data_dir.path(),
-            &output_dir,
-            DownloadManagerConfig::default(),
-            Authentication::Jwt,
-        )
-        .await;
+        let (container, base_url) =
+            serve_existing(&database_url, data_dir.path(), &output_dir).await;
         Self {
-            base_url: format!("http://{address}"),
+            base_url,
             database_url,
             client,
             container,
             admin,
             output_dir,
             dead_end,
+            data_dir,
+        }
+    }
+}
+
+/// Migrate and serve the database an earlier backend left at `database_url`,
+/// and return the new backend with its base URL.
+async fn serve_existing(
+    database_url: &str,
+    state_dir: &Path,
+    output_dir: &Path,
+) -> (Arc<ServiceContainer>, String) {
+    let migration_pool = backend::init_migration_pool(database_url)
+        .await
+        .expect("open the migration pool");
+    rust_srec::services::legacy_upgrade::run_migrations_with_environment_proxy(
+        &migration_pool,
+        false,
+    )
+    .await
+    .expect("run migrations");
+    migration_pool.close().await;
+    let (container, address) = serve(
+        database_url,
+        state_dir,
+        output_dir,
+        DownloadManagerConfig::default(),
+        Authentication::Jwt,
+    )
+    .await;
+    (container, format!("http://{address}"))
+}
+
+/// A [`Seed::live`] backend in a process of its own, so that a test can kill
+/// it: nothing in it gets to run, as after a crash or a power cut.
+///
+/// The process is this test binary running the same test again, which hands
+/// over to [`Self::serve_if_requested`] first.
+pub struct BackendProcess {
+    child: KilledOnDrop,
+    data_dir: TempDir,
+}
+
+struct KilledOnDrop(std::process::Child);
+
+impl Drop for KilledOnDrop {
+    fn drop(&mut self) {
+        self.0.kill().ok();
+        self.0.wait().ok();
+    }
+}
+
+impl BackendProcess {
+    /// Start the backend with `rows` added to its database. `test` is the
+    /// full name of the calling test.
+    pub fn start(test: &str, rows: &str) -> Self {
+        let data_dir = tempfile::tempdir().expect("create the test data directory");
+        let child = std::process::Command::new(std::env::current_exe().expect("the test binary"))
+            .args(["--exact", test, "--nocapture"])
+            .env(PROCESS_DATA_DIR_ENV, data_dir.path())
+            .env(PROCESS_ROWS_ENV, rows)
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .expect("start the backend process");
+        Self {
+            child: KilledOnDrop(child),
+            data_dir,
+        }
+    }
+
+    /// In the process [`Self::start`] launched, serve the backend until the
+    /// process is killed; in the test itself, return at once.
+    pub async fn serve_if_requested() {
+        let Ok(rows) = std::env::var(PROCESS_ROWS_ENV) else {
+            return;
+        };
+        super::fake_platform::register();
+        let _app = TestApp::start_with(Seed::live().rows(&rows)).await;
+        std::future::pending::<()>().await;
+    }
+
+    pub fn output_dir(&self) -> std::path::PathBuf {
+        self.data_dir.path().join("output")
+    }
+
+    /// Kill the process, then start a backend on what it left behind.
+    pub async fn kill_and_restart(self) -> TestApp {
+        let Self { child, data_dir } = self;
+        drop(child);
+        let data_dir = DataDir::from(data_dir);
+        backend::install_rustls_provider();
+        let database_url = database_url(data_dir.path());
+        let output_dir = data_dir.path().join("output");
+        let (container, base_url) =
+            serve_existing(&database_url, data_dir.path(), &output_dir).await;
+        TestApp {
+            base_url,
+            database_url,
+            client: http_client(),
+            container,
+            admin: OnceCell::new(),
+            output_dir,
+            dead_end: None,
             data_dir,
         }
     }

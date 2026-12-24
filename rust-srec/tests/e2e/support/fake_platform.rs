@@ -70,7 +70,8 @@ const ERROR_KINDS: [&str; 17] = [
     "other",
 ];
 
-fn register() {
+/// Register the platform in this process. Its rooms may be served by another.
+pub(super) fn register() {
     static REGISTER: Once = Once::new();
     REGISTER.call_once(|| {
         let regex = regex::Regex::new(URL_PATTERN).expect("valid fake platform URL pattern");

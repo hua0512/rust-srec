@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 use crate::support::{
-    FakePlatform, FlvLoop, Seed, TestApp, WAIT, eventually, files_under, id_of, now_ms,
-    seeded_streamer, sql_text, succeed,
+    BackendProcess, FakePlatform, FlvLoop, Seed, TestApp, WAIT, eventually, files_under, id_of,
+    now_ms, seeded_streamer, sql_text, succeed,
 };
 
 /// A restart in the middle of a recording keeps its session: the stopped
@@ -103,6 +103,60 @@ async fn a_restart_during_a_recording_continues_the_same_session() {
     .await;
     assert_eq!(dags.len(), 1, "{dags:?}");
     assert_eq!(dags[0]["name"], "after-restart");
+
+    app.shutdown().await;
+}
+
+/// A backend killed in the middle of a recording gets no chance to store
+/// anything. The next one finds the room still live and records on into the
+/// session the first one opened, and leaves the interrupted file where it is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_crash_during_a_recording_continues_the_same_session() {
+    BackendProcess::serve_if_requested().await;
+    let fake = FakePlatform::start().await;
+    let room = fake.room("crashed");
+    room.set_live(room.live("Through a crash"));
+    let backend = BackendProcess::start(
+        "restart::a_crash_during_a_recording_continues_the_same_session",
+        &seeded_streamer("crashed", &room, "NOT_LIVE", &[]),
+    );
+    let mut flv = FlvLoop::tiny();
+    room.wait_for_media_connection(1).await;
+    room.push(flv.stream(1));
+    let interrupted = eventually(WAIT, "the recording to be opened", || async {
+        files_under(&backend.output_dir()).pop()
+    })
+    .await;
+
+    let app = backend.kill_and_restart().await;
+    let token = app.admin_token().await;
+    room.wait_for_media_connection(2).await;
+    room.push(flv.stream(1));
+    room.set_offline();
+    room.end();
+
+    // The first backend opened a session before its recording, so this fails
+    // on a second one if the new backend did not take that session over.
+    let session = app.ended_session(&token, "crashed").await;
+    let ends: Vec<&Value> = session["events"]
+        .as_array()
+        .expect("session events")
+        .iter()
+        .filter(|event| event["kind"] == "session_ended")
+        .collect();
+    assert_eq!(ends.len(), 1, "{session}");
+    assert_eq!(
+        ends[0]["payload"]["cause"],
+        json!({ "type": "streamer_offline" })
+    );
+    // A segment is listed once it is finished, which nothing did for the
+    // interrupted file.
+    let segments = app.segments(&token, &id_of(&session)).await;
+    assert_eq!(segments.len(), 1, "{segments:?}");
+    let recorded = PathBuf::from(segments[0]["file_path"].as_str().expect("file path"));
+    let mut files = vec![interrupted, recorded];
+    files.sort();
+    assert_eq!(files_under(app.output_dir()), files);
 
     app.shutdown().await;
 }

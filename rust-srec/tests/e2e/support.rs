@@ -61,6 +61,7 @@ pub use api::{TERMINAL_DAG_STATUSES, inline, step, succeed};
 pub use fake_platform::{FakePlatform, FakeRoom};
 pub use http::{ClosedPort, ConnectRecorder, LocalHttpServer, ReceivedRequest};
 use launch::Authentication;
+pub use launch::BackendProcess;
 pub use media::FlvLoop;
 pub use seed::{Seed, seeded_streamer, sql_text};
 pub use smtp::SmtpFixture;
@@ -250,6 +251,41 @@ fn publish_template(path: &Path, templates: &Path, template: &Path) {
     }
 }
 
+/// Where one backend keeps its database, state and recordings.
+struct DataDir {
+    path: PathBuf,
+    /// Removes the directory with the app; `None` in a [`BackendProcess`],
+    /// whose directory belongs to the test that started it.
+    _owner: Option<TempDir>,
+}
+
+impl DataDir {
+    fn new() -> Self {
+        match std::env::var_os(launch::PROCESS_DATA_DIR_ENV) {
+            Some(path) => Self {
+                path: path.into(),
+                _owner: None,
+            },
+            None => tempfile::tempdir()
+                .expect("create the test data directory")
+                .into(),
+        }
+    }
+
+    fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl From<TempDir> for DataDir {
+    fn from(owner: TempDir) -> Self {
+        Self {
+            path: owner.path().to_path_buf(),
+            _owner: Some(owner),
+        }
+    }
+}
+
 /// A running backend with its own temporary data directory.
 pub struct TestApp {
     base_url: String,
@@ -261,7 +297,7 @@ pub struct TestApp {
     /// The proxy every route but the fake platform's ends at, for apps
     /// started with [`TestApp::start_with`].
     dead_end: Option<ConnectRecorder>,
-    data_dir: TempDir,
+    data_dir: DataDir,
 }
 
 /// Access and refresh tokens returned by `/api/auth/login` or `/refresh`.
@@ -338,6 +374,18 @@ impl Response {
 /// A client WebSocket to the app.
 pub type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
+fn http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .no_proxy()
+        .timeout(REQUEST_TIMEOUT)
+        .build()
+        .expect("build the HTTP client")
+}
+
+fn database_url(data_dir: &Path) -> String {
+    format!("sqlite:{}?mode=rwc", data_dir.join("srec.db").display())
+}
+
 impl TestApp {
     /// Start a backend on a fresh database whose admin signs in with
     /// [`ADMIN_PASSWORD`].
@@ -401,12 +449,12 @@ impl TestApp {
     ) -> Self {
         assert_default_environment();
         backend::install_rustls_provider();
-        let data_dir = tempfile::tempdir().expect("create the test data directory");
+        let data_dir = DataDir::new();
         let output_dir = data_dir.path().join("output");
         std::fs::create_dir_all(&output_dir).expect("create the test output directory");
 
         let database_path = data_dir.path().join("srec.db");
-        let database_url = format!("sqlite:{}?mode=rwc", database_path.display());
+        let database_url = database_url(data_dir.path());
         migrate(&database_path, &database_url).await;
         let migration_pool = backend::init_migration_pool(&database_url)
             .await
@@ -437,16 +485,10 @@ impl TestApp {
         )
         .await;
 
-        let client = reqwest::Client::builder()
-            .no_proxy()
-            .timeout(REQUEST_TIMEOUT)
-            .build()
-            .expect("build the HTTP client");
-
         Self {
             base_url: format!("http://{address}"),
             database_url,
-            client,
+            client: http_client(),
             container,
             admin: OnceCell::new(),
             output_dir,
