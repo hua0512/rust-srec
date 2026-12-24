@@ -1,21 +1,7 @@
-import {
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import {
-  Info,
-  Loader2,
-  Plug,
-  RefreshCw,
-  Server,
-  TriangleAlert,
-  Unplug,
-} from 'lucide-react';
+import { Loader2, RefreshCw, Server, Unplug } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
@@ -28,10 +14,8 @@ import type {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cardSurfaceVariants } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
-import { errorDetails, errorMessage } from '@/lib/api-error';
+import { errorMessage } from '@/lib/api-error';
 import { formatRelativeTime } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
 import {
@@ -39,7 +23,10 @@ import {
   disconnectCloudDrive2,
   getCloudDrive2Status,
 } from '@/server/functions/clouddrive2';
-import { PROCESSOR_INPUT } from './processor-form-layout';
+import {
+  ConnectionNotice,
+  ServerConnectionFields,
+} from './server-connection-fields';
 
 /** Readable names of the token permissions the backend reports as missing. */
 const PERMISSION_LABELS: Record<string, MessageDescriptor> = {
@@ -79,32 +66,18 @@ const HEALTH_LABELS: Record<Exclude<Health, 'connected'>, MessageDescriptor> = {
   signed_out: msg({ message: 'Not signed in', context: 'clouddrive2 status' }),
 };
 
-type MissingField = 'server_url' | 'api_token';
-
-function describedBy(...ids: Array<string | false>): string {
-  return ids.filter(Boolean).join(' ');
-}
-
 /**
  * The one saved CloudDrive2 connection that every CloudDrive2 upload step
  * uses: its check against CloudDrive2, and connecting or disconnecting it.
  *
- * It sits inside the preset or step form, so it has no `<form>` of its own:
- * Enter in its inputs connects instead of saving the outer form. The API
- * token is write-only; it is never prefilled and is cleared once saved.
+ * It sits inside the preset or step form, so it has no `<form>` of its own.
  */
 export function CloudDrive2ConnectionCard() {
   const { i18n } = useLingui();
   const queryClient = useQueryClient();
   const titleId = useId();
-  const urlId = useId();
-  const tokenId = useId();
-  const urlRef = useRef<HTMLInputElement>(null);
-  const tokenRef = useRef<HTMLInputElement>(null);
-
-  const [serverUrl, setServerUrl] = useState('');
-  const [apiToken, setApiToken] = useState('');
-  const [missing, setMissing] = useState<MissingField | null>(null);
+  // Reconnecting to the same server then needs only a new token.
+  const [lastServerUrl, setLastServerUrl] = useState('');
 
   const statusQuery = useQuery({
     queryKey: queryKeys.cloudDrive2.status(),
@@ -120,7 +93,6 @@ export function CloudDrive2ConnectionCard() {
     mutationFn: (request: { server_url: string; api_token: string }) =>
       connectCloudDrive2({ data: request }),
     onSuccess: (result) => {
-      setApiToken('');
       showResult(result);
       toast.success(i18n._(msg`Connected to CloudDrive2`));
     },
@@ -129,9 +101,7 @@ export function CloudDrive2ConnectionCard() {
   const disconnectMutation = useMutation({
     mutationFn: () => disconnectCloudDrive2(),
     onSuccess: (result) => {
-      // Reconnecting to the same server then needs only a new token.
-      const saved = statusQuery.data?.server_url;
-      if (saved) setServerUrl(saved);
+      setLastServerUrl(statusQuery.data?.server_url ?? '');
       connectMutation.reset();
       showResult(result);
       toast.success(i18n._(msg`Disconnected from CloudDrive2`));
@@ -143,47 +113,10 @@ export function CloudDrive2ConnectionCard() {
     },
   });
 
-  const submit = () => {
-    const url = serverUrl.trim();
-    const token = apiToken.trim();
-    const empty: MissingField | null = !url
-      ? 'server_url'
-      : !token
-        ? 'api_token'
-        : null;
-    setMissing(empty);
-    if (empty) {
-      (empty === 'server_url' ? urlRef : tokenRef).current?.focus();
-      return;
-    }
-    connectMutation.mutate({ server_url: url, api_token: token });
-  };
-
-  const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter') return;
-    // The outer form would otherwise be submitted.
-    event.preventDefault();
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-    if (event.currentTarget === urlRef.current && !apiToken.trim()) {
-      tokenRef.current?.focus();
-      return;
-    }
-    submit();
-  };
-
-  const clearErrors = () => {
-    setMissing(null);
-    if (connectMutation.isError) connectMutation.reset();
-  };
-
   const data = statusQuery.data;
   const status = data?.status ?? null;
   const health = status ? connectionHealth(status) : null;
   const configured = Boolean(data?.configured);
-  const connectError = connectMutation.error;
-  const connectReason = errorDetails(connectError)?.reason;
-  const urlErrorId = `${urlId}-error`;
-  const tokenErrorId = `${tokenId}-error`;
 
   return (
     <div
@@ -238,7 +171,7 @@ export function CloudDrive2ConnectionCard() {
               ) : (
                 <Unplug className="mr-1.5 size-3.5" />
               )}
-              <Trans context="clouddrive2">Disconnect</Trans>
+              <Trans context="server connection">Disconnect</Trans>
             </Button>
           )}
           <Button
@@ -268,10 +201,10 @@ export function CloudDrive2ConnectionCard() {
       </p>
 
       {statusQuery.isError && (
-        <Notice tone="error">
+        <ConnectionNotice tone="error">
           <Trans>Could not check the CloudDrive2 connection.</Trans>{' '}
           {errorMessage(statusQuery.error, '')}
-        </Notice>
+        </ConnectionNotice>
       )}
 
       {configured && data && (
@@ -281,124 +214,29 @@ export function CloudDrive2ConnectionCard() {
       {/* Connecting replaces whatever is saved, so it stays possible when
           the saved connection could not be checked. */}
       {!statusQuery.isPending && !configured && (
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor={urlId} className="text-xs">
-                <Trans>Server URL</Trans>
-              </Label>
-              <Input
-                ref={urlRef}
-                id={urlId}
-                type="text"
-                inputMode="url"
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="next"
-                value={serverUrl}
-                onChange={(event) => {
-                  setServerUrl(event.target.value);
-                  clearErrors();
-                }}
-                onKeyDown={onInputKeyDown}
-                placeholder={SERVER_URL_PLACEHOLDER}
-                aria-invalid={missing === 'server_url' || undefined}
-                aria-describedby={describedBy(
-                  `${urlId}-hint`,
-                  missing === 'server_url' && urlErrorId,
-                )}
-                className={cn(PROCESSOR_INPUT, 'font-mono text-xs')}
-              />
-              <p id={`${urlId}-hint`} className="text-xs text-muted-foreground">
-                <Trans>
-                  The address CloudDrive2 is reached at, with its port (19798 by
-                  default).
-                </Trans>
-              </p>
-              {missing === 'server_url' && (
-                <p id={urlErrorId} className="text-xs text-destructive">
-                  <Trans>Enter the server URL.</Trans>
-                </p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor={tokenId} className="text-xs">
-                <Trans>API Token</Trans>
-              </Label>
-              <Input
-                ref={tokenRef}
-                id={tokenId}
-                type="password"
-                autoComplete="new-password"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="done"
-                value={apiToken}
-                onChange={(event) => {
-                  setApiToken(event.target.value);
-                  clearErrors();
-                }}
-                onKeyDown={onInputKeyDown}
-                aria-invalid={missing === 'api_token' || undefined}
-                aria-describedby={describedBy(
-                  `${tokenId}-hint`,
-                  missing === 'api_token' && tokenErrorId,
-                )}
-                className={cn(PROCESSOR_INPUT, 'font-mono text-xs')}
-              />
-              <p
-                id={`${tokenId}-hint`}
-                className="text-xs text-muted-foreground"
-              >
-                <Trans>
-                  Create an API token in CloudDrive2's settings. It is saved on
-                  the server and never shown again.
-                </Trans>
-              </p>
-              {missing === 'api_token' && (
-                <p id={tokenErrorId} className="text-xs text-destructive">
-                  <Trans>Enter the API token.</Trans>
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div aria-live="polite">
-            {connectError && (
-              <Notice tone="error">
-                <span className="block">
-                  {errorMessage(
-                    connectError,
-                    i18n._(msg`Could not connect to CloudDrive2.`),
-                  )}
-                </span>
-                {typeof connectReason === 'string' && connectReason && (
-                  <span className="mt-1 block break-all font-mono text-muted-foreground">
-                    {connectReason}
-                  </span>
-                )}
-              </Notice>
-            )}
-          </div>
-
-          <Button
-            type="button"
-            size="sm"
-            className="h-8 text-xs"
-            onClick={submit}
-            disabled={connectMutation.isPending}
-          >
-            {connectMutation.isPending ? (
-              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-            ) : (
-              <Plug className="mr-1.5 size-3.5" />
-            )}
-            <Trans context="clouddrive2">Connect</Trans>
-          </Button>
-        </div>
+        <ServerConnectionFields
+          defaultServerUrl={lastServerUrl}
+          urlPlaceholder={SERVER_URL_PLACEHOLDER}
+          urlHint={
+            <Trans>
+              The address CloudDrive2 is reached at, with its port (19798 by
+              default).
+            </Trans>
+          }
+          tokenHint={
+            <Trans>
+              Create an API token in CloudDrive2's settings. It is saved on the
+              server and never shown again.
+            </Trans>
+          }
+          error={connectMutation.error}
+          errorFallback={i18n._(msg`Could not connect to CloudDrive2.`)}
+          isPending={connectMutation.isPending}
+          onConnect={connectMutation.mutate}
+          onEdit={() => {
+            if (connectMutation.isError) connectMutation.reset();
+          }}
+        />
       )}
     </div>
   );
@@ -447,13 +285,13 @@ function ConnectedDetails({
       </dl>
 
       {status?.error && (
-        <Notice tone="error">
+        <ConnectionNotice tone="error">
           <span className="break-all">{status.error}</span>
-        </Notice>
+        </ConnectionNotice>
       )}
 
       {missingPermissions.length > 0 && (
-        <Notice tone="warning">
+        <ConnectionNotice tone="warning">
           <span className="block">
             <Trans>
               The token may be missing permissions that uploads need. If uploads
@@ -469,23 +307,23 @@ function ConnectedDetails({
               </Badge>
             ))}
           </span>
-        </Notice>
+        </ConnectionNotice>
       )}
 
       {restricted && (
-        <Notice tone="warning">
+        <ConnectionNotice tone="warning">
           <Trans>
             This token is limited to the folder {rootDir}. Uploads through a
             token limited to a folder are untested; use a token without a root
             directory.
           </Trans>
-        </Notice>
+        </ConnectionNotice>
       )}
 
       {status?.token_accepted && !status.permissions_known && (
-        <Notice tone="info">
+        <ConnectionNotice tone="info">
           <Trans>CloudDrive2 did not report this token's permissions.</Trans>
-        </Notice>
+        </ConnectionNotice>
       )}
     </div>
   );
@@ -503,30 +341,5 @@ function DetailRow({
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-foreground">{children}</dd>
     </>
-  );
-}
-
-const NOTICE_TONES = {
-  error: { icon: TriangleAlert, className: 'text-destructive' },
-  warning: {
-    icon: TriangleAlert,
-    className: 'text-amber-700 dark:text-amber-400',
-  },
-  info: { icon: Info, className: 'text-muted-foreground' },
-} as const;
-
-function Notice({
-  tone,
-  children,
-}: {
-  tone: keyof typeof NOTICE_TONES;
-  children: ReactNode;
-}) {
-  const { icon: Icon, className } = NOTICE_TONES[tone];
-  return (
-    <div className={cn('flex items-start gap-1.5 text-xs', className)}>
-      <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-      <div className="min-w-0">{children}</div>
-    </div>
   );
 }

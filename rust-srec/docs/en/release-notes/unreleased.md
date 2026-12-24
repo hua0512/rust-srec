@@ -28,6 +28,7 @@
 - **Category filters in the web interface:** A streamer's filters can now include **Category**, which records only streams in the games or site sections you list. A stream matches when any one of its categories is listed. Filters created through the API must list each name separately instead of as one entry such as `A, B`. See [Category filters](https://docs.srec.rs/en/guides/schedules#category-filters).
 - **Stream categories from more platforms:** Notifications and category filters now also work with the categories of AcFun, Douyu, Huya, Douyin and Picarto streams, and with Bilibili's own areas besides the tags of a room.
 - **Stream start times and viewer counts:** A recording's page now also shows when the stream itself went live, which can be earlier than the start of the recording, for AcFun, Bilibili, Douyin, Douyu, Huya, PandaTV, SOOP, TikTok and Twitch. The bars of a streamer's check history show how many people were watching on AcFun, Douyin, PandaTV, Picarto, TikTok and Twitch. See [Start times and viewer counts](https://docs.srec.rs/en/platforms/#start-times-and-viewer-counts).
+- **Create STRM post-processing action:** Writes a `.strm` link file for each recording, so a media server such as Jellyfin or Emby can play recordings you uploaded to cloud storage. It can also copy thumbnails and chat files next to the link, and sign links to an AList or OpenList server you connect. See [Create STRM](https://docs.srec.rs/en/reference/processors#strm).
 
 ## Recording and recovery
 

@@ -28,6 +28,7 @@
 - **Web 界面支持分类过滤器：** 主播的过滤器新增 **分类** 类型，只录制属于指定游戏或网站分区的直播。只要直播的任意一个分类在列表中即可匹配。通过 API 创建的过滤器需要单独列出每个名称，不能写成 `A, B` 这样的一项。参见[分类过滤器](https://docs.srec.rs/zh/guides/schedules#category-filters)。
 - **更多平台提供直播分类：** 通知和分类过滤器现在也支持 AcFun、斗鱼、虎牙、抖音和 Picarto 直播的分类，以及哔哩哔哩除直播间标签外的网站分区。
 - **开播时间与观众数：** 录播页面现在还会显示直播本身的开播时间（可能早于录制开始时间），支持 AcFun、哔哩哔哩、抖音、斗鱼、虎牙、PandaTV、SOOP、TikTok 和 Twitch。主播检查历史中的竖条会显示 AcFun、抖音、PandaTV、Picarto、TikTok 和 Twitch 当时的在线观众数。详见[开播时间与观众数](https://docs.srec.rs/zh/platforms/#start-times-and-viewer-counts)。
+- **生成 STRM 后处理操作：** 为每个录像生成 `.strm` 链接文件，让 Jellyfin、Emby 等媒体服务器直接播放已上传到网盘的录像，还可以把缩略图和弹幕文件一并复制到链接旁边，并为指向已连接的 AList 或 OpenList 服务器的链接签名。参见[生成 STRM](https://docs.srec.rs/zh/reference/processors#strm)。
 
 ## 录制与恢复
 

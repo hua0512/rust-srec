@@ -560,6 +560,25 @@ impl From<crate::api::routes::clouddrive2::ConnectRefusal> for ApiError {
     }
 }
 
+impl From<crate::openlist::CheckError> for ApiError {
+    fn from(error: crate::openlist::CheckError) -> Self {
+        use crate::openlist::CheckError;
+        let message = error.to_string();
+        match error {
+            CheckError::Unreachable { reason } => {
+                ApiError::new(StatusCode::BAD_GATEWAY, "OPENLIST_UNREACHABLE", message)
+                    .with_details(serde_json::json!({ "reason": reason }))
+            }
+            // Not 401: clients read that as their own session having expired.
+            CheckError::TokenRejected => ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "OPENLIST_TOKEN_REJECTED",
+                message,
+            ),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

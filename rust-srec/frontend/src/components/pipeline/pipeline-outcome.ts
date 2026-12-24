@@ -194,7 +194,7 @@ export function computePipelineOutcome(
     if (artifact) kept.set(artifactKey(artifact), artifact);
   }
 
-  // A folder counts only while something is left in it.
+  // A folder later steps receive files from counts only while something is left in it.
   const filledFolders = new Set(
     files.flatMap(({ folder, removed: gone }) =>
       folder && !gone ? [destinationKey(folder)] : [],
@@ -203,10 +203,10 @@ export function computePipelineOutcome(
   const destinations = new Map<string, OutputDestination>();
   const removed = new Set<RemovedItem>();
   for (const run of runs) {
-    const { sendsTo } = run.effects;
+    const { sendsTo, writes } = run.effects;
     if (sendsTo && run.worked.length > 0) {
       const key = destinationKey(sendsTo);
-      if (sendsTo.kind === 'cloud' || filledFolders.has(key)) {
+      if (sendsTo.kind === 'cloud' || !writes || filledFolders.has(key)) {
         destinations.set(key, sendsTo);
       }
     }

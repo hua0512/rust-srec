@@ -50,7 +50,7 @@ export interface FileEffects {
   formats?: ReadonlySet<string>;
   /** It does its work only when it also receives one of these kinds. */
   needs?: readonly FileKind[];
-  /** The file it writes for each one it works on. */
+  /** The file it writes for each one it works on, for later steps to receive. */
   writes?: (input: PipelineFile) => Omit<PipelineFile, 'from'>;
   /** It writes a single file for all of them together. */
   joins?: boolean;
@@ -64,7 +64,7 @@ export interface FileEffects {
   sparesFilesMadeWithChat?: boolean;
   /** It leaves a file where it is when the remote already has one of that name. */
   sparesUploadedFiles?: boolean;
-  /** Where it sends the files it works on. */
+  /** Where it sends the files it works on, or writes files no later step receives. */
   sendsTo?: OutputDestination;
 }
 
@@ -244,6 +244,15 @@ const FILE_EFFECTS: Record<ProcessorType, (config: StepConfig) => FileEffects> =
         sendsTo: folder,
       };
     },
+    strm: (config) => ({
+      worksOn:
+        config.copy_companions === true
+          ? ['video', 'audio', 'image', 'chat', 'subtitle']
+          : ['video', 'audio'],
+      handsOn: 'everything',
+      removes: [],
+      sendsTo: { kind: 'folder', target: text(config.destination) },
+    }),
     delete: (config) => ({
       worksOn: 'all',
       handsOn: 'nothing',

@@ -67,6 +67,7 @@ const PROCESSOR_TO_INTENT: Record<ProcessorType, IntentGroupId> = {
   aliyunpan: 'upload',
   clouddrive2: 'upload',
   copy_move: 'organise',
+  strm: 'organise',
   compression: 'organise',
   delete: 'cleanup',
   execute: 'custom',
@@ -94,6 +95,7 @@ const PROCESSOR_DEFAULT_CATEGORY: Record<ProcessorType, string> = {
   audio_extract: 'audio',
   compression: 'archive',
   copy_move: 'file_ops',
+  strm: 'file_ops',
   delete: 'cleanup',
   metadata: 'metadata',
   rclone: 'upload',
@@ -251,6 +253,11 @@ export function getPresetIoFlow(
         input: files,
         output: i18n._(msg({ message: 'folder', context: 'io chip' })),
       };
+    case 'strm':
+      return {
+        input: i18n._(msg({ message: 'media', context: 'io chip' })),
+        output: i18n._(msg({ message: 'links', context: 'io chip' })),
+      };
     case 'metadata':
       return {
         input: i18n._(msg({ message: 'media', context: 'io chip' })),
@@ -400,6 +407,11 @@ export function summarizePresetConfig(
       const dest = asString(config.destination);
       if (dest) parts.push(truncateText(dest, 36));
       return parts.join(' · ');
+    }
+
+    case 'strm': {
+      const dest = asString(config.destination);
+      return dest ? truncateText(dest, 36) : null;
     }
 
     case 'danmaku_factory': {

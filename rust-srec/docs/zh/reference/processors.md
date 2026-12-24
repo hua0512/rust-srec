@@ -21,6 +21,7 @@
 | `aliyunpan` | **上传** | 通过 [aliyunpan](https://github.com/tickstep/aliyunpan) 上传到阿里云盘 | `drive`, `drive_id`, `destination_root`, `binary_path`, `config_dir`, `policy`, `norapid`, `parallel`, `block_size_kb`, `timeout_secs`, `max_retries`, `remove_source_after_upload`, `time_anchor`, `args`, `proxy_route` |
 | `clouddrive2` | **上传** | 通过 CloudDrive2 自身的 API 上传到它挂载的任意云盘 | `destination_root`, `time_anchor`, `max_retries`, `remove_source_after_upload` |
 | `copy_move` | **复制或移动** | 复制或移动本地文件 | `operation`, `destination`, `time_anchor`, `overwrite`, `exclude_patterns` |
+| `strm` | **生成 STRM** | 为每个视频或音频文件生成一个 `.strm` 链接文件，让媒体服务器直接从网盘播放 | `destination`, `content`, `time_anchor`, `copy_companions` |
 | `metadata` | **写入元数据** | 使用 FFmpeg 将元数据标签写入媒体文件 | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
 | `delete` | **删除** | 删除它收到的文件，即其所依赖步骤的输出。在 **直播结束** 阶段，除非开启 `include_paired_outputs`，否则会保留 **分段 + 弹幕** 阶段生成的文件 | `max_retries`, `retry_delay_ms`, `include_paired_outputs` |
 | `execute` | **运行命令** | 运行程序或自定义 Shell 命令 | `program`, `args` 或 `command`, `scan_output_dir`, `scan_extension` |
@@ -206,3 +207,28 @@ ZIP 条目始终按 ZIP64 格式写入，因此单个超过 4 GiB 的录制文�
 - **重试与并发**：文件逐个上传。无论是运行内重试、工作流重试还是手动重试，都会跳过已在同一 CloudDrive2 服务器上确认上传的文件，只重新发送尚未确认的文件。在 CloudDrive2 中失败的传输会在下次尝试时重新上传；在 CloudDrive2 中被手动取消的传输，或 CloudDrive2 忽略的文件类型，会直接失败且不再重试；传输连续 30 分钟没有进展时也会失败，但 CloudDrive2 显示排队中或已暂停时除外。上传失败或任务被取消时，rust-srec 会一并取消 CloudDrive2 中对应的传输。同一时间只运行一个 CloudDrive2 上传任务：其余 CloudDrive2 任务会排队等待，在顶栏中显示为排队中的上传，超时从任务开始运行时才计算。CloudDrive2 上传计入 **最大上传数**，并与百度网盘、阿里云盘上传各自独立运行。
 - **限制**：该步骤始终直连，不经过代理（参见[上传代理](#upload-proxy)）。不支持使用自签名证书的 HTTPS；**服务器地址** 中的路径（例如反向代理添加的路径前缀）会被保留。保存的连接会让本安装在 CloudDrive2 中拥有独立的设备身份，因此两个共用同一份复制数据库的 rust-srec 实例（例如与原实例同时运行的恢复副本）不能同时向同一台 CloudDrive2 服务器上传，否则会不断把对方的连接挤下线。请在副本上点击 **断开连接** 再重新 **连接**，为它分配独立的设备身份。不支持远程上传的旧版 CloudDrive2 会使步骤失败，并提示你更新 CloudDrive2。
 - **不使用该步骤的替代方案**：CloudDrive2 也能通过 WebDAV 提供其挂载的云盘，rclone 步骤可以上传到那里。但在这种方式下，文件一旦写入 CloudDrive2 的缓存就算作上传完成，此时它还没有真正传到云盘，因此请保留本地文件：使用 rclone 的 `copy` 模式，且不要在其后添加 **删除** 步骤。
+
+### 生成 STRM（`strm`） {#strm}
+
+`strm` 处理器会为收到的每个视频或音频文件生成一个 `.strm` 文件。`.strm` 文件里只有一行链接，Jellyfin、Emby、Kodi 等媒体服务器会把它当作本地文件播放，因此已经上传到网盘的录像仍然能出现在你的媒体库里。文件以录像命名（`part.mp4` 对应 `part.strm`），同名文件会被直接替换。
+
+```json
+{
+  "destination": "/media/strm/{streamer}/%Y-%m-%d",
+  "content": "https://media.example.com/recordings/{streamer}/%Y-%m-%d/{filename}",
+  "time_anchor": "session_start",
+  "copy_companions": true
+}
+```
+
+- **添加步骤**：链接取决于你自己的服务器，因此没有内置预设。请在 **后处理 → 操作预设** 中点击 **创建预设**，选择 **生成 STRM**。之后编辑工作流或后处理阶段时，就能在 **步骤库** 中找到它。
+- **目标目录与链接**：`destination` 是存放 `.strm` 文件的目录，`content` 是写入每个文件的链接，可以是 URL，也可以是挂载盘上的路径。两者都支持[流水线目标路径占位符](./filenames.md#流水线目标路径占位符)；`content` 还支持当前文件的 `{filename}`（`part.mp4`）、`{stem}`（`part`）和 `{ext}`（`mp4`）。不存在的目录会自动创建。
+- **与上传路径保持一致**：rust-srec 无法确认链接是否指向已上传的文件，请让 `content` 与上传步骤的 `destination_root` 对应。该步骤的时间占位符默认按开播时间展开（`time_anchor` 为 `session_start`），而上传步骤默认使用各自任务的创建时间，两者可能落在不同日期。上传目录用了时间占位符时，请把上传步骤的 `time_anchor` 也设为 `session_start`；如果工作流中两者的日期可能不一致，编辑时会显示[警告](../concepts/pipeline.md#编辑时的警告)。如果一个 rclone 或 rship 步骤一次上传来自多个目录的文件，这些文件会在 `destination_root` 下保留各自的子目录，只用 `{filename}` 拼出的链接就对不上了。
+- **百分号编码**：链接以 `http://` 或 `https://` 开头时，所有插入的值（主播名、标题、文件名等）都会进行百分号编码，含空格、`#`、`?` 或中文的名称也能组成合法的 URL。其他链接（例如挂载盘上的路径）则原样写入这些值。模板中你自己输入的文字会原样写入，时间占位符除外：如果某个 `%` 会被当成时间占位符（例如 `%d6`），请写成 `%%`。
+- **媒体服务器能打开的链接**：Jellyfin 请使用 `http(s)` 链接。从 10.11.7 版本起，它会忽略内容为路径的 `.strm` 文件；如果录像在挂载盘上，请直接把挂载目录添加到 Jellyfin 媒体库。
+- **AList 与 OpenList**：两者默认开启 **签名所有**，会拒绝不带签名的 `/d/` 链接。只需连接一次服务器，rust-srec 就会为这些链接签名：打开任意 STRM 预设或步骤，在 **AList / OpenList 链接签名** 卡片中点击 **连接服务器**，填写 **服务器地址** 和 **API 令牌**。地址必须与链接中 `/d/` 之前的部分一致，并且 rust-srec 能够访问；连接始终直连，不经过代理。令牌在该服务器的 **设置 → 其他 → 令牌** 中（登录令牌无效）。只有服务器确认令牌无误后，连接才会保存；所有 STRM 步骤共用这一个连接。此后，以该地址加 `/d/` 开头的 `http(s)` 链接都会带上永久有效的 `sign` 参数，其他链接保持不变。
+- **签名链接与令牌**：该令牌拥有服务器的全部管理权限，并[保存在数据库中](../operations/security.md#密钥与文件)。`.strm` 文件里只有签名，但能读到某个文件的人就能下载对应的录像。在服务器上重置令牌会让已有的签名全部失效：请用新令牌重新连接，再重新运行该步骤以替换 `.strm` 文件。
+- **缩略图与弹幕**：开启 `copy_companions` 后，步骤收到的图片、弹幕（`.xml`）和字幕（`.ass`）文件会以原文件名复制到 `destination`，同名文件会被替换；空文件不会复制。
+- **输出**：步骤收到的所有文件都会原样传给下一个步骤。`.strm` 文件和复制出来的文件不属于输出，后续的上传或删除步骤不会动它们。
+- **在工作流中的位置**：把它放在 `copy` 模式的上传之后，例如 `rclone → strm → delete`，这样只有上传成功的文件才会生成链接。`move` 模式的上传，以及开启了 **上传后删除本地文件** 的上传，不会向后传递已被移除的文件，这时只能把它放在上传之前，链接会在上传完成前就已生成。该步骤只使用文件名，不会读取媒体文件本身。
+- **同名文件**：视频和音频文件除扩展名外同名时，只为视频生成 `.strm` 文件，任务会把音频文件列为已跳过。**提取音频** 默认会在文件名后加上 `_audio`，因此它生成的文件有各自的 `.strm` 文件。多个视频同名时（例如 `part.flv` 和 `part.mp4`），`.strm` 文件会保留扩展名（`part.flv.strm` 和 `part.mp4.strm`），媒体服务器因此无法再把名为 `part` 的缩略图或弹幕文件与它们对应起来。如果两个输入来自不同目录但文件名完全相同，步骤会失败，且不会写入任何文件。

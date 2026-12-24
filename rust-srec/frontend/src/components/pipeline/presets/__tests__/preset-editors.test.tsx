@@ -34,6 +34,16 @@ vi.mock('@/server/functions/clouddrive2', () => ({
   connectCloudDrive2: vi.fn(),
   disconnectCloudDrive2: vi.fn(),
 }));
+vi.mock('@/server/functions/openlist', () => ({
+  getOpenListStatus: vi.fn(async () => ({
+    configured: false,
+    server_url: null,
+    state: null,
+    error: null,
+  })),
+  connectOpenList: vi.fn(),
+  disconnectOpenList: vi.fn(),
+}));
 
 type Editor = 'preset' | 'workflow';
 
@@ -351,6 +361,7 @@ describe('Preset editor', () => {
     ['audio_extract', {}],
     ['compression', {}],
     ['copy_move', { destination: '/archive' }],
+    ['strm', { destination: '/media/strm', content: '/mnt/cloud/{filename}' }],
     ['delete', {}],
     ['metadata', {}],
     ['execute', { command: 'true' }],

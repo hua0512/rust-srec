@@ -24,6 +24,7 @@ mod planning;
 mod rclone;
 mod remux;
 mod rship;
+mod strm;
 #[cfg(test)]
 mod test_utils;
 mod thumbnail;
@@ -52,6 +53,7 @@ pub use metadata::MetadataProcessor;
 pub use rclone::RcloneProcessor;
 pub use remux::RemuxProcessor;
 pub use rship::{RshipConfig, RshipOperation, RshipProcessor};
+pub use strm::{StrmConfig, StrmProcessor};
 pub use thumbnail::ThumbnailProcessor;
 pub use traits::{
     ConfirmedUpload, JobLogSink, LocalFileFingerprint, Processor, ProcessorContext, ProcessorInput,

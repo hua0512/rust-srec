@@ -12,6 +12,7 @@ import {
   AudioExtractConfigSchema,
   CompressionConfigSchema,
   CopyMoveConfigSchema,
+  StrmConfigSchema,
   DeleteConfigSchema,
   MetadataConfigSchema,
   ExecuteConfigSchema,
@@ -60,6 +61,7 @@ import { ThumbnailConfigForm } from './thumbnail-config-form';
 import { AudioExtractConfigForm } from './audio-extract-config-form';
 import { CompressionConfigForm } from './compression-config-form';
 import { CopyMoveConfigForm } from './copy-move-config-form';
+import { StrmConfigForm } from './strm-config-form';
 import { DeleteConfigForm } from './delete-config-form';
 import { MetadataConfigForm } from './metadata-config-form';
 import { ExecuteConfigForm } from './execute-config-form';
@@ -109,6 +111,11 @@ const PROCESSOR_REGISTRY: Record<ProcessorType, ProcessorDefinition> = {
     ...PROCESSOR_META.copy_move,
     schema: CopyMoveConfigSchema,
     component: CopyMoveConfigForm,
+  },
+  strm: {
+    ...PROCESSOR_META.strm,
+    schema: StrmConfigSchema,
+    component: StrmConfigForm,
   },
   delete: {
     ...PROCESSOR_META.delete,

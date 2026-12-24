@@ -26,7 +26,8 @@ use super::processors::{
     AliyunPanProcessor, AssBurnInProcessor, AudioExtractProcessor, BaiduPcsProcessor,
     CloudDrive2Processor, CompressionProcessor, CopyMoveProcessor, DanmakuFactoryProcessor,
     DeleteProcessor, ExecuteCommandProcessor, MergeProcessor, MetadataProcessor, Processor,
-    ProcessorType, RcloneProcessor, RemuxProcessor, RshipProcessor, ThumbnailProcessor,
+    ProcessorType, RcloneProcessor, RemuxProcessor, RshipProcessor, StrmProcessor,
+    ThumbnailProcessor,
 };
 use super::progress::JobProgressSnapshot;
 use super::upload_events::UploadStatusBroadcaster;
@@ -368,6 +369,7 @@ impl PipelineManager {
             Arc::new(ExecuteCommandProcessor::new().with_timeout(execute_timeout_secs)),
             Arc::new(ThumbnailProcessor::new()),
             Arc::new(CopyMoveProcessor::new()),
+            Arc::new(StrmProcessor::new()),
             Arc::new(AudioExtractProcessor::new()),
             Arc::new(CompressionProcessor::new()),
             Arc::new(MetadataProcessor::new()),

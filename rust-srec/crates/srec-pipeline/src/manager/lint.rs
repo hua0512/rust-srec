@@ -8,8 +8,12 @@
 use std::collections::{BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
-use srec_core::domain::processor::{FileKind, Needs, ProcessorContract, Produces, Stage, Tool};
+use srec_core::domain::processor::{
+    FileKind, Needs, ProcessorContract, Produces, Stage, Tool, expand_placeholders_at,
+};
 use srec_sqlite::models::job::{DagPipelineDefinition, PipelineStep};
+
+use super::preview::destination_template;
 
 /// What a validation issue is about. Clients key their localised text on it
 /// and fall back to the issue's English `message` for codes they do not know.
@@ -33,6 +37,9 @@ pub enum ValidationIssueCode {
     /// The step deletes its sources through an option while a sibling still
     /// reads them.
     DeletesWhileRead,
+    /// A `strm` step's link has a date in it that can differ from the one in
+    /// the folder the upload writes to.
+    LinkDateMismatch,
 }
 
 /// Whether an issue counts as a warning or is a muted note.
@@ -247,6 +254,69 @@ pub(super) fn compatible_stages(
         .collect()
 }
 
+/// Whether `template` expands differently at two times that share no field.
+fn has_time_tokens(template: &str) -> bool {
+    let at = |timestamp_ms| {
+        expand_placeholders_at(template, "", "", None, None, None, Some(timestamp_ms))
+    };
+    at(0) != at(1_700_000_000_000)
+}
+
+/// Warn about each `strm` step whose dated link no upload in `dag` is sure to
+/// match. Every step's job is created at its own time, so two steps expand
+/// their time tokens alike only when both use the session's start.
+fn link_date_issues(
+    dag: &DagPipelineDefinition,
+    lookup: &dyn Fn(&str) -> Option<StepProcessor>,
+    ids: &SubmittedIds,
+) -> Vec<ValidationIssue> {
+    let text = |config: &serde_json::Value, key: &str| {
+        config
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+    };
+    let mut dated_uploads = Vec::new();
+    let mut dated_links = Vec::new();
+    for step in &dag.steps {
+        let PipelineStep::Inline { processor, config } = &step.step else {
+            continue;
+        };
+        let anchor = text(config, "time_anchor");
+        if processor == "strm" {
+            if text(config, "content").is_some_and(|content| has_time_tokens(&content)) {
+                let from_start = anchor.is_none_or(|anchor| anchor == "session_start");
+                dated_links.push((&step.id, from_start));
+            }
+        } else if lookup(processor).is_some_and(|found| found.uploads)
+            && destination_template(processor, config).is_some_and(|root| has_time_tokens(&root))
+        {
+            let from_start = anchor.is_some_and(|anchor| anchor == "session_start");
+            dated_uploads.push((step.id.clone(), from_start));
+        }
+    }
+    if dated_uploads.is_empty() {
+        return Vec::new();
+    }
+    let upload_from_start = dated_uploads.iter().any(|(_, from_start)| *from_start);
+    let uploads: Vec<String> = dated_uploads.into_iter().map(|(id, _)| id).collect();
+    dated_links
+        .into_iter()
+        .filter(|(_, from_start)| !(*from_start && upload_from_start))
+        .map(|(id, _)| {
+            ValidationIssue::warning(
+                ValidationIssueCode::LinkDateMismatch,
+                &ids.of(id),
+                ValidationIssueParams::default(),
+                format!(
+                    "Step '{id}' can write a link with a different date than the folder of {}; set time_anchor to session_start on both steps",
+                    quoted(&uploads)
+                ),
+            )
+        })
+        .collect()
+}
+
 /// Check how files flow through `dag` at `stage` (every kind arrives when no
 /// stage is given). `dag` has been resolved to inline steps and passed the
 /// structural checks, so it has no cycles and every dependency exists.
@@ -456,6 +526,7 @@ pub(super) fn lint(
             }
         }
     }
+    issues.extend(link_date_issues(dag, lookup, ids));
     issues
 }
 

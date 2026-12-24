@@ -19,6 +19,7 @@ pub mod job;
 pub mod logging;
 pub mod media;
 pub mod notifications;
+pub mod openlist;
 pub mod parse;
 pub mod pipeline;
 pub mod proxies;
@@ -142,6 +143,7 @@ pub fn create_router(state: AppState) -> Router {
         .nest("/api/tools/baidupcs", baidupcs::router())
         .nest("/api/tools/aliyunpan", aliyunpan::router())
         .nest("/api/tools/clouddrive2", clouddrive2::router())
+        .nest("/api/tools/openlist", openlist::router())
         .nest("/api/tools/ffmpeg", ffmpeg::router())
         .nest("/api/auth", auth::protected_router());
 

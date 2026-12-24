@@ -185,6 +185,12 @@ export const STEP_COLORS: Record<string, StepColorVariants> = {
     badge:
       'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
   },
+  strm: {
+    gradient:
+      'from-fuchsia-500/10 to-fuchsia-500/5 text-fuchsia-500 border-fuchsia-500/20',
+    badge:
+      'bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-400 border-fuchsia-500/20',
+  },
   archive: {
     gradient:
       'from-yellow-500/10 to-yellow-500/5 text-yellow-500 border-yellow-500/20',

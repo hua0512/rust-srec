@@ -29,6 +29,7 @@
 | `skips_other_kind` | info | 在 `segment` 阶段下，根步骤只接受部分类型并跳过其余类型 |
 | `tool_not_found` | warning | 按处理器自身的查找方式（配置路径、路径变量、`PATH`）找不到所需工具；结果会短暂缓存 |
 | `deletes_while_read` | warning | 某步骤成功后会删除输入，而同级步骤仍在读取这些文件 |
+| `link_date_mismatch` | warning | `strm` 步骤的 `content` 含时间占位符，且至少一个上传步骤的目标路径也含时间占位符，但没有任何一个这样的上传步骤与 `strm` 步骤同时使用 `time_anchor: session_start` |
 
 `GET /api/pipeline/lint-report` 会对每个已保存的阶段配置（全局、平台、模板、主播）按对应阶段运行同样的分析，并对每个工作流在不指定阶段的情况下进行分析，仅返回至少存在一条警告的条目。该接口不执行外部工具查找，因此不会报告 `tool_not_found`（否则缺少某个工具时，所有用到它的内置工作流都会被列出）；此类警告仍由 validate 接口返回。若某条目的分析因仓储错误失败，会记录日志并跳过该条目。报告在请求时实时计算，不做存储。
 
