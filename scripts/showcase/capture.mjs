@@ -115,13 +115,15 @@ async function startBackend(work, port, vitePort) {
   return child;
 }
 
-// Hides dev-only overlays and scrollbars, and stops caret blink and
-// animations so every capture settles on the same frame.
+// Hides dev-only overlays, scrollbars and the caret, and stops the animations
+// that repeat, which would otherwise be caught at any point, such as a badge at
+// its faintest.
 const CAPTURE_CSS = `
   .tsqd-parent-container, [class*="tanstack-devtools"], #tanstack-devtools,
   [data-testid="tanstack_devtools"] { display: none !important; }
   ::-webkit-scrollbar { display: none !important; }
   * { caret-color: transparent !important; }
+  .animate-pulse, .animate-ping { animation: none !important; }
 `;
 
 async function capturePage(page, base, shot, theme, locale, seed) {
