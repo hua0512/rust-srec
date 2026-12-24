@@ -8,8 +8,7 @@ use tokio::time::Instant;
 
 use super::{
     FIRST_SUBSCRIBE_RETRY, MAX_SUBSCRIBE_RETRY, MonitoringMethod, NOT_ARRIVING_AFTER, PAIR_WINDOW,
-    PENDING_LIMIT, PollingReason, RECHECKS, SAFETY_CHECK, StreamerNotificationMethod,
-    missed_push_window,
+    PENDING_LIMIT, PollingReason, RECHECKS, StreamerNotificationMethod, missed_push_window,
 };
 
 /// Maximum number of recent unnamed/named notice hints retained for avatar
@@ -36,8 +35,6 @@ pub(super) struct Entry {
     /// When the streamer's latest successful individual check started.
     last_check: Option<Instant>,
     /// Whether that check found the stream live, filtered out included.
-    /// Ends are not pushed, so such a streamer is checked for real until a
-    /// check finds it offline.
     last_live: bool,
     /// When the latest push that may have been this streamer's arrived.
     last_push: Option<Instant>,
@@ -71,10 +68,10 @@ pub(super) enum Subscription {
     },
 }
 
-/// Real checks a push asked for.
+/// Checks a push asked for.
 #[derive(Debug)]
 pub(super) struct Pending {
-    /// Until then, polls are real checks.
+    /// Until then, a nameless push does not wake the streamer again.
     until: Instant,
     /// Times at which `ActorRegistry` is asked for a check, earliest first.
     checks: VecDeque<Instant>,
@@ -99,8 +96,8 @@ struct NamedDetail {
     paired: bool,
 }
 
-/// Which polls are answered offline and which checks a push asks for. Time
-/// is passed in, so the rule is tested without a clock.
+/// Which checks a push asks for and which starts came without one. Time is
+/// passed in, so the rule is tested without a clock.
 #[derive(Debug, Default)]
 pub(super) struct Rule {
     pub(super) streamers: HashMap<String, Entry>,
@@ -166,30 +163,6 @@ impl Rule {
     pub(super) fn manual_restart(&mut self) {
         self.clear_missed();
         self.subscriptions.clear();
-    }
-
-    pub(super) fn answers_offline(&self, streamer_id: &str, now: Instant) -> bool {
-        if self.not_arriving()
-            || self
-                .pending
-                .get(streamer_id)
-                .is_some_and(|pending| pending.until > now)
-        {
-            return false;
-        }
-        let Some(entry) = self.streamers.get(streamer_id) else {
-            return false;
-        };
-        let Some(subscribed_at) = subscribed_at(self.connected_at, &self.subscriptions, entry)
-        else {
-            return false;
-        };
-        // A check from before the subscription or latest reconnect may have
-        // missed a start that happened while the connection was down.
-        !entry.last_live
-            && entry.last_check.is_some_and(|checked| {
-                checked >= subscribed_at && now.saturating_duration_since(checked) < SAFETY_CHECK
-            })
     }
 
     /// Records a successful individual check. Returns whether it found a
@@ -421,9 +394,8 @@ impl Rule {
 
         if wake_all {
             // One check each, and none for a streamer an earlier push still
-            // holds: its polls are real until that push expires, so a run of
-            // nameless pushes wakes each streamer at most once per
-            // PENDING_LIMIT. Rechecking everyone on every start would be
+            // holds, so a run of nameless pushes wakes each streamer at most
+            // once per PENDING_LIMIT. Rechecking everyone on every start would be
             // polling again.
             for id in self.subscribed_ids() {
                 if let Some(entry) = self.streamers.get_mut(&id) {

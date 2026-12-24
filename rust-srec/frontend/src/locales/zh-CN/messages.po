@@ -565,7 +565,7 @@ msgstr "剩余 {free}"
 msgid "{inheritedFrom} — open to edit"
 msgstr "{inheritedFrom} — 点击前往编辑"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:260
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:261
 msgid "{label} (disabled)"
 msgstr "{label}（已禁用）"
 
@@ -692,7 +692,7 @@ msgstr "{sessions, plural, other {请等待使用它的 # 个进行中的录制�
 msgid "{site} already belongs to the account {label}. A site can belong to one account only."
 msgstr "{site} 已属于账号 {label}。一个网站只能属于一个账号。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:356
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:357
 msgid "{subscribed} of {total}"
 msgstr "{subscribed} / {total}"
 
@@ -1223,7 +1223,7 @@ msgstr "添加 <0>{trimmed}</0>"
 msgid "Add a module above or apply a preset to configure log levels."
 msgstr "在上方添加模块，或应用预设来配置日志级别。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:273
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:274
 msgid "Add a signed-in BIGO account on the Network tab first."
 msgstr "请先在“网络”选项卡中添加一个已登录的 BIGO 账号。"
 
@@ -2582,10 +2582,6 @@ msgstr "BIGO 没有发送开播通知；收到通知前改为轮询"
 msgid "Bigo live notifications are disconnected"
 msgstr "Bigo 开播通知已断开"
 
-#: src/components/config/platforms/platform-editor.tsx:71
-msgid "Bigo live notifications are enabled, so routine checks of offline streamers are handled by push with a 10-minute safety check. Streamer Check only applies to fallback polling or streamers with Batch Detection turned off; Offline Check and Offline Detection Count still confirm stream ends."
-msgstr "当前已开启 Bigo 开播通知，未开播状态由推送接管（每 10 分钟保底复核一次）。主播检查仅用于通知断开回退轮询或单独关闭批量检测的主播；离线检查和离线检测次数仍负责确认下播。"
-
 #: src/lib/notification-event-types.ts:209
 msgid "Bigo live notifications failing"
 msgstr "Bigo 开播通知失效"
@@ -2607,8 +2603,8 @@ msgid "Bigo streamers are polled until a notification arrives, so stream starts 
 msgstr "收到开播通知之前，Bigo 主播改为轮询检测，开播会较晚才被发现。请确认通知账号没有同时登录 BIGO App，并且其 BIGO 设置中已打开开播通知。"
 
 #: src/components/streamers/card/monitoring-method-badge.tsx:87
-msgid "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
-msgstr "该主播开播时 BIGO 会通知 rust-srec，随即立刻检查。离线时的例行检查无需单独请求，但至少每 10 分钟仍会真正检查一次。"
+msgid "BIGO tells rust-srec when this streamer goes live, and it is checked at once. It is also checked at every check interval, in case BIGO misses a notification."
+msgstr "该主播开播时 BIGO 会通知 rust-srec，随即立刻检查。为防 BIGO 漏发通知，该主播仍会按检查间隔照常检查。"
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1055
 msgid "Bilibili smooth curve"
@@ -3158,6 +3154,10 @@ msgstr "跟踪发言人数"
 msgid "Cheap operations, so the default of 8 is usually fine. Increase if you have many small files against a slow remote."
 msgstr "此操作开销较低，默认值 8 通常已足够。如果远端较慢且有大量小文件，可适当调高。"
 
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:144
+msgid "Check a streamer at once when BIGO announces its stream, besides the checks at every check interval. Needs a signed-in account (below)."
+msgstr "BIGO 通知开播时立即检查该主播，同时仍按检查间隔照常检查。需要一个已登录的账号（见下方）。"
+
 #: src/components/streamers/edit/status-check-history.tsx:364
 msgid "Check duration"
 msgstr "检查耗时"
@@ -3198,7 +3198,7 @@ msgstr "复制后检查大小"
 msgid "Check that it reaches"
 msgstr "检查能否访问"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:345
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:346
 msgid "Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 msgstr "请确认通知账号没有同时登录 BIGO App，并且其 BIGO 设置中已打开开播通知。"
 
@@ -3308,7 +3308,7 @@ msgstr "选择如何将此加密云端快照应用到当前服务器。"
 msgid "Choose how to connect"
 msgstr "选择连接方式"
 
-#: src/components/config/shared-config-editor.tsx:624
+#: src/components/config/shared-config-editor.tsx:620
 msgid "Choose the actions to run at each recording stage."
 msgstr "为每个录制阶段选择要运行的操作。"
 
@@ -3952,7 +3952,7 @@ msgstr "连接已有备份"
 msgid "Connected"
 msgstr "已连接"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:298
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:299
 msgctxt "bigo notifications"
 msgid "Connected"
 msgstr "已连接"
@@ -3965,7 +3965,7 @@ msgstr "已连接到 CloudDrive2"
 msgid "Connecting"
 msgstr "连接中"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:296
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:297
 msgctxt "bigo notifications"
 msgid "Connecting"
 msgstr "连接中"
@@ -4864,7 +4864,7 @@ msgid "Danmaku to ASS Subtitles"
 msgstr "弹幕转 ASS 字幕"
 
 #: src/components/config/platforms/platform-card.tsx:92
-#: src/components/config/shared-config-editor.tsx:406
+#: src/components/config/shared-config-editor.tsx:403
 msgid "Danmu"
 msgstr "弹幕"
 
@@ -7780,7 +7780,7 @@ msgstr "过滤原因："
 msgid "Filtering, Paid Events & Stats"
 msgstr "过滤、付费卡片与统计图表"
 
-#: src/components/config/shared-config-editor.tsx:342
+#: src/components/config/shared-config-editor.tsx:339
 #: src/components/config/templates/template-card.tsx:140
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:437
 msgid "Filters"
@@ -8988,7 +8988,7 @@ msgstr "继承（该网站的账号）"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:53
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:99
-#: src/components/config/shared/monitoring-check-card.tsx:48
+#: src/components/config/shared/monitoring-check-card.tsx:44
 #: src/components/config/shared/option-select-field.tsx:33
 msgid "Inherited"
 msgstr "继承自上层"
@@ -9071,11 +9071,11 @@ msgstr "{0}中断"
 msgid "Interval between checks to see if a streamer is currently live. Slower intervals reduce API usage but might delay recording starts."
 msgstr "检查主播是否在线的间隔。较慢的间隔可以减少 API 使用，但可能会延迟录制开始。"
 
-#: src/components/config/shared/monitoring-check-card.tsx:83
+#: src/components/config/shared/monitoring-check-card.tsx:79
 msgid "Interval between checks to see if a streamer is live."
 msgstr "检查主播是否开播的时间间隔。"
 
-#: src/components/config/shared/monitoring-check-card.tsx:109
+#: src/components/config/shared/monitoring-check-card.tsx:105
 msgid "Interval between offline checks."
 msgstr "离线检查之间的间隔。"
 
@@ -9409,7 +9409,7 @@ msgstr "最近检查"
 msgid "Last checked {0}"
 msgstr "上次检查：{0}"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:375
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:376
 msgid "Last error"
 msgstr "最后错误"
 
@@ -9699,7 +9699,7 @@ msgstr "直播边缘"
 msgid "Live Gap Strategy"
 msgstr "直播缺口策略"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:326
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:327
 #: src/components/streamers/card/monitoring-method-badge.tsx:84
 msgid "Live notifications"
 msgstr "开播通知"
@@ -9712,7 +9712,7 @@ msgstr "开播通知不可用"
 msgid "Live notifications are off"
 msgstr "开播通知已关闭"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:193
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:194
 msgid "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
 msgstr "开播通知需要一个已登录的 BIGO 账号。rust-srec 会用此账号登录 BIGO 的应用服务，并让它<0>关注你监控的每一位 Bigo 主播（对方能看到）</0>，同时打开开播提醒。请在该账号的 BIGO 设置中打开开播通知。请使用专用账号：用同一账号打开 BIGO 会让 rust-srec 断开连接，反之亦然。"
 
@@ -10487,7 +10487,7 @@ msgid "Monitored Streamers"
 msgstr "监控主播"
 
 #: src/components/config/global/network-system-card.tsx:58
-#: src/components/config/shared/monitoring-check-card.tsx:52
+#: src/components/config/shared/monitoring-check-card.tsx:48
 msgid "Monitoring"
 msgstr "监控"
 
@@ -10782,7 +10782,7 @@ msgstr "需要刷新"
 msgid "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 msgstr "网盘文件夹路径。支持占位符：{PLACEHOLDER_TOKENS}，以及 %Y/%m/%d 等时间标记。"
 
-#: src/components/config/shared-config-editor.tsx:374
+#: src/components/config/shared-config-editor.tsx:371
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:140
 msgid "Network"
 msgstr "网络"
@@ -11399,7 +11399,7 @@ msgctxt "no proxy login"
 msgid "None"
 msgstr "无"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:252
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:253
 msgctxt "notification account"
 msgid "None"
 msgstr "无"
@@ -11484,7 +11484,7 @@ msgstr "未配置"
 msgid "Not connected"
 msgstr "未连接"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:300
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:301
 msgctxt "bigo notifications"
 msgid "Not connected"
 msgstr "未连接"
@@ -11602,7 +11602,7 @@ msgstr "不会移除本地文件"
 msgid "Nothing to review"
 msgstr "没有需要检查的设置"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:237
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:238
 msgid "Notification Account"
 msgstr "通知账号"
 
@@ -11717,7 +11717,7 @@ msgstr "NVENC HEVC 高质量"
 msgid "Off"
 msgstr "关"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:294
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:295
 msgctxt "bigo notifications"
 msgid "Off"
 msgstr "已关闭"
@@ -11728,8 +11728,8 @@ msgid "Off"
 msgstr "关"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:138
-msgid "Off polls these streamers even while BIGO live notifications are on in the Bigo platform settings."
-msgstr "选择“关”时，即使 Bigo 平台设置中已开启 BIGO 开播通知，这些主播仍会通过轮询检查。"
+msgid "Off checks these streamers only at the check interval, even while BIGO live notifications are on in the Bigo platform settings."
+msgstr "选择“关”时，即使 Bigo 平台设置中已开启 BIGO 开播通知，这些主播也只会按检查间隔检查。"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:72
 msgid "Off records only the website's stream for these streamers. On records the original stream even while it is off in the Bigo platform settings."
@@ -11761,7 +11761,7 @@ msgstr "离线"
 #: src/components/config/global/network-system-card.tsx:102
 #: src/components/config/global/network-system-card.tsx:105
 #: src/components/config/platforms/platform-card.tsx:132
-#: src/components/config/shared/monitoring-check-card.tsx:97
+#: src/components/config/shared/monitoring-check-card.tsx:93
 msgid "Offline Check"
 msgstr "离线检查"
 
@@ -11770,7 +11770,7 @@ msgid "Offline Detection"
 msgstr "离线检测"
 
 #: src/components/config/global/network-system-card.tsx:136
-#: src/components/config/shared/monitoring-check-card.tsx:121
+#: src/components/config/shared/monitoring-check-card.tsx:117
 msgid "Offline Detection Count"
 msgstr "离线检测次数"
 
@@ -11791,7 +11791,7 @@ msgctxt "license-verification"
 msgid "Offline mode"
 msgstr "离线模式"
 
-#: src/components/config/shared/monitoring-check-card.tsx:134
+#: src/components/config/shared/monitoring-check-card.tsx:130
 msgid "Offline signals needed to confirm offline. A recording that ends cleanly counts as the first."
 msgstr "确认离线所需的离线信号次数。正常结束的录制计为第一次。"
 
@@ -12069,7 +12069,7 @@ msgid "Outline Width (0–4)"
 msgstr "描边宽度（0–4）"
 
 #: src/components/config/platforms/platform-card.tsx:140
-#: src/components/config/shared-config-editor.tsx:358
+#: src/components/config/shared-config-editor.tsx:355
 #: src/components/config/templates/template-card.tsx:221
 msgid "Output"
 msgstr "输出"
@@ -12184,7 +12184,7 @@ msgstr "为该主播覆盖全局默认设置。"
 msgid "Override here"
 msgstr "在此覆盖"
 
-#: src/components/config/shared/monitoring-check-card.tsx:54
+#: src/components/config/shared/monitoring-check-card.tsx:50
 msgid "Override how often streams are checked and how offline states are confirmed."
 msgstr "覆盖直播检查频率以及确认离线的方式。"
 
@@ -12600,7 +12600,7 @@ msgstr "选择一个目标结果自动填充对应阶段，或打开向导按需
 msgid "Pick one or more ready-made recipes, or answer a few quick questions to build a tailored plan."
 msgstr "选择一个或多个现成配方，或回答几个简单问题自动生成专属方案。"
 
-#: src/components/config/shared-config-editor.tsx:422
+#: src/components/config/shared-config-editor.tsx:419
 #: src/components/layout/page-breadcrumb.tsx:65
 #: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:95
@@ -12738,7 +12738,7 @@ msgstr "平台配置更新成功"
 msgid "Platform configurations will appear here when available."
 msgstr "平台配置可用时将显示在此处。"
 
-#: src/components/config/platforms/platform-editor.tsx:192
+#: src/components/config/platforms/platform-editor.tsx:159
 msgid "Platform defaults inherited by streamers on this platform unless overridden."
 msgstr "未单独覆盖时，该平台上的主播默认继承的平台设置。"
 
@@ -12875,7 +12875,7 @@ msgstr "请至少输入一个 URL"
 msgid "Please enter your new password details"
 msgstr "请输入你的新密码信息"
 
-#: src/components/config/platforms/platform-editor.tsx:153
+#: src/components/config/platforms/platform-editor.tsx:127
 #: src/components/config/templates/template-editor.tsx:166
 #: src/hooks/use-streamer-form.ts:154
 msgid "Please fix validation errors"
@@ -12934,7 +12934,7 @@ msgid "Port"
 msgstr "端口"
 
 #: src/components/config/global/pipeline-config-card.tsx:23
-#: src/components/config/shared-config-editor.tsx:622
+#: src/components/config/shared-config-editor.tsx:618
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:113
 msgid "Post-processing"
 msgstr "后处理"
@@ -13308,7 +13308,7 @@ msgid "Proxies"
 msgstr "代理"
 
 #: src/components/config/global/network-system-card.tsx:170
-#: src/components/config/shared-config-editor.tsx:390
+#: src/components/config/shared-config-editor.tsx:387
 #: src/components/config/shared/proxy-route-picker.tsx:447
 #: src/components/credentials/account-usage.tsx:442
 #: src/components/credentials/profile-editor-dialog.tsx:379
@@ -15920,7 +15920,7 @@ msgstr "原始字幕（.ass）"
 msgid "Space Saver"
 msgstr "空间节省"
 
-#: src/components/config/platforms/platform-editor.tsx:230
+#: src/components/config/platforms/platform-editor.tsx:197
 #: src/components/config/templates/tabs/platform-override-card.tsx:118
 msgid "Specific"
 msgstr "特定"
@@ -16116,11 +16116,11 @@ msgstr "已启动 {0} 个下载任务"
 msgid "Started {0} download(s), {1} failed"
 msgstr "已启动 {0} 个下载任务，{1} 个失败"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:368
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:369
 msgid "Starts BIGO did not notify: {missed}"
 msgstr "BIGO 未通知的开播：{missed}"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:364
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:365
 msgid "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 msgstr "BIGO 未通知的开播：{missed}，最近一次在{lastMissed}"
 
@@ -16392,7 +16392,7 @@ msgstr "主播 {name}"
 #: src/components/config/global/network-system-card.tsx:68
 #: src/components/config/global/network-system-card.tsx:71
 #: src/components/config/platforms/platform-card.tsx:125
-#: src/components/config/shared/monitoring-check-card.tsx:71
+#: src/components/config/shared/monitoring-check-card.tsx:67
 msgid "Streamer Check"
 msgstr "主播检查"
 
@@ -16536,7 +16536,7 @@ msgstr "流映射、标签与自定义参数"
 msgid "Style Presets"
 msgstr "快捷风格预设"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:353
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:354
 msgid "Subscribed streamers"
 msgstr "已订阅主播"
 
@@ -16896,7 +16896,7 @@ msgstr "录制使用的账号已无法使用。"
 msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
 msgstr "CloudDrive2 的访问地址，需包含端口（默认为 19798）。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:277
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:278
 msgid "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
 msgstr "接收开播通知的 BIGO 账号。录制从不使用它登录 BIGO 的应用服务，但如果在“网络”选项卡中也选择了它，录制会使用它的 Cookie。"
 
@@ -18016,7 +18016,7 @@ msgstr "Unix 时间戳"
 msgid "Unknown"
 msgstr "未知"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:266
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:267
 #: src/components/credentials/account-selection-section.tsx:195
 #: src/components/credentials/account-selection-section.tsx:426
 #: src/components/credentials/credential-selection-editor.tsx:182
@@ -18394,10 +18394,6 @@ msgstr "请使用语言标签，例如 'en' 或 'pt-BR'"
 #: src/components/proxies/proxy-editor-dialog.tsx:66
 msgid "Use an http, https, socks5 or socks5h address."
 msgstr "请使用 http、https、socks5 或 socks5h 地址。"
-
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:143
-msgid "Use BIGO live notifications instead of checking each streamer: stream starts are noticed within seconds. Needs a signed-in account (below)."
-msgstr "使用 BIGO 开播通知代替逐个检查主播：开播在几秒内即可发现。需要一个已登录的账号（见下方）。"
 
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:373
 msgid "Use each theme's built-in geometry or override it globally."

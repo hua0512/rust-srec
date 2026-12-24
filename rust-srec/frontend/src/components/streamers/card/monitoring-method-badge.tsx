@@ -86,8 +86,8 @@ function BigoMethodBadge({ streamerId }: { streamerId: string }) {
           <div className="text-xs text-muted-foreground leading-relaxed">
             <Trans>
               BIGO tells rust-srec when this streamer goes live, and it is
-              checked at once. Offline checks need no request of their own,
-              apart from a real check at least every 10 minutes.
+              checked at once. It is also checked at every check interval, in
+              case BIGO misses a notification.
             </Trans>
           </div>
         </StatusInfoTooltip>

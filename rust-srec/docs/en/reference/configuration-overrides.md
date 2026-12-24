@@ -33,7 +33,7 @@ For most string/number/bool fields, a higher layer replaces the value when it pr
 
 ### Monitoring intervals: streamer check and offline detection {#monitoring-intervals}
 
-`streamer_check_delay_ms` controls the routine live-check interval for offline streamers. It resolves across all four layers (global, platform, template and streamer): leaving it empty (`null`) on a higher layer inherits the layer below, and the batch-detection cache window follows each streamer's resolved interval. For Bigo with live notifications enabled, push handles routine checks of offline streamers with the 10-minute safety check while `streamer_check_delay_ms` still governs fallback polling and streamers with **Batch Detection** turned off. Platform, template and streamer overrides enforce a minimum of `1000` ms (1 second), global values below `100` ms are raised to `100` ms, and check delays across all layers are capped at `2592000000` ms (30 days).
+`streamer_check_delay_ms` controls the routine live-check interval for offline streamers. It resolves across all four layers (global, platform, template and streamer): leaving it empty (`null`) on a higher layer inherits the layer below, and the batch-detection cache window follows each streamer's resolved interval. Bigo streamers are checked at this interval with or without live notifications, which only add immediate checks. Platform, template and streamer overrides enforce a minimum of `1000` ms (1 second), global values below `100` ms are raised to `100` ms, and check delays across all layers are capped at `2592000000` ms (30 days).
 
 ### Offline detection and download failure recovery share one count {#offline-detection-and-download-failure-recovery-share-one-count}
 

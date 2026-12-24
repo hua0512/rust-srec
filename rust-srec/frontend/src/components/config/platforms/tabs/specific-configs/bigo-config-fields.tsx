@@ -136,14 +136,15 @@ export function BigoConfigFields<TFieldValues extends FieldValues>({
           description={
             inherited ? (
               <Trans>
-                Off polls these streamers even while BIGO live notifications are
-                on in the Bigo platform settings.
+                Off checks these streamers only at the check interval, even
+                while BIGO live notifications are on in the Bigo platform
+                settings.
               </Trans>
             ) : (
               <Trans>
-                Use BIGO live notifications instead of checking each streamer:
-                stream starts are noticed within seconds. Needs a signed-in
-                account (below).
+                Check a streamer at once when BIGO announces its stream, besides
+                the checks at every check interval. Needs a signed-in account
+                (below).
               </Trans>
             )
           }

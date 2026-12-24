@@ -111,6 +111,7 @@
 
 ## Monitoring and maintenance
 
+- Bigo streamers are now checked at their **Streamer Check** interval even while live notifications are connected, so a stream that BIGO does not announce is noticed within one interval instead of up to 10 minutes late. This sends more requests to BIGO; raise the interval if you monitor many streamers. See [Live notifications](https://docs.srec.rs/en/platforms/bigo#live-notifications).
 - Fixed the date range under **Log Files** closing after the first click, and the list stopping at 100 files. Logs are now listed and downloaded by day.
 
 ## Deployment and desktop

@@ -1,6 +1,6 @@
 import type { Stage } from '@/api/schemas';
 import { useMemo } from 'react';
-import { useForm, useWatch, type Control } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Trans } from '@lingui/react/macro';
@@ -11,12 +11,11 @@ import { toast } from 'sonner';
 import { Form } from '@/components/ui/form';
 import { useQuery } from '@tanstack/react-query';
 
-import { BellRing, Boxes } from 'lucide-react';
+import { Boxes } from 'lucide-react';
 import {
   SettingsEditorActions,
   SettingsIdBadge,
 } from '@/components/config/settings-card';
-import { Callout } from '@/components/shared/callout';
 import { PlatformConfigFormSchema, PlatformConfigSchema } from '@/api/schemas';
 import { platformOptionsFormValue } from './platform-options-value';
 import { PlatformSpecificTab } from './tabs/platform-specific-tab';
@@ -53,31 +52,6 @@ const GLOBAL_ROUTE: ProxyRouteInherit = {
   kind: 'scope',
   query: { scope_type: 'global' },
 };
-
-function BigoMonitoringNotice({
-  control,
-}: {
-  control: Control<z.input<typeof EditPlatformSchema>>;
-}) {
-  const specific = useWatch({ control, name: 'platform_specific_config' }) as
-    | { batch_detection?: boolean | null; notification_account?: string | null }
-    | null
-    | undefined;
-  if (!specific?.batch_detection || !specific.notification_account) {
-    return null;
-  }
-  return (
-    <Callout tone="info" icon={BellRing}>
-      <Trans>
-        Bigo live notifications are enabled, so routine checks of offline
-        streamers are handled by push with a 10-minute safety check. Streamer
-        Check only applies to fallback polling or streamers with Batch Detection
-        turned off; Offline Check and Offline Detection Count still confirm
-        stream ends.
-      </Trans>
-    </Callout>
-  );
-}
 
 function toPlatformFormValues(
   platform: z.infer<typeof PlatformConfigSchema>,
@@ -166,13 +140,6 @@ export function PlatformEditor({
     () => ({ id: platform.id, name: platform.name }),
     [platform.id, platform.name],
   );
-  const monitoringNotice = useMemo(
-    () =>
-      platform.name.toLowerCase() === 'bigo' ? (
-        <BigoMonitoringNotice control={form.control} />
-      ) : undefined,
-    [platform.name, form.control],
-  );
 
   return (
     <Form {...form}>
@@ -247,7 +214,6 @@ export function PlatformEditor({
             recordDanmuInherits={RECORD_DANMU_FROM_GLOBAL}
             pipelineInherits={PIPELINE_FROM_GLOBAL}
             pipelineScope="platform"
-            monitoringNotice={monitoringNotice}
             configMode="object"
             availableTabs={[
               'filters',

@@ -22,7 +22,7 @@ const DEFAULT_CHECK_INTERVAL: Duration = Duration::from_secs(60);
 const ACCOUNT_UID: u32 = 100_000_001;
 
 /// A rule with streamers `a` (uid 1) and `b` (uid 2), both subscribed
-/// and checked at `now`, so their offline polls are answered.
+/// and read offline at `now`.
 fn subscribed(now: Instant) -> Rule {
     let mut rule = Rule::default();
     rule.connected(now, ACCOUNT_UID);
@@ -45,44 +45,35 @@ fn due(rule: &mut Rule, now: Instant) -> Vec<String> {
 }
 
 #[test]
-fn offline_polls_are_answered_only_while_subscribed_after_a_real_check() {
+fn a_start_that_may_predate_the_subscription_or_connection_is_no_missed_push() {
     let start = Instant::now();
+    let seconds = |n| start + Duration::from_secs(n);
     let mut rule = Rule::default();
     rule.connected(start, ACCOUNT_UID);
     rule.set_streamers(HashMap::from([("a".to_owned(), member(1))]));
     rule.checked("a", start, false, DEFAULT_CHECK_INTERVAL);
-    assert!(!rule.answers_offline("a", start), "not subscribed");
-
     assert_eq!(rule.next_subscription(start), Some(1));
-    let acked = start + Duration::from_secs(1);
-    rule.subscribed(1, true, acked);
-    // The check before the subscription may have missed a start.
-    assert!(!rule.answers_offline("a", acked));
-
-    let checked = acked + Duration::from_secs(1);
-    rule.checked("a", checked, false, DEFAULT_CHECK_INTERVAL);
-    assert!(rule.answers_offline("a", checked));
+    rule.subscribed(1, true, seconds(1));
     assert!(
-        !rule.answers_offline("a", checked + SAFETY_CHECK),
-        "safety check due"
+        !rule.checked("a", seconds(2), true, DEFAULT_CHECK_INTERVAL),
+        "last read offline before the subscription"
     );
+    rule.checked("a", seconds(3), false, DEFAULT_CHECK_INTERVAL);
+    missed(&mut rule, "a", seconds(4));
 
     rule.disconnected();
-    assert!(!rule.answers_offline("a", checked));
-    let reconnected = checked + Duration::from_secs(1);
-    rule.connected(reconnected, ACCOUNT_UID);
+    rule.connected(seconds(10), ACCOUNT_UID);
     // Reconnecting with the same account keeps confirmed subscriptions without
-    // resending FOLLOW/LIVE_NOTICE, but still requires a fresh check first.
-    assert_eq!(rule.next_subscription(reconnected), None);
-    assert!(!rule.answers_offline("a", reconnected), "reconnected");
+    // resending FOLLOW/LIVE_NOTICE.
+    assert_eq!(rule.next_subscription(seconds(10)), None);
     assert!(
-        !rule.checked("a", reconnected, true, DEFAULT_CHECK_INTERVAL),
-        "the start may predate the reconnect, so it is no missed push"
+        !rule.checked("a", seconds(10), true, DEFAULT_CHECK_INTERVAL),
+        "last read offline before the reconnect"
     );
 }
 
 #[test]
-fn a_streamer_that_was_excluded_is_answered_only_after_a_new_check() {
+fn a_streamer_that_was_excluded_starts_without_check_history() {
     let start = Instant::now();
     let mut rule = subscribed(start);
     let streamers = |a| HashMap::from([("a".to_owned(), a), ("b".to_owned(), member(2))]);
@@ -94,14 +85,18 @@ fn a_streamer_that_was_excluded_is_answered_only_after_a_new_check() {
     }));
     rule.set_streamers(streamers(member(1)));
     // Re-enabling an excluded streamer drops its cached subscription so it
-    // re-confirms with BIGO and needs a fresh check before answering offline.
+    // re-confirms with BIGO.
     assert_eq!(rule.next_subscription(start), Some(1));
     rule.subscribed(1, true, start);
-    assert!(!rule.answers_offline("a", start));
-    assert!(rule.answers_offline("b", start), "b did not change");
     let checked = start + Duration::from_secs(1);
-    rule.checked("a", checked, false, DEFAULT_CHECK_INTERVAL);
-    assert!(rule.answers_offline("a", checked));
+    assert!(
+        !rule.checked("a", checked, true, DEFAULT_CHECK_INTERVAL),
+        "the start may predate re-enabling"
+    );
+    assert!(
+        rule.checked("b", checked, true, DEFAULT_CHECK_INTERVAL),
+        "b did not change"
+    );
 }
 
 #[test]
@@ -180,13 +175,11 @@ fn reconnect_reuses_confirmed_subscriptions_only_for_the_same_account() {
 }
 
 #[test]
-fn a_push_keeps_checks_real_until_one_reads_live_or_the_limit_passes() {
+fn a_push_asks_for_checks_until_one_reads_live() {
     let start = Instant::now();
     let mut rule = subscribed(start);
     let push = start + Duration::from_secs(10);
     rule.pushed(&notice(Some(1)), push);
-    assert!(!rule.answers_offline("a", push));
-    assert!(rule.answers_offline("b", push));
 
     let mut asked = Vec::new();
     while let Some(at) = rule.next_due() {
@@ -201,8 +194,6 @@ fn a_push_keeps_checks_real_until_one_reads_live_or_the_limit_passes() {
         .map(|offset| ("a".to_owned(), *offset))
         .collect();
     assert_eq!(asked, offsets);
-    assert!(!rule.answers_offline("a", push + Duration::from_secs(90)));
-    assert!(rule.answers_offline("a", push + PENDING_LIMIT));
 
     let again = push + PENDING_LIMIT;
     rule.pushed(&notice(Some(1)), again);
@@ -219,11 +210,6 @@ fn a_push_keeps_checks_real_until_one_reads_live_or_the_limit_passes() {
         !rule.checked("b", again, true, DEFAULT_CHECK_INTERVAL),
         "b was live already"
     );
-    // Ends are not pushed, so polls stay real until one reads offline.
-    assert!(!rule.answers_offline("a", again));
-    let ended = again + Duration::from_secs(1);
-    rule.checked("a", ended, false, DEFAULT_CHECK_INTERVAL);
-    assert!(rule.answers_offline("a", ended));
 }
 
 #[test]
@@ -244,7 +230,6 @@ fn a_push_without_a_streamer_wakes_everyone_only_when_unpaired() {
     rule.pushed(&notice(None), start);
     assert_eq!(due(&mut rule, seconds(4)), Vec::<String>::new());
     assert_eq!(due(&mut rule, start + PAIR_WINDOW), ["a", "b"]);
-    assert!(!rule.answers_offline("b", start + PAIR_WINDOW));
     // Streamers an earlier push still holds are not woken again.
     rule.pushed(&notice(None), seconds(10));
     assert_eq!(due(&mut rule, seconds(20)), Vec::<String>::new());
@@ -278,13 +263,13 @@ fn reason(rule: &Rule, streamer_id: &str) -> Option<PollingReason> {
 }
 
 #[test]
-fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
+fn pushes_count_as_not_arriving_after_starts_in_a_row_without_one() {
     let start = Instant::now();
     let seconds = |n| start + Duration::from_secs(n);
     let mut rule = subscribed(start);
     missed(&mut rule, "b", seconds(10));
     missed(&mut rule, "b", seconds(20));
-    assert!(rule.answers_offline("a", seconds(25)));
+    assert!(!rule.not_arriving());
 
     // Pushes for unmonitored or disabled accounts (including BIGO's companion
     // unnamed frame) must not reset missed_in_a_row.
@@ -296,28 +281,28 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
     );
 
     missed(&mut rule, "a", seconds(32));
-    assert!(!rule.answers_offline("a", seconds(35)));
+    assert!(rule.not_arriving());
 
-    // An unmonitored push pair while not_arriving keeps polling fallback active.
+    // An unmonitored push pair does not clear missed state.
     rule.pushed(&notice(None), seconds(36));
     rule.pushed(&notice(Some(999)), seconds(37));
-    assert!(!rule.answers_offline("a", seconds(37)));
+    assert!(rule.not_arriving());
 
-    // A push for a monitored streamer clears missed state and restores offline answers.
+    // A push for a monitored streamer clears missed state.
     rule.pushed(&notice(Some(2)), seconds(40));
-    assert!(rule.answers_offline("a", seconds(40)));
-    let t_after_push = seconds(40) + PENDING_LIMIT + SAFETY_CHECK;
+    assert!(!rule.not_arriving());
+    let t_after_push = seconds(40) + missed_push_window(DEFAULT_CHECK_INTERVAL);
     rule.checked("a", t_after_push, false, DEFAULT_CHECK_INTERVAL);
     rule.checked("b", t_after_push, false, DEFAULT_CHECK_INTERVAL);
     missed(&mut rule, "b", t_after_push + Duration::from_secs(10));
     missed(&mut rule, "b", t_after_push + Duration::from_secs(20));
     missed(&mut rule, "b", t_after_push + Duration::from_secs(30));
     assert!(
-        rule.answers_offline("a", t_after_push + Duration::from_secs(35)),
+        !rule.not_arriving(),
         "one streamer that keeps resuming does not trip it"
     );
     missed(&mut rule, "a", t_after_push + Duration::from_secs(40));
-    assert!(!rule.answers_offline("a", t_after_push + Duration::from_secs(45)));
+    assert!(rule.not_arriving());
     assert_eq!(
         reason(&rule, "a"),
         Some(PollingReason::NotificationsNotArriving)
@@ -338,7 +323,7 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
     let t_checked = t_reconnect + Duration::from_secs(10);
     rule.checked("a", t_checked, false, DEFAULT_CHECK_INTERVAL);
     rule.checked("b", t_checked, false, DEFAULT_CHECK_INTERVAL);
-    assert!(!rule.answers_offline("a", t_checked), "reconnected");
+    assert!(rule.not_arriving(), "reconnected");
     assert!(
         rule.checked(
             "b",
@@ -346,7 +331,7 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
             true,
             DEFAULT_CHECK_INTERVAL
         ),
-        "real polls still find missed pushes"
+        "checks still find missed pushes"
     );
     rule.checked(
         "b",
@@ -374,69 +359,32 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
         DEFAULT_CHECK_INTERVAL
     ));
     assert!(!rule.not_arriving());
-    assert!(rule.answers_offline("a", t_generic_live + PAIR_WINDOW + PENDING_LIMIT));
     assert_eq!(reason(&rule, "a"), None);
 }
 
 #[test]
-fn slower_check_interval_scales_missed_push_window_without_shortening_safety_check() {
+fn a_pushed_start_found_by_the_next_routine_check_is_no_missed_push() {
     let start = Instant::now();
-    let mut rule = subscribed(start);
-
-    // A slow 30-minute check interval scales the missed-push window up so a
-    // pushed start that lagged past PENDING_LIMIT and is caught on the next
-    // 30-minute check does not falsely count as a missed push.
-    let slow_interval = Duration::from_secs(30 * 60);
     let push = start + Duration::from_secs(10);
-    rule.pushed(&notice(Some(1)), push);
-    assert!(
-        !rule.checked("a", push + slow_interval, true, slow_interval),
-        "within PENDING_LIMIT + 30 min check interval"
-    );
-    rule.checked(
-        "a",
-        push + slow_interval + Duration::from_secs(1),
-        false,
-        slow_interval,
-    );
-    assert!(
-        rule.checked(
-            "a",
-            push + PENDING_LIMIT + slow_interval,
-            true,
-            slow_interval
-        ),
-        "past PENDING_LIMIT + 30 min check interval counts as missed"
-    );
+    for interval in [Duration::from_secs(30), Duration::from_secs(30 * 60)] {
+        // The profile API read the pushed start offline until PENDING_LIMIT,
+        // and the next check came an interval later.
+        let window_end = push + PENDING_LIMIT + interval;
+        let last_inside = window_end - Duration::from_secs(1);
+        let mut rule = subscribed(start);
+        rule.pushed(&notice(Some(1)), push);
+        assert!(
+            !rule.checked("a", last_inside, true, interval),
+            "{interval:?}: the push was this start's"
+        );
 
-    // A faster check interval never shrinks the window below SAFETY_CHECK.
-    let fast_interval = Duration::from_secs(30);
-    let mut fast_rule = subscribed(start);
-    fast_rule.pushed(&notice(Some(1)), push);
-    assert!(
-        !fast_rule.checked(
-            "a",
-            push + PENDING_LIMIT + Duration::from_secs(60),
-            true,
-            fast_interval,
-        ),
-        "fast check interval keeps the 10-minute safety floor"
-    );
-    fast_rule.checked(
-        "a",
-        push + PENDING_LIMIT + Duration::from_secs(61),
-        false,
-        fast_interval,
-    );
-    assert!(
-        fast_rule.checked(
-            "a",
-            push + PENDING_LIMIT + SAFETY_CHECK,
-            true,
-            fast_interval,
-        ),
-        "past PENDING_LIMIT + SAFETY_CHECK counts as missed"
-    );
+        let mut rule = subscribed(start);
+        rule.pushed(&notice(Some(1)), push);
+        assert!(
+            rule.checked("a", window_end, true, interval),
+            "{interval:?}: too late to be this start's push"
+        );
+    }
 }
 
 #[test]
@@ -583,9 +531,9 @@ fn avatar_pairing_bigo_id_matching_and_metadata_updates() {
         rule.checked(id, start, false, DEFAULT_CHECK_INTERVAL);
     }
 
-    // Updating only avatar_key preserves check history and keeps offline answers active.
+    // Updating only avatar_key preserves check history.
     rule.set_streamers(members("esx.bigo.sg/a_v2.jpg"));
-    assert!(rule.answers_offline("a", seconds(1)));
+    missed(&mut rule, "a", seconds(1));
 
     // Simultaneous go-live: a's avatar-only push arrives, then b's named push
     // with b's avatar arrives. b's push must not swallow a's hint; after
@@ -619,7 +567,6 @@ fn avatar_pairing_bigo_id_matching_and_metadata_updates() {
     rule.checked("b", seconds(11), true, DEFAULT_CHECK_INTERVAL);
     assert_eq!(due(&mut rule, seconds(10) + PAIR_WINDOW), ["a"]);
     rule.checked("a", seconds(10) + PAIR_WINDOW, true, DEFAULT_CHECK_INTERVAL);
-    assert!(rule.answers_offline("c", seconds(10) + PAIR_WINDOW));
 
     // Paired reverse order: c's named push via bigo_id (case-insensitive)
     // followed by c's avatar-only push pairs cleanly without waking anyone else.

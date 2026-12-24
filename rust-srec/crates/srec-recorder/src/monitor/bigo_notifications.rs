@@ -7,21 +7,18 @@
 //! credential profile chosen as its `notification_account`,
 //! [`BigoNotifications`] keeps that connection open and follows every
 //! monitored Bigo streamer whose numeric account id (uid) an individual check
-//! has stored. Then:
+//! has stored. A push makes `ActorRegistry` check the streamer at once,
+//! and again at the [`RECHECKS`] offsets while the profile API may still read
+//! it offline.
 //!
-//! - a push makes `ActorRegistry` check the streamer at once, and again at the
-//!   [`RECHECKS`] offsets while the profile API may still read it offline;
-//! - the monitor's batch gate answers a routine offline poll without a request
-//!   ([`BigoNotifications::answers_offline`]) while the streamer is subscribed
-//!   on the current connection and its latest real check, within
-//!   [`SAFETY_CHECK`], found it offline.
+//! Pushes only add checks. BIGO leaves out the push for many starts, even on
+//! a working connection, and never pushes stream ends, so every streamer is
+//! also polled at its own check interval, whatever the listener's state.
 //!
-//! Stream ends are not pushed, so they still come from checks. While the
-//! connection is down nothing is answered offline, and every streamer is
-//! polled as without the setting. The same holds while BIGO connects and
-//! confirms the subscriptions but sends no pushes: after
-//! [`NOT_ARRIVING_AFTER`] starts in a row that real checks found without a
-//! push, polls are real until a push attributed to a monitored streamer arrives.
+//! BIGO can also confirm the subscriptions but send no pushes at all: after
+//! [`NOT_ARRIVING_AFTER`] starts in a row that checks found without a push,
+//! streamers are reported as polled until a push attributed to a monitored
+//! streamer arrives.
 //!
 //! The notification channels hear once when pushes stop arriving and once
 //! when the listener stays disconnected for [`DOWN_ALERT_AFTER`], and once
@@ -71,22 +68,14 @@ use srec_sqlite::repositories::streamer::SqlxStreamerRepository;
 /// The `platform_name` of the Bigo platform row.
 const PLATFORM: &str = "bigo";
 
-/// The longest a streamer goes without a real check while its offline polls
-/// are answered from notifications. BIGO may delay or drop a notice; this
-/// bounds how late such a start is noticed.
-const SAFETY_CHECK: Duration = Duration::from_secs(10 * 60);
-
 /// Missed-push attribution window for a streamer whose resolved check interval
 /// is `check_interval`.
 ///
-/// The profile API can read a pushed start offline through every real check of
-/// [`PENDING_LIMIT`], and routine polls are then answered offline until at
-/// least [`SAFETY_CHECK`] (or the streamer's own check interval when slower
-/// than [`SAFETY_CHECK`]). Scaling the window up with slower intervals keeps
-/// a pushed start caught by the next routine check from falsely counting as a
-/// missed push.
+/// The profile API can read a pushed start offline for up to
+/// [`PENDING_LIMIT`], and the routine check that then finds it live can come a
+/// whole check interval later. A start found within both is the pushed one.
 fn missed_push_window(check_interval: Duration) -> Duration {
-    PENDING_LIMIT.saturating_add(SAFETY_CHECK.max(check_interval))
+    PENDING_LIMIT.saturating_add(check_interval)
 }
 
 /// Offsets after a push at which the streamer is checked. The profile API can
@@ -100,8 +89,9 @@ const RECHECKS: [Duration; 5] = [
     Duration::from_secs(60),
 ];
 
-/// How long a push keeps the streamer's polls real unless a check reads it
-/// live first.
+/// How long the profile API may keep reading a pushed start offline. Until
+/// then, or until a check reads the streamer live, a nameless push does not
+/// wake the streamer again.
 const PENDING_LIMIT: Duration = Duration::from_secs(2 * 60);
 
 /// BIGO announces a start with a push that names no streamer and, in the same
@@ -155,7 +145,7 @@ const STABLE_CONNECTION: Duration = Duration::from_secs(60);
 /// new login included, or a manual reconnect retries at once.
 const SLOW_RETRY: Duration = Duration::from_secs(15 * 60);
 
-/// Starts in a row that real checks found on subscribed streamers without a
+/// Starts in a row that checks found on subscribed streamers without a
 /// push, after which pushes count as not arriving. BIGO may drop a single
 /// notice; several in a row with none in between mean the account receives
 /// none, usually because it is also signed in to the BIGO app or its live
@@ -198,9 +188,9 @@ pub enum MonitoringMethod {
     Polling,
 }
 
-/// Why a Bigo streamer is polled. The first five also say why the listener is
-/// not connected; `NotificationsNotArriving` why a connected one's streamers
-/// are polled.
+/// Why a Bigo streamer relies on polling alone. The first five also say why
+/// the listener is not connected; `NotificationsNotArriving` applies while it
+/// is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PollingReason {
@@ -228,7 +218,7 @@ pub enum PollingReason {
     /// shortly.
     FollowRefused,
     /// BIGO confirmed the subscription but sent no push for the latest
-    /// starts that checks found; polls are real until a push arrives.
+    /// starts that checks found, and none has arrived since.
     NotificationsNotArriving,
 }
 
@@ -493,14 +483,6 @@ impl RoomLookup for BigoNotifications {
 }
 
 impl BigoNotifications {
-    /// Whether a routine offline poll of the streamer can be answered without
-    /// a request.
-    pub(crate) fn answers_offline(&self, streamer_id: &str) -> bool {
-        self.rule
-            .lock()
-            .answers_offline(streamer_id, Instant::now())
-    }
-
     /// Records a successful individual check that started at `started`.
     pub(crate) fn checked(
         &self,
@@ -525,7 +507,7 @@ impl BigoNotifications {
             warn!(
                 streamer_id,
                 missed = NOT_ARRIVING_AFTER,
-                "BIGO sent no live notification for the latest Bigo stream starts, so Bigo streamers are polled until one arrives; check that the notification account is not signed in to the BIGO app and that its live notifications are on"
+                "BIGO sent no live notification for the latest Bigo stream starts, so stream starts are noticed only by routine checks until one arrives; check that the notification account is not signed in to the BIGO app and that its live notifications are on"
             );
             self.alert(RuntimeAlert::BigoNotificationsFailing {
                 problem: BigoNotificationProblem::NotArriving,
@@ -1354,8 +1336,8 @@ enum Ended {
 }
 
 /// Held by both tasks. When either ends, on shutdown or by a panic, it stops
-/// the other and drops the connection's subscriptions, so every streamer is
-/// polled rather than answered from a connection no task runs any more.
+/// the other and drops the connection's subscriptions, so no streamer is
+/// reported as subscribed on a connection no task runs any more.
 #[derive(Clone)]
 struct Stop {
     notifications: Arc<BigoNotifications>,

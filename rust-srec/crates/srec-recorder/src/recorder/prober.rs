@@ -673,12 +673,6 @@ impl RecorderProber {
         {
             return BatchAnswer::default();
         }
-        if platform.eq_ignore_ascii_case("bigo") {
-            return BatchAnswer {
-                offline: self.bigo_notifications.answers_offline(&streamer.id),
-                live_hint: None,
-            };
-        }
         let Some(probe) = batch_probe_for_url(&streamer.url) else {
             return BatchAnswer::default();
         };

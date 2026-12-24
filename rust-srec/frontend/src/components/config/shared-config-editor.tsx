@@ -127,8 +127,6 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
   streamerId?: string;
   /** Configuration layer being edited; shows precedence context in the Pipeline tab. */
   pipelineScope?: PipelineScopeKind;
-  /** Optional contextual notice shown inside the Monitoring card. */
-  monitoringNotice?: ReactNode;
   /**
    * When provided, renders a hero `SettingsCard` with the tabs docked in its
    * footer (matching Global Settings) instead of a standalone floating tab bar.
@@ -217,7 +215,6 @@ export function SharedConfigEditor<T extends FieldValues>({
   pipelineStage,
   streamerId,
   pipelineScope,
-  monitoringNotice,
   heroHeader,
 }: SharedConfigEditorProps<T>) {
   // Held here because the tab content remounts on re-entry: once shown, a linked stage is not
@@ -541,7 +538,6 @@ export function SharedConfigEditor<T extends FieldValues>({
                   basePath={
                     paths.monitoring === '' ? undefined : paths.monitoring
                   }
-                  notice={monitoringNotice}
                 />
               )}
             </motion.div>

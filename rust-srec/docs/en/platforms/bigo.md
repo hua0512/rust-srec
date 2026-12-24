@@ -20,7 +20,7 @@ Examples:
 Bigo has no request that reports many rooms at once. Instead, rust-srec can listen for BIGO's own live notifications, the alerts the BIGO app shows when a followed streamer starts streaming. This is the recommended way to monitor Bigo streamers:
 
 - When a streamer goes live, BIGO notifies rust-srec and the streamer is checked at once. BIGO's public profile can take a moment to show the new stream, so the streamer is checked again a few times over the next minute.
-- Routine checks of offline streamers are answered without a request of their own. A full check still runs at least every 10 minutes (or at the configured **Streamer Check** interval when longer), in case BIGO misses a notification, and the first check after each connection to BIGO is a full one. **Streamer Check** also governs fallback polling and streamers with **Batch Detection** turned off.
+- BIGO does not send a notification for every stream, so every streamer is also checked at its **Streamer Check** interval. A start that BIGO did not notify is noticed up to one interval late.
 - Stream ends are not notified. They are noticed by the usual checks, as without notifications.
 
 ### Requirements
@@ -38,17 +38,17 @@ Bigo has no request that reports many rooms at once. Instead, rust-srec can list
 
 The same section shows whether rust-srec is connected, how many streamers BIGO has confirmed, and the last error. It also counts streams that checks found started without a notification; if that count grows, turn on live notifications in the account's BIGO settings. Each Bigo streamer card shows how the streamer is monitored: **Notifications**, or **Polling · inconsistent** with the reason in its tooltip. A newly added streamer starts on polling: its BIGO account is learned by its first check, and BIGO then has to confirm the follow. If BIGO refuses the follow or does not answer, rust-srec asks again after 30 seconds, waiting longer after each failure, up to 5 minutes.
 
-If checks find 3 stream starts in a row that BIGO did not notify, rust-srec stops relying on notifications: every Bigo streamer is polled until BIGO sends a notification again, and the streamers page, the streamer cards and this section say so. This usually means the account is also signed in to the BIGO app, or its live notifications are off in its BIGO settings.
+If checks find 3 stream starts in a row that BIGO did not notify, rust-srec treats notifications as not arriving: until BIGO sends one again, stream starts are noticed only by the checks at every interval, and the streamers page, the streamer cards and this section say so. This usually means the account is also signed in to the BIGO app, or its live notifications are off in its BIGO settings.
 
-While rust-srec is not connected to BIGO, every Bigo streamer is polled as without notifications. rust-srec reconnects after 2 seconds, waiting longer after each failure, up to 30 seconds. If BIGO reports the account as signed out, rust-srec refreshes its login. If the login has expired, the account is marked as needing a new login, like any account that needs attention, and notifications wait until it is signed in again. If BIGO still reports the account as signed out after a refresh, notifications are tried again every 15 minutes. If BIGO refuses the login, which usually follows a change of your network or proxy address, or the account being signed in elsewhere, such as in the BIGO app, rust-srec waits as after a failure but up to 5 minutes. Any change to the account or its proxy tries again at once, and so does **Reconnect now** in the status above while rust-srec waits to try again. If rust-srec stays disconnected for more than 5 minutes, the streamers page shows a warning.
+While rust-srec is not connected to BIGO, Bigo streamers are checked only at their check interval, as without notifications. rust-srec reconnects after 2 seconds, waiting longer after each failure, up to 30 seconds. If BIGO reports the account as signed out, rust-srec refreshes its login. If the login has expired, the account is marked as needing a new login, like any account that needs attention, and notifications wait until it is signed in again. If BIGO still reports the account as signed out after a refresh, notifications are tried again every 15 minutes. If BIGO refuses the login, which usually follows a change of your network or proxy address, or the account being signed in elsewhere, such as in the BIGO app, rust-srec waits as after a failure but up to 5 minutes. Any change to the account or its proxy tries again at once, and so does **Reconnect now** in the status above while rust-srec waits to try again. If rust-srec stays disconnected for more than 5 minutes, the streamers page shows a warning.
 
 [Notification channels](../concepts/notifications.md) can subscribe to *Bigo live notifications failing*, sent once when BIGO stops sending notifications or rust-srec has been disconnected for more than 5 minutes, and *Bigo live notifications restored*, sent when notifications start arriving again or the connection is restored.
 
-A template's platform override or a streamer's **Platform options** tab can turn **Batch Detection** off: those streamers are then polled and not followed. Turning it on there has no effect while it is off for the platform.
+A template's platform override or a streamer's **Platform options** tab can turn **Batch Detection** off: those streamers are then only polled and not followed. Turning it on there has no effect while it is off for the platform.
 
 ### Polling
 
-Without notifications, each Bigo streamer is checked at every check interval. Polling is inconsistent: a stream start is noticed up to one check interval late, so short streams can be missed.
+Without notifications, each Bigo streamer is checked only at every check interval. Polling is inconsistent: a stream start is noticed up to one check interval late, so short streams can be missed.
 
 ## Recording {#recording}
 

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import {
   FormControl,
   FormDescription,
@@ -26,8 +25,6 @@ import { onNumberInputChange } from '@/lib/number-input';
 interface MonitoringCheckCardProps<TFieldValues extends FieldValues> {
   form: UseFormReturn<TFieldValues>;
   basePath?: string;
-  /** Optional contextual notice shown beneath the monitoring fields. */
-  notice?: ReactNode;
 }
 
 const msToSeconds = (value: unknown): number | null =>
@@ -42,7 +39,6 @@ const secondsToMs = (value: number | null): number | null =>
 function MonitoringCheckCardImpl<TFieldValues extends FieldValues>({
   form,
   basePath,
-  notice,
 }: MonitoringCheckCardProps<TFieldValues>) {
   const { i18n } = useLingui();
   const inheritedPlaceholder = i18n._(msg`Inherited`);
@@ -141,7 +137,6 @@ function MonitoringCheckCardImpl<TFieldValues extends FieldValues>({
           )}
         />
       </div>
-      {notice}
     </SettingsCard>
   );
 }
