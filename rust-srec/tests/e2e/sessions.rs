@@ -407,10 +407,16 @@ async fn media_content_is_served_with_a_query_token_and_as_an_attachment() {
     let bad_header = fetch(&with_token, Some("Bearer not-a-token")).await;
     assert_eq!(bad_header.status(), StatusCode::UNAUTHORIZED);
 
-    for id in ["vanished", "no-such-output"] {
-        let response = fetch(&format!("/api/media/{id}/content?token={token}"), None).await;
-        let response = TestApp::read(response).await;
-        response.assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
+    // The converted form of a recording has the same checks as the file.
+    for resource in ["content", "h264/playlist.m3u8", "h264/segments/0"] {
+        let path = format!("/api/media/download/{resource}");
+        let response = fetch(&path, None).await;
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{resource}");
+        for id in ["vanished", "no-such-output"] {
+            let path = format!("/api/media/{id}/{resource}?token={token}");
+            let response = TestApp::read(fetch(&path, None).await).await;
+            response.assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
+        }
     }
 
     app.shutdown().await;

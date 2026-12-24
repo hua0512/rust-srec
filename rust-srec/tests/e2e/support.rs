@@ -102,9 +102,9 @@ const SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_secs(20);
 /// Settings the backend reads from the environment that change what the
 /// scenarios assert: token lifetimes, the password and lockout rules, the JWT
 /// claims tests decode, whether Web Push is configured, the locale of the
-/// messages some tests pin, and the browser origins an app without
-/// authentication allows.
-const DEFAULT_ONLY_ENV: [&str; 15] = [
+/// messages some tests pin, the browser origins an app without
+/// authentication allows, and the ffmpeg that converts for playback.
+const DEFAULT_ONLY_ENV: [&str; 16] = [
     "ACCESS_TOKEN_EXPIRATION_SECS",
     "REFRESH_TOKEN_EXPIRATION_SECS",
     "REFRESH_TOKEN_REUSE_GRACE_SECS",
@@ -120,6 +120,7 @@ const DEFAULT_ONLY_ENV: [&str; 15] = [
     "RUST_SREC_LOCALE",
     "RUST_SREC_PUBLIC_URL",
     "API_CORS_ORIGINS",
+    "PLAYBACK_FFMPEG_PATH",
 ];
 
 const PROXY_ENV: [&str; 6] = [

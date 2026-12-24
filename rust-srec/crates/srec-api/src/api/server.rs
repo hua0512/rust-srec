@@ -204,6 +204,9 @@ pub struct AppState {
     /// Lazy single-flight cache for `GET /api/tools/ffmpeg/capabilities`.
     pub(crate) ffmpeg_capabilities_cache:
         Arc<tokio::sync::Mutex<Option<srec_processors::FfmpegCapabilities>>>,
+    /// Converts HEVC video for players that cannot decode it. Its conversions
+    /// end with `cancel_token`.
+    pub(crate) hevc_converter: srec_processors::hevc_playback::HevcConverter,
 }
 
 impl AppState {
@@ -217,13 +220,17 @@ impl AppState {
         services.upload_status_broadcaster.set_encoder(
             routes::downloads::upload_status_ws_encoder(services.streamer_manager.clone()),
         );
+        let cancel_token = CancellationToken::new();
         Self {
             start_time: Instant::now(),
             auth_service: None,
             web_push_service: None,
             state_dir: None,
             services: Arc::new(services),
-            cancel_token: CancellationToken::new(),
+            hevc_converter: srec_processors::hevc_playback::HevcConverter::from_env(
+                cancel_token.clone(),
+            ),
+            cancel_token,
             unauthenticated_cors_origins: cors::allowed_origins_from_env(),
             ffmpeg_capabilities_cache: Arc::new(tokio::sync::Mutex::new(None)),
         }

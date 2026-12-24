@@ -52,4 +52,5 @@ mod stream_proxy;
 mod streamers;
 mod telegram;
 mod tools_engines;
+mod tools_playback;
 mod tools_processors;

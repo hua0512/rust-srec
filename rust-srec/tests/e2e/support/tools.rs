@@ -101,6 +101,28 @@ pub fn codecs(probe: &Value) -> Vec<&str> {
         .collect()
 }
 
+/// When the packets of `stream`, such as `v:0`, in the file at `path` are
+/// presented, in seconds and in order.
+pub async fn packet_times(path: &str, stream: &str) -> Vec<f64> {
+    let entries = "packet=pts_time";
+    let args = [
+        "-v",
+        "error",
+        "-select_streams",
+        stream,
+        "-show_entries",
+        entries,
+    ];
+    let stdout = run("ffprobe", &[&args[..], &["-of", "csv=p=0", path]].concat()).await;
+    let stdout = String::from_utf8(stdout).expect("ffprobe prints UTF-8");
+    let mut times: Vec<f64> = stdout
+        .split_whitespace()
+        .map(|line| line.trim_end_matches(',').parse().expect("packet time"))
+        .collect();
+    times.sort_by(f64::total_cmp);
+    times
+}
+
 /// The container duration of a [`probe`] result, in seconds.
 pub fn duration_secs(probe: &Value) -> f64 {
     probe["format"]["duration"]

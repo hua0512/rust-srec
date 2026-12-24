@@ -10,7 +10,8 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::support::fake_danmu::FakeDanmu;
 use crate::support::{
-    FakePlatform, FlvLoop, Response, Seed, Socket, TestApp, WAIT, eventually, id_of, with_query,
+    FakePlatform, FlvLoop, Response, Seed, Socket, TestApp, WAIT, eventually, id_of, sorted_keys,
+    with_query,
 };
 
 /// The caching and referrer headers every parse answer carries.
@@ -324,8 +325,13 @@ async fn upload_tools_validate_requests_report_missing_binary_and_block_read_onl
 
     // FFmpeg capability discovery probes the local binary, so read-only keys
     // are refused while full-access callers receive and reuse the cached probe.
-    let refused = app.get("/api/tools/ffmpeg/capabilities", &read_only).await;
-    refused.assert_error(StatusCode::FORBIDDEN, "API_KEY_READ_ONLY");
+    for path in [
+        "/api/tools/ffmpeg/capabilities",
+        "/api/tools/ffmpeg/playback",
+    ] {
+        let refused = app.get(path, &read_only).await;
+        refused.assert_error(StatusCode::FORBIDDEN, "API_KEY_READ_ONLY");
+    }
 
     let caps = app
         .get("/api/tools/ffmpeg/capabilities", &token)
@@ -347,6 +353,20 @@ async fn upload_tools_validate_requests_report_missing_binary_and_block_read_onl
         .await
         .expect_status(StatusCode::OK);
     assert_eq!(cached_caps.body, caps.body);
+
+    // Either HEVC video can be converted for playback, or the player is told
+    // what is missing.
+    let playback = app.get_ok("/api/tools/ffmpeg/playback", &token).await;
+    assert_eq!(
+        sorted_keys(&playback),
+        ["encoder", "flv_unavailable", "unavailable", "version"]
+    );
+    if playback["encoder"].is_null() {
+        assert!(playback["unavailable"]["reason"].is_string(), "{playback}");
+        assert_eq!(playback["flv_unavailable"], playback["unavailable"]);
+    } else {
+        assert!(playback["unavailable"].is_null(), "{playback}");
+    }
 
     app.shutdown().await;
 }

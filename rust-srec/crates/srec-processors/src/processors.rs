@@ -10,7 +10,7 @@ mod copy_move;
 mod danmaku_factory;
 mod delete;
 mod execute;
-mod hwaccel;
+pub(crate) mod hwaccel;
 mod inputs;
 mod media_driver;
 mod merge;

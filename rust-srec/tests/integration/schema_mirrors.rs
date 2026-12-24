@@ -23,6 +23,10 @@ const MIRRORED_FILES: &[(&str, &str)] = &[
     ("JobPhase", "crates/srec-core/src/domain/processor.rs"),
     ("Stage", "crates/srec-core/src/domain/processor.rs"),
     ("JobOutcome", "crates/srec-core/src/domain/processor.rs"),
+    (
+        "UnavailableReason",
+        "crates/srec-core/src/domain/credential.rs",
+    ),
 ];
 
 #[derive(Debug, PartialEq)]

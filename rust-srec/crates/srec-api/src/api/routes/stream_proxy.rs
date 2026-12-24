@@ -5,6 +5,7 @@
 //! `/api/stream-proxy` that can forward media requests with custom headers and Range
 //! support.
 
+mod convert;
 mod cookies;
 mod hls;
 mod managed;
@@ -17,12 +18,14 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::extract::{FromRef, Request, State};
-use axum::http::HeaderValue;
+use axum::http::{HeaderValue, StatusCode};
 use axum::response::Response;
 use axum::routing::get;
 use serde::Deserialize;
+use srec_processors::hevc_playback::HevcConverter;
 use tokio_util::sync::CancellationToken;
 
+use self::convert::convert_upstream;
 use self::cookies::PlaybackKey;
 pub use self::cookies::UpstreamCookies;
 use self::hls::{RelayAuth, RelayContext};
@@ -68,6 +71,7 @@ pub struct StreamProxyState {
     cookies: UpstreamCookies,
     /// Server shutdown token used to close continuous media streams during graceful shutdown.
     cancel_token: CancellationToken,
+    hevc_converter: HevcConverter,
 }
 
 impl FromRef<AppState> for StreamProxyState {
@@ -81,6 +85,7 @@ impl FromRef<AppState> for StreamProxyState {
             cors: state.cors_policy(),
             cookies: state.stream_proxy_cookies.clone(),
             cancel_token: state.cancel_token.clone(),
+            hevc_converter: state.hevc_converter.clone(),
         }
     }
 }
@@ -110,6 +115,8 @@ pub struct StreamProxyQuery {
     pub playback_handle: Option<String>,
     /// Index into the managed parse result's streams; selects whose headers apply.
     pub stream: Option<usize>,
+    /// Converts a live FLV stream on the way, for players that cannot decode it.
+    pub convert: Option<Conversion>,
     #[serde(rename = "_HLS_msn")]
     pub hls_msn: Option<u64>,
     #[serde(rename = "_HLS_part")]
@@ -119,6 +126,13 @@ pub struct StreamProxyQuery {
     /// Web BFF requests cookie-authenticated links without exposing its bearer token.
     #[serde(default)]
     pub web: bool,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+pub enum Conversion {
+    /// HEVC to H.264.
+    #[serde(rename = "h264")]
+    H264,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -221,7 +235,9 @@ pub async fn stream_proxy_get(
         upstream_headers.insert(name, value);
     }
 
-    if let Some(range) = headers_in.get(axum::http::header::RANGE)
+    // A conversion needs the stream from its start.
+    if query.convert.is_none()
+        && let Some(range) = headers_in.get(axum::http::header::RANGE)
         && let Ok(val) = range.to_str()
         && let Ok(value) = HeaderValue::from_str(val)
     {
@@ -256,6 +272,21 @@ pub async fn stream_proxy_get(
         Some(&cookies),
     )
     .await?;
+    if let Some(conversion) = query.convert {
+        let status = upstream.status();
+        if status.is_success() {
+            return convert_upstream(&state, headers_in, upstream, conversion).await;
+        }
+        // Players see only the status, and the others from 500 up are about
+        // the conversion.
+        if status.is_server_error() {
+            return Err(ApiError::new(
+                StatusCode::BAD_GATEWAY,
+                "PLAYBACK_UPSTREAM_UNAVAILABLE",
+                "Upstream media is unavailable",
+            ));
+        }
+    }
 
     relay_upstream(
         &state,

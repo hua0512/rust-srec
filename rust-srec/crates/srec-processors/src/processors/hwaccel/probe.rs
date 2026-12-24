@@ -146,7 +146,7 @@ pub async fn probe_ffmpeg_capabilities(ffmpeg_path: &str) -> FfmpegCapabilities 
     )
     .await
     {
-        Some(stdout) => parse_video_encoders(&stdout),
+        Some(stdout) => parse_video_codec_names(&stdout),
         None => HashSet::new(),
     };
 
@@ -222,6 +222,89 @@ pub async fn probe_ffmpeg_capabilities(ffmpeg_path: &str) -> FfmpegCapabilities 
         hardware_encoders,
         dri_devices,
     }
+}
+
+/// What an FFmpeg binary contains for converting HEVC to H.264.
+pub(crate) struct HevcToH264Support {
+    pub version: Option<String>,
+    /// Whether FFmpeg's own HEVC decoder is compiled in. The vendor decoders
+    /// (`hevc_qsv`, `hevc_cuvid`, ...) do not count: they depend on the GPU.
+    pub hevc_decoder: bool,
+    pub libx264: bool,
+    /// Hardware encoders worth trying, in canonical order.
+    pub hardware: Vec<H264HardwareCandidate>,
+}
+
+/// A hardware H.264 encoder that is compiled in and whose GPU stack seems to
+/// be present. Only a trial encode shows whether it works.
+pub(crate) struct H264HardwareCandidate {
+    pub encoder: &'static str,
+    /// Decode acceleration that runs on the same device.
+    pub hwaccel: &'static str,
+    /// Devices to try in order; `None` leaves the choice to FFmpeg.
+    pub devices: Vec<Option<String>>,
+}
+
+/// List what the FFmpeg at `ffmpeg_path` contains for converting HEVC to
+/// H.264, or `None` when it cannot be run.
+pub(crate) async fn list_hevc_to_h264_support(ffmpeg_path: &str) -> Option<HevcToH264Support> {
+    let version = run_capture_stdout(
+        ffmpeg_path,
+        &["-hide_banner", "-version"],
+        METADATA_PROBE_TIMEOUT,
+    )
+    .await?;
+    let (encoders, decoders) = tokio::join!(
+        run_capture_stdout(
+            ffmpeg_path,
+            &["-hide_banner", "-encoders"],
+            METADATA_PROBE_TIMEOUT,
+        ),
+        run_capture_stdout(
+            ffmpeg_path,
+            &["-hide_banner", "-decoders"],
+            METADATA_PROBE_TIMEOUT,
+        ),
+    );
+    let encoders = encoders.map_or_else(HashSet::new, |out| parse_video_codec_names(&out));
+    let decoders = decoders.map_or_else(HashSet::new, |out| parse_video_codec_names(&out));
+    let dri_devices = tokio::task::spawn_blocking(discover_accessible_dri_devices)
+        .await
+        .unwrap_or_default();
+
+    let hardware = KNOWN_HARDWARE_ENCODERS
+        .iter()
+        .filter(|(backend, encoder)| {
+            encoder.starts_with("h264_")
+                && encoders.contains(*encoder)
+                && backend_likely_present(*backend, &dri_devices)
+        })
+        .map(|&(backend, encoder)| H264HardwareCandidate {
+            encoder,
+            hwaccel: match backend {
+                // `-hwaccel qsv` replaces FFmpeg's HEVC decoder with
+                // `hevc_qsv`, which fails on streams the GPU cannot decode.
+                // These go through the native decoder, which continues in
+                // software.
+                HwBackend::Qsv if cfg!(windows) => "d3d11va",
+                HwBackend::Qsv => "vaapi",
+                backend => backend.hwaccel_name(),
+            },
+            devices: match backend {
+                HwBackend::Vaapi | HwBackend::Qsv if !dri_devices.is_empty() => {
+                    dri_devices.iter().cloned().map(Some).collect()
+                }
+                _ => vec![None],
+            },
+        })
+        .collect();
+
+    Some(HevcToH264Support {
+        version: parse_ffmpeg_version(&version),
+        hevc_decoder: decoders.contains("hevc"),
+        libx264: encoders.contains("libx264"),
+        hardware,
+    })
 }
 
 async fn run_capture_stdout(ffmpeg_path: &str, args: &[&str], timeout: Duration) -> Option<String> {
@@ -408,9 +491,10 @@ pub(crate) fn parse_ffmpeg_version(stdout: &str) -> Option<String> {
     (!token.is_empty()).then(|| token.to_string())
 }
 
-/// Parse compiled video encoder names from `ffmpeg -hide_banner -encoders`.
-pub(crate) fn parse_video_encoders(stdout: &str) -> HashSet<String> {
-    let mut encoders = HashSet::new();
+/// Parse compiled video codec names from `ffmpeg -hide_banner -encoders` or
+/// `-decoders`, which share one table format.
+pub(crate) fn parse_video_codec_names(stdout: &str) -> HashSet<String> {
+    let mut names = HashSet::new();
     let mut past_header = false;
 
     for line in stdout.lines() {
@@ -429,10 +513,10 @@ pub(crate) fn parse_video_encoders(stdout: &str) -> HashSet<String> {
             continue;
         };
         if flags.len() >= 6 && flags.starts_with('V') {
-            encoders.insert(name.to_ascii_lowercase());
+            names.insert(name.to_ascii_lowercase());
         }
     }
-    encoders
+    names
 }
 
 #[cfg(target_os = "linux")]
@@ -498,7 +582,7 @@ mod tests {
     }
 
     #[test]
-    fn parse_video_encoders_collects_only_video_entries_after_separator() {
+    fn parse_video_codec_names_collects_only_video_entries_after_separator() {
         let sample = "\
 Encoders:
  V..... = Video
@@ -510,7 +594,7 @@ Encoders:
  A....D aac                  AAC (Advanced Audio Coding)
  S..... ass                  ASS (Advanced SubStation Alpha) subtitle
 ";
-        let parsed = parse_video_encoders(sample);
+        let parsed = parse_video_codec_names(sample);
         assert!(parsed.contains("libx264"));
         assert!(parsed.contains("h264_nvenc"));
         assert!(parsed.contains("h264_vaapi"));
