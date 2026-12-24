@@ -54,6 +54,8 @@ A connection that stops responding without closing is noticed within 1 to 3 minu
 
 Chat files use Bilibili's danmu XML format, so players and converters made for Bilibili can open them. Super chats, gifts and Bilibili guard purchases (上舰) are saved as `<sc>`, `<gift>` and `<guard>`, the elements other Bilibili live recorders use.
 
+Opening a chat file from the session page lists its messages, gifts, guard purchases and super chats. Paid ones show their total in yuan, marked with `≈` when it is an [estimate](#gift-prices).
+
 New XML files filter invalid characters; existing files are not repaired automatically.
 
 ### Gift prices {#gift-prices}
@@ -73,6 +75,7 @@ With `price`, **Minimum Gift Price (CNY)** in **Chat to subtitles** works for gi
 | `bilibili_silver` (银瓜子) | `0` | Free, earned by watching |
 | `douyin_diamond` (抖币) | `100` | Douyin's rate, 10 per yuan |
 | `douyu_fin_cent` (0.01 鱼翅) | `10` | Douyu's rate, 1 fin (鱼翅) per yuan |
+| `huya_coin_cent` (0.01 虎牙币) | `10` | Huya's rate, 1 虎牙币 per yuan |
 | `redbook_coin` (薯币) | `100` | Redbook's rate, 10 per yuan |
 | `tiktok_coin` | `75` | Estimate, about US$0.01 each |
 | `bigo_diamond` | `140` | Estimate, about US$0.02 each |

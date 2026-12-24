@@ -2,6 +2,12 @@ import { SaxesParser, type SaxesTagPlain } from 'saxes';
 
 export type DanmuKind = 'chat' | 'gift' | 'superchat';
 
+export interface DanmuPrice {
+  yuan: number;
+  /** Converted from a currency that has no fixed rate to the yuan. */
+  estimated: boolean;
+}
+
 export interface DanmuComment {
   kind: DanmuKind;
   time: number;
@@ -13,10 +19,12 @@ export interface DanmuComment {
   rowId: string;
   username?: string;
   content: string;
+  /** What the sender paid. Missing when that is nothing or unknown. */
+  price?: DanmuPrice;
 }
 
 interface ActiveComment {
-  elementName: 'd' | 'gift' | 'sc';
+  elementName: 'd' | 'gift' | 'guard' | 'sc';
   comment: DanmuComment;
   captureText: boolean;
 }
@@ -71,15 +79,33 @@ function parseStandardComment(
   };
 }
 
+/** Currencies that the backend converts at an estimated rate. */
+const ESTIMATED_COINS = new Set([
+  'tiktok_coin',
+  'bigo_diamond',
+  'twitch_bit',
+  'soop_balloon',
+]);
+
+function toPrice(yuan: number, coin?: string): DanmuPrice | undefined {
+  if (!(yuan > 0)) return undefined;
+  return { yuan, estimated: coin !== undefined && ESTIMATED_COINS.has(coin) };
+}
+
+/** A `<gift>`, or a `<guard>`, which names its count differently. */
 function parseGift(
   attributes: Record<string, string>,
+  countAttribute: 'giftcount' | 'count',
   index: number,
 ): DanmuComment | null {
   const time = parseNumber(attributes.ts);
   if (time === null) return null;
 
   const giftName = attributes.giftname || 'Gift';
-  const giftCount = attributes.giftcount;
+  const giftCount = attributes[countAttribute];
+  // `price` is for one gift, in thousandths of a yuan.
+  const milliYuan =
+    (parseNumber(attributes.price) ?? 0) * (parseNumber(giftCount) ?? 1);
   return {
     kind: 'gift',
     time,
@@ -90,6 +116,7 @@ function parseGift(
     rowId: `gift-${index}`,
     username: attributes.user || undefined,
     content: giftCount ? `${giftName} x${giftCount}` : giftName,
+    price: toPrice(milliYuan / 1000, attributes.coin),
   };
 }
 
@@ -110,6 +137,8 @@ function parseSuperChat(
     rowId: `sc-${index}`,
     username: attributes.user || undefined,
     content: '',
+    // In yuan, unlike the `price` of a gift.
+    price: toPrice(parseNumber(attributes.price) ?? 0),
   };
 }
 
@@ -153,7 +182,9 @@ export class DanmuStreamParser {
       comment = parseStandardComment(tag.attributes);
       captureText = true;
     } else if (tag.name === 'gift') {
-      comment = parseGift(tag.attributes, this.elementIndex);
+      comment = parseGift(tag.attributes, 'giftcount', this.elementIndex);
+    } else if (tag.name === 'guard') {
+      comment = parseGift(tag.attributes, 'count', this.elementIndex);
     } else if (tag.name === 'sc') {
       comment = parseSuperChat(tag.attributes, this.elementIndex);
       captureText = true;

@@ -19,7 +19,9 @@ use tracing::debug;
 use crate::danmaku::websocket::{
     ConnectionInputs, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, cookie_header,
 };
-use crate::danmaku::{DanmakuError, DanmuItem, DanmuMessage, Result};
+use crate::danmaku::{
+    Coin, DanmakuError, DanmuHistory, DanmuItem, DanmuMessage, GiftValue, Result,
+};
 use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::huya::web::PROFILE_INFO_REGEX;
 
@@ -27,14 +29,19 @@ use super::URL_REGEX;
 use super::danmu_models::{HuyaSourceType, HuyaWsCmd, huya_uri};
 use super::tars::{
     GetLivingInfoRsp, HuyaUserId, LiveAppUAEx, LiveLaunchReq, LiveUserBase, MessageNotice,
-    WebSocketCommand, WsPushMessage, WsRegisterGroupReq, build_get_living_info_by_room_id_request,
-    build_get_living_info_request,
+    SendItemSubBroadcastPacket, WebSocketCommand, WsPushMessage, WsPushMessageV2,
+    WsRegisterGroupReq, build_get_living_info_by_room_id_request, build_get_living_info_request,
 };
 use crate::extractor::utils::capture_group_1_owned;
 
 /// Huya WebSocket server URL
 const HUYA_WS_URL: &str = "wss://cdnws.api.huya.com:443";
 const HUYA_BASE_URL: &str = "https://www.huya.com";
+
+/// Values of `MessageNotice::i_show_mode` that Huya's player shows as danmu: 0
+/// for everywhere and 2 for danmu only. 1 is for the chat panel only, such as
+/// who sent the most of a gift today.
+const DANMU_SHOW_MODES: [i32; 2] = [0, 2];
 
 /// Heartbeat interval in seconds
 const HEARTBEAT_INTERVAL_SECS: u64 = 60;
@@ -59,6 +66,7 @@ pub(crate) struct HuyaDanmuProtocol {
     base_url: std::borrow::Cow<'static, str>,
     /// The account's cookies, if any.
     cookies: Option<String>,
+    history: DanmuHistory,
     /// Presenter UID resolved from extras, room HTML page, or `getLivingInfo`
     presenter_uid: Option<i64>,
     /// Whether `RegisterGroupReq` has been sent for the current connection
@@ -71,6 +79,7 @@ impl HuyaDanmuProtocol {
             client: connection.client,
             base_url: std::borrow::Cow::Borrowed(HUYA_BASE_URL),
             cookies: connection.cookies,
+            history: connection.history,
             presenter_uid: connection
                 .extras
                 .get("presenter_uid")
@@ -226,7 +235,7 @@ impl HuyaDanmuProtocol {
     pub fn create_living_info_packet(presenter_uid: i64, ua: &str, device: &str) -> Result<Bytes> {
         let packet = build_get_living_info_request(presenter_uid, ua, device)
             .map_err(|e| DanmakuError::connection(format!("Failed to build packet: {}", e)))?;
-        Self::wrap_register_req(packet)
+        Self::wrap_wup_req(packet)
     }
 
     pub fn create_living_info_by_room_id_packet(
@@ -236,12 +245,12 @@ impl HuyaDanmuProtocol {
     ) -> Result<Bytes> {
         let packet = build_get_living_info_by_room_id_request(room_id, ua, device)
             .map_err(|e| DanmakuError::connection(format!("Failed to build packet: {}", e)))?;
-        Self::wrap_register_req(packet)
+        Self::wrap_wup_req(packet)
     }
 
-    fn wrap_register_req(packet: Bytes) -> Result<Bytes> {
+    fn wrap_wup_req(packet: Bytes) -> Result<Bytes> {
         let req = WebSocketCommand::new(
-            HuyaWsCmd::RegisterReq as i32,
+            HuyaWsCmd::WupReq as i32,
             packet,
             0,
             String::new(),
@@ -288,7 +297,7 @@ impl HuyaDanmuProtocol {
             })?
             .freeze();
 
-        Self::wrap_register_req(encoded)
+        Self::wrap_wup_req(encoded)
     }
 
     pub fn create_create_join_group_packet(presenter_uid: i64) -> Result<Bytes> {
@@ -368,23 +377,18 @@ impl HuyaDanmuProtocol {
 
         let cmd_type = socket_cmd.cmd_type();
         match cmd_type {
-            // HeartbeatRsp (2) - just acknowledge
-            2 => {
-                debug!("Received heartbeat response");
-                Ok(DanmuProtocolOutput::default())
-            }
-            // RegisterRsp (4) - handle getLivingInfo (presenter_uid discovery) and doLaunch
+            // WupRsp (4) - handle getLivingInfo (presenter_uid discovery) and doLaunch
             4 => {
                 let inner_data = socket_cmd.data().clone();
                 if inner_data.is_empty() {
-                    debug!("Received empty RegisterRsp");
+                    debug!("Received empty WupRsp");
                     return Ok(DanmuProtocolOutput::default());
                 }
 
                 let message = match decode_response_zero_copy(inner_data) {
                     Ok(msg) => msg,
                     Err(e) => {
-                        debug!("Failed to decode RegisterRsp inner message: {}", e);
+                        debug!("Failed to decode WupRsp inner message: {}", e);
                         return Ok(DanmuProtocolOutput::default());
                     }
                 };
@@ -417,71 +421,43 @@ impl HuyaDanmuProtocol {
                         Ok(DanmuProtocolOutput::outbound(outbound))
                     }
                     other => {
-                        debug!("Received RegisterRsp with func_name: {}", other);
+                        debug!("Received WupRsp with func_name: {}", other);
                         Ok(DanmuProtocolOutput::default())
                     }
                 }
             }
-            // WupRsp (7) - Push messages in WsPushMessage format
+            // MsgPushReq (7) - one push message
             7 => {
-                let inner_data = socket_cmd.data().clone();
-                if inner_data.is_empty() {
-                    return Ok(DanmuProtocolOutput::default());
-                }
-
-                let push_msg_val = match decode_tars_struct(inner_data) {
-                    Ok(v) => v,
-                    Err(e) => {
-                        debug!("Failed to decode WsPushMessage TARS: {}", e);
-                        return Ok(DanmuProtocolOutput::default());
+                let push =
+                    decode_tars_struct(socket_cmd.data().clone()).and_then(WsPushMessage::try_from);
+                match push {
+                    Ok(push) => {
+                        let item = self.parse_push(push.i_uri, push.s_msg, push.l_msg_id);
+                        Ok(Vec::from_iter(item).into())
                     }
-                };
-
-                match WsPushMessage::try_from(push_msg_val) {
-                    Ok(push_msg) => {
-                        // we only want 1400 uri (danmu messages)
-                        if push_msg.i_uri != huya_uri::MESSAGE_NOTICE as i64 {
-                            return Ok(DanmuProtocolOutput::default());
-                        }
-
-                        // Parse the inner s_msg data as MessageNotice
-                        if !push_msg.s_msg.is_empty() {
-                            let notice_val = match decode_tars_struct(push_msg.s_msg) {
-                                Ok(v) => v,
-                                Err(e) => {
-                                    debug!("Failed to decode MessageNotice TARS: {}", e);
-                                    return Ok(DanmuProtocolOutput::default());
-                                }
-                            };
-
-                            match MessageNotice::try_from(notice_val) {
-                                Ok(danmu_content) => {
-                                    let username = &danmu_content.t_user_info.s_nick_name;
-                                    let content = &danmu_content.s_content;
-                                    let color = danmu_content.t_bullet_format.i_color;
-
-                                    if !content.is_empty() {
-                                        let mut danmu = DanmuMessage::chat(
-                                            push_msg.l_msg_id.to_string(),
-                                            danmu_content.t_user_info.l_uid.to_string(),
-                                            username.clone(),
-                                            content.clone(),
-                                        );
-                                        if let Some(color) = bullet_color(color) {
-                                            danmu = danmu.with_color(color);
-                                        }
-                                        return Ok(vec![DanmuItem::Message(danmu)].into());
-                                    }
-                                }
-                                Err(e) => {
-                                    debug!("Failed to convert to MessageNotice: {}", e);
-                                }
-                            }
-                        }
+                    Err(e) => {
+                        debug!("Failed to decode WsPushMessage: {}", e);
                         Ok(DanmuProtocolOutput::default())
                     }
+                }
+            }
+            // MsgPushReqV2 (22) - several push messages
+            22 => {
+                let push = decode_tars_struct(socket_cmd.data().clone())
+                    .and_then(WsPushMessageV2::try_from);
+                match push {
+                    Ok(push) => {
+                        let items: Vec<_> = push
+                            .v_msg_item
+                            .into_iter()
+                            .filter_map(|item| {
+                                self.parse_push(item.i_uri, item.s_msg, item.l_msg_id)
+                            })
+                            .collect();
+                        Ok(items.into())
+                    }
                     Err(e) => {
-                        debug!("Failed to convert to WsPushMessage: {}", e);
+                        debug!("Failed to decode WsPushMessageV2: {}", e);
                         Ok(DanmuProtocolOutput::default())
                     }
                 }
@@ -495,6 +471,84 @@ impl HuyaDanmuProtocol {
             _ => Ok(DanmuProtocolOutput::default()),
         }
     }
+
+    /// Parse a push message, `None` for one that is neither chat nor a gift.
+    fn parse_push(&self, uri: i64, payload: Bytes, msg_id: i64) -> Option<DanmuItem> {
+        let message = match uri {
+            huya_uri::MESSAGE_NOTICE => decode_tars_struct(payload)
+                .and_then(MessageNotice::try_from)
+                .map(|notice| chat_message(notice, msg_id)),
+            huya_uri::SEND_ITEM => decode_tars_struct(payload)
+                .and_then(SendItemSubBroadcastPacket::try_from)
+                .map(|gift| self.gift_message(gift, msg_id)),
+            _ => return None,
+        };
+        match message {
+            Ok(message) => message.map(DanmuItem::Message),
+            Err(e) => {
+                debug!(uri, "Failed to decode push message: {}", e);
+                None
+            }
+        }
+    }
+
+    /// Each message of a combo has its step number. Huya leaves some steps out
+    /// and sends some in the wrong order, so record what the total grew by. Its
+    /// website identifies a combo by the same three values.
+    fn gift_message(&self, gift: SendItemSubBroadcastPacket, msg_id: i64) -> Option<DanmuMessage> {
+        let sent = u32::try_from(gift.i_item_count).ok()?;
+        let count = if gift.l_combo_seq_id == 0 {
+            sent
+        } else {
+            let steps = u32::try_from(gift.i_item_group).ok()?;
+            let combo = format!(
+                "{}-{}-{}",
+                gift.l_sender_uid, gift.i_item_type, gift.l_combo_seq_id
+            );
+            self.history
+                .advance_named_combo(&combo, sent.saturating_mul(steps))
+        };
+        if count == 0 {
+            return None;
+        }
+
+        let message = DanmuMessage::gift(
+            msg_id.to_string(),
+            gift.l_sender_uid.to_string(),
+            gift.s_sender_nick,
+            gift.s_props_name,
+            count,
+        );
+        let price = u64::try_from(gift.l_pay_total)
+            .ok()
+            .and_then(|total| total.checked_div(sent.into()))
+            .filter(|price| *price > 0);
+        Some(match price {
+            Some(price) => message.with_gift_value(GiftValue::new(price, Coin::HuyaCoinCent)),
+            None => message,
+        })
+    }
+}
+
+/// Convert a chat message, `None` for one that Huya's player does not show as
+/// danmu.
+fn chat_message(notice: MessageNotice, msg_id: i64) -> Option<DanmuMessage> {
+    if notice.s_content.is_empty()
+        || notice.t_user_info.l_uid == -1
+        || !DANMU_SHOW_MODES.contains(&notice.i_show_mode)
+    {
+        return None;
+    }
+    let message = DanmuMessage::chat(
+        msg_id.to_string(),
+        notice.t_user_info.l_uid.to_string(),
+        notice.t_user_info.s_nick_name,
+        notice.s_content,
+    );
+    Some(match bullet_color(notice.t_bullet_format.i_color) {
+        Some(color) => message.with_color(color),
+        None => message,
+    })
 }
 
 /// The `#RRGGBB` colour of a chat message, or `None` for an uncoloured one.
@@ -515,7 +569,7 @@ mod tests {
     use super::*;
     use crate::danmaku::{ConnectionConfig, DanmuProvider, websocket::WebSocketDanmuProvider};
 
-    fn encode_register_rsp(func_name: &str, body: FxHashMap<String, Bytes>) -> Bytes {
+    fn encode_wup_rsp(func_name: &str, body: FxHashMap<String, Bytes>) -> Bytes {
         let msg = TarsMessage {
             header: TarsRequestHeader {
                 version: 3,
@@ -532,7 +586,7 @@ mod tests {
         };
         let inner = tars_codec::encode_request(&msg).unwrap().freeze();
         let cmd = WebSocketCommand::new(
-            HuyaWsCmd::RegisterRsp as i32,
+            HuyaWsCmd::WupRsp as i32,
             inner,
             0,
             String::new(),
@@ -575,7 +629,7 @@ mod tests {
             ..ConnectionInputs::default()
         });
 
-        let launch_rsp = encode_register_rsp("doLaunch", FxHashMap::default());
+        let launch_rsp = encode_wup_rsp("doLaunch", FxHashMap::default());
         let (_, outbound) = proto
             .decode_message(&Message::Binary(launch_rsp.clone()), "660000")
             .await
@@ -586,7 +640,7 @@ mod tests {
             decode_group_ids_from_outbound(&outbound[0]),
             vec!["live:1199511627776", "chat:1199511627776"]
         );
-        // Subsequent RegisterRsp must not re-send RegisterGroupReq.
+        // Subsequent WupRsp must not re-send RegisterGroupReq.
         let (_, dup_outbound) = proto
             .decode_message(&Message::Binary(launch_rsp), "660000")
             .await
@@ -612,7 +666,7 @@ mod tests {
             .freeze();
         let mut body = FxHashMap::default();
         body.insert("tRsp".to_string(), trsp_bytes);
-        let living_rsp = encode_register_rsp("getLivingInfo", body);
+        let living_rsp = encode_wup_rsp("getLivingInfo", body);
 
         let (_, outbound_num) = proto_num
             .decode_message(&Message::Binary(living_rsp), "660000")
@@ -643,6 +697,158 @@ mod tests {
         };
         proto.websocket_url("baozou").await.unwrap();
         assert_eq!(proto.presenter_uid, Some(44556677));
+    }
+
+    fn frame(command: HuyaWsCmd, payload: TarsValue) -> Message {
+        let payload = encode_tars_value(&payload).unwrap().freeze();
+        let command = WebSocketCommand::new(
+            command as i32,
+            payload,
+            0,
+            String::new(),
+            0,
+            0,
+            String::new(),
+        );
+        Message::Binary(
+            encode_tars_value(&TarsValue::from(command))
+                .unwrap()
+                .freeze(),
+        )
+    }
+
+    /// A frame with several push messages, each a URI and its payload.
+    fn push_v2(messages: Vec<(i64, TarsValue)>) -> Message {
+        let items = messages.into_iter().map(|(uri, payload)| {
+            let payload = encode_tars_value(&payload).unwrap().freeze();
+            Box::new(TarsValue::Struct(FxHashMap::from_iter([
+                (0, TarsValue::Long(uri)),
+                (1, TarsValue::SimpleList(payload)),
+                (2, TarsValue::Long(1)),
+            ])))
+        });
+        frame(
+            HuyaWsCmd::MsgPushReqV2,
+            TarsValue::Struct(FxHashMap::from_iter([
+                (0, TarsValue::String("chat:1".into())),
+                (1, TarsValue::List(items.collect())),
+            ])),
+        )
+    }
+
+    fn gift(name: &str, count: i32, step: i32, combo: i64, total: i64) -> TarsValue {
+        TarsValue::Struct(FxHashMap::from_iter([
+            (0, TarsValue::Int(20206)),
+            (2, TarsValue::Int(count)),
+            (4, TarsValue::Long(7)),
+            (6, TarsValue::String("Ann".into())),
+            (9, TarsValue::Int(step)),
+            (20, TarsValue::String(name.into())),
+            (39, TarsValue::Long(combo)),
+            (41, TarsValue::Long(total)),
+        ]))
+    }
+
+    fn chat(content: &str, show_mode: i32) -> TarsValue {
+        TarsValue::from(MessageNotice {
+            s_content: content.into(),
+            i_show_mode: show_mode,
+            ..Default::default()
+        })
+    }
+
+    async fn decode(
+        protocol: &mut HuyaDanmuProtocol,
+        message: Message,
+    ) -> Vec<(String, u64, Option<GiftValue>)> {
+        let output = protocol.decode_message(&message, "1").await.unwrap();
+        let (items, _) = output.into_parts();
+        items
+            .into_iter()
+            .map(|item| {
+                let DanmuItem::Message(message) = item else {
+                    panic!("expected a message");
+                };
+                let metadata = message.metadata.unwrap_or_default();
+                match metadata.get("gift_name") {
+                    Some(name) => (
+                        name.as_str().unwrap().to_owned(),
+                        metadata["gift_count"].as_u64().unwrap(),
+                        message.gift_value,
+                    ),
+                    None => (message.content, 0, None),
+                }
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn gift_combos_are_counted_once_across_lost_steps_and_connections() {
+        let history = DanmuHistory::default();
+        let connect = || {
+            HuyaDanmuProtocol::new(ConnectionInputs {
+                history: history.clone(),
+                ..ConnectionInputs::default()
+            })
+        };
+        let bells = |step| push_v2(vec![(6501, gift("Bell", 10, step, 99, 1000))]);
+        let price = Some(GiftValue::new(100, Coin::HuyaCoinCent));
+        let recorded = |count| vec![("Bell".to_owned(), count, price)];
+
+        let mut protocol = connect();
+        assert_eq!(decode(&mut protocol, bells(1)).await, recorded(10));
+        // Steps 2 and 3 are missing, and step 3 arrives late.
+        assert_eq!(decode(&mut protocol, bells(4)).await, recorded(30));
+        assert_eq!(decode(&mut protocol, bells(3)).await, vec![]);
+        assert_eq!(decode(&mut connect(), bells(5)).await, recorded(10));
+    }
+
+    #[tokio::test]
+    async fn push_frames_yield_the_chat_huya_shows_as_danmu_and_the_gifts() {
+        let mut protocol = HuyaDanmuProtocol::new(ConnectionInputs::default());
+        let messages = push_v2(vec![
+            (1400, chat("hello", 0)),
+            (1400, chat("Ann sent the most today", 1)),
+            (1400, chat("on the video only", 2)),
+            (6111, chat("not a chat message", 0)),
+            (6501, gift("Free", 1, 1, 5, 0)),
+            (6501, gift("Flower", 3, 1, 0, 5700)),
+            (6501, gift("Flower", 3, 1, 0, 5700)),
+        ]);
+        assert_eq!(
+            decode(&mut protocol, messages).await,
+            vec![
+                ("hello".to_owned(), 0, None),
+                ("on the video only".to_owned(), 0, None),
+                ("Free".to_owned(), 1, None),
+                (
+                    "Flower".to_owned(),
+                    3,
+                    Some(GiftValue::new(1900, Coin::HuyaCoinCent))
+                ),
+                (
+                    "Flower".to_owned(),
+                    3,
+                    Some(GiftValue::new(1900, Coin::HuyaCoinCent))
+                ),
+            ]
+        );
+
+        let single = WsPushMessage {
+            i_uri: 6501,
+            s_msg: encode_tars_value(&gift("Book", 2, 1, 6, 19_800))
+                .unwrap()
+                .freeze(),
+            ..Default::default()
+        };
+        assert_eq!(
+            decode(&mut protocol, frame(HuyaWsCmd::MsgPushReq, single.into())).await,
+            vec![(
+                "Book".to_owned(),
+                2,
+                Some(GiftValue::new(9900, Coin::HuyaCoinCent))
+            )]
+        );
     }
 
     /// Integration test: Connect to a real Huya room and verify handshake

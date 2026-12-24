@@ -95,7 +95,7 @@ impl TryFrom<TarsValue> for WebSocketCommand {
     }
 }
 
-/// Push message wrapper for Huya WebSocket push notifications (type 22)
+/// Push message wrapper for Huya WebSocket push notifications (type 7)
 /// Based on Huya's x.WSPushMessage definition
 #[derive(Debug, PartialEq, Clone, Default)]
 pub struct WsPushMessage {
@@ -157,6 +157,118 @@ impl TryFrom<TarsValue> for WsPushMessage {
                 .unwrap_or_default(),
             i_msg_tag: take(6)
                 .and_then(|v| v.try_into_i32().ok())
+                .unwrap_or_default(),
+        })
+    }
+}
+
+/// Several push messages in one frame. Based on Huya's `WSPushMessage_V2`.
+#[derive(Debug, PartialEq, Clone, Default)]
+pub struct WsPushMessageV2 {
+    pub v_msg_item: Vec<WsMsgItem>,
+}
+
+impl TryFrom<TarsValue> for WsPushMessageV2 {
+    type Error = TarsError;
+
+    fn try_from(value: TarsValue) -> Result<Self, Self::Error> {
+        let mut map = value.try_into_struct()?;
+        let items = match map.remove(&1) {
+            Some(items) => items.try_into_list()?,
+            None => return Ok(Self::default()),
+        };
+        Ok(Self {
+            v_msg_item: items
+                .into_iter()
+                .map(|item| WsMsgItem::try_from(*item))
+                .collect::<Result<_, _>>()?,
+        })
+    }
+}
+
+/// One message of a [`WsPushMessageV2`]. Based on Huya's `WSMsgItem`.
+#[derive(Debug, PartialEq, Clone, Default)]
+pub struct WsMsgItem {
+    /// URI identifier for the message type
+    pub i_uri: i64,
+    /// Message payload data (serialized inner struct)
+    pub s_msg: Bytes,
+    /// Message ID
+    pub l_msg_id: i64,
+}
+
+impl TryFrom<TarsValue> for WsMsgItem {
+    type Error = TarsError;
+
+    fn try_from(value: TarsValue) -> Result<Self, Self::Error> {
+        let mut map = value.try_into_struct()?;
+        let mut take = |tag: u8| map.remove(&tag);
+
+        Ok(WsMsgItem {
+            i_uri: take(0)
+                .and_then(|v| v.try_into_i64().ok())
+                .unwrap_or_default(),
+            s_msg: take(1)
+                .and_then(|v| v.try_into_simple_list().ok())
+                .unwrap_or_default(),
+            l_msg_id: take(2)
+                .and_then(|v| v.try_into_i64().ok())
+                .unwrap_or_default(),
+        })
+    }
+}
+
+/// A gift (URI 6501). The fields the danmu client reads from Huya's
+/// `SendItemSubBroadcastPacket`.
+#[derive(Debug, PartialEq, Clone, Default)]
+pub struct SendItemSubBroadcastPacket {
+    /// Gift ID
+    pub i_item_type: i32,
+    /// Gifts sent by this message, which is one step of a combo
+    pub i_item_count: i32,
+    pub l_sender_uid: i64,
+    pub s_sender_nick: String,
+    /// Step of the combo, from 1
+    pub i_item_group: i32,
+    pub s_props_name: String,
+    /// Combo ID, zero for a gift that is not part of a combo
+    pub l_combo_seq_id: i64,
+    /// Price of the `i_item_count` gifts in hundredths of a 虎牙币, zero for
+    /// free ones. Huya's extension API documents it as `totalPay`.
+    pub l_pay_total: i64,
+}
+
+impl TryFrom<TarsValue> for SendItemSubBroadcastPacket {
+    type Error = TarsError;
+
+    fn try_from(value: TarsValue) -> Result<Self, Self::Error> {
+        let mut map = value.try_into_struct()?;
+        let mut take = |tag: u8| map.remove(&tag);
+
+        Ok(SendItemSubBroadcastPacket {
+            i_item_type: take(0)
+                .and_then(|v| v.try_into_i32().ok())
+                .unwrap_or_default(),
+            i_item_count: take(2)
+                .and_then(|v| v.try_into_i32().ok())
+                .unwrap_or_default(),
+            l_sender_uid: take(4)
+                .and_then(|v| v.try_into_i64().ok())
+                .unwrap_or_default(),
+            s_sender_nick: take(6)
+                .and_then(|v| v.try_into_string().ok())
+                .unwrap_or_default(),
+            i_item_group: take(9)
+                .and_then(|v| v.try_into_i32().ok())
+                .unwrap_or_default(),
+            s_props_name: take(20)
+                .and_then(|v| v.try_into_string().ok())
+                .unwrap_or_default(),
+            l_combo_seq_id: take(39)
+                .and_then(|v| v.try_into_i64().ok())
+                .unwrap_or_default(),
+            l_pay_total: take(41)
+                .and_then(|v| v.try_into_i64().ok())
                 .unwrap_or_default(),
         })
     }

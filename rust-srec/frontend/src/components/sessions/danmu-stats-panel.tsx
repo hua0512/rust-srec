@@ -168,6 +168,7 @@ const SPENT_LABELS: Record<string, MessageDescriptor> = {
   bilibili_gold: msg`Spent (CNY)`,
   douyin_diamond: msg({ message: 'Spent (diamonds)', context: 'Douyin' }),
   douyu_fin_cent: msg`Spent (fins)`,
+  huya_coin_cent: msg({ message: 'Spent (coins)', context: 'Huya' }),
   redbook_coin: msg({ message: 'Spent (coins)', context: 'Redbook' }),
   tiktok_coin: msg`Spent (coins)`,
   bigo_diamond: msg({ message: 'Spent (diamonds)', context: 'Bigo' }),
@@ -182,6 +183,7 @@ function spentAmount(spent: { coins: number; coin: string }): number {
     case 'bilibili_gold':
       return spent.coins / 1000;
     case 'douyu_fin_cent':
+    case 'huya_coin_cent':
       return spent.coins / 100;
     default:
       return spent.coins;

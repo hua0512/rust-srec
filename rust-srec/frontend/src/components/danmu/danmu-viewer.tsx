@@ -178,6 +178,15 @@ export function DanmuViewer({ url, title }: DanmuViewerProps) {
     };
   }, [filteredComments, scrollTop, containerHeight]);
 
+  const priceFormat = useMemo(
+    () =>
+      new Intl.NumberFormat(i18n.locale, {
+        style: 'currency',
+        currency: 'CNY',
+      }),
+    [i18n.locale],
+  );
+
   return (
     <Card className="h-[85vh] md:h-[600px] w-full overflow-hidden">
       {/* Header */}
@@ -337,11 +346,20 @@ export function DanmuViewer({ url, title }: DanmuViewerProps) {
                             <div className="text-[13px] font-medium text-foreground/90 group-hover:text-foreground transition-colors truncate">
                               {comment.content}
                             </div>
+                            {comment.price && (
+                              <Badge
+                                variant="secondary"
+                                className="shrink-0 text-[10px] h-5 px-1.5 tabular-nums"
+                              >
+                                {comment.price.estimated && '≈'}
+                                {priceFormat.format(comment.price.yuan)}
+                              </Badge>
+                            )}
                           </div>
                         </div>
 
                         {comment.timestampMs !== null && (
-                          <div className="shrink-0 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="shrink-0 hidden sm:flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                             <Badge
                               variant="secondary"
                               className="text-[9px] h-5 tabular-nums font-mono px-1.5 bg-muted transition-all"

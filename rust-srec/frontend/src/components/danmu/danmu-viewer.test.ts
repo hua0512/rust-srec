@@ -74,6 +74,28 @@ describe('parseDanmuXml', () => {
     });
   });
 
+  it('totals the prices of gifts, guard purchases and super chats', () => {
+    const comments = parseDanmuXml(`
+      <i>
+        <gift ts="1" giftname="Bell" giftcount="10" price="1000" user="A" uid="1" coins="100" coin="huya_coin_cent"></gift>
+        <gift ts="2" giftname="Rose" giftcount="2" price="75" user="A" uid="1" coins="1" coin="tiktok_coin"></gift>
+        <gift ts="3" giftname="Free" giftcount="5" price="0" user="A" uid="1"></gift>
+        <guard ts="4" user="B" uid="2" level="3" count="2" giftname="舰长" price="138000" coins="138000" coin="bilibili_gold"></guard>
+        <sc ts="5" user="C" uid="3" price="30" time="60">Hi</sc>
+      </i>
+    `);
+
+    expect(comments.map(({ content, price }) => [content, price])).toEqual([
+      ['Bell x10', { yuan: 10, estimated: false }],
+      ['Rose x2', { yuan: 0.15, estimated: true }],
+      ['Free x5', undefined],
+      ['舰长 x2', { yuan: 276, estimated: false }],
+      ['Hi', { yuan: 30, estimated: false }],
+    ]);
+    // The overlay leaves out everything of this kind.
+    expect(comments[3].kind).toBe('gift');
+  });
+
   it('rejects malformed XML and skips malformed messages', () => {
     expect(() => parseDanmuXml('<i><d></i>')).toThrow('Invalid danmu XML');
     expect(parseDanmuXml('<i><d p="invalid" /></i>')).toEqual([]);
