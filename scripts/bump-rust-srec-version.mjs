@@ -4,8 +4,7 @@
 // Source of truth: root Cargo.toml [workspace.package].version
 // This flows into:
 // - rust-srec/Cargo.toml (version.workspace = true)
-// - rust-srec/src-tauri/Cargo.toml (version.workspace = true)
-// - rust-srec/src-tauri/tauri.conf.json (no version; Tauri falls back to Cargo)
+// - rust-srec/desktop-host/Cargo.toml (version.workspace = true)
 //
 // After bumping, runs `cargo update --workspace` so Cargo.lock carries the new
 // workspace-member versions; release builds use `--locked` and fail otherwise.
@@ -119,7 +118,7 @@ function setWorkspacePackageVersion(cargoTomlText, version) {
 // Keep Cargo.lock in step with the bumped [workspace.package].version. The
 // release workflows build with `--locked`, so a lockfile still pinning the old
 // workspace-member versions fails the build. `cargo update --workspace` rewrites
-// only the workspace members (rust-srec, rust-srec-desktop) and leaves external
+// only the workspace members (rust-srec, rust-srec-desktop-host) and leaves external
 // dependencies at their locked versions.
 function syncCargoLock(repoRoot, dryRun) {
   if (dryRun) {

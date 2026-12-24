@@ -1,6 +1,5 @@
 # Build outputs and VCS
 target/
-rust-srec/src-tauri/target/
 crates/mp4/fuzz/target/
 .git/
 .github/
@@ -31,8 +30,9 @@ rust-srec/logs/
 **/node_modules/
 **/dist/
 
-# Backend Docker images build from the repo root; frontend and docs have their own contexts.
+# Backend Docker images build from the repo root; frontend, desktop shell and docs are not part of them.
 rust-srec/frontend/
+rust-srec/desktop/
 rust-srec/docs/
 
 # Non-build docs, plans, and container files (keep rust-srec/scripts/ for runtime).
@@ -51,8 +51,8 @@ strev-cli/*
 !strev-cli/Cargo.toml
 danmaku-cli/*
 !danmaku-cli/Cargo.toml
-rust-srec/src-tauri/*
-!rust-srec/src-tauri/Cargo.toml
+rust-srec/desktop-host/*
+!rust-srec/desktop-host/Cargo.toml
 
 # Integration tests, examples, fuzzers, crate docs, and proto schemas (generated
 # Rust code is committed). Avoid `**/tests/` or `**/proto/` because unit-test

@@ -151,21 +151,21 @@ impl ApiServerHost {
         bridge_task: &'static str,
         server_task: &'static str,
     ) -> Result<SocketAddr> {
-        self.bind_and_spawn_api_server(runtime, auth_service, bridge_task, server_task)
+        self.spawn_api_server(runtime, None, auth_service, bridge_task, server_task)
             .await
     }
 
     /// Build `AppState`, bridge the container's cancellation token to the
-    /// server's, bind the listener, and hand the accept loop to the task
-    /// supervisor as a critical task.
+    /// server's, bind the configured address unless the caller brings a
+    /// `listener`, and hand the accept loop to the task supervisor as a
+    /// critical task.
     ///
-    /// Shared tail of [`Self::start_api_server_bound`] and
-    /// [`Self::start_api_server_bound_with_jwt_secret`]; `bridge_task` and
-    /// `server_task` keep the two call paths distinguishable in supervisor
-    /// logs.
-    async fn bind_and_spawn_api_server(
+    /// Shared tail of the `start_api_server*` methods; `bridge_task` and
+    /// `server_task` keep the call paths distinguishable in supervisor logs.
+    async fn spawn_api_server(
         &self,
         runtime: ApiServerRuntime,
+        listener: Option<std::net::TcpListener>,
         auth_service: Option<Arc<AuthService>>,
         bridge_task: &'static str,
         server_task: &'static str,
@@ -187,7 +187,14 @@ impl ApiServerHost {
             server_cancel.cancel();
         });
 
-        let (listener, local_addr) = server.bind().await?;
+        let (listener, local_addr) = match listener {
+            Some(listener) => {
+                let listener = tokio::net::TcpListener::from_std(listener)?;
+                let local_addr = listener.local_addr()?;
+                (listener, local_addr)
+            }
+            None => server.bind().await?,
+        };
         info!("Starting API server on http://{}", local_addr);
 
         if !task_supervisor.spawn_critical(server_task, async move {
@@ -271,8 +278,14 @@ impl ApiServerHost {
             }
         };
 
-        self.bind_and_spawn_api_server(runtime, auth_service, "API shutdown bridge", "API server")
-            .await
+        self.spawn_api_server(
+            runtime,
+            None,
+            auth_service,
+            "API shutdown bridge",
+            "API server",
+        )
+        .await
     }
 
     /// Initialize and start the API server, returning the resolved bind address, using a
@@ -280,6 +293,28 @@ impl ApiServerHost {
     pub async fn start_api_server_bound_with_jwt_secret(
         &self,
         runtime: ApiServerRuntime,
+        jwt_secret: String,
+    ) -> Result<SocketAddr> {
+        self.start_with_jwt_secret(runtime, None, jwt_secret).await
+    }
+
+    /// Initialize and start the API server on a `listener` that is already
+    /// bound and in non-blocking mode, using a caller-provided JWT secret.
+    pub async fn start_api_server_on(
+        &self,
+        runtime: ApiServerRuntime,
+        listener: std::net::TcpListener,
+        jwt_secret: String,
+    ) -> Result<()> {
+        self.start_with_jwt_secret(runtime, Some(listener), jwt_secret)
+            .await?;
+        Ok(())
+    }
+
+    async fn start_with_jwt_secret(
+        &self,
+        runtime: ApiServerRuntime,
+        listener: Option<std::net::TcpListener>,
         jwt_secret: String,
     ) -> Result<SocketAddr> {
         let auth_config = self.auth_config.clone();
@@ -304,11 +339,12 @@ impl ApiServerHost {
         info!(
             issuer = %issuer,
             audience = %audience,
-            "AuthService initialized with desktop-provided JWT secret"
+            "AuthService initialized with caller-provided JWT secret"
         );
 
-        self.bind_and_spawn_api_server(
+        self.spawn_api_server(
             runtime,
+            listener,
             Some(Arc::new(auth_svc)),
             "desktop API shutdown bridge",
             "desktop API server",

@@ -1,0 +1,48 @@
+[package]
+name = "rust-srec-desktop-host"
+version.workspace = true
+description = "Backend process of the rust-srec desktop app"
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+auto-launch = "0.6.1"
+clap = { version = "4.6.7", features = ["derive"] }
+dunce = "1.0.5"
+hex = { workspace = true }
+keepawake = "0.6.1"
+rand = { workspace = true }
+reqwest = { workspace = true }
+rust-i18n = { workspace = true }
+rust-srec = { path = ".." }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sys-locale = "0.3.2"
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+tracing-appender = { workspace = true }
+url = { workspace = true }
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+notify-rust = "4.18.2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.190"
+
+[target.'cfg(windows)'.dependencies]
+anyhow = { workspace = true }
+windows-registry = "0.101.0"
+windows-sys = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_System_Console",
+] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
