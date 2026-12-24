@@ -5,11 +5,17 @@ import {
   keepPreviousData,
 } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'motion/react';
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState } from 'react';
 import { queryKeys } from '@/api/query-keys';
 import { batchUpdateStreamers } from '@/server/functions';
 import { platformConfigsQueryOptions } from '@/api/platform-configs';
 import type { BatchStreamerAction } from '@/api/schemas';
+import {
+  StreamerGroupSchema,
+  type Streamer,
+  type StreamerGroup,
+  type StreamerGroupCounts,
+} from '@/api/schemas/streamer';
 import { templatesQueryOptions } from '@/api/templates';
 import { streamersListQueryOptions } from '@/api/streamers';
 
@@ -18,10 +24,6 @@ import {
   Plus,
   Users,
   Video,
-  Wifi,
-  WifiOff,
-  AlertTriangle,
-  Ban,
   Radio,
   LayoutTemplate,
   ListFilter,
@@ -29,9 +31,11 @@ import {
   ListChecks,
 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
+import type { MessageDescriptor } from '@lingui/core';
 import { useLingui } from '@lingui/react';
 import { msg, plural } from '@lingui/core/macro';
 import { StreamerCard } from '@/components/streamers/streamer-card';
+import { StreamerSectionHeading } from '@/components/streamers/streamer-section-heading';
 import { SearchInput } from '@/components/shared/search-input';
 import { BigoNotificationsAlert } from '@/components/shared/bigo-notifications';
 import { getPlatformFromUrl } from '@/lib/platform';
@@ -45,6 +49,7 @@ import { ListPagination } from '@/components/shared/list-pagination';
 import { PageEmptyState } from '@/components/shared/list-panel';
 import { CreateFab } from '@/components/shared/page-actions';
 import { QueryError } from '@/components/shared/query-error';
+import { useLiveTitles } from '@/hooks/use-live-titles';
 import { useStreamerMutations } from '@/hooks/use-streamer-mutations';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
@@ -63,7 +68,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { StreamerBatchActionBar } from '@/components/streamers/streamer-batch-action-bar';
 import { CARD_GRID } from '@/lib/grid';
@@ -80,22 +84,48 @@ type SortOption =
   | 'name-desc'
   | 'priority-desc'
   | 'priority-asc'
-  | 'state-asc'
   | 'updated-desc';
+
+type GroupFilter = 'all' | StreamerGroup;
+
+const GROUP_TABS: { value: GroupFilter; label: MessageDescriptor }[] = [
+  { value: 'all', label: msg`All` },
+  { value: 'live', label: msg`Live` },
+  { value: 'attention', label: msg`Attention` },
+  { value: 'waiting', label: msg`Waiting` },
+  { value: 'disabled', label: msg`Disabled` },
+];
+
+const NO_COUNTS: StreamerGroupCounts = {
+  live: 0,
+  attention: 0,
+  waiting: 0,
+  disabled: 0,
+};
+
+/**
+ * The page's streamers by group, without the empty ones. Disabled streamers
+ * can be folded away unless they are all there is, or are being selected.
+ */
+function sectionsOf(streamers: Streamer[], canFold: boolean) {
+  const sections = StreamerGroupSchema.options
+    .map((group) => ({
+      group,
+      items: streamers.filter((streamer) => streamer.group === group),
+    }))
+    .filter(({ items }) => items.length > 0);
+  return sections.map((section) => ({
+    ...section,
+    foldable: canFold && section.group === 'disabled' && sections.length > 1,
+  }));
+}
 
 function StreamersPage() {
   const { i18n } = useLingui();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // State filters defined inside the component to ensure they are re-translated when locale changes
-  const STATE_FILTERS = [
-    { value: 'all', label: i18n._(msg`All`), icon: Users },
-    { value: 'LIVE', label: i18n._(msg`Live`), icon: Wifi },
-    { value: 'NOT_LIVE', label: i18n._(msg`Offline`), icon: WifiOff },
-    { value: 'ERROR', label: i18n._(msg`Error`), icon: AlertTriangle },
-    { value: 'DISABLED', label: i18n._(msg`Disabled`), icon: Ban },
-  ];
+  const [showsDisabled, setShowsDisabled] = useState(false);
 
   const search = Route.useSearch();
   const updateSearch = useUpdateSearch<typeof search>();
@@ -109,45 +139,25 @@ function StreamersPage() {
   const debouncedSearch = search.q ?? '';
   const platformFilter = search.platform ?? 'all';
   const templateFilter = search.template ?? 'all';
-  const stateFilter = search.state ?? 'all';
+  const groupFilter: GroupFilter = search.group ?? 'all';
   const priorityFilter: PriorityFilter = search.priority ?? 'all';
-  const exceptionalStates = useMemo(
-    () => search.exceptional ?? [],
-    [search.exceptional],
-  );
   const sortOption: SortOption = search.sort ?? 'default';
 
-  const exceptionalStateOptions = [
-    { value: 'OUT_OF_SPACE', label: i18n._(msg`Out of space`) },
-    { value: 'FATAL_ERROR', label: i18n._(msg`Fatal error`) },
-    { value: 'NOT_FOUND', label: i18n._(msg`Streamer not found`) },
-    {
-      value: 'TEMPORAL_DISABLED',
-      label: i18n._(msg`Temporarily disabled`),
-    },
-  ];
-
   const activeSecondaryFilterCount =
-    Number(priorityFilter !== 'all') +
-    Number(exceptionalStates.length > 0) +
-    Number(sortOption !== 'default');
+    Number(priorityFilter !== 'all') + Number(sortOption !== 'default');
 
   const hasActiveFilters =
     debouncedSearch !== '' ||
     platformFilter !== 'all' ||
     templateFilter !== 'all' ||
-    stateFilter !== 'all' ||
-    priorityFilter !== 'all' ||
-    exceptionalStates.length > 0;
+    groupFilter !== 'all' ||
+    priorityFilter !== 'all';
 
-  // Handlers — selecting a primary state clears exceptional-state checkboxes and
-  // vice versa (the two feed the same `state` query arg); every filter change
-  // resets to the first page via `page: undefined`.
-  const handleStateChange = useCallback(
-    (value: string) => {
+  // Every filter change goes back to the first page (`page: undefined`).
+  const handleGroupChange = useCallback(
+    (value: GroupFilter) => {
       updateSearch({
-        state: value === 'all' ? undefined : value,
-        exceptional: undefined,
+        group: value === 'all' ? undefined : value,
         page: undefined,
       });
     },
@@ -174,26 +184,9 @@ function StreamersPage() {
     [updateSearch],
   );
 
-  const handleExceptionalStateChange = useCallback(
-    (value: string, checked: boolean) => {
-      const next = checked
-        ? exceptionalStates.includes(value)
-          ? exceptionalStates
-          : [...exceptionalStates, value]
-        : exceptionalStates.filter((state) => state !== value);
-      updateSearch({
-        exceptional: next.length > 0 ? next : undefined,
-        state: undefined,
-        page: undefined,
-      });
-    },
-    [exceptionalStates, updateSearch],
-  );
-
   const clearSecondaryFilters = useCallback(() => {
     updateSearch({
       priority: undefined,
-      exceptional: undefined,
       sort: undefined,
       page: undefined,
     });
@@ -226,6 +219,11 @@ function StreamersPage() {
 
   const streamers = useMemo(() => streamersData?.items ?? [], [streamersData]);
   const totalCount = streamersData?.total || 0;
+  const groupCounts = streamersData?.group_counts ?? NO_COUNTS;
+  const attentionCount = groupCounts.attention;
+  const liveTitles = useLiveTitles(
+    streamers.some((streamer) => streamer.group === 'live'),
+  );
 
   // While another page loads, `keepPreviousData` shows the rows of the old one. They are not the
   // ones asked for, so a batch action must not reach them.
@@ -252,14 +250,20 @@ function StreamersPage() {
       debouncedSearch,
       platformFilter,
       templateFilter,
-      stateFilter,
+      groupFilter,
       priorityFilter,
-      exceptionalStates.join(','),
       sortOption,
     ].join('|'),
   });
 
   const { handleDelete, handleToggle } = useStreamerMutations();
+
+  // The groups follow the default order of the list. Another order spreads
+  // each group over the page, and a chosen group needs no heading.
+  const isSectioned = groupFilter === 'all' && sortOption === 'default';
+  const sections = isSectioned
+    ? sectionsOf(streamers, !selectionMode)
+    : [{ group: null, items: streamers, foldable: false }];
 
   const batchMutation = useBatchActionMutation({
     mutationFn: ({
@@ -325,24 +329,29 @@ function StreamersPage() {
         }
       >
         <div className="flex w-full flex-col gap-1 rounded-2xl border border-border/60 bg-muted/30 p-1 shadow-xs sm:inline-flex sm:w-auto sm:flex-row sm:items-center sm:gap-0.5 sm:rounded-full">
-          <nav className="grid w-full grid-cols-5 gap-0.5 sm:flex sm:w-auto sm:items-center">
-            {STATE_FILTERS.map((filter) => {
-              const Icon = filter.icon;
-              const isActive =
-                exceptionalStates.length === 0 && stateFilter === filter.value;
+          {/* On phones the row is shared out by the length of each name, since
+              five equal parts would cut the longest one off. */}
+          <nav className="flex w-full gap-0.5 sm:w-auto sm:items-center">
+            {GROUP_TABS.map((tab) => {
+              const isActive = groupFilter === tab.value;
               return (
                 <button
-                  key={filter.value}
-                  onClick={() => handleStateChange(filter.value)}
+                  key={tab.value}
+                  onClick={() => handleGroupChange(tab.value)}
                   aria-pressed={isActive}
-                  className={`flex h-8 min-w-0 items-center justify-center gap-2 rounded-full px-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${
+                  className={cn(
+                    'flex h-8 min-w-0 flex-1 basis-auto items-center justify-center gap-1.5 rounded-full px-1.5 text-xs font-medium transition-colors sm:flex-none sm:px-3 sm:text-sm',
                     isActive
                       ? 'bg-background text-primary shadow-xs ring-1 ring-border/50'
-                      : 'text-muted-foreground hover:bg-background/60 hover:text-foreground'
-                  }`}
+                      : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
+                  )}
                 >
-                  <Icon className="hidden h-3.5 w-3.5 shrink-0 sm:block" />
-                  <span className="truncate">{filter.label}</span>
+                  <span className="truncate">{i18n._(tab.label)}</span>{' '}
+                  {tab.value === 'attention' && attentionCount > 0 && (
+                    <span className="rounded-full bg-amber-500/15 px-1.5 text-[11px] leading-4 font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                      {attentionCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -550,44 +559,8 @@ function StreamersPage() {
                           <SelectItem value="priority-asc">
                             <Trans>Priority low-high</Trans>
                           </SelectItem>
-                          <SelectItem value="state-asc">
-                            <Trans>State</Trans>
-                          </SelectItem>
                         </SelectContent>
                       </Select>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 border-t pt-4">
-                    <Label>
-                      <Trans>Exceptional states</Trans>
-                    </Label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {exceptionalStateOptions.map((option) => {
-                        const checked = exceptionalStates.includes(
-                          option.value,
-                        );
-                        const id = `exception-state-${option.value}`;
-                        return (
-                          <Label
-                            key={option.value}
-                            htmlFor={id}
-                            className="cursor-pointer font-normal"
-                          >
-                            <Checkbox
-                              id={id}
-                              checked={checked}
-                              onCheckedChange={(nextChecked) =>
-                                handleExceptionalStateChange(
-                                  option.value,
-                                  nextChecked === true,
-                                )
-                              }
-                            />
-                            <span className="truncate">{option.label}</span>
-                          </Label>
-                        );
-                      })}
                     </div>
                   </div>
                 </div>
@@ -675,18 +648,41 @@ function StreamersPage() {
               animate="visible"
               exit="exit"
             >
-              {streamers.map((streamer) => (
-                <motion.div key={streamer.id} variants={itemVariants}>
-                  <StreamerCard
-                    streamer={streamer}
-                    selectionMode={selectionMode}
-                    isSelected={selectedIds.has(streamer.id)}
-                    onSelectionChange={handleSelectionChange}
-                    onDelete={handleDelete}
-                    onToggle={handleToggle}
-                  />
-                </motion.div>
-              ))}
+              {/* One list of siblings, so a card that changes section keeps its
+                  state, such as an open menu. */}
+              {sections.flatMap(({ group, items, foldable }) => [
+                ...(group
+                  ? [
+                      <motion.div
+                        key={`section-${group}`}
+                        variants={itemVariants}
+                        className="col-span-full -mb-2 not-first:mt-2"
+                      >
+                        <StreamerSectionHeading
+                          group={group}
+                          count={groupCounts[group]}
+                          {...(foldable && {
+                            expanded: showsDisabled,
+                            onToggle: () => setShowsDisabled((shown) => !shown),
+                          })}
+                        />
+                      </motion.div>,
+                    ]
+                  : []),
+                ...(foldable && !showsDisabled ? [] : items).map((streamer) => (
+                  <motion.div key={streamer.id} variants={itemVariants}>
+                    <StreamerCard
+                      streamer={streamer}
+                      title={liveTitles.get(streamer.id)}
+                      selectionMode={selectionMode}
+                      isSelected={selectedIds.has(streamer.id)}
+                      onSelectionChange={handleSelectionChange}
+                      onDelete={handleDelete}
+                      onToggle={handleToggle}
+                    />
+                  </motion.div>
+                )),
+              ])}
             </motion.div>
           ) : (
             <PageEmptyState

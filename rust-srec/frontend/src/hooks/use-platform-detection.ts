@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import { isValidStreamerUrl, normalizeStreamerUrl } from '@/lib/url';
 import { extractMetadata } from '@/server/functions';
 
 /** Matches the debounce used by `components/shared/search-input.tsx`. */
 const DEBOUNCE_MS = 400;
+
+/** What the backend makes of a normalized streamer URL. */
+export const platformDetectionQueryOptions = (url: string) =>
+  queryOptions({
+    queryKey: queryKeys.platformDetection(url),
+    queryFn: () => extractMetadata({ data: url }),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
 
 /**
  * Detect which platform a streamer URL belongs to.
@@ -32,16 +41,15 @@ export function usePlatformDetection(url: string | undefined) {
   const enabled = isValidStreamerUrl(normalizedUrl);
 
   const { data, isFetching, isError } = useQuery({
-    queryKey: queryKeys.platformDetection(normalizedUrl),
-    queryFn: () => extractMetadata({ data: normalizedUrl }),
+    ...platformDetectionQueryOptions(normalizedUrl),
     enabled,
-    retry: false,
-    staleTime: 5 * 60 * 1000,
   });
 
   const isPending = enabled && (isFetching || (!data && !isError));
 
   return {
+    /** The normalized URL the rest is about, which trails `url` while the user types. */
+    detectedUrl: normalizedUrl,
     /** Detected platform name, e.g. `Bilibili`. Null while pending or unsupported. */
     platform: data?.platform ?? null,
     /**

@@ -38,6 +38,7 @@ import { Route as AuthedDashboardPipelineJobsIndexRouteImport } from './routes/_
 import { Route as AuthedDashboardPipelinePresetsIndexRouteImport } from './routes/_authed/_dashboard/pipeline/presets/index'
 import { Route as AuthedDashboardPipelineRecipesIndexRouteImport } from './routes/_authed/_dashboard/pipeline/recipes/index'
 import { Route as AuthedDashboardPipelineWorkflowsIndexRouteImport } from './routes/_authed/_dashboard/pipeline/workflows/index'
+import { Route as AuthedDashboardStreamersIdIndexRouteImport } from './routes/_authed/_dashboard/streamers/$id.index'
 import { Route as AuthedDashboardStreamersIdEditRouteImport } from './routes/_authed/_dashboard/streamers/$id.edit'
 
 const AuthedChangePasswordLazyRouteImport = createFileRoute(
@@ -558,16 +559,22 @@ const AuthedDashboardPipelineWorkflowsCreateLazyRoute =
       (d) => d.Route,
     ),
   )
+const AuthedDashboardStreamersIdIndexRoute =
+  AuthedDashboardStreamersIdIndexRouteImport.update({
+    id: '/streamers/$id/',
+    path: '/streamers/$id/',
+    getParentRoute: () => AuthedDashboardRoute,
+  } as any).lazy(() =>
+    import('./routes/_authed/_dashboard/streamers/$id.index.lazy').then(
+      (d) => d.Route,
+    ),
+  )
 const AuthedDashboardStreamersIdEditRoute =
   AuthedDashboardStreamersIdEditRouteImport.update({
     id: '/streamers/$id/edit',
     path: '/streamers/$id/edit',
     getParentRoute: () => AuthedDashboardRoute,
-  } as any).lazy(() =>
-    import('./routes/_authed/_dashboard/streamers/$id.edit.lazy').then(
-      (d) => d.Route,
-    ),
-  )
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -617,6 +624,7 @@ export interface FileRoutesByFullPath {
   '/pipeline/presets/': typeof AuthedDashboardPipelinePresetsIndexRoute
   '/pipeline/recipes/': typeof AuthedDashboardPipelineRecipesIndexRoute
   '/pipeline/workflows/': typeof AuthedDashboardPipelineWorkflowsIndexRoute
+  '/streamers/$id/': typeof AuthedDashboardStreamersIdIndexRoute
   '/config/engines/': typeof AuthedDashboardConfigEnginesIndexLazyRoute
 }
 export interface FileRoutesByTo {
@@ -667,6 +675,7 @@ export interface FileRoutesByTo {
   '/pipeline/presets': typeof AuthedDashboardPipelinePresetsIndexRoute
   '/pipeline/recipes': typeof AuthedDashboardPipelineRecipesIndexRoute
   '/pipeline/workflows': typeof AuthedDashboardPipelineWorkflowsIndexRoute
+  '/streamers/$id': typeof AuthedDashboardStreamersIdIndexRoute
   '/config/engines': typeof AuthedDashboardConfigEnginesIndexLazyRoute
 }
 export interface FileRoutesById {
@@ -721,6 +730,7 @@ export interface FileRoutesById {
   '/_authed/_dashboard/pipeline/presets/': typeof AuthedDashboardPipelinePresetsIndexRoute
   '/_authed/_dashboard/pipeline/recipes/': typeof AuthedDashboardPipelineRecipesIndexRoute
   '/_authed/_dashboard/pipeline/workflows/': typeof AuthedDashboardPipelineWorkflowsIndexRoute
+  '/_authed/_dashboard/streamers/$id/': typeof AuthedDashboardStreamersIdIndexRoute
   '/_authed/_dashboard/config/engines/': typeof AuthedDashboardConfigEnginesIndexLazyRoute
 }
 export interface FileRouteTypes {
@@ -773,6 +783,7 @@ export interface FileRouteTypes {
     | '/pipeline/presets/'
     | '/pipeline/recipes/'
     | '/pipeline/workflows/'
+    | '/streamers/$id/'
     | '/config/engines/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -823,6 +834,7 @@ export interface FileRouteTypes {
     | '/pipeline/presets'
     | '/pipeline/recipes'
     | '/pipeline/workflows'
+    | '/streamers/$id'
     | '/config/engines'
   id:
     | '__root__'
@@ -876,6 +888,7 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/pipeline/presets/'
     | '/_authed/_dashboard/pipeline/recipes/'
     | '/_authed/_dashboard/pipeline/workflows/'
+    | '/_authed/_dashboard/streamers/$id/'
     | '/_authed/_dashboard/config/engines/'
   fileRoutesById: FileRoutesById
 }
@@ -1239,6 +1252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedDashboardPipelineWorkflowsCreateLazyRouteImport
       parentRoute: typeof AuthedDashboardRoute
     }
+    '/_authed/_dashboard/streamers/$id/': {
+      id: '/_authed/_dashboard/streamers/$id/'
+      path: '/streamers/$id'
+      fullPath: '/streamers/$id/'
+      preLoaderRoute: typeof AuthedDashboardStreamersIdIndexRouteImport
+      parentRoute: typeof AuthedDashboardRoute
+    }
     '/_authed/_dashboard/streamers/$id/edit': {
       id: '/_authed/_dashboard/streamers/$id/edit'
       path: '/streamers/$id/edit'
@@ -1335,6 +1355,7 @@ interface AuthedDashboardRouteChildren {
   AuthedDashboardPipelinePresetsIndexRoute: typeof AuthedDashboardPipelinePresetsIndexRoute
   AuthedDashboardPipelineRecipesIndexRoute: typeof AuthedDashboardPipelineRecipesIndexRoute
   AuthedDashboardPipelineWorkflowsIndexRoute: typeof AuthedDashboardPipelineWorkflowsIndexRoute
+  AuthedDashboardStreamersIdIndexRoute: typeof AuthedDashboardStreamersIdIndexRoute
 }
 
 const AuthedDashboardRouteChildren: AuthedDashboardRouteChildren = {
@@ -1378,6 +1399,7 @@ const AuthedDashboardRouteChildren: AuthedDashboardRouteChildren = {
     AuthedDashboardPipelineRecipesIndexRoute,
   AuthedDashboardPipelineWorkflowsIndexRoute:
     AuthedDashboardPipelineWorkflowsIndexRoute,
+  AuthedDashboardStreamersIdIndexRoute: AuthedDashboardStreamersIdIndexRoute,
 }
 
 const AuthedDashboardRouteWithChildren = AuthedDashboardRoute._addFileChildren(

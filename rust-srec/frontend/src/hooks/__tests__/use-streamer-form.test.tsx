@@ -11,6 +11,7 @@ function streamer(overrides: Record<string, unknown> = {}) {
     url: 'https://www.huya.com/123',
     platform_config_id: 'platform-huya',
     state: 'NOT_LIVE',
+    group: 'waiting',
     priority: 'NORMAL',
     enabled: true,
     consecutive_error_count: 0,

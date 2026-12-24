@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { PAGE_SEARCH_PARAMS, searchParamsValidator } from '@/lib/search-params';
 import { PrioritySchema } from '@/api/schemas/common';
+import { StreamerGroupSchema } from '@/api/schemas/streamer';
 import { streamersListQueryOptions } from '@/api/streamers';
 import { awaitOnServer } from '@/lib/route-prefetch';
 
@@ -12,16 +13,14 @@ const validateSearch = searchParamsValidator({
   q: z.string().optional(),
   platform: z.string().optional(),
   template: z.string().optional(),
-  state: z.string().optional(),
+  group: StreamerGroupSchema.optional(),
   priority: PrioritySchema.removeDefault().optional(),
-  exceptional: z.array(z.string()).optional(),
   sort: z
     .enum([
       'name-asc',
       'name-desc',
       'priority-desc',
       'priority-asc',
-      'state-asc',
       'updated-desc',
     ])
     .optional(),

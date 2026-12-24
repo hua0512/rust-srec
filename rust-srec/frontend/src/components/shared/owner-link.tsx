@@ -83,8 +83,9 @@ export function OwnerLink({
     case 'streamer':
       return (
         <Link
-          to="/streamers/$id/edit"
+          to="/streamers/$id"
           params={{ id: owner.id }}
+          search={{ tab: 'settings' }}
           className={NAME_LINK}
           title={title}
         >

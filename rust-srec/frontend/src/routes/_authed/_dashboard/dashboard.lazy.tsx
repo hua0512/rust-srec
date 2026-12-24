@@ -37,10 +37,7 @@ import {
 } from '@/api/dashboard';
 import { queryKeys } from '@/api/query-keys';
 import { retryAllFailedPipelines } from '@/server/functions/pipeline';
-import {
-  EXCEPTIONAL_STREAMER_STATES,
-  type StreamerSummary,
-} from '@/server/functions/streamers';
+import { type StreamerSummary } from '@/server/functions/streamers';
 import { cn } from '@/lib/utils';
 import { CARD_GRID, STAT_GRID } from '@/lib/grid';
 import { Button } from '@/components/ui/button';
@@ -63,6 +60,7 @@ import type { Session } from '@/api/schemas/session';
 import { type ReactNode, memo, useMemo, useState } from 'react';
 import { useAccessToken } from '@/hooks/use-access-token';
 import { useHydrated } from '@/hooks/use-hydrated';
+import { useLiveTitles } from '@/hooks/use-live-titles';
 import { useStreamerMutations } from '@/hooks/use-streamer-mutations';
 import { sumActiveDownloadSpeed, useDownloadStore } from '@/store/downloads';
 import { summarizeActiveUploads, useUploadStore } from '@/store/uploads';
@@ -522,6 +520,7 @@ function Dashboard() {
   });
 
   const activeStreamers = useMemo(() => streamers?.items || [], [streamers]);
+  const liveTitles = useLiveTitles(activeStreamers.length > 0);
 
   const { handleDelete, handleToggle } = useStreamerMutations();
 
@@ -800,6 +799,7 @@ function Dashboard() {
               <div key={streamer.id} className="rs-dashboard-grid-item">
                 <StreamerCard
                   streamer={streamer}
+                  title={liveTitles.get(streamer.id)}
                   onDelete={handleDelete}
                   onToggle={handleToggle}
                 />
@@ -1083,18 +1083,13 @@ const MonitoredStreamersCard = memo(
     }
 
     const monitoredCount = Math.max(0, summary.total - summary.disabled);
-    const attentionCount = summary.error + summary.exceptional;
+    const attentionCount = summary.attention;
     const hasAttention = attentionCount > 0;
     const tone = healthTone(
       hasAttention ? 'degraded' : 'healthy',
       KPI_ICON_TONES.streamers,
     );
-    const search =
-      summary.error > 0 && summary.exceptional === 0
-        ? { state: 'ERROR' }
-        : summary.exceptional > 0 && summary.error === 0
-          ? { exceptional: [...EXCEPTIONAL_STREAMER_STATES] }
-          : undefined;
+    const search = hasAttention ? { group: 'attention' as const } : undefined;
 
     const pill =
       summary.live > 0 ? (

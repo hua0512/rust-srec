@@ -130,6 +130,7 @@ impl SrecMcpServer {
             template: params.template,
             template_unassigned: None,
             state: params.state,
+            group: None,
             priority: None,
             enabled: params.enabled,
             sort_by: None,

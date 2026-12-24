@@ -139,7 +139,7 @@ Limitations:
 
 ## Lossless cutting {#lossless-cutting}
 
-During a supported recording, open the streamer card's **Actions** menu and select **Split file now**. The action appears only on recordings that support lossless cutting. While a cut is in progress, the card shows **Splitting…** and then **Finalizing…**. The recorder finishes the current file and continues in a new file within the same recording session. The cut does not re-encode media or reconnect to the source.
+During a supported recording, open the **…** menu of the streamer card and select **Split file now**. The action appears only on recordings that support lossless cutting. While a cut is in progress, the card shows **Splitting…** and then **Finalizing…**. The recorder finishes the current file and continues in a new file within the same recording session. The cut does not re-encode media or reconnect to the source.
 
 The action waits for a safe media boundary. Repeated clicks share the pending request. If no suitable boundary arrives within 30 seconds, the request expires and recording continues. The notification explains why: no new media arrived, no keyframe arrived (FLV), the stream's HLS segments are not marked as independently playable, or earlier files were still being finalized (FFmpeg and Streamlink). File finalization can take longer; success is shown after the old file is ready and the next file has started.
 

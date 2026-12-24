@@ -126,7 +126,9 @@ async fn an_enabled_streamer_goes_live_records_flv_and_ends_when_the_platform_re
     let id = app.watch(&token, "Alice", &room, Value::Null).await;
 
     room.wait_for_media_connection(1).await;
-    assert_eq!(app.streamer(&token, &id).await["state"], "LIVE");
+    let streamer = app.streamer(&token, &id).await;
+    assert_eq!(streamer["state"], "LIVE");
+    assert_eq!(streamer["group"], "live");
     room.broadcast_ends(3);
 
     let session = app.ended_session(&token, &id).await;

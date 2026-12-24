@@ -30,6 +30,8 @@ interface SessionCardProps {
   session: Session;
   /** Access token the backend expects on thumbnail requests. */
   token?: string;
+  /** Whether the card says whose recording it is. */
+  showStreamer?: boolean;
   selectionMode?: boolean;
   isSelected?: boolean;
   onSelectChange?: (id: string, selected: boolean) => void;
@@ -118,6 +120,7 @@ export const SessionCard = memo(
   ({
     session,
     token,
+    showStreamer = true,
     selectionMode,
     isSelected,
     onSelectChange,
@@ -274,17 +277,30 @@ export const SessionCard = memo(
               )}
             </h3>
             <div className="flex items-center gap-2.5">
-              <StreamerAvatar
-                src={session.streamer_avatar}
-                name={session.streamer_name}
-                className="size-8 shrink-0 border border-border/60"
-                fallbackClassName="text-[10px] font-semibold"
-              />
+              {showStreamer && (
+                <StreamerAvatar
+                  src={session.streamer_avatar}
+                  name={session.streamer_name}
+                  className="size-8 shrink-0 border border-border/60"
+                  fallbackClassName="text-[10px] font-semibold"
+                />
+              )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-foreground/90">
-                  {session.streamer_name}
-                </p>
-                <p className="mt-0.5 flex items-baseline justify-between gap-3 text-[11px] text-muted-foreground tabular-nums">
+                {showStreamer && (
+                  <p className="truncate text-xs font-medium text-foreground/90">
+                    {session.streamer_name}
+                  </p>
+                )}
+                <p
+                  className={cn(
+                    'flex text-[11px] text-muted-foreground tabular-nums',
+                    // In a narrow card some dates leave no room for the size,
+                    // so without the name it always gets the second line.
+                    showStreamer
+                      ? 'mt-0.5 items-baseline justify-between gap-x-3'
+                      : 'flex-col gap-y-0.5',
+                  )}
+                >
                   <time dateTime={session.start_time} className="truncate">
                     {formatDate(
                       i18n.locale,

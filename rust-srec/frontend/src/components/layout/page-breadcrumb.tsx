@@ -1,8 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useMatches, useRouter } from '@tanstack/react-router';
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 
+import { streamerQueryOptions } from '@/api/streamers';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -37,6 +39,12 @@ function SegmentLabel({ segment }: { segment: string }) {
     );
   }
   return <>{segment}</>;
+}
+
+/** A streamer's name, or the ID while their page has not loaded it. */
+function StreamerLabel({ id }: { id: string }) {
+  const { data } = useQuery({ ...streamerQueryOptions(id), enabled: false });
+  return data ? <>{data.name}</> : <SegmentLabel segment={id} />;
 }
 
 interface Crumb {
@@ -82,7 +90,6 @@ export function PageBreadcrumb() {
     health: <Trans>System Health</Trans>,
     new: <Trans>New</Trans>,
     create: <Trans>Create</Trans>,
-    edit: <Trans>Edit</Trans>,
   };
 
   const crumbs: Crumb[] = [];
@@ -117,7 +124,12 @@ export function PageBreadcrumb() {
     const segment = pathSegments[index];
     const routePath = `/${routeSegments.slice(0, index + 1).join('/')}`;
     crumbs.push({
-      label: SEGMENT_NAMES[segment] ?? <SegmentLabel segment={segment} />,
+      label:
+        routePath === '/streamers/$id' ? (
+          <StreamerLabel id={segment} />
+        ) : (
+          (SEGMENT_NAMES[segment] ?? <SegmentLabel segment={segment} />)
+        ),
       href:
         routePath in routesByPath
           ? `/${pathSegments.slice(0, index + 1).join('/')}`
@@ -175,7 +187,10 @@ export function PageBreadcrumb() {
                   label
                 ) : (
                   <BreadcrumbLink asChild className="truncate">
-                    <Link to={href}>{label}</Link>
+                    {/* Not the current page, although its address begins the same. */}
+                    <Link to={href} activeOptions={{ exact: true }}>
+                      {label}
+                    </Link>
                   </BreadcrumbLink>
                 )}
               </BreadcrumbItem>

@@ -7,13 +7,13 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { Badge } from '@/components/ui/badge';
-import { ExternalLink, AlertTriangle, Activity } from 'lucide-react';
-import { getPlatformIcon } from '@/components/pipeline/constants';
-import { formatPlatformName, getPlatformFromUrl } from '@/lib/platform';
+import { AlertTriangle, Activity } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { z } from 'zod';
 import { StreamerSchema } from '@/api/schemas';
 import { StatusInfoTooltip } from '@/components/shared/status-info-tooltip';
+import { ChannelLink } from './channel-link';
+import { PlatformBadge } from './platform-badge';
 
 interface StreamAvatarInfoProps {
   streamer: z.infer<typeof StreamerSchema>;
@@ -25,9 +25,6 @@ export const StreamAvatarInfo = ({
   streamer,
   showErrorCount,
 }: StreamAvatarInfoProps) => {
-  const platform = getPlatformFromUrl(streamer.url);
-  const PlatformIcon = getPlatformIcon(platform);
-
   return (
     <div className="flex items-center gap-3">
       <StreamerAvatar
@@ -45,10 +42,7 @@ export const StreamAvatarInfo = ({
         </CardTitle>
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1.5">
-          <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-border/40 bg-muted/40 transition-colors group-hover:border-border/60">
-            <PlatformIcon className="h-3 w-3" />
-            <span className="font-medium">{formatPlatformName(platform)}</span>
-          </div>
+          <PlatformBadge url={streamer.url} />
 
           {/* Consecutive errors */}
           {streamer.consecutive_error_count > 0 && showErrorCount && (
@@ -108,25 +102,11 @@ export const StreamAvatarInfo = ({
             </TooltipProvider>
           )}
 
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <a
-                  href={streamer.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-auto opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity p-1 hover:bg-muted rounded-full"
-                >
-                  <ExternalLink className="h-3 w-3 hover:text-primary transition-colors" />
-                </a>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p className="max-w-[300px] break-all font-mono text-xs">
-                  {streamer.url}
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          {/* Always there on a touch screen, which cannot hover. */}
+          <ChannelLink
+            url={streamer.url}
+            className="-mr-0.5 ml-auto group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+          />
         </div>
       </div>
     </div>

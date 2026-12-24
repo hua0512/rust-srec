@@ -25,6 +25,7 @@ function streamer(overrides: Partial<Streamer> = {}): Streamer {
     url: 'https://live.bilibili.com/1',
     platform_config_id: 'platform-bilibili',
     state: 'NOT_LIVE',
+    group: 'waiting',
     priority: 'NORMAL',
     enabled: true,
     consecutive_error_count: 0,
@@ -113,7 +114,7 @@ describe('useStreamerStatus credential blocks', () => {
       text(
         status(streamer({ state: 'LIVE' }), { hasActiveDownload: true }).label,
       ),
-    ).toBe('Live');
+    ).toBe('Recording');
     expect(
       text(
         status(
@@ -127,7 +128,7 @@ describe('useStreamerStatus credential blocks', () => {
     ).toBe('Recovering');
     expect(
       text(status(streamer({ state: 'DISABLED', enabled: false })).label),
-    ).toBe('Monitoring Stopped');
+    ).toBe('Disabled');
     expect(
       text(
         status(
@@ -190,7 +191,7 @@ describe('useStreamerStatus unrecordable room diagnostics', () => {
       ),
     ).toBe('Account needs login');
 
-    // Disabled streamers remain Monitoring Stopped.
+    // A disabled streamer is not checked at all.
     expect(
       text(
         status(
@@ -202,6 +203,6 @@ describe('useStreamerStatus unrecordable room diagnostics', () => {
           }),
         ).label,
       ),
-    ).toBe('Monitoring Stopped');
+    ).toBe('Disabled');
   });
 });

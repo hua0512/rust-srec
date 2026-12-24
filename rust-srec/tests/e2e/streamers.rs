@@ -217,6 +217,7 @@ fn assert_streamer_schema(streamer: &Value) {
         "url",
         "platform_config_id",
         "state",
+        "group",
         "priority",
         "enabled",
         "consecutive_error_count",
@@ -269,6 +270,7 @@ async fn streamer_json_matches_the_frontend_schema() {
     let fresh = app.streamer(&token, &id_of(&created)).await;
     assert_streamer_schema(&fresh);
     assert_eq!(fresh["state"], "DISABLED");
+    assert_eq!(fresh["group"], "disabled");
     assert_eq!(fresh["enabled"], false);
     assert_eq!(fresh["priority"], "NORMAL");
     assert_eq!(fresh["consecutive_error_count"], 0);
@@ -292,6 +294,7 @@ async fn streamer_json_matches_the_frontend_schema() {
     let fatal = app.streamer(&token, "fatal").await;
     assert_streamer_schema(&fatal);
     assert_eq!(fatal["state"], "FATAL_ERROR");
+    assert_eq!(fatal["group"], "attention");
     assert_eq!(fatal["enabled"], true);
     assert_eq!(fatal["priority"], "LOW");
     assert_eq!(fatal["consecutive_error_count"], 3);
@@ -312,7 +315,14 @@ async fn streamer_json_matches_the_frontend_schema() {
         } else {
             &fresh
         };
-        for key in ["state", "enabled", "last_error", "disabled_until", "url"] {
+        for key in [
+            "state",
+            "group",
+            "enabled",
+            "last_error",
+            "disabled_until",
+            "url",
+        ] {
             assert_eq!(item[key], single[key], "list and detail disagree on {key}");
         }
     }
@@ -477,8 +487,8 @@ async fn list_filters_sorts_and_paginates_like_the_streamers_page() {
     .await
     .ok();
 
-    // By state as below, but most recently live first within a state, then
-    // never-live streamers by name.
+    // By group, then by state as below, but most recently live first within a
+    // state, then never-live streamers by name.
     let all = list_page(&app, &token, "").await;
     assert_eq!(all["total"], 10);
     assert_eq!(all["limit"], 20);
@@ -490,6 +500,25 @@ async fn list_filters_sorts_and_paginates_like_the_streamers_page() {
             "Zulu"
         ]
     );
+
+    // The group counts span pages and ignore the chosen group, but follow the
+    // other filters.
+    let counts = |live: u64, attention: u64, waiting: u64, disabled: u64| json!({ "live": live, "attention": attention, "waiting": waiting, "disabled": disabled });
+    for (query, total, expected) in [
+        ("limit=1", 10, counts(0, 6, 0, 4)),
+        ("limit=0", 10, counts(0, 6, 0, 4)),
+        ("group=disabled", 4, counts(0, 6, 0, 4)),
+        ("group=live", 0, counts(0, 6, 0, 4)),
+        (
+            "group=attention&platform=platform-huya",
+            2,
+            counts(0, 2, 0, 1),
+        ),
+    ] {
+        let page = list_page(&app, &token, query).await;
+        assert_eq!(page["total"], total, "{query}");
+        assert_eq!(page["group_counts"], expected, "{query}");
+    }
 
     // Errors first (ERROR, FATAL_ERROR, OUT_OF_SPACE, NOT_FOUND), then
     // DISABLED; priority descending, then name, within a state.
@@ -510,7 +539,7 @@ async fn list_filters_sorts_and_paginates_like_the_streamers_page() {
     assert_eq!(capped["limit"], 100);
     assert_eq!(capped["total"], 10);
 
-    let cases: [(&str, &[&str]); 12] = [
+    let cases: [(&str, &[&str]); 13] = [
         ("search=ECHO", &["Echo"]),
         ("search=twitch.tv", &["Foxtrot", "Oscar", "delta"]),
         ("platform=platform-huya", &["Charlie", "November", "Alpha"]),
@@ -522,6 +551,7 @@ async fn list_filters_sorts_and_paginates_like_the_streamers_page() {
             &["Echo", "Yankee", "Foxtrot", "Oscar", "Charlie", "November"],
         ),
         ("priority=HIGH", &["Yankee", "Foxtrot", "Zulu"]),
+        ("group=attention&priority=HIGH", &["Yankee", "Foxtrot"]),
         ("template=TEMPLATE", &["Zulu"]),
         (
             "template_unassigned=true&state=DISABLED",

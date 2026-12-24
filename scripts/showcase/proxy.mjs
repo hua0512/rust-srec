@@ -113,21 +113,36 @@ function acceptWebSocket(req, socket) {
 // proxy therefore reports the fictional live streamers as LIVE itself.
 const STREAMER_PATH = /^\/api\/streamers(?:\/([^/?]+))?(?:\?|$)/;
 
+/** The order the list shows its groups in. */
+const GROUPS = ['live', 'attention', 'waiting', 'disabled'];
+
 function patchStreamer(s, liveIds) {
   // Seeded streamers carry a far-future backoff so the backend never checks
-  // their made-up URLs; hide it so the cards show no recovery countdown.
+  // their made-up URLs. Hide it, and the group it puts them in, so the cards
+  // show no recovery countdown.
   const out = { ...s, disabled_until: null };
   if (liveIds.has(s.id)) out.state = 'LIVE';
+  if (out.state === 'LIVE') out.group = 'live';
+  else if (out.state === 'NOT_LIVE' || out.state === 'OUT_OF_SCHEDULE') out.group = 'waiting';
   return out;
 }
 
-function rewriteStreamers(json, liveIds, liveOnly) {
-  if (Array.isArray(json.items)) {
-    let items = json.items.map((s) => patchStreamer(s, liveIds));
-    if (liveOnly) items = items.filter((s) => s.state === 'LIVE');
-    return { ...json, items, total: liveOnly ? items.length : json.total };
-  }
-  return json.id ? patchStreamer(json, liveIds) : json;
+/** Groups, filters, counts and pages the list again after patching it. */
+function rewriteList(json, liveIds, { group, sorted, limit, offset }) {
+  let items = json.items.map((s) => patchStreamer(s, liveIds));
+  const group_counts = Object.fromEntries(
+    GROUPS.map((name) => [name, items.filter((s) => s.group === name).length]),
+  );
+  if (group) items = items.filter((s) => s.group === group);
+  if (!sorted) items.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
+  return {
+    ...json,
+    items: items.slice(offset, offset + limit),
+    total: items.length,
+    limit,
+    offset,
+    group_counts,
+  };
 }
 
 /**
@@ -138,16 +153,21 @@ export function startProxy({ port, backendPort, recordings, liveIds, pathAlias }
   const server = http.createServer((req, res) => {
     const match = req.method === 'GET' && STREAMER_PATH.exec(req.url ?? '');
     let path = req.url;
-    let liveOnly = false;
+    let list;
     if (match && !match[1]) {
+      // The backend sees every seeded streamer as paused, so it is asked for
+      // all of them and the rest happens after patching.
       const url = new URL(req.url, 'http://x');
-      if (url.searchParams.get('state') === 'LIVE') {
-        // Filter after patching: the backend's LIVE filter sees NOT_LIVE.
-        liveOnly = true;
-        url.searchParams.delete('state');
-        url.searchParams.set('limit', '500');
-        url.searchParams.delete('offset');
-      }
+      const params = url.searchParams;
+      list = {
+        group: params.get('group'),
+        sorted: params.has('sort_by'),
+        limit: Number(params.get('limit') ?? 20),
+        offset: Number(params.get('offset') ?? 0),
+      };
+      params.delete('group');
+      params.delete('offset');
+      params.set('limit', '500');
       path = url.pathname + url.search;
     }
     const headers = { ...req.headers, host: `127.0.0.1:${backendPort}` };
@@ -173,7 +193,11 @@ export function startProxy({ port, backendPort, recordings, liveIds, pathAlias }
             }
           }
           if (match && up.statusCode === 200) {
-            body = JSON.stringify(rewriteStreamers(JSON.parse(body), liveIds, liveOnly));
+            const json = JSON.parse(body);
+            let patched = json;
+            if (Array.isArray(json.items)) patched = rewriteList(json, liveIds, list);
+            else if (json.id) patched = patchStreamer(json, liveIds);
+            body = JSON.stringify(patched);
           }
           const outHeaders = { ...up.headers };
           delete outHeaders['content-length'];

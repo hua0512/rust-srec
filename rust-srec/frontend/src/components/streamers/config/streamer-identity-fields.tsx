@@ -47,8 +47,8 @@ interface StreamerIdentityFieldsProps {
 /**
  * What identifies a streamer: its URL, its display name, and the platform derived from the URL.
  *
- * Shared by the create wizard's first step and the edit page's General tab so the two never drift
- * in styling or validation.
+ * Shared by the first step of adding a streamer and the General settings so the two never drift in
+ * styling or validation.
  */
 export function StreamerIdentityFields({
   form,
@@ -77,6 +77,10 @@ export function StreamerIdentityFields({
               <IconInput
                 icon={Link}
                 placeholder={i18n._(msg`https://twitch.tv/...`)}
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 {...field}
                 onBlur={(event) => {
                   const normalized = normalizeStreamerUrl(event.target.value);

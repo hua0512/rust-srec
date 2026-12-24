@@ -26,8 +26,16 @@ export function AmbientBackground() {
   );
 }
 
-/** The link above a detail page's header, back to the list it was opened from. */
-export function BackLink({ to, label }: BackTarget) {
+/**
+ * The link above a detail page's header, back to the list it was opened from.
+ * With `onBack`, a plain click calls that instead, for a list whose filters
+ * are only in the browser's history; opening the link in a new tab still works.
+ */
+export function BackLink({
+  to,
+  label,
+  onBack,
+}: BackTarget & { onBack?: () => void }) {
   return (
     <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
       <Button
@@ -36,7 +44,20 @@ export function BackLink({ to, label }: BackTarget) {
         asChild
         className="group/back px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
       >
-        <Link to={to} className="flex items-center">
+        <Link
+          to={to}
+          className="flex items-center"
+          // The plain list is not what a click opens, so there is no use in
+          // loading it ahead.
+          preload={onBack ? false : undefined}
+          onClick={(event) => {
+            const opensElsewhere =
+              event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+            if (!onBack || event.button !== 0 || opensElsewhere) return;
+            event.preventDefault();
+            onBack();
+          }}
+        >
           <ArrowLeft className="mr-2 h-4 w-4 transition-transform group-hover/back:-translate-x-1" />
           {label}
         </Link>

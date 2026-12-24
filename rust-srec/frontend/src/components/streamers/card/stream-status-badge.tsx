@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Radio } from 'lucide-react';
+import { StatusInfoTooltip } from '@/components/shared/status-info-tooltip';
 import {
   Tooltip,
   TooltipContent,
@@ -49,12 +51,28 @@ export function StatusPill({
 
 interface StatusBadgeProps {
   status: ReturnType<typeof useStreamerStatus>;
+  /** Title of the current stream, for the tooltip of a live streamer's badge. */
+  streamTitle?: string;
 }
 
-export const StatusBadge = ({ status }: StatusBadgeProps) => (
+export const StatusBadge = ({ status, streamTitle }: StatusBadgeProps) => (
   <StatusPill
     className={cn('gap-1.5 pr-2.5', status.color)}
-    tooltip={status.tooltip}
+    tooltip={
+      status.variant === 'live' && streamTitle ? (
+        <StatusInfoTooltip
+          theme="red"
+          icon={<Radio className="h-3.5 w-3.5" />}
+          title={status.label}
+        >
+          <p className="text-sm leading-relaxed text-foreground wrap-anywhere">
+            {streamTitle}
+          </p>
+        </StatusInfoTooltip>
+      ) : (
+        status.tooltip
+      )
+    }
   >
     {status.variant === 'live' ? (
       <span className="relative flex h-2 w-2 mr-1.5">

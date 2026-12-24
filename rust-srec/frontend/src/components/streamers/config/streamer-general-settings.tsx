@@ -10,7 +10,7 @@ interface StreamerGeneralSettingsProps {
   onAutofillName?: () => void;
   isAutofilling?: boolean;
   /**
-   * Hide URL and name. The create wizard collects them in its first step, so repeating them here
+   * Hide URL and name. Adding a streamer collects them in its first step, so repeating them here
    * would ask for the same two values twice.
    */
   hideIdentityFields?: boolean;

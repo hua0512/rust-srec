@@ -20,6 +20,7 @@ describe('streamersListQueryOptions', () => {
       total: 0,
       limit: 24,
       offset: 0,
+      group_counts: { live: 0, attention: 0, waiting: 0, disabled: 0 },
     });
   });
 
@@ -34,8 +35,7 @@ describe('streamersListQueryOptions', () => {
       q: 'abc',
       platform: 'huya',
       template: '__unassigned__',
-      exceptional: ['FATAL_ERROR', 'NOT_FOUND'],
-      state: 'LIVE',
+      group: 'attention',
       priority: 'HIGH',
       sort: 'updated-desc',
     });
@@ -50,7 +50,7 @@ describe('streamersListQueryOptions', () => {
         platform: 'huya',
         template: undefined,
         templateUnassigned: true,
-        state: 'FATAL_ERROR,NOT_FOUND',
+        group: 'attention',
         priority: 'HIGH',
         sortBy: 'updated_at',
         sortDir: 'desc',

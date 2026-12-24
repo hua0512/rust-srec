@@ -190,6 +190,7 @@ export const queryKeys = {
   apiKeys: ['auth', 'api-keys'] as const,
   webPushPublicKey: ['web-push', 'public-key'] as const,
   platformDetection: (url: string) => ['platform-detection', url] as const,
+  streamerName: (url: string) => ['streamer-name', url] as const,
   baiduPcs,
   aliyunPan,
   cloudDrive2,

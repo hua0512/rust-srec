@@ -132,6 +132,7 @@ describe('stored configs the backend tolerates', () => {
       url: 'https://example.com/live',
       platform_config_id: 'platform-1',
       state: 'NOT_LIVE',
+      group: 'waiting',
       priority: 'NORMAL',
       enabled: true,
       consecutive_error_count: 0,

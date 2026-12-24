@@ -5,7 +5,7 @@ import { queryKeys } from '@/api/query-keys';
 import { Route as EngineRoute } from '@/routes/_authed/_dashboard/config/engines/$engineId.lazy';
 import { Route as PlatformRoute } from '@/routes/_authed/_dashboard/config/platforms/$platformId.lazy';
 import { Route as TemplateRoute } from '@/routes/_authed/_dashboard/config/templates/$templateId.lazy';
-import { Route as StreamerRoute } from '@/routes/_authed/_dashboard/streamers/$id.edit.lazy';
+import { Route as StreamerRoute } from '@/routes/_authed/_dashboard/streamers/$id.index.lazy';
 import { newQueryClient, renderWithProviders } from '@/test/render';
 
 const { backendDown, editor } = vi.hoisted(() => ({
@@ -44,9 +44,10 @@ vi.mock('@/server/functions', async (importOriginal) => ({
   getEngine: backendDown,
   getTemplate: backendDown,
   getPlatformConfig: backendDown,
+}));
+vi.mock('@/server/functions/streamers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/server/functions/streamers')>()),
   getStreamer: backendDown,
-  listFilters: backendDown,
-  listSessions: backendDown,
 }));
 
 function pageOf(route: unknown) {

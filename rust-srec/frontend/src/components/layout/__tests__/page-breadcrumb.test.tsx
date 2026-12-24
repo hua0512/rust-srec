@@ -5,12 +5,14 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { screen } from '@testing-library/react';
+import type { QueryClient } from '@tanstack/react-query';
+import { act, screen } from '@testing-library/react';
 
-import { renderWithProviders } from '@/test/render';
+import { queryKeys } from '@/api/query-keys';
+import { newQueryClient, renderWithProviders } from '@/test/render';
 import { PageBreadcrumb } from '../page-breadcrumb';
 
-function renderAt(path: string) {
+function renderAt(path: string, client?: QueryClient) {
   const rootRoute = createRootRoute();
   // The app's pages sit under a layout route without a path, as here.
   const layout = createRoute({
@@ -24,7 +26,7 @@ function renderAt(path: string) {
     routeTree: rootRoute.addChildren([
       layout.addChildren([
         page('/streamers/'),
-        page('/streamers/$id/edit'),
+        page('/streamers/$id/'),
         page('/system/health'),
         page('/notifications/'),
         page('/notifications/events'),
@@ -34,7 +36,7 @@ function renderAt(path: string) {
     ]),
     history: createMemoryHistory({ initialEntries: [path] }),
   });
-  renderWithProviders(<RouterProvider router={router} />);
+  renderWithProviders(<RouterProvider router={router} />, { client });
 }
 
 // The last crumb is the current page, which has the role of a link but leads
@@ -44,14 +46,19 @@ const crumbs = () =>
     .getAllByRole('link')
     .map((link) => [link.textContent, link.getAttribute('href')]);
 
-it('links only the segments that have a page', async () => {
-  renderAt('/streamers/abc/edit');
+it('names a streamer as soon as their page has loaded them', async () => {
+  const client = newQueryClient();
+  renderAt('/streamers/abc', client);
 
   expect(await screen.findByText('abc')).toBeInTheDocument();
+  act(() => {
+    client.setQueryData(queryKeys.streamers.detail('abc'), { name: 'Aurora' });
+  });
+  expect(await screen.findByText('Aurora')).toBeInTheDocument();
   expect(crumbs()).toEqual([
     ['Home', '/dashboard'],
     ['Streamers', '/streamers'],
-    ['Edit', null],
+    ['Aurora', null],
   ]);
 });
 

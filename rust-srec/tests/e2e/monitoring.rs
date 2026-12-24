@@ -175,6 +175,7 @@ async fn fatal_platform_answers_stop_monitoring_until_the_error_is_cleared() {
 
     let locked = app.streamer(&token, &locked_id).await;
     assert_eq!(locked["state"], "NOT_LIVE");
+    assert_eq!(locked["group"], "attention");
     assert_eq!(locked["unrecordable"]["reason"], "banned");
     assert_eq!(millis(&locked["unrecordable"]["until"]), locked_until_ms);
     let locked_history = app.checks(&token, &locked_id).await;
@@ -198,9 +199,8 @@ async fn fatal_platform_answers_stop_monitoring_until_the_error_is_cleared() {
     // disabling an unrecordable streamer clears it immediately.
     locked_room.set_offline();
     eventually(WAIT, "lifted restriction to clear unrecordable", || async {
-        app.streamer(&token, &locked_id).await["unrecordable"]
-            .is_null()
-            .then_some(())
+        let streamer = app.streamer(&token, &locked_id).await;
+        (streamer["unrecordable"].is_null() && streamer["group"] == "waiting").then_some(())
     })
     .await;
     let disabled_drm = app

@@ -261,6 +261,7 @@ pub struct StreamerResponse {
     pub template_id: Option<String>,
     #[schema(value_type = crate::api::schemas::StreamerState)]
     pub state: StreamerState,
+    pub group: StreamerGroup,
     #[schema(value_type = crate::api::schemas::Priority)]
     pub priority: Priority,
     pub enabled: bool,
@@ -286,6 +287,60 @@ pub struct StreamerResponse {
     pub streamer_specific_config: Option<serde_json::Value>,
 }
 
+/// What a streamer needs from the user right now. Declared in the order the
+/// default list shows the groups.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, utoipa::ToSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum StreamerGroup {
+    /// Recording, or live and about to record.
+    Live,
+    /// Nothing records until a problem is solved or passes: an error state, a
+    /// pause after errors, no usable account, or a room that cannot be
+    /// recorded.
+    Attention,
+    /// Monitored, with nothing to record now.
+    Waiting,
+    /// Not monitored.
+    Disabled,
+}
+
+/// How many streamers each [`StreamerGroup`] holds.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+pub struct StreamerGroupCounts {
+    pub live: u64,
+    pub attention: u64,
+    pub waiting: u64,
+    pub disabled: u64,
+}
+
+impl StreamerGroupCounts {
+    pub fn add(&mut self, group: StreamerGroup) {
+        *match group {
+            StreamerGroup::Live => &mut self.live,
+            StreamerGroup::Attention => &mut self.attention,
+            StreamerGroup::Waiting => &mut self.waiting,
+            StreamerGroup::Disabled => &mut self.disabled,
+        } += 1;
+    }
+}
+
+/// One page of streamers.
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+pub struct StreamerListResponse {
+    /// Streamers in this page
+    pub items: Vec<StreamerResponse>,
+    /// Total number of streamers matching the filters
+    pub total: u64,
+    /// Number of streamers requested per page
+    pub limit: u32,
+    /// Number of streamers skipped
+    pub offset: u32,
+    /// Streamers matching every filter but `group`, counted by group
+    pub group_counts: StreamerGroupCounts,
+}
+
 /// Filter parameters for listing streamers.
 #[derive(Debug, Clone, Deserialize, Default, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -298,6 +353,9 @@ pub struct StreamerFilterParams {
     pub template_unassigned: Option<bool>,
     /// Filter by state (comma-separated for multiple)
     pub state: Option<String>,
+    /// Filter by group
+    #[param(inline)]
+    pub group: Option<StreamerGroup>,
     /// Filter by priority
     #[param(value_type = Option<crate::api::schemas::Priority>)]
     pub priority: Option<Priority>,
@@ -327,7 +385,7 @@ pub enum StreamerSortBy {
     /// Last edit to the streamer, including enabling or disabling it;
     /// monitoring state changes do not count.
     UpdatedAt,
-    /// The same state ranking as `State`, but within a state by when each
+    /// By group, then the same state ranking as `State`, then when each
     /// streamer last went live (most recent first, never-live last), then
     /// name and id. Ignores the sort direction.
     #[default]

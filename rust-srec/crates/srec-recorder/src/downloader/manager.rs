@@ -18,7 +18,7 @@ pub use events::{
     DownloadStopCause, DownloadTerminalEvent, EngineEndSignal,
 };
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
@@ -1340,6 +1340,20 @@ impl DownloadManager {
                     DownloadStatus::Starting | DownloadStatus::Downloading
                 )
         })
+    }
+
+    /// The streamers [`Self::has_active_download`] is true for.
+    pub fn recording_streamer_ids(&self) -> HashSet<String> {
+        self.active_downloads
+            .iter()
+            .filter(|entry| {
+                matches!(
+                    entry.value().status,
+                    DownloadStatus::Starting | DownloadStatus::Downloading
+                )
+            })
+            .map(|entry| entry.value().handle.config.read().streamer_id.clone())
+            .collect()
     }
 
     /// Fence new attempts, request a graceful stop for every active download,

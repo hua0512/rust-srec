@@ -2,12 +2,20 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Trash, Edit, Play, Pause, Video } from 'lucide-react';
+import {
+  ArrowRight,
+  ExternalLink,
+  MoreHorizontal,
+  Pause,
+  Pencil,
+  Play,
+  Power,
+  Trash2,
+} from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { Trans } from '@lingui/react/macro';
 import { useState } from 'react';
@@ -33,6 +41,7 @@ export const StreamActionsMenu = ({
 }: StreamActionsMenuProps) => {
   const cutAction = useLosslessCutItem(downloadId);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const canWatch = downloadId !== undefined || streamer.state === 'LIVE';
   const { menuButtonRef, openDialog, onCloseAutoFocus } = useMenuDialog();
   return (
     <>
@@ -55,28 +64,25 @@ export const StreamActionsMenu = ({
           className="w-56"
           onCloseAutoFocus={onCloseAutoFocus}
         >
-          <DropdownMenuLabel>
-            <Trans>Actions</Trans>
-          </DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => onToggle(streamer.id, !streamer.enabled)}
-            className="cursor-pointer group"
-          >
-            {streamer.enabled ? (
-              <>
-                <Pause className="mr-2 h-4 w-4 text-orange-500 group-hover:text-orange-600 dark:text-orange-400 dark:group-hover:text-orange-300" />
-                <span className="text-orange-600 group-hover:text-orange-700 dark:text-orange-400 dark:group-hover:text-orange-300 transition-colors">
-                  <Trans>Disable</Trans>
-                </span>
-              </>
-            ) : (
-              <>
-                <Play className="mr-2 h-4 w-4 text-green-500 group-hover:text-green-600 dark:text-green-400 dark:group-hover:text-green-300" />
-                <span className="text-green-600 group-hover:text-green-700 dark:text-green-400 dark:group-hover:text-green-300 transition-colors">
-                  <Trans>Enable</Trans>
-                </span>
-              </>
-            )}
+          <DropdownMenuItem asChild className="font-medium">
+            <Link to="/streamers/$id" params={{ id: streamer.id }}>
+              <ArrowRight />
+              <Trans>Open</Trans>
+            </Link>
+          </DropdownMenuItem>
+          {canWatch && (
+            <DropdownMenuItem asChild>
+              <Link to="/player" search={{ url: streamer.url }}>
+                <Play />
+                <Trans>Watch</Trans>
+              </Link>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem asChild>
+            <a href={streamer.url} target="_blank" rel="noopener noreferrer">
+              <ExternalLink />
+              <Trans>Open channel</Trans>
+            </a>
           </DropdownMenuItem>
           {cutAction && (
             <>
@@ -85,31 +91,38 @@ export const StreamActionsMenu = ({
             </>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild className="cursor-pointer group">
-            <Link to="/player" search={{ url: streamer.url }}>
-              <Video className="mr-2 h-4 w-4 text-purple-500 group-hover:text-purple-600 dark:text-purple-400 dark:group-hover:text-purple-300" />
-              <span className="text-purple-600 group-hover:text-purple-700 dark:text-purple-400 dark:group-hover:text-purple-300 transition-colors">
-                <Trans>Watch</Trans>
-              </span>
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem asChild className="cursor-pointer group">
-            <Link to="/streamers/$id/edit" params={{ id: streamer.id }}>
-              <Edit className="mr-2 h-4 w-4 text-blue-500 group-hover:text-blue-600 dark:text-blue-400 dark:group-hover:text-blue-300" />
-              <span className="text-blue-600 group-hover:text-blue-700 dark:text-blue-400 dark:group-hover:text-blue-300 transition-colors">
-                <Trans>Edit</Trans>
-              </span>
+          <DropdownMenuItem asChild>
+            <Link
+              to="/streamers/$id"
+              params={{ id: streamer.id }}
+              search={{ tab: 'settings' }}
+            >
+              <Pencil />
+              <Trans>Edit</Trans>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={openDialog(() => setConfirmDelete(true))}
-            className="cursor-pointer group focus:bg-red-50 dark:focus:bg-red-950/20"
+            onClick={() => onToggle(streamer.id, !streamer.enabled)}
           >
-            <Trash className="mr-2 h-4 w-4 text-red-500 group-hover:text-red-600" />
-            <span className="text-red-600 group-hover:text-red-700">
-              <Trans>Delete</Trans>
-            </span>
+            {streamer.enabled ? (
+              <>
+                <Pause />
+                <Trans>Disable</Trans>
+              </>
+            ) : (
+              <>
+                <Power />
+                <Trans>Enable</Trans>
+              </>
+            )}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={openDialog(() => setConfirmDelete(true))}
+          >
+            <Trash2 />
+            <Trans>Delete</Trans>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

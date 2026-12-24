@@ -8,9 +8,10 @@ import { invalidateLintReport } from '@/components/pipeline/review/use-lint-repo
 import { deleteStreamer, updateStreamer } from '@/server/functions';
 
 /**
- * The delete and enable/disable actions of a streamer card. The handlers are
- * stable across renders, so memoised cards keep their props while the list
- * polls. The card's menu asks for confirmation before calling `handleDelete`.
+ * The delete and enable/disable actions of a streamer. The handlers are stable
+ * across renders, so memoised cards keep their props while the list polls.
+ * Callers ask for confirmation before `handleDelete`, whose `onDeleted` runs
+ * only while the calling page is still open.
  */
 export function useStreamerMutations() {
   const { i18n } = useLingui();
@@ -43,7 +44,8 @@ export function useStreamerMutations() {
   const toggleMutate = toggleMutation.mutate;
 
   const handleDelete = useCallback(
-    (id: string) => deleteMutate(id),
+    (id: string, onDeleted?: () => void) =>
+      deleteMutate(id, { onSuccess: onDeleted }),
     [deleteMutate],
   );
   const handleToggle = useCallback(

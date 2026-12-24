@@ -83,7 +83,7 @@ function RecordingName({ reference }: { reference: RecordingReference }) {
   );
   return reference.streamer_id ? (
     <Link
-      to="/streamers/$id/edit"
+      to="/streamers/$id"
       params={{ id: reference.streamer_id }}
       className={NAME_LINK}
     >

@@ -257,10 +257,16 @@ export async function seedDatabase({ dbPath, outputDir, now = Date.now() }) {
     if (s.live) {
       const startedAt = now - (0.6 + random() * 2.5) * HOUR;
       const speed = 450_000 + Math.round(random() * 700_000);
+      const sessionId = uuid(random);
+      // Still open, so the pages name the stream being recorded.
+      insertSession.run(
+        sessionId, s.id, s.name, Math.round(startedAt), null,
+        JSON.stringify([{ ts: Math.round(startedAt), title: s.titles[0] }]), null, 0,
+      );
       recordings.push({
         downloadId: `dl-${s.id}`,
         streamerId: s.id,
-        sessionId: uuid(random),
+        sessionId,
         engine: si % 2 ? 'ffmpeg' : 'mesio',
         cdnHost: `edge-${si + 1}.cdn.example.com`,
         startedAtMs: Math.round(startedAt),

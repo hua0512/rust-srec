@@ -38,16 +38,14 @@ The desktop app with the **Built-in local backend** signs you in automatically, 
 
 1. Open **Streamers** and select **Add Streamer**.
 2. Paste the direct channel URL, for example `https://www.twitch.tv/<channel>` or `https://live.bilibili.com/<room-id>`. Replace the placeholder with a real channel or room.
-3. Enter a recognizable name. The sparkle action can retrieve a name from a valid URL.
-4. Check that the detected platform is correct, then select **Continue**.
-5. Leave **None (Default)** as the template for this first test and keep **Enable monitoring** on.
-6. Select **Create streamer**.
+3. Check that the detected platform is correct. The name is filled in from the link; enter another one if you prefer.
+4. Select **Add streamer**. Every other setting has a default that suits this first test. **More settings** opens them before the streamer is added, and you can change them later on the streamer's page.
 
 The URL must be a channel or room URL, not a video, profile, search, or home page. See [Supported Platforms](../platforms/) for accepted URL forms and platform-specific credentials.
 
 ## 4. Observe the First Recording
 
-An offline channel remains monitored and does not create a recording until it goes live. For a live channel, the streamer card should move through checking and recording states. Open **Recordings** to inspect the current or completed recording.
+An offline channel remains monitored and does not create a recording until it goes live. For a live channel, the streamer moves to **Live now** and their card shows **Recording**. If nothing can be recorded, the card appears under **Needs attention** with the reason and what to do about it. Open **Recordings** to inspect the current or completed recording.
 
 With the standard Docker configuration, recordings appear under `./output` in the installation directory. The container sees the same location as `/app/output`.
 

@@ -1,7 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
-import { listStreamers } from '@/server/functions/streamers';
+import { getStreamer, listStreamers } from '@/server/functions/streamers';
 import type { Priority } from '@/api/schemas/common';
+import type { StreamerGroup } from '@/api/schemas/streamer';
 import { getPreferredListPageSize } from '@/lib/pagination';
 
 export type StreamersSortOption =
@@ -9,7 +10,6 @@ export type StreamersSortOption =
   | 'name-desc'
   | 'priority-desc'
   | 'priority-asc'
-  | 'state-asc'
   | 'updated-desc';
 
 /** The streamers page's URL search params that select which page is listed. */
@@ -19,9 +19,8 @@ export interface StreamersListSearch {
   q?: string;
   platform?: string;
   template?: string;
-  state?: string;
+  group?: StreamerGroup;
   priority?: Priority;
-  exceptional?: string[];
   sort?: StreamersSortOption;
 }
 
@@ -36,9 +35,8 @@ export function streamersListQueryOptions(search: StreamersListSearch) {
   const searchText = search.q ?? '';
   const platformFilter = search.platform ?? 'all';
   const templateFilter = search.template ?? 'all';
-  const stateFilter = search.state ?? 'all';
+  const groupFilter = search.group ?? 'all';
   const priorityFilter = search.priority ?? 'all';
-  const exceptionalStates = search.exceptional ?? [];
   const sortOption = search.sort ?? 'default';
 
   return queryOptions({
@@ -48,9 +46,8 @@ export function streamersListQueryOptions(search: StreamersListSearch) {
       searchText,
       platformFilter,
       templateFilter,
-      stateFilter,
+      groupFilter,
       priorityFilter,
-      exceptionalStates,
       sortOption,
     }),
     queryFn: () => {
@@ -59,18 +56,13 @@ export function streamersListQueryOptions(search: StreamersListSearch) {
         templateFilter === 'all' || templateFilter === '__unassigned__'
           ? undefined
           : templateFilter;
-      const state =
-        exceptionalStates.length > 0
-          ? exceptionalStates.join(',')
-          : stateFilter === 'all'
-            ? undefined
-            : stateFilter;
+      const group = groupFilter === 'all' ? undefined : groupFilter;
       const priority = priorityFilter === 'all' ? undefined : priorityFilter;
       const [sortBy, sortDir] =
         sortOption === 'default'
           ? [undefined, undefined]
           : (sortOption.split('-') as [
-              'name' | 'priority' | 'state' | 'updated',
+              'name' | 'priority' | 'updated',
               'asc' | 'desc',
             ]);
       return listStreamers({
@@ -81,12 +73,20 @@ export function streamersListQueryOptions(search: StreamersListSearch) {
           platform,
           template,
           templateUnassigned: templateFilter === '__unassigned__',
-          state,
+          group,
           priority,
           sortBy: sortBy === 'updated' ? 'updated_at' : sortBy,
           sortDir,
         },
       });
     },
+  });
+}
+
+/** One streamer, shared by its page, the page's loader and the breadcrumb. */
+export function streamerQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: queryKeys.streamers.detail(id),
+    queryFn: () => getStreamer({ data: id }),
   });
 }

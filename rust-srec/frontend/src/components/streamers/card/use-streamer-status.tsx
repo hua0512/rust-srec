@@ -52,7 +52,7 @@ function blockLabel(reason: UnavailableReason): ReactNode {
   }
 }
 
-function blockDetail(reason: UnavailableReason): ReactNode {
+export function blockDetail(reason: UnavailableReason): ReactNode {
   switch (reason) {
     case 'login_required':
       return <Trans>This streamer has no account with a valid login.</Trans>;
@@ -134,7 +134,7 @@ function CredentialBlockTooltip({
   );
 }
 
-function stopReason(state: StopState): ReactNode {
+function stopReason(state: Exclude<StopState, 'DISABLED'>): ReactNode {
   switch (state) {
     case 'OUT_OF_SPACE':
       return <Trans>Out of Space</Trans>;
@@ -142,11 +142,50 @@ function stopReason(state: StopState): ReactNode {
       return <Trans>Fatal Error</Trans>;
     case 'ERROR':
       return <Trans>Error</Trans>;
-    case 'DISABLED':
-      return <Trans>Disabled</Trans>;
     default:
       return state satisfies never;
   }
+}
+
+function LastActivityTooltip({
+  title,
+  date,
+}: {
+  title: ReactNode;
+  date: Date;
+}) {
+  const { i18n } = useLingui();
+  return (
+    <StatusInfoTooltip
+      theme="slate"
+      icon={<Activity className="h-3.5 w-3.5" />}
+      title={title}
+    >
+      <div className="flex justify-between items-center gap-4 whitespace-nowrap text-xs p-2 rounded-md bg-muted/40 border border-border/40">
+        <span className="text-muted-foreground font-medium flex items-center gap-1.5">
+          <Activity className="h-3 w-3 text-[var(--tooltip-theme-color)]" />
+          <Trans>Last Activity</Trans>
+        </span>
+        <span className="font-mono font-medium text-foreground">
+          {formatDate(i18n.locale, date, {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          })}
+        </span>
+      </div>
+    </StatusInfoTooltip>
+  );
+}
+
+/** When a streamer was last live, or null for one that never was. */
+function lastActivityTooltip(
+  title: ReactNode,
+  { last_live_time }: z.infer<typeof StreamerSchema>,
+): ReactNode {
+  const date = last_live_time ? new Date(last_live_time) : null;
+  return date && !isNaN(date.getTime()) && date.getFullYear() > 1970 ? (
+    <LastActivityTooltip title={title} date={date} />
+  ) : null;
 }
 
 export function useStreamerStatus(
@@ -166,6 +205,18 @@ export function useStreamerStatus(
   const hydrated = useHydrated();
 
   return useMemo(() => {
+    // The user's own choice, not a problem, whatever happened before it.
+    if (stopState === 'DISABLED') {
+      return {
+        label: <Trans>Disabled</Trans>,
+        color:
+          'bg-muted/50 text-muted-foreground border-border/50 hover:bg-muted/80',
+        iconColor: 'bg-muted-foreground/40',
+        pulsing: false,
+        tooltip: lastActivityTooltip(<Trans>Disabled</Trans>, streamer),
+      };
+    }
+
     if (isRecovering) {
       return {
         label: <Trans>Recovering</Trans>,
@@ -338,13 +389,13 @@ export function useStreamerStatus(
     }
 
     // No usable account. The states above win: recovery means a download is
-    // making progress, and a pause, a missing streamer or stopped monitoring
-    // (user-disabled, cancelled, errors) says why no check runs at all; the
+    // making progress, and a user who disabled the streamer, a pause, a
+    // missing streamer or stopped monitoring says why no check runs at all; the
     // backend also drops the block once monitoring stops. The block outranks
     // everything below because none of it records while no account works:
     // queued, live without a download (a start waiting for an account keeps
     // the streamer live), inspecting, scheduled and offline. A running
-    // download keeps "Live": a later poll's block does not stop a recording
+    // download keeps "Recording": a later poll's block does not stop a recording
     // that already has its account.
     const credentialBlock =
       streamer.enabled && !hasActiveDownload
@@ -432,7 +483,11 @@ export function useStreamerStatus(
     // Standard states
     if (streamer.state === 'LIVE') {
       return {
-        label: <Trans>Live</Trans>,
+        label: hasActiveDownload ? (
+          <Trans context="streamer status">Recording</Trans>
+        ) : (
+          <Trans>Live</Trans>
+        ),
         color:
           'bg-red-500/10 text-red-500 hover:bg-red-500/20 border-red-500/20 animate-pulse',
         iconColor: 'bg-red-500',
@@ -541,40 +596,13 @@ export function useStreamerStatus(
         };
       }
 
-      const lastLiveDate = streamer.last_live_time
-        ? new Date(streamer.last_live_time)
-        : null;
-      const hasValidLastLive =
-        lastLiveDate &&
-        !isNaN(lastLiveDate.getTime()) &&
-        lastLiveDate.getFullYear() > 1970;
-
       return {
         label: <Trans>Offline</Trans>,
         color:
           'bg-muted/50 text-muted-foreground border-border/50 hover:bg-muted/80',
         iconColor: 'bg-muted-foreground/40',
         pulsing: false,
-        tooltip: hasValidLastLive ? (
-          <StatusInfoTooltip
-            theme="slate"
-            icon={<Activity className="h-3.5 w-3.5" />}
-            title={<Trans>Offline</Trans>}
-          >
-            <div className="flex justify-between items-center text-xs p-2 rounded-md bg-muted/40 border border-border/40">
-              <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-                <Activity className="h-3 w-3 text-[var(--tooltip-theme-color)]" />
-                <Trans>Last Activity</Trans>
-              </span>
-              <span className="font-mono font-medium text-foreground">
-                {formatDate(i18n.locale, lastLiveDate, {
-                  dateStyle: 'medium',
-                  timeStyle: 'medium',
-                })}
-              </span>
-            </div>
-          </StatusInfoTooltip>
-        ) : null,
+        tooltip: lastActivityTooltip(<Trans>Offline</Trans>, streamer),
       };
     }
 

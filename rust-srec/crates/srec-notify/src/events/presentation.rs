@@ -527,7 +527,7 @@ pub(crate) fn build_presentation(
                     ctx,
                     locale,
                     "notification.actions.view_streamer",
-                    &format!("/streamers/{streamer_id}/edit"),
+                    &format!("/streamers/{streamer_id}"),
                 );
             }
         }
@@ -576,7 +576,7 @@ pub(crate) fn build_presentation(
                     ctx,
                     locale,
                     "notification.actions.view_streamer",
-                    &format!("/streamers/{streamer_id}/edit"),
+                    &format!("/streamers/{streamer_id}"),
                 );
             }
         }
@@ -665,7 +665,7 @@ pub(crate) fn build_presentation(
                     ctx,
                     locale,
                     "notification.actions.view_streamer",
-                    &format!("/streamers/{streamer_id}/edit"),
+                    &format!("/streamers/{streamer_id}"),
                 );
             }
             if should_render_as_detail(error_message) {
@@ -1008,7 +1008,7 @@ pub(crate) fn build_presentation(
                 ctx,
                 locale,
                 "notification.actions.view_streamer",
-                &format!("/streamers/{streamer_id}/edit"),
+                &format!("/streamers/{streamer_id}"),
             );
         }
         NotificationEvent::StreamerChecksFailing {
@@ -1040,7 +1040,7 @@ pub(crate) fn build_presentation(
                 ctx,
                 locale,
                 "notification.actions.view_streamer",
-                &format!("/streamers/{streamer_id}/edit"),
+                &format!("/streamers/{streamer_id}"),
             );
         }
         NotificationEvent::DanmuDisconnected { session_id, .. }
@@ -1061,7 +1061,7 @@ pub(crate) fn build_presentation(
                 ctx,
                 locale,
                 "notification.actions.view_streamer",
-                &format!("/streamers/{streamer_id}/edit"),
+                &format!("/streamers/{streamer_id}"),
             );
         }
         NotificationEvent::OutOfSpace {

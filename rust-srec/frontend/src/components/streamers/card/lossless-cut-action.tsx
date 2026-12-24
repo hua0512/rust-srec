@@ -122,18 +122,15 @@ export function useLosslessCutItem(downloadId: string | undefined) {
         disabledReason ??
         t`Finish this file and continue recording at the next safe boundary.`
       }
-      className="cursor-pointer group items-start data-[disabled]:opacity-100"
+      className="group items-start data-[disabled]:opacity-100"
     >
       {pending ? (
-        <Loader2 className="mr-2 mt-0.5 h-4 w-4 animate-spin text-cyan-500 opacity-50 dark:text-cyan-400" />
+        <Loader2 className="mt-0.5 animate-spin opacity-50" />
       ) : (
-        <Scissors className="mr-2 mt-0.5 h-4 w-4 text-cyan-500 group-hover:text-cyan-600 group-data-[disabled]:opacity-50 dark:text-cyan-400 dark:group-hover:text-cyan-300" />
+        <Scissors className="mt-0.5 group-data-[disabled]:opacity-50" />
       )}
       <span className="flex flex-col gap-0.5">
-        <span
-          aria-live="polite"
-          className="text-cyan-600 group-hover:text-cyan-700 group-data-[disabled]:opacity-50 dark:text-cyan-400 dark:group-hover:text-cyan-300 transition-colors"
-        >
+        <span aria-live="polite" className="group-data-[disabled]:opacity-50">
           {split.status === 'finalizing' ? (
             <Trans>Finalizing recording file...</Trans>
           ) : pending ? (

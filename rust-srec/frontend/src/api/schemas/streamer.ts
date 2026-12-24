@@ -18,6 +18,7 @@ import {
   MonitoringDelayOverrideSchema,
   PrioritySchema,
   decodeJsonText,
+  paginated,
 } from './common';
 import {
   BatchIdsSchema,
@@ -293,6 +294,15 @@ export const UnrecordableInfoSchema = z.object({
 });
 export type UnrecordableInfo = z.infer<typeof UnrecordableInfoSchema>;
 
+/** What a streamer needs from the user right now, as the server decides it. */
+export const StreamerGroupSchema = z.enum([
+  'live',
+  'attention',
+  'waiting',
+  'disabled',
+]);
+export type StreamerGroup = z.infer<typeof StreamerGroupSchema>;
+
 export const StreamerSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -301,6 +311,7 @@ export const StreamerSchema = z.object({
   platform_config_id: z.string(),
   template_id: z.string().nullable().optional(),
   state: StreamerStateSchema,
+  group: StreamerGroupSchema,
   priority: PrioritySchema,
   enabled: z.boolean(),
   consecutive_error_count: z.number(),
@@ -316,6 +327,18 @@ export const StreamerSchema = z.object({
     StreamerSpecificConfigReadSchema.nullable().optional(),
 });
 export type Streamer = z.infer<typeof StreamerSchema>;
+
+export const StreamerGroupCountsSchema = z.record(
+  StreamerGroupSchema,
+  z.number(),
+);
+export type StreamerGroupCounts = z.infer<typeof StreamerGroupCountsSchema>;
+
+export const StreamerListSchema = paginated(StreamerSchema).extend({
+  /** Streamers matching every filter but the group, counted by group. */
+  group_counts: StreamerGroupCountsSchema,
+});
+export type StreamerList = z.infer<typeof StreamerListSchema>;
 
 // `platform_config_id` is absent by design: the backend derives it from `url`.
 export const CreateStreamerSchema = z.object({

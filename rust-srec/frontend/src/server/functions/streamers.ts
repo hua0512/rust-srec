@@ -3,8 +3,10 @@ import { parseInput, validateWith } from '../validate';
 import { fetchBackend, LONG_BACKEND_TIMEOUT_MS } from '../api';
 import { backendPath, PathIdSchema, withQuery } from '../backend-path';
 import {
-  paginated,
   StreamerSchema,
+  StreamerListSchema,
+  StreamerGroupSchema,
+  type StreamerGroupCounts,
   CreateStreamerSchema,
   UpdateStreamerSchema,
   ExtractMetadataResponseSchema,
@@ -29,9 +31,9 @@ const StreamerFiltersSchema = z.object({
   platform: z.string().optional(),
   template: z.string().optional(),
   templateUnassigned: z.boolean().optional(),
-  state: z.string().optional(),
+  group: StreamerGroupSchema.optional(),
   priority: PrioritySchema.removeDefault().optional(),
-  sortBy: z.enum(['name', 'priority', 'state', 'updated_at']).optional(),
+  sortBy: z.enum(['name', 'priority', 'updated_at']).optional(),
   sortDir: z.enum(['asc', 'desc']).optional(),
 });
 
@@ -43,44 +45,22 @@ const StreamerUpdateSchema = UpdateStreamerSchema.extend({
   priority: PrioritySchema.removeDefault().optional(),
 });
 
-export const EXCEPTIONAL_STREAMER_STATES = [
-  'OUT_OF_SPACE',
-  'FATAL_ERROR',
-  'NOT_FOUND',
-  'TEMPORAL_DISABLED',
-] as const;
-
-export interface StreamerSummary {
+export interface StreamerSummary extends StreamerGroupCounts {
   total: number;
-  live: number;
-  disabled: number;
-  error: number;
-  exceptional: number;
 }
 
-const StreamerCountSchema = z.object({
-  total: z.number(),
+const StreamerSummarySchema = StreamerListSchema.pick({
+  total: true,
+  group_counts: true,
 });
-
-async function fetchStreamerCount(state?: string): Promise<number> {
-  // `limit=0` returns an empty page and skips per-row credential/proxy lookups
-  // on the backend while still reporting the exact in-memory total.
-  const params = new URLSearchParams({ limit: '0' });
-  if (state) params.set('state', state);
-  const json = await fetchBackend(withQuery('/streamers', params));
-  return StreamerCountSchema.parse(json).total;
-}
 
 export const getStreamerSummary = createServerFn({ method: 'GET' }).handler(
   async (): Promise<StreamerSummary> => {
-    const [total, live, disabled, error, exceptional] = await Promise.all([
-      fetchStreamerCount(),
-      fetchStreamerCount('LIVE'),
-      fetchStreamerCount('DISABLED'),
-      fetchStreamerCount('ERROR'),
-      fetchStreamerCount(EXCEPTIONAL_STREAMER_STATES.join(',')),
-    ]);
-    return { total, live, disabled, error, exceptional };
+    // `limit=0` returns the counts without any streamer, and skips the per-row
+    // credential and proxy lookups on the backend.
+    const json = await fetchBackend('/streamers?limit=0');
+    const { total, group_counts } = StreamerSummarySchema.parse(json);
+    return { total, ...group_counts };
   },
 );
 
@@ -100,14 +80,14 @@ export const listStreamers = createServerFn({ method: 'GET' })
     if (data.platform) params.set('platform', data.platform);
     if (data.template) params.set('template', data.template);
     if (data.templateUnassigned) params.set('template_unassigned', 'true');
-    if (data.state) params.set('state', data.state);
+    if (data.group) params.set('group', data.group);
     if (data.priority) params.set('priority', data.priority);
     if (data.sortBy) params.set('sort_by', data.sortBy);
     if (data.sortDir) params.set('sort_dir', data.sortDir);
 
     const json = await fetchBackend(withQuery('/streamers', params));
 
-    return paginated(StreamerSchema).parse(json);
+    return StreamerListSchema.parse(json);
   });
 
 export const batchUpdateStreamers = createServerFn({ method: 'POST' })
@@ -160,6 +140,16 @@ export const updateStreamer = createServerFn({ method: 'POST' })
     const json = await fetchBackend(backendPath`/streamers/${id}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
+    });
+    return StreamerSchema.parse(json);
+  });
+
+/** Forgets a streamer's errors, which resumes monitoring and checks it now. */
+export const clearStreamerError = createServerFn({ method: 'POST' })
+  .validator(validateWith(PathIdSchema))
+  .handler(async ({ data: id }) => {
+    const json = await fetchBackend(backendPath`/streamers/${id}/clear-error`, {
+      method: 'POST',
     });
     return StreamerSchema.parse(json);
   });

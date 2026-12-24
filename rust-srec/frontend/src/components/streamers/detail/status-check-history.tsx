@@ -1,12 +1,11 @@
 import { memo, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, Check, Clock, Radio } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 
 import { queryKeys } from '@/api/query-keys';
-import { cardSurfaceVariants } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -14,18 +13,19 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useWebSocket } from '@/providers/WebSocketContext';
 import { QueryError } from '@/components/shared/query-error';
 import {
   getStreamerCheckHistory,
   type StreamerCheckHistoryEntry,
 } from '@/server/functions/streamers';
-import { formatDate, formatShortRelativeTime } from '@/lib/datetime';
+import { formatDate } from '@/lib/datetime';
 import { formatBitrate } from '@/lib/format';
 import {
   UNRECORDABLE_REASONS,
   parseUnrecordableUntil,
 } from '../unrecordable-reason';
+import { RelativeTime } from '../card/relative-time';
+import { Panel } from './panel';
 
 /**
  * Number of bar slots rendered. Matches the screenshot's "HISTORY (60PTS)"
@@ -36,9 +36,9 @@ const SLOTS = 60;
 
 /** How often to refetch from REST. With WebSocket push wired, this is a
  *  fallback for missed events — broadcast lag/closed channels, brief WS
- *  disconnects on the dashboard tab, etc. Set conservatively (5 min);
- *  live updates flow through `WebSocketProvider`'s
- *  `STREAMER_CHECK_RECORDED` handler the rest of the time. */
+ *  disconnects, etc. Set conservatively (5 min); live updates flow through
+ *  `WebSocketProvider`'s `STREAMER_CHECK_RECORDED` handler the rest of the
+ *  time. */
 const REFETCH_MS = 5 * 60_000;
 
 /** Shared while there is no data, so the memos below keep their result. */
@@ -55,7 +55,6 @@ export const StatusCheckHistory = memo(function StatusCheckHistory({
   slots = SLOTS,
 }: StatusCheckHistoryProps) {
   const { i18n } = useLingui();
-  const { isConnected } = useWebSocket();
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.streamers.checkHistory(streamerId, slots),
@@ -78,33 +77,27 @@ export const StatusCheckHistory = memo(function StatusCheckHistory({
     ] as Array<StreamerCheckHistoryEntry | null>;
   }, [items, slots]);
 
-  // Latest row's timestamp, used to caption the relative-time hint.
   const lastChecked = useMemo(
     () =>
-      items.length > 0
-        ? new Date(items[items.length - 1].checked_at).getTime()
-        : null,
+      items.length > 0 ? new Date(items[items.length - 1].checked_at) : null,
     [items],
   );
 
   return (
-    <div className={cn(cardSurfaceVariants(), 'p-6 space-y-3')}>
-      {/* `flex-wrap` so the right-side indicator drops below the label on
-          narrow widths (sidebar collapsed, mobile) instead of forcing both
-          to wrap mid-word. `min-w-0` + `whitespace-nowrap` on each child
-          keeps each label as an atomic unit. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div className="flex items-center gap-2 font-semibold text-xs uppercase tracking-wider text-muted-foreground whitespace-nowrap">
-          <Activity className="w-4 h-4 shrink-0" />
-          <Trans>History</Trans>
-        </div>
-        <LiveIndicator
-          isConnected={isConnected}
-          lastCheckedMs={lastChecked}
-          i18n={i18n}
-        />
-      </div>
-
+    <Panel
+      title={<Trans>Check history</Trans>}
+      action={
+        <span className="text-xs text-muted-foreground">
+          {lastChecked ? (
+            <Trans>
+              Last check <RelativeTime date={lastChecked} />
+            </Trans>
+          ) : (
+            data && <Trans>Awaiting first check</Trans>
+          )}
+        </span>
+      }
+    >
       {error && !data && (
         <QueryError
           title={<Trans>Failed to load check history</Trans>}
@@ -146,11 +139,11 @@ export const StatusCheckHistory = memo(function StatusCheckHistory({
         </div>
       </TooltipProvider>
 
-      <div className="flex justify-between text-[10px] tracking-wider text-muted-foreground/70 uppercase">
+      <div className="flex justify-between text-xs text-muted-foreground">
         <span>
           <Trans>Past</Trans>
         </span>
-        {isLoading && items.length === 0 && (
+        {isLoading && (
           <span>
             <Trans>Loading…</Trans>
           </span>
@@ -159,7 +152,7 @@ export const StatusCheckHistory = memo(function StatusCheckHistory({
           <Trans>Now</Trans>
         </span>
       </div>
-    </div>
+    </Panel>
   );
 });
 
@@ -509,49 +502,4 @@ function barAppearance(
     case 'fatal_error':
       return { color: 'bg-red-700', height: 100 };
   }
-}
-
-/**
- * Header-right indicator. When the WebSocket is connected, render a "LIVE"
- * pulse — bars stream in via the broadcaster, so the strip is real-time.
- * When disconnected (server down, auth expired, brief reconnect window),
- * fall back to a relative-time caption sourced from the most-recent row,
- * so operators can tell whether they're looking at stale data.
- */
-function LiveIndicator({
-  isConnected,
-  lastCheckedMs,
-  i18n,
-}: {
-  isConnected: boolean;
-  lastCheckedMs: number | null;
-  i18n: ReturnType<typeof useLingui>['i18n'];
-}) {
-  if (isConnected) {
-    return (
-      <div className="flex items-center gap-1.5 text-xs text-emerald-500 whitespace-nowrap">
-        <Radio className="w-3.5 h-3.5 animate-pulse shrink-0" />
-        <span className="uppercase tracking-wider font-semibold">
-          <Trans>Live</Trans>
-        </span>
-      </div>
-    );
-  }
-  if (lastCheckedMs == null) {
-    return (
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
-        <Clock className="w-3.5 h-3.5 shrink-0" />
-        <span>
-          <Trans>Awaiting first check</Trans>
-        </span>
-      </div>
-    );
-  }
-  const ago = formatShortRelativeTime(lastCheckedMs, i18n.locale);
-  return (
-    <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
-      <Clock className="w-3.5 h-3.5 shrink-0" />
-      <span>{i18n._(msg`Last check ${ago}`)}</span>
-    </div>
-  );
 }

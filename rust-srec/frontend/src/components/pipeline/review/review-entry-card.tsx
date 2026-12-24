@@ -63,9 +63,9 @@ function OpenButton({ entry }: { entry: LintReportEntry }) {
       return (
         <Button {...props}>
           <Link
-            to="/streamers/$id/edit"
+            to="/streamers/$id"
             params={{ id: entry.scope_id }}
-            search={search}
+            search={{ tab: 'settings', ...search }}
           >
             {icon}
             {label}

@@ -16,8 +16,9 @@ use crate::api::models::{
     GlobalConfigResponse, HealthResponse, JobResponse, LicenseStatus, PaginatedResponse,
     ParseMetadataResponse, ParseUrlRequest, ParseUrlResponse, PipelineStatsResponse,
     PlatformConfigResponse, ResolveUrlRequest, ResolveUrlResponse, SessionDanmuStatisticsResponse,
-    SessionResponse, StreamerResponse, TemplateResponse, UpdateFilterRequest,
-    UpdateGlobalConfigRequest, UpdatePriorityRequest, UpdateStreamerRequest, UpdateTemplateRequest,
+    SessionResponse, StreamerGroup, StreamerGroupCounts, StreamerListResponse, StreamerResponse,
+    TemplateResponse, UpdateFilterRequest, UpdateGlobalConfigRequest, UpdatePriorityRequest,
+    UpdateStreamerRequest, UpdateTemplateRequest,
 };
 use crate::api::routes::aliyunpan::{
     AliyunPanDriveInfo, AliyunPanLoginCancelResponse, AliyunPanLoginCompleteResponse,
@@ -355,7 +356,9 @@ pub struct MessageResponse {
             UpdateStreamerRequest,
             UpdatePriorityRequest,
             StreamerResponse,
-            PaginatedResponse<StreamerResponse>,
+            StreamerListResponse,
+            StreamerGroup,
+            StreamerGroupCounts,
             ExtractMetadataRequest,
             ExtractMetadataResponse,
             crate::api::schemas::UnrecordableReason,

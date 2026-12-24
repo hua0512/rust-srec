@@ -27,8 +27,8 @@ export const pipelineStatsQueryOptions = queryOptions({
 });
 
 export const liveStreamersQueryOptions = queryOptions({
-  queryKey: queryKeys.streamers.list({ limit: 100, state: 'LIVE' }),
-  queryFn: () => listStreamers({ data: { limit: 100, state: 'LIVE' } }),
+  queryKey: queryKeys.streamers.list({ limit: 100, group: 'live' }),
+  queryFn: () => listStreamers({ data: { limit: 100, group: 'live' } }),
 });
 
 // Finished sessions only: the newest 20 of all sessions can all be live ones,

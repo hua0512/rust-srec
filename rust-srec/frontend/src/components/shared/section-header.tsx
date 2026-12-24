@@ -5,6 +5,11 @@ import { useLingui } from '@lingui/react';
 import { CriticalEventsDot } from '@/components/notifications/critical-events-dot';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import {
+  PAGE_TAB,
+  PageTabLabel,
+  PageTabs,
+} from '@/components/shared/page-tabs';
+import {
   APP_SECTIONS,
   isWithinPath,
   type AppSectionId,
@@ -18,30 +23,23 @@ function SectionTabs({ section }: { section: AppSectionId }) {
   const { title, tabs } = APP_SECTIONS[section];
 
   return (
-    <nav
-      aria-label={i18n._(title)}
-      className="flex gap-1 overflow-x-auto no-scrollbar"
-    >
+    <PageTabs aria-label={i18n._(title)}>
       {tabs.map((tab: SectionTab) => (
         <Link
           key={tab.to}
           to={tab.to}
           aria-current={isWithinPath(pathname, tab.to) ? 'page' : undefined}
-          className="group/tab relative shrink-0 rounded-t-md px-3.5 pt-2 pb-3 text-sm font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 aria-[current=page]:text-foreground"
+          className={PAGE_TAB}
         >
-          <span className="relative">
+          <PageTabLabel>
             {i18n._(tab.label)}
             {tab.to === '/notifications/events' && (
               <CriticalEventsDot className="-top-0.5 -right-2.5" />
             )}
-          </span>
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-2.5 bottom-0 hidden h-0.5 rounded-t-full bg-primary group-aria-[current=page]/tab:block"
-          />
+          </PageTabLabel>
         </Link>
       ))}
-    </nav>
+    </PageTabs>
   );
 }
 

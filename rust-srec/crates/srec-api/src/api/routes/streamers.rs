@@ -14,10 +14,10 @@ use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::api::models::{
     BatchStreamerAction, BatchStreamerItemResult, BatchStreamerRequest, BatchStreamerResponse,
-    CreateStreamerRequest, ExtractMetadataRequest, ExtractMetadataResponse, PaginatedResponse,
-    PaginationParams, PlatformConfigResponse, SortDirection, StreamerCheckHistoryEntry,
-    StreamerCheckHistoryResponse, StreamerFilterParams, StreamerResponse, StreamerSortBy,
-    UpdatePriorityRequest, UpdateStreamerRequest,
+    CreateStreamerRequest, ExtractMetadataRequest, ExtractMetadataResponse, PaginationParams,
+    PlatformConfigResponse, SortDirection, StreamerCheckHistoryEntry, StreamerCheckHistoryResponse,
+    StreamerFilterParams, StreamerGroup, StreamerGroupCounts, StreamerListResponse,
+    StreamerResponse, StreamerSortBy, UpdatePriorityRequest, UpdateStreamerRequest,
 };
 use crate::api::server::AppState;
 use crate::database::models::PlatformConfigDbModel;
@@ -46,6 +46,7 @@ pub struct StreamerRouteState {
     credential_blocks: std::sync::Arc<crate::credentials::CredentialBlocks>,
     unrecordable_rooms: std::sync::Arc<crate::monitor::UnrecordableRooms>,
     danmu_outages: std::sync::Arc<crate::danmu::DanmuOutages>,
+    download_manager: std::sync::Arc<crate::downloader::DownloadManager>,
 }
 
 impl FromRef<AppState> for StreamerRouteState {
@@ -58,6 +59,7 @@ impl FromRef<AppState> for StreamerRouteState {
             credential_blocks: state.services.credential_blocks.clone(),
             unrecordable_rooms: state.services.unrecordable_rooms.clone(),
             danmu_outages: state.services.danmu_outages.clone(),
+            download_manager: state.download_manager.clone(),
         }
     }
 }
@@ -136,12 +138,41 @@ fn state_for_enabled(current: Option<StreamerState>, enabled: bool) -> Option<St
     }
 }
 
+/// The group a streamer is listed under. A running recording outranks its
+/// problems: a later check that finds no usable account, for example, does not
+/// stop a recording that already has one.
+fn streamer_group(
+    metadata: &StreamerMetadata,
+    is_recording: bool,
+    is_blocked: bool,
+    is_unrecordable: bool,
+    now: jiff::Timestamp,
+) -> StreamerGroup {
+    let is_paused = metadata.disabled_until.is_some_and(|until| until > now);
+    match metadata.state {
+        StreamerState::Disabled => StreamerGroup::Disabled,
+        _ if is_recording => StreamerGroup::Live,
+        StreamerState::Error
+        | StreamerState::FatalError
+        | StreamerState::OutOfSpace
+        | StreamerState::NotFound
+        | StreamerState::TemporalDisabled => StreamerGroup::Attention,
+        _ if is_paused || is_blocked => StreamerGroup::Attention,
+        StreamerState::NotLive if is_unrecordable => StreamerGroup::Attention,
+        StreamerState::Live => StreamerGroup::Live,
+        StreamerState::NotLive | StreamerState::OutOfSchedule | StreamerState::InspectingLive => {
+            StreamerGroup::Waiting
+        }
+    }
+}
+
 /// Convert StreamerMetadata to StreamerResponse, carrying the streamer's
 /// stored account selection and proxy route inside its specific
 /// configuration and its runtime diagnostics. A streamer that is no longer
 /// monitored shows no runtime diagnostic: nothing would lift it.
 fn metadata_to_response(
     metadata: &StreamerMetadata,
+    group: StreamerGroup,
     selection: Option<&crate::credentials::CredentialSelection>,
     route: Option<&crate::proxies::ProxyRoute>,
     credential_blocked: Option<crate::credentials::CredentialBlock>,
@@ -155,6 +186,7 @@ fn metadata_to_response(
         platform_config_id: metadata.platform_config_id.clone(),
         template_id: metadata.template_config_id.clone(),
         state: metadata.state,
+        group,
         priority: metadata.priority,
         enabled: metadata.state != StreamerState::Disabled,
         consecutive_error_count: metadata.consecutive_error_count,
@@ -212,12 +244,22 @@ async fn streamer_response(
         }
         Err(error) => return Err(error.into()),
     };
+    let blocked = state.credential_blocks.get(&metadata.id);
+    let unrecordable = state.unrecordable_rooms.get(&metadata.id);
+    let group = streamer_group(
+        metadata,
+        state.download_manager.has_active_download(&metadata.id),
+        blocked.is_some(),
+        unrecordable.is_some(),
+        jiff::Timestamp::now(),
+    );
     Ok(metadata_to_response(
         metadata,
+        group,
         selection.as_ref(),
         Some(&route),
-        state.credential_blocks.get(&metadata.id),
-        state.unrecordable_rooms.get(&metadata.id),
+        blocked,
+        unrecordable,
         state.danmu_outages.since(&metadata.id),
     ))
 }
@@ -484,7 +526,7 @@ fn compare_names(a: &str, b: &str) -> std::cmp::Ordering {
     tag = "streamers",
     params(PaginationParams, StreamerFilterParams),
     responses(
-        (status = 200, description = "List of streamers", body = PaginatedResponse<StreamerResponse>)
+        (status = 200, description = "List of streamers", body = StreamerListResponse)
     ),
     security(("bearer_auth" = []))
 )]
@@ -492,7 +534,7 @@ pub async fn list_streamers(
     State(state): State<StreamerRouteState>,
     ApiQuery(pagination): ApiQuery<PaginationParams>,
     ApiQuery(filters): ApiQuery<StreamerFilterParams>,
-) -> ApiResult<Json<PaginatedResponse<StreamerResponse>>> {
+) -> ApiResult<Json<StreamerListResponse>> {
     // Get streamer manager from state
     let streamer_manager = &state.streamer_manager;
 
@@ -520,7 +562,7 @@ pub async fn list_streamers(
         .filter(|search| !search.is_empty())
         .map(str::to_lowercase);
 
-    let mut streamers = streamer_manager.get_filtered_snapshots(|s| {
+    let matches = streamer_manager.get_filtered_snapshots(|s| {
         platform.is_none_or(|platform| s.platform_config_id == platform)
             && template.is_none_or(|template| s.template_config_id.as_deref() == Some(template))
             && (!template_unassigned || s.template_config_id.is_none())
@@ -534,16 +576,39 @@ pub async fn list_streamers(
             })
     });
 
+    let recording = state.download_manager.recording_streamer_ids();
+    let now = jiff::Timestamp::now();
+    let mut group_counts = StreamerGroupCounts::default();
+    let mut streamers: Vec<_> = matches
+        .into_iter()
+        .map(|s| {
+            let group = streamer_group(
+                &s,
+                recording.contains(&s.id),
+                state.credential_blocks.get(&s.id).is_some(),
+                state.unrecordable_rooms.get(&s.id).is_some(),
+                now,
+            );
+            group_counts.add(group);
+            (group, s)
+        })
+        .filter(|(group, _)| filters.group.is_none_or(|wanted| *group == wanted))
+        .collect();
+
     // Sort for stable pagination
     let sort_by = filters.sort_by.unwrap_or_default();
     let desc = filters.sort_dir == Some(SortDirection::Desc);
-    streamers.sort_by(|a, b| {
+    streamers.sort_by(|(group_a, a), (group_b, b)| {
         let ordering = match sort_by {
             StreamerSortBy::Name => compare_names(&a.name, &b.name),
             StreamerSortBy::Priority => a.priority.cmp(&b.priority),
             StreamerSortBy::State => state_rank(&a.state).cmp(&state_rank(&b.state)),
             StreamerSortBy::UpdatedAt => a.updated_at.cmp(&b.updated_at),
-            StreamerSortBy::Default => return default_streamer_order(a, b),
+            StreamerSortBy::Default => {
+                return group_a
+                    .cmp(group_b)
+                    .then_with(|| default_streamer_order(a, b));
+            }
         };
         let ordering = if desc { ordering.reverse() } else { ordering };
         // Ties break the same way whatever the direction.
@@ -567,7 +632,7 @@ pub async fn list_streamers(
     let page: Vec<_> = streamers.into_iter().skip(offset).take(limit).collect();
     // Writes validate selections and routes, so only the page's own rows are
     // read; an empty page reads none.
-    let page_ids: Vec<&str> = page.iter().map(|s| s.id.as_str()).collect();
+    let page_ids: Vec<&str> = page.iter().map(|(_, s)| s.id.as_str()).collect();
     let selections: std::collections::HashMap<String, crate::credentials::CredentialSelection> =
         state
             .config_service
@@ -590,11 +655,12 @@ pub async fn list_streamers(
         .await?;
     let streamers: Vec<_> = page
         .iter()
-        .map(|s| {
+        .map(|(group, s)| {
             let blocked = state.credential_blocks.get(&s.id);
             let unrecordable = state.unrecordable_rooms.get(&s.id);
             metadata_to_response(
                 s,
+                *group,
                 selections.get(&s.id),
                 routes.get(&s.id),
                 blocked,
@@ -604,8 +670,13 @@ pub async fn list_streamers(
         })
         .collect();
 
-    let response = PaginatedResponse::new(streamers, total, effective_limit, pagination.offset);
-    Ok(Json(response))
+    Ok(Json(StreamerListResponse {
+        items: streamers,
+        total,
+        limit: effective_limit,
+        offset: pagination.offset,
+        group_counts,
+    }))
 }
 
 /// Apply one mutation to multiple streamers.
@@ -1029,9 +1100,8 @@ mod tests {
     use super::*;
     use crate::domain::Priority;
 
-    #[test]
-    fn a_credential_block_is_shown_only_while_the_streamer_is_monitored() {
-        let mut metadata = StreamerMetadata {
+    fn monitored_streamer() -> StreamerMetadata {
+        StreamerMetadata {
             platform_metadata: None,
             id: "test-id".to_string(),
             name: "Test".to_string(),
@@ -1051,7 +1121,55 @@ mod tests {
             created_at: jiff::Timestamp::now(),
             deleted_at: None,
             updated_at: jiff::Timestamp::now(),
+        }
+    }
+
+    #[test]
+    fn a_problem_groups_a_streamer_under_attention_unless_it_records() {
+        let now = jiff::Timestamp::from_second(1_700_000_000).unwrap();
+        let hour = jiff::SignedDuration::from_hours(1);
+        let mut metadata = monitored_streamer();
+        let group = |metadata: &StreamerMetadata, recording, blocked, unrecordable| {
+            streamer_group(metadata, recording, blocked, unrecordable, now)
         };
+
+        // A live streamer without a usable account records nothing, while one
+        // that already records keeps going.
+        metadata.state = StreamerState::Live;
+        assert_eq!(group(&metadata, false, false, false), StreamerGroup::Live);
+        assert_eq!(
+            group(&metadata, false, true, false),
+            StreamerGroup::Attention
+        );
+        assert_eq!(group(&metadata, true, true, false), StreamerGroup::Live);
+
+        metadata.state = StreamerState::TemporalDisabled;
+        metadata.disabled_until = Some(now + hour);
+        assert_eq!(
+            group(&metadata, false, false, false),
+            StreamerGroup::Attention
+        );
+        assert_eq!(group(&metadata, true, false, false), StreamerGroup::Live);
+
+        // A pause counts only until it ends.
+        metadata.state = StreamerState::NotLive;
+        assert_eq!(
+            group(&metadata, false, false, false),
+            StreamerGroup::Attention
+        );
+        metadata.disabled_until = Some(now - hour);
+        assert_eq!(
+            group(&metadata, false, false, false),
+            StreamerGroup::Waiting
+        );
+
+        metadata.state = StreamerState::Disabled;
+        assert_eq!(group(&metadata, true, true, true), StreamerGroup::Disabled);
+    }
+
+    #[test]
+    fn a_credential_block_is_shown_only_while_the_streamer_is_monitored() {
+        let mut metadata = monitored_streamer();
         let since = jiff::Timestamp::from_millisecond(1_700_000_000_000).unwrap();
         let block = crate::credentials::CredentialBlock {
             reason: crate::credentials::UnavailableReason::LoginRequired,
@@ -1059,7 +1177,15 @@ mod tests {
             since,
         };
 
-        let response = metadata_to_response(&metadata, None, None, Some(block.clone()), None, None);
+        let response = metadata_to_response(
+            &metadata,
+            StreamerGroup::Attention,
+            None,
+            None,
+            Some(block.clone()),
+            None,
+            None,
+        );
         let json = serde_json::to_value(&response).unwrap();
         assert_eq!(
             json["credential_blocked"],
@@ -1072,7 +1198,13 @@ mod tests {
         assert!(json["unrecordable"].is_null());
         assert!(
             serde_json::to_value(metadata_to_response(
-                &metadata, None, None, None, None, None
+                &metadata,
+                StreamerGroup::Waiting,
+                None,
+                None,
+                None,
+                None,
+                None
             ))
             .unwrap()["credential_blocked"]
                 .is_null()
@@ -1084,6 +1216,7 @@ mod tests {
         };
         let diag_json = serde_json::to_value(metadata_to_response(
             &metadata,
+            StreamerGroup::Attention,
             None,
             None,
             None,
@@ -1102,6 +1235,7 @@ mod tests {
         metadata.state = StreamerState::Disabled;
         let disabled = metadata_to_response(
             &metadata,
+            StreamerGroup::Attention,
             None,
             None,
             Some(block.clone()),
@@ -1112,8 +1246,15 @@ mod tests {
         assert!(disabled.unrecordable.is_none());
         metadata.state = StreamerState::NotLive;
         metadata.deleted_at = Some(jiff::Timestamp::now());
-        let deleted =
-            metadata_to_response(&metadata, None, None, Some(block), Some(unrecordable), None);
+        let deleted = metadata_to_response(
+            &metadata,
+            StreamerGroup::Attention,
+            None,
+            None,
+            Some(block),
+            Some(unrecordable),
+            None,
+        );
         assert!(deleted.credential_blocked.is_none());
         assert!(deleted.unrecordable.is_none());
     }

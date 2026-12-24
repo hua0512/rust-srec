@@ -20,14 +20,20 @@ function NewStreamerPage() {
 
   const createMutation = useMutation({
     mutationFn: (data: StreamerPayload) => createStreamer({ data }),
-    onSuccess: () => {
-      toast.success(i18n._(msg`Streamer created successfully`));
+    onSuccess: ({ id, name }) => {
+      toast.success(i18n._(msg`Added ${name}`), {
+        action: {
+          label: i18n._(msg`Open`),
+          onClick: () =>
+            void navigate({ to: '/streamers/$id', params: { id } }),
+        },
+      });
       void queryClient.invalidateQueries({ queryKey: queryKeys.streamers.all });
       void invalidateLintReport(queryClient);
       void navigate({ to: '/streamers' });
     },
     onError: (error) => {
-      toast.error(error.message || i18n._(msg`Failed to create streamer`));
+      toast.error(error.message || i18n._(msg`Failed to add streamer`));
     },
   });
 
