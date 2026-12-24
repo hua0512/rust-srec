@@ -15,40 +15,43 @@ Examples:
 - `https://www.bigo.tv/ja/221338632`
 - Vanity slugs such as `https://www.bigo.tv/username`
 
-## Live notifications {#live-notifications}
+## Batch detection and live notifications {#live-notifications}
 
-Bigo has no request that reports many rooms at once. Instead, rust-srec can listen for BIGO's own live notifications, the alerts the BIGO app shows when a followed streamer starts streaming. This is the recommended way to monitor Bigo streamers:
+Bigo supports two complementary ways to monitor many streamers efficiently when **Batch Detection** is turned on:
 
-- When a streamer goes live, BIGO notifies rust-srec and the streamer is checked at once. BIGO's public profile can take a moment to show the new stream, so the streamer is checked again a few times over the next minute.
-- BIGO does not send a notification for every stream, so every streamer is also checked at its **Streamer Check** interval. A start that BIGO did not notify is noticed up to one interval late.
+- **Anonymous batch status checks (no account required)**: rust-srec queries up to 500 Bigo streamers per request through BIGO's app servers without an account, once each streamer's first individual check has learned its BIGO account ID (refreshed every 24 hours). Offline streamers answered by a batch check need no individual request, and live rooms discovered by a batch check also supply viewer counts and stream start times.
+- **Instant live notifications (optional signed-in account)**: choosing a **Notification Account** layers BIGO's own live-start pushes on top of batch checks. When a followed streamer goes live, BIGO notifies rust-srec and the streamer is checked immediately instead of waiting for the next poll; BIGO's public profile can take a moment to show the new stream, so the streamer is checked again a few times over the next minute.
+- While live notifications are connected and working for a subscribed streamer, routine offline checks need no network request between periodic batch safety checks (every **10 minutes** by default, configurable via **Safety Check Interval** from 1 second to 24 hours, or the streamer's **Streamer Check** interval if longer). A first real check also runs after each reconnect or subscription confirmation. Whenever notifications fail (disconnected, not arriving, follow refused, or unsubscribed), routine polling automatically resumes at the streamer's **Streamer Check** interval using anonymous batch checks.
 - Stream ends are not notified. They are noticed by the usual checks, as without notifications.
 
-### Requirements
+### Requirements for live notifications
+
+Batch status checks need no account. Adding instant live notifications requires:
 
 - **A signed-in BIGO account**, added on the Bigo platform's **Network** tab like any other [account profile](../concepts/configuration.md#account-profiles-and-selection). Use a dedicated account.
 - rust-srec makes that account **follow every Bigo streamer you monitor** and turns on their live alerts. Streamers can see who follows them. rust-srec never unfollows: streamers you remove, turning notifications off and choosing another account all leave the follows in place.
-- Turn on live notifications in that account's settings in the BIGO app.
+- Live notifications must be enabled in that account's BIGO settings. When rust-srec connects, it checks the account's global live-notification setting and tries to turn it on automatically if it is off; if BIGO refuses, turn it on in the BIGO app.
 - BIGO keeps one app session per account: opening the BIGO app with the same account disconnects rust-srec, and the other way round. Recordings never open a separate app login with this account, so they do not disconnect it; when live notifications are connected on the same proxy route, original-stream room lookups reuse that connection instead of opening a fresh guest login each time. Recordings use its cookies only if it is also chosen for recordings on the **Network** tab.
 
 ### Turning them on
 
 1. Open **Settings** → **Platforms** → **Bigo** → **Specific**, section **Status Checks**.
-2. Turn on **Batch Detection**. For Bigo, this switch turns on live notifications.
-3. Choose the account under **Notification Account**, then save.
+2. Turn on **Batch Detection**. This immediately enables anonymous batch checks for up to 500 streamers per request.
+3. Optionally choose an account under **Notification Account** to receive instant live notifications on top of batch checks, adjust **Safety Check Interval** if needed (default 10 minutes), then save.
 
-The same section shows whether rust-srec is connected, how many streamers BIGO has confirmed, and the last error. It also counts streams that checks found started without a notification; if that count grows, turn on live notifications in the account's BIGO settings. Each Bigo streamer card shows how the streamer is monitored: **Notifications**, or **Polling · inconsistent** with the reason in its tooltip. A newly added streamer starts on polling: its BIGO account is learned by its first check, and BIGO then has to confirm the follow. If BIGO refuses the follow or does not answer, rust-srec asks again after 30 seconds, waiting longer after each failure, up to 5 minutes.
+The same section shows whether live notifications are connected, how many streamers BIGO has confirmed, and the last error. It also counts streams that checks found started without a notification; if that count grows, check that live notifications are enabled in the account's BIGO settings. Each Bigo streamer card shows how the streamer is monitored: **Notifications**, or **Polling · inconsistent** with the reason in its tooltip. A newly added streamer starts with an individual check to learn its BIGO account ID; once learned, it joins batch checks and, when a notification account is connected, BIGO is asked to confirm the follow. If BIGO refuses the follow or does not answer, rust-srec asks again after 30 seconds, waiting longer after each failure, up to 5 minutes.
 
-If checks find 3 stream starts in a row that BIGO did not notify, rust-srec treats notifications as not arriving: until BIGO sends one again, stream starts are noticed only by the checks at every interval, and the streamers page, the streamer cards and this section say so. This usually means the account is also signed in to the BIGO app, or its live notifications are off in its BIGO settings.
+If checks find 3 stream starts in a row that BIGO did not notify, rust-srec treats notifications as not arriving: until BIGO sends one again, all subscribed Bigo streamers fall back to routine checks at every **Streamer Check** interval (using anonymous batch checks), and the streamers page, the streamer cards and this section say so. This usually means the account is also signed in to the BIGO app, or its live notifications are off in its BIGO settings.
 
-While rust-srec is not connected to BIGO, Bigo streamers are checked only at their check interval, as without notifications. rust-srec reconnects after 2 seconds, waiting longer after each failure, up to 30 seconds. If BIGO reports the account as signed out, rust-srec refreshes its login. If the login has expired, the account is marked as needing a new login, like any account that needs attention, and notifications wait until it is signed in again. If BIGO still reports the account as signed out after a refresh, notifications are tried again every 15 minutes. If BIGO refuses the login, which usually follows a change of your network or proxy address, or the account being signed in elsewhere, such as in the BIGO app, rust-srec waits as after a failure but up to 5 minutes. Any change to the account or its proxy tries again at once, and so does **Reconnect now** in the status above while rust-srec waits to try again. If rust-srec stays disconnected for more than 5 minutes, the streamers page shows a warning.
+While live notifications are not connected to BIGO, Bigo streamers continue to be checked at their check interval (still using batch detection while **Batch Detection** is on). rust-srec reconnects after 2 seconds, waiting longer after each failure, up to 30 seconds. If BIGO reports the account as signed out, rust-srec refreshes its login. If the login has expired, the account is marked as needing a new login, like any account that needs attention, and notifications wait until it is signed in again. If BIGO still reports the account as signed out after a refresh, notifications are tried again every 15 minutes. If BIGO refuses the login, which usually follows a change of your network or proxy address, or the account being signed in elsewhere, such as in the BIGO app, rust-srec waits as after a failure but up to 5 minutes. Any change to the account or its proxy tries again at once, and so does **Reconnect now** in the status above while rust-srec waits to try again. If rust-srec stays disconnected for more than 5 minutes, the streamers page shows a warning.
 
 [Notification channels](../concepts/notifications.md) can subscribe to *Bigo live notifications failing*, sent once when BIGO stops sending notifications or rust-srec has been disconnected for more than 5 minutes, and *Bigo live notifications restored*, sent when notifications start arriving again or the connection is restored.
 
-A template's platform override or a streamer's **Platform options** tab can turn **Batch Detection** off: those streamers are then only polled and not followed. Turning it on there has no effect while it is off for the platform.
+A template's platform override or a streamer's **Platform options** tab can turn **Batch Detection** off: those streamers are then checked individually and not followed. Turning it on there enables anonymous batch checks for those streamers, while live notifications still follow the platform-level switch and account.
 
 ### Polling
 
-Without notifications, each Bigo streamer is checked only at every check interval. Polling is inconsistent: a stream start is noticed up to one check interval late, so short streams can be missed.
+Without a **Notification Account**, Bigo streamers are checked at every check interval (batched when **Batch Detection** is on, or one by one when it is off). Interval polling alone can notice a stream start up to one check interval late, so short streams can be missed without live notifications.
 
 ## Recording {#recording}
 
@@ -73,7 +76,8 @@ Remuxing, converting or otherwise post-processing HEVC FLV files needs FFmpeg 6.
 
 - ✅ [Original stream](#recording) from BIGO's app servers, without an account (HEVC or H.264, as the broadcaster sends it)
 - ✅ The website's HLS stream as the fallback (one quality, typically ~540p portrait)
-- ✅ [Live notifications](#live-notifications) through a signed-in account (recommended)
+- ✅ [Batch status detection](#live-notifications) for up to 500 streamers per request, without an account (with viewer counts and stream start times)
+- ✅ [Live notifications](#live-notifications) through an optional signed-in account (recommended for instant start detection)
 - ✅ Live status from the room's public profile, without an account
 - ✅ Danmaku collection (guest WebSocket: public chat and gifts)
 - ✅ Password-protected rooms (through the website's stream)
@@ -89,8 +93,9 @@ Platform options are under **Settings** → **Platforms** → **Bigo**. Public r
 |--------|---------|-------------|
 | **Record the original stream** (`native_stream`) | on | Records the broadcaster's [original stream](#recording), with the website's stream as the fallback. Turned off, only the website's stream is recorded. |
 | **Stream Password** (`stream_password`) | empty | Default password for locked rooms. Override per streamer with `?pwd=...` on the URL. Set on the platform, it applies to every Bigo streamer, which then records only the website's stream. |
-| **Batch Detection** (`batch_detection`) | off | Turns on [live notifications](#live-notifications). A template or streamer can only turn it off. |
-| **Notification Account** (`notification_account`) | none | The signed-in account that receives live notifications. Set on the platform only. |
+| **Batch Detection** (`batch_detection`) | off | Turns on anonymous [batch status checks](#live-notifications) (up to 500 streamers per request) and, when a **Notification Account** is also chosen, [live notifications](#live-notifications). A template or streamer can opt out. |
+| **Notification Account** (`notification_account`) | none | Optional signed-in account that receives instant live notifications on top of batch checks. Set on the platform only. |
+| **Safety Check Interval** (`notification_safety_check_secs`) | 10 minutes (`600`) | How often subscribed streamers run a batch safety check while live notifications are working (1 second to 24 hours). Routine polling resumes at **Streamer Check** automatically whenever notifications fail. Set on the platform only. |
 
 ### Password rooms
 

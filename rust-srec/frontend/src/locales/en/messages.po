@@ -565,7 +565,7 @@ msgstr "{free} free"
 msgid "{inheritedFrom} — open to edit"
 msgstr "{inheritedFrom} — open to edit"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:261
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:318
 msgid "{label} (disabled)"
 msgstr "{label} (disabled)"
 
@@ -692,7 +692,7 @@ msgstr "{sessions, plural, one {Wait for the active recording using it to end.} 
 msgid "{site} already belongs to the account {label}. A site can belong to one account only."
 msgstr "{site} already belongs to the account {label}. A site can belong to one account only."
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:357
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:414
 msgid "{subscribed} of {total}"
 msgstr "{subscribed} of {total}"
 
@@ -1221,7 +1221,7 @@ msgstr "Add <0>{trimmed}</0>"
 msgid "Add a module above or apply a preset to configure log levels."
 msgstr "Add a module above or apply a preset to configure log levels."
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:274
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:331
 msgid "Add a signed-in BIGO account on the Network tab first."
 msgstr "Add a signed-in BIGO account on the Network tab first."
 
@@ -1775,6 +1775,10 @@ msgstr "Android Version"
 #: src/components/danmu/danmu-viewer.tsx:393
 msgid "Anonymized Metadata • UTF-8 Format"
 msgstr "Anonymized Metadata • UTF-8 Format"
+
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:209
+msgid "Anonymous batch detection checks up to 500 streamers per request. Optionally choose a signed-in BIGO account to add instant live notifications: rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
+msgstr "Anonymous batch detection checks up to 500 streamers per request. Optionally choose a signed-in BIGO account to add instant live notifications: rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
 
 #: src/components/proxies/proxy-test.tsx:134
 msgid "Another address…"
@@ -2543,7 +2547,7 @@ msgstr "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview
 msgid "Basic settings for the streamer."
 msgstr "Basic settings for the streamer."
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:135
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:142
 #: src/components/config/shared/batch-detection-field.tsx:41
 msgid "Batch Detection"
 msgstr "Batch Detection"
@@ -2621,8 +2625,8 @@ msgid "Bigo streamers are polled until a notification arrives, so stream starts 
 msgstr "Bigo streamers are polled until a notification arrives, so stream starts are noticed late. Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 
 #: src/components/streamers/card/monitoring-method-badge.tsx:87
-msgid "BIGO tells rust-srec when this streamer goes live, and it is checked at once. It is also checked at every check interval, in case BIGO misses a notification."
-msgstr "BIGO tells rust-srec when this streamer goes live, and it is checked at once. It is also checked at every check interval, in case BIGO misses a notification."
+msgid "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Routine offline checks skip requests between periodic safety checks, and fall back to polling automatically if notifications fail."
+msgstr "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Routine offline checks skip requests between periodic safety checks, and fall back to polling automatically if notifications fail."
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1055
 msgid "Bilibili smooth curve"
@@ -3235,10 +3239,6 @@ msgstr "Chatters tracked"
 msgid "Cheap operations, so the default of 8 is usually fine. Increase if you have many small files against a slow remote."
 msgstr "Cheap operations, so the default of 8 is usually fine. Increase if you have many small files against a slow remote."
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:144
-msgid "Check a streamer at once when BIGO announces its stream, besides the checks at every check interval. Needs a signed-in account (below)."
-msgstr "Check a streamer at once when BIGO announces its stream, besides the checks at every check interval. Needs a signed-in account (below)."
-
 #: src/components/streamers/detail/status-check-history.tsx:357
 msgid "Check duration"
 msgstr "Check duration"
@@ -3287,7 +3287,7 @@ msgstr "Check size after copy"
 msgid "Check that it reaches"
 msgstr "Check that it reaches"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:346
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:403
 msgid "Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 msgstr "Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 
@@ -3298,6 +3298,10 @@ msgstr "Check the status and versions of local recording and media tools."
 #: src/components/streamers/config/streamer-recording-fields.tsx:136
 msgid "Check this streamer and record when it goes live."
 msgstr "Check this streamer and record when it goes live."
+
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:151
+msgid "Check up to 500 Bigo streamers per request without an account. Choosing a Notification Account below layers instant live notifications on top and pauses routine checks between safety checks until notifications fail."
+msgstr "Check up to 500 Bigo streamers per request without an account. Choosing a Notification Account below layers instant live notifications on top and pauses routine checks between safety checks until notifications fail."
 
 #: src/components/credentials/credential-selection-editor.tsx:435
 msgid "Check without an account when no account can be used"
@@ -4047,7 +4051,7 @@ msgstr "Connect to existing backups"
 msgid "Connected"
 msgstr "Connected"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:299
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:356
 msgctxt "bigo notifications"
 msgid "Connected"
 msgstr "Connected"
@@ -4064,7 +4068,7 @@ msgstr "Connected to the AList / OpenList server"
 msgid "Connecting"
 msgstr "Connecting"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:297
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:354
 msgctxt "bigo notifications"
 msgid "Connecting"
 msgstr "Connecting"
@@ -5047,6 +5051,10 @@ msgstr "Default"
 msgid "Default ({fallback})"
 msgstr "Default ({fallback})"
 
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:252
+msgid "Default (10 mins)"
+msgstr "Default (10 mins)"
+
 #: src/components/downloads/quick-download-bar.tsx:714
 #: src/components/downloads/retry-download-dialog.tsx:260
 msgid "Default (Mesio)"
@@ -5083,7 +5091,7 @@ msgstr "Default is 1 (no burst). Increase if the provider tolerates short bursts
 msgid "Default password for password-protected rooms (can be overridden per-streamer with ?pwd= in the URL)."
 msgstr "Default password for password-protected rooms (can be overridden per-streamer with ?pwd= in the URL)."
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:117
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:124
 msgid "Default password for password-protected rooms. Can be overridden per streamer with ?pwd= in the URL."
 msgstr "Default password for password-protected rooms. Can be overridden per streamer with ?pwd= in the URL."
 
@@ -6744,7 +6752,7 @@ msgstr "Events"
 msgid "Every 24 hours"
 msgstr "Every 24 hours"
 
-#: src/components/streamers/card/monitoring-method-badge.tsx:110
+#: src/components/streamers/card/monitoring-method-badge.tsx:111
 msgid "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 msgstr "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 
@@ -8817,6 +8825,10 @@ msgstr "How often nvidia-smi is polled to confirm the GPU is still reachable."
 msgid "How often rust-srec runs nvidia-smi to detect when the container loses GPU access (a known NVIDIA Container Toolkit issue on cgroup v2 hosts). Only active when nvidia-smi is available; otherwise the GPU row is not registered. Default 30 seconds. Changes apply on the next probe, with no restart required. Values below 30 seconds are discouraged."
 msgstr "How often rust-srec runs nvidia-smi to detect when the container loses GPU access (a known NVIDIA Container Toolkit issue on cgroup v2 hosts). Only active when nvidia-smi is available; otherwise the GPU row is not registered. Default 30 seconds. Changes apply on the next probe, with no restart required. Values below 30 seconds are discouraged."
 
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:257
+msgid "How often subscribed streamers run a batch safety check while live notifications are working, in case BIGO drops a notice (1 s to 24 h; leave blank for 10 minutes). Routine polling resumes automatically whenever notifications fail."
+msgstr "How often subscribed streamers run a batch safety check while live notifications are working, in case BIGO drops a notice (1 s to 24 h; leave blank for 10 minutes). Routine polling resumes automatically whenever notifications fail."
+
 #: src/components/config/shared/output-settings-card.tsx:218
 msgid "How the stream address is found. Switch to Streamlink when a site stops working; it needs the Streamlink tool installed."
 msgstr "How the stream address is found. Switch to Streamlink when a site stops working; it needs the Streamlink tool installed."
@@ -9506,7 +9518,7 @@ msgstr "Last checked"
 msgid "Last checked {0}"
 msgstr "Last checked {0}"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:376
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:433
 msgid "Last error"
 msgstr "Last error"
 
@@ -9810,7 +9822,7 @@ msgstr "Live edge"
 msgid "Live Gap Strategy"
 msgstr "Live Gap Strategy"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:327
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:384
 #: src/components/streamers/card/monitoring-method-badge.tsx:84
 msgid "Live notifications"
 msgstr "Live notifications"
@@ -9822,10 +9834,6 @@ msgstr "Live notifications are not available"
 #: src/components/shared/bigo-notifications.tsx:111
 msgid "Live notifications are off"
 msgstr "Live notifications are off"
-
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:194
-msgid "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
-msgstr "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
 
 #: src/components/streamers/detail/streamer-overview.tsx:133
 #: src/components/streamers/streamer-section-heading.tsx:13
@@ -11515,7 +11523,7 @@ msgctxt "no proxy login"
 msgid "None"
 msgstr "None"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:253
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:310
 msgctxt "notification account"
 msgid "None"
 msgstr "None"
@@ -11606,7 +11614,7 @@ msgstr "Not configured"
 msgid "Not connected"
 msgstr "Not connected"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:301
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:358
 msgctxt "bigo notifications"
 msgid "Not connected"
 msgstr "Not connected"
@@ -11724,7 +11732,7 @@ msgstr "Nothing removed"
 msgid "Nothing to review"
 msgstr "Nothing to review"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:238
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:295
 msgid "Notification Account"
 msgstr "Notification Account"
 
@@ -11764,7 +11772,7 @@ msgstr "Notification Service"
 msgid "Notifications"
 msgstr "Notifications"
 
-#: src/components/streamers/card/monitoring-method-badge.tsx:97
+#: src/components/streamers/card/monitoring-method-badge.tsx:98
 msgctxt "monitoring method"
 msgid "Notifications"
 msgstr "Notifications"
@@ -11835,7 +11843,7 @@ msgstr "NVENC HEVC High Quality"
 msgid "Off"
 msgstr "Off"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:295
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:352
 msgctxt "bigo notifications"
 msgid "Off"
 msgstr "Off"
@@ -11845,11 +11853,11 @@ msgctxt "inherited flag"
 msgid "Off"
 msgstr "Off"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:138
-msgid "Off checks these streamers only at the check interval, even while BIGO live notifications are on in the Bigo platform settings."
-msgstr "Off checks these streamers only at the check interval, even while BIGO live notifications are on in the Bigo platform settings."
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:145
+msgid "Off checks these streamers individually at every check interval, even while Bigo batch detection or live notifications are on in the Bigo platform settings."
+msgstr "Off checks these streamers individually at every check interval, even while Bigo batch detection or live notifications are on in the Bigo platform settings."
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:72
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:79
 msgid "Off records only the website's stream for these streamers. On records the original stream even while it is off in the Bigo platform settings."
 msgstr "Off records only the website's stream for these streamers. On records the original stream even while it is off in the Bigo platform settings."
 
@@ -12542,7 +12550,7 @@ msgstr "Password sign-in is required to access this server"
 msgid "Password sign-in needs a password of your own. After you set it, this session ends and Rust-Srec asks you to sign in with the new password."
 msgstr "Password sign-in needs a password of your own. After you set it, this session ends and Rust-Srec asks you to sign in with the new password."
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:113
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:120
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:52
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:27
 msgid "Password..."
@@ -12754,7 +12762,7 @@ msgstr "Platform configuration updated successfully"
 msgid "Platform configurations will appear here when available."
 msgstr "Platform configurations will appear here when available."
 
-#: src/components/config/platforms/platform-editor.tsx:158
+#: src/components/config/platforms/platform-editor.tsx:166
 msgid "Platform defaults inherited by streamers on this platform unless overridden."
 msgstr "Platform defaults inherited by streamers on this platform unless overridden."
 
@@ -12886,7 +12894,7 @@ msgstr "Please enter at least one URL"
 msgid "Please enter your new password details"
 msgstr "Please enter your new password details"
 
-#: src/components/config/platforms/platform-editor.tsx:126
+#: src/components/config/platforms/platform-editor.tsx:134
 #: src/components/config/templates/template-editor.tsx:165
 #: src/hooks/use-streamer-form.ts:155
 msgid "Please fix validation errors"
@@ -12926,12 +12934,12 @@ msgstr "Plush"
 msgid "Podcast Extraction"
 msgstr "Podcast Extraction"
 
-#: src/components/streamers/card/monitoring-method-badge.tsx:106
+#: src/components/streamers/card/monitoring-method-badge.tsx:107
 msgctxt "monitoring method"
 msgid "Polling"
 msgstr "Polling"
 
-#: src/components/streamers/card/monitoring-method-badge.tsx:130
+#: src/components/streamers/card/monitoring-method-badge.tsx:131
 msgctxt "monitoring method"
 msgid "Polling · inconsistent"
 msgstr "Polling · inconsistent"
@@ -13348,7 +13356,7 @@ msgctxt "cloud-backup"
 msgid "Protected"
 msgstr "Protected"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:94
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:101
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:34
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:25
 msgid "Protection Settings"
@@ -13711,7 +13719,7 @@ msgstr "Record chat"
 msgid "Record Separate Audio"
 msgstr "Record Separate Audio"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:69
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:76
 msgid "Record the original stream"
 msgstr "Record the original stream"
 
@@ -13731,7 +13739,7 @@ msgstr "Record Video"
 msgid "Recorded"
 msgstr "Recorded"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:64
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:71
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:68
 #: src/components/notifications/forms/telegram-preview.tsx:177
 #: src/components/streamers/config/streamer-recording-fields.tsx:49
@@ -13928,7 +13936,7 @@ msgstr "Recordings cleanup"
 msgid "Recordings Folder"
 msgstr "Recordings Folder"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:78
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:85
 msgid "Records the broadcaster's own stream from BIGO's app servers, in its original quality (HEVC or H.264), without an account. The website's stream is recorded instead when this fails, for rooms with several hosts, and when a stream password is set (the platform's default applies to every streamer)."
 msgstr "Records the broadcaster's own stream from BIGO's app servers, in its original quality (HEVC or H.264), without an account. The website's stream is recorded instead when this fails, for rooms with several hosts, and when a stream password is set (the platform's default applies to every streamer)."
 
@@ -14825,6 +14833,10 @@ msgstr "S"
 msgid "Safety & Retry Policy"
 msgstr "Safety & Retry Policy"
 
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:245
+msgid "Safety Check Interval"
+msgstr "Safety Check Interval"
+
 #: src/components/notifications/forms/channel-delivery-fields.tsx:148
 msgid "Same as server"
 msgstr "Same as server"
@@ -15584,7 +15596,7 @@ msgstr "Set to 0 to disable automatic output cleanup. Cleanup runs every 30 minu
 msgid "Set up a new download tool configuration"
 msgstr "Set up a new download tool configuration"
 
-#: src/components/streamers/card/monitoring-method-badge.tsx:123
+#: src/components/streamers/card/monitoring-method-badge.tsx:124
 msgid "Set up live notifications"
 msgstr "Set up live notifications"
 
@@ -16003,7 +16015,7 @@ msgstr "Source subtitles (.ass)"
 msgid "Space Saver"
 msgstr "Space Saver"
 
-#: src/components/config/platforms/platform-editor.tsx:196
+#: src/components/config/platforms/platform-editor.tsx:204
 #: src/components/config/templates/tabs/platform-override-card.tsx:118
 msgid "Specific"
 msgstr "Specific"
@@ -16212,11 +16224,11 @@ msgstr "Started {0} download(s), {1} failed"
 msgid "Starting"
 msgstr "Starting"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:369
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:426
 msgid "Starts BIGO did not notify: {missed}"
 msgstr "Starts BIGO did not notify: {missed}"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:365
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:422
 msgid "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 msgstr "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 
@@ -16248,7 +16260,7 @@ msgstr "Stats overlay"
 msgid "Status"
 msgstr "Status"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:130
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:137
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:139
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:131
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:298
@@ -16418,7 +16430,7 @@ msgstr "Stream online"
 msgid "Stream parsed successfully"
 msgstr "Stream parsed successfully"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:104
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:111
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:43
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:26
 msgid "Stream Password"
@@ -16635,7 +16647,7 @@ msgstr "STRM Files"
 msgid "Style Presets"
 msgstr "Style Presets"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:354
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:411
 msgid "Subscribed streamers"
 msgstr "Subscribed streamers"
 
@@ -16991,7 +17003,7 @@ msgstr "The account the recording uses can no longer be used."
 msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
 msgstr "The address CloudDrive2 is reached at, with its port (19798 by default)."
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:278
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:335
 msgid "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
 msgstr "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
 
@@ -18162,7 +18174,7 @@ msgstr "Unix timestamp"
 msgid "Unknown"
 msgstr "Unknown"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:267
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:324
 #: src/components/credentials/account-selection-section.tsx:195
 #: src/components/credentials/account-selection-section.tsx:426
 #: src/components/credentials/credential-selection-editor.tsx:182

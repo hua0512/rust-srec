@@ -126,9 +126,10 @@ export const SoopConfigSchema = z
   })
   .strict();
 
-// Bigo Live platform-specific configuration. For Bigo, `batch_detection` turns on live
-// notifications, which sign in with the account `notification_account` names. Only the platform
-// row's account is used; templates and streamers can only turn notifications off.
+// Bigo Live platform-specific configuration. `batch_detection` enables anonymous batch checks
+// (up to 500 streamers per request); choosing `notification_account` layers instant live
+// notifications on top, pausing routine checks between `notification_safety_check_secs` safety
+// checks (default 10 minutes) and falling back to batch polling whenever notifications fail.
 // `native_stream` (on unless `false`) records the broadcaster's original stream.
 export const BigoConfigSchema = z
   .object({
@@ -136,6 +137,13 @@ export const BigoConfigSchema = z
     native_stream: z.boolean().nullable().optional(),
     batch_detection: z.boolean().nullable().optional(),
     notification_account: z.string().nullable().optional(),
+    notification_safety_check_secs: z
+      .number()
+      .int()
+      .min(1)
+      .max(86_400)
+      .nullable()
+      .optional(),
   })
   .strict();
 
@@ -314,6 +322,27 @@ export function isEmptyPlatformOptions(value: unknown): boolean {
 export const PlatformOptionsFormSchema = AllPlatformConfigsSchema.nullable()
   .optional()
   .overwrite((value) => (isEmptyPlatformOptions(value) ? null : value));
+
+/**
+ * Per-platform form schema for `platform_specific_config`.
+ *
+ * Enforces the known platform's field constraints (instead of falling through
+ * `AllPlatformConfigsSchema`'s open fallback branch) while keeping unknown or
+ * alias keys intact on existing records.
+ */
+export function platformOptionsFormSchema(platformName: string | undefined) {
+  const key = platformName?.toLowerCase();
+  const base: z.ZodType<Record<string, unknown>> =
+    key && Object.hasOwn(PLATFORM_CONFIG_SCHEMAS, key)
+      ? PLATFORM_CONFIG_SCHEMAS[
+          key as keyof typeof PLATFORM_CONFIG_SCHEMAS
+        ].loose()
+      : AllPlatformConfigsSchema;
+  return base
+    .nullable()
+    .optional()
+    .overwrite((value) => (isEmptyPlatformOptions(value) ? null : value));
+}
 
 /**
  * Same collapse for a template's per-platform override entry, where omitting

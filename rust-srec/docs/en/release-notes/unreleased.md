@@ -27,8 +27,9 @@
 - **Chat connection status and notifications:** When a recording loses its chat connection, the streamer card now shows **Chat reconnecting** until chat works again. The new **Chat disconnected** notification is sent once chat has been down for 5 minutes, followed by **Chat reconnected** when it returns. See [Record chat and view statistics](https://docs.srec.rs/en/guides/danmu#understand-live-and-interrupted-sessions).
 - **Category filters in the web interface:** A streamer's filters can now include **Category**, which records only streams in the games or site sections you list. A stream matches when any one of its categories is listed. Filters created through the API must list each name separately instead of as one entry such as `A, B`. See [Category filters](https://docs.srec.rs/en/guides/schedules#category-filters).
 - **Stream categories from more platforms:** Notifications and category filters now also work with the categories of AcFun, Douyu, Huya, Douyin and Picarto streams, and with Bilibili's own areas besides the tags of a room.
-- **Stream start times and viewer counts:** A recording's page now also shows when the stream itself went live, which can be earlier than the start of the recording, for AcFun, Bilibili, Douyin, Douyu, Huya, PandaTV, SOOP, TikTok and Twitch. The bars of a streamer's check history show how many people were watching on AcFun, Douyin, PandaTV, Picarto, TikTok and Twitch. See [Start times and viewer counts](https://docs.srec.rs/en/platforms/#start-times-and-viewer-counts).
+- **Stream start times and viewer counts:** A recording's page now also shows when the stream itself went live, which can be earlier than the start of the recording, for AcFun, Bilibili, Bigo (with **Batch Detection** enabled), Douyin, Douyu, Huya, PandaTV, SOOP, TikTok and Twitch. The bars of a streamer's check history show how many people were watching on AcFun, Bigo (with **Batch Detection** enabled), Douyin, PandaTV, Picarto, TikTok and Twitch. See [Start times and viewer counts](https://docs.srec.rs/en/platforms/#start-times-and-viewer-counts).
 - **Create STRM post-processing action:** Writes a `.strm` link file for each recording, so a media server such as Jellyfin or Emby can play recordings you uploaded to cloud storage. It can also copy thumbnails and chat files next to the link, and sign links to an AList or OpenList server you connect. See [Create STRM](https://docs.srec.rs/en/reference/processors#strm).
+- **Anonymous Bigo batch detection and configurable notification safety checks:** Turning on **Batch Detection** for Bigo now checks up to 500 streamers in a single request without an account once each streamer's first check has learned its BIGO account ID. Choosing a **Notification Account** layers instant live notifications on top—pausing routine offline checks between configurable batch **Safety Check Interval** probes (default 10 minutes) and automatically falling back to batch polling whenever notifications fail—and rust-srec now automatically tries to turn on the account's global live-notification setting on connect when it is off. See [Bigo Live](https://docs.srec.rs/en/platforms/bigo#live-notifications).
 
 ## Recording and recovery
 
@@ -56,6 +57,8 @@
 - Fixed AcFun streamers being shown as offline when AcFun refused the check for another reason. The check now fails with the reason that AcFun gives, and failed checks on Bilibili, Twitch and Douyin (with **Force Mobile API** enabled) also include the platform's own explanation.
 - Fixed size and duration limits with a decimal, such as 1.3 GB, being ignored for single streamers. They are now saved as whole bytes and seconds, and limits already saved with a decimal take effect.
 - Fixed a **Stream Password** that was entered and cleared again still counting as a password on Bigo.
+- Fixed Bigo live notifications failing to match the streamer that went live when BIGO's push payload included the notification account's own user ID alongside the broadcaster's, or named the broadcaster in another field, and carrying over the previous account's sign-out refresh cooldown, disconnect timer, last error and missed-notification count after switching the **Notification Account**.
+- Fixed Bigo checks and live notifications not backing off or handling server kick notices cleanly when BIGO throttles requests with HTTP 412, pushes Linkd kick/overload notices, rejects login credentials, or hits follow limits. Checks now pause throttled routes and report the rate limit, and live notifications handle IM/global kicks, load shedding, banned/frozen accounts, follow-limit caps, and blocklist refusals without hammering BIGO.
 
 ## Workflows and file processing
 
@@ -118,7 +121,6 @@
 
 ## Monitoring and maintenance
 
-- Bigo streamers are now checked at their **Streamer Check** interval even while live notifications are connected, so a stream that BIGO does not announce is noticed within one interval instead of up to 10 minutes late. This sends more requests to BIGO; raise the interval if you monitor many streamers. See [Live notifications](https://docs.srec.rs/en/platforms/bigo#live-notifications).
 - Fixed the date range under **Log Files** closing after the first click, and the list stopping at 100 files. Logs are now listed and downloaded by day.
 
 ## Deployment and desktop

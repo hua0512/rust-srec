@@ -8,6 +8,7 @@
 //!   notifications.
 //! - [`stream`] records a room from its media servers as FLV.
 
+use std::fmt;
 use std::io;
 use std::sync::Arc;
 
@@ -128,6 +129,136 @@ impl Route {
     }
 }
 
+/// Account or app restriction reported by `PCS_PrepareLoginLinkdRes` (`512535`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LoginRestriction {
+    /// Result `530` (`LINKD_ADDR_REQ_FAIL_APP_BLACKLIST`).
+    AppBlacklist,
+    /// Result `531` (`LINKD_ADDR_REQ_FAIL_USER_BLACKLIST`).
+    UserBlacklist,
+    /// Result `532` (`LINKD_LOGIN_FAIL_USER_WHITELIST`).
+    UserWhitelist,
+    /// Result `533` (`LINKD_LOGIN_FAIL_EXCEED_USER_LIMITS`).
+    ExceedUserLimits,
+}
+
+impl LoginRestriction {
+    /// Raw prepare-login result code returned by Linkd.
+    pub const fn code(self) -> i32 {
+        match self {
+            Self::AppBlacklist => 530,
+            Self::UserBlacklist => 531,
+            Self::UserWhitelist => 532,
+            Self::ExceedUserLimits => 533,
+        }
+    }
+}
+
+impl fmt::Display for LoginRestriction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::AppBlacklist => write!(f, "app blacklisted (result 530)"),
+            Self::UserBlacklist => write!(f, "account blacklisted (result 531)"),
+            Self::UserWhitelist => write!(f, "account not on whitelist (result 532)"),
+            Self::ExceedUserLimits => write!(f, "user limit exceeded (result 533)"),
+        }
+    }
+}
+
+/// Kick cause carried by `PCS_GlobalKick` (`34839`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GlobalKickCause {
+    /// Cause `1` (`KICK_CAUSE_OTHER_LOGIN`): signed in on another client.
+    OtherLogin,
+    /// Cause `2` (`KICK_CAUSE_BLACKLIST`): account blacklisted.
+    Blacklist,
+    /// Cause `3` (`KICK_CAUSE_COOKIE_EXPIRE`): Linkd session cookie expired.
+    CookieExpired,
+    /// Cause `4` (`KICK_CAUSE_FREEZE_USER_KICK`): user frozen.
+    UserFrozen,
+    /// Cause `5` (`KICK_CAUSE_FREEZE_ACCOUNT_KICK`): account frozen.
+    AccountFrozen,
+    /// Cause `6` (`KICK_CAUSE_LOW_LEVEL_LOGIN`): displaced by another login tier.
+    LowLevelLogin,
+    /// Cause `7` (`KICK_CAUSE_WEB_LOGIN`): displaced by a web login.
+    WebLogin,
+    /// Cause `11` (`KICK_CAUSE_DELETE_ACCOUNT` / `KICK_CAUSE_UUID_CONFLICT`).
+    AccountDeletedOrConflict,
+    /// Cause `13` (`KICK_CAUSE_ACCOUNT_HACKED`): security kick.
+    AccountHacked,
+    /// Any other undocumented kick cause code.
+    Other(i16),
+}
+
+impl GlobalKickCause {
+    pub const fn from_code(code: i16) -> Self {
+        match code {
+            1 => Self::OtherLogin,
+            2 => Self::Blacklist,
+            3 => Self::CookieExpired,
+            4 => Self::UserFrozen,
+            5 => Self::AccountFrozen,
+            6 => Self::LowLevelLogin,
+            7 => Self::WebLogin,
+            11 => Self::AccountDeletedOrConflict,
+            13 => Self::AccountHacked,
+            other => Self::Other(other),
+        }
+    }
+
+    pub const fn code(self) -> i16 {
+        match self {
+            Self::OtherLogin => 1,
+            Self::Blacklist => 2,
+            Self::CookieExpired => 3,
+            Self::UserFrozen => 4,
+            Self::AccountFrozen => 5,
+            Self::LowLevelLogin => 6,
+            Self::WebLogin => 7,
+            Self::AccountDeletedOrConflict => 11,
+            Self::AccountHacked => 13,
+            Self::Other(code) => code,
+        }
+    }
+}
+
+impl fmt::Display for GlobalKickCause {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::OtherLogin => write!(f, "signed in elsewhere (cause 1)"),
+            Self::Blacklist => write!(f, "account blacklisted (cause 2)"),
+            Self::CookieExpired => write!(f, "session cookie expired (cause 3)"),
+            Self::UserFrozen => write!(f, "user frozen (cause 4)"),
+            Self::AccountFrozen => write!(f, "account frozen (cause 5)"),
+            Self::LowLevelLogin => write!(f, "low-level login conflict (cause 6)"),
+            Self::WebLogin => write!(f, "signed in on web (cause 7)"),
+            Self::AccountDeletedOrConflict => {
+                write!(f, "account deleted or device conflict (cause 11)")
+            }
+            Self::AccountHacked => write!(f, "account flagged as compromised (cause 13)"),
+            Self::Other(code) => write!(f, "kick cause {code}"),
+        }
+    }
+}
+
+/// Server-initiated disconnect pushed over Linkd.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkdKick {
+    /// `PCS_ImKick` (`1047`): server requested closing and reconnecting Linkd.
+    Im { cause: i16 },
+    /// `PCS_GlobalKick` (`34839`): server kicked the account session.
+    Global { cause: GlobalKickCause },
+}
+
+impl fmt::Display for LinkdKick {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Im { cause } => write!(f, "IM kick (cause {cause})"),
+            Self::Global { cause } => write!(f, "global kick: {cause}"),
+        }
+    }
+}
+
 /// Why a native request failed.
 #[derive(Debug, Error)]
 pub enum NativeError {
@@ -140,13 +271,27 @@ pub enum NativeError {
     TicketRefused(reqwest::StatusCode),
     #[error("the BIGO account is signed out")]
     SignedOut,
-    /// Prepare-login result 10. BIGO does not document it; it has followed a
-    /// change of the client's network or proxy address, and for an account
-    /// it may also mean the account is signed in elsewhere.
+    /// Prepare-login result 10 (`LINKD_LOGIN_FAIL_SPECIAL_IP_BLACKLIST`). It
+    /// frequently follows a change of network or proxy address, and for an
+    /// account it may also occur alongside another active session.
     #[error(
-        "BIGO refused the native login (result 10), which usually follows a change of network or proxy address"
+        "BIGO refused the native login (result 10, IP blacklist), which usually follows a change of network or proxy address"
     )]
     IpRestricted,
+    /// Prepare-login result `527` (`INVALID_COOKIE`) or `528`
+    /// (`USER_AUTH_FAIL`), indicating Linkd rejected the session credentials.
+    #[error("BIGO rejected native login credentials (prepare-login result {result})")]
+    AuthRejected { result: i32 },
+    /// Prepare-login account/app restriction (`530`, `531`, `532`, `533`).
+    #[error("BIGO restricted the native login: {0}")]
+    LoginRestricted(LoginRestriction),
+    /// Linkd pushed `PCS_ImKick` (`1047`) or `PCS_GlobalKick` (`34839`).
+    #[error("BIGO disconnected the Linkd session: {0}")]
+    Kicked(LinkdKick),
+    /// Linkd pushed `PCS_LinkdPressureNotice` (`36761`) with load-shedding
+    /// `level` 2 or 3, asking the client to reconnect to another Linkd node.
+    #[error("BIGO Linkd server requested load shedding (pressure level {level})")]
+    LinkdOverloaded { level: u8 },
     #[error("BIGO rejected the {request} (result {result})")]
     Rejected { request: &'static str, result: i32 },
     #[error("the room has ended")]

@@ -8,14 +8,16 @@
 //! with an RC4 session key encrypted to it. Each direction then runs its own
 //! RC4 keystream from that key.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr};
-use std::time::Duration;
+use std::sync::LazyLock;
+use std::time::{Duration, Instant};
 
 use bytes::{Buf, BufMut, Bytes, BytesMut, TryGetError};
 use num_bigint::BigUint;
+use parking_lot::Mutex;
 use rand::RngExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::timeout;
@@ -23,7 +25,7 @@ use tracing::{debug, warn};
 use url::Url;
 
 use super::ticket::Ticket;
-use super::{NativeError, Route};
+use super::{GlobalKickCause, LinkdKick, LoginRestriction, NativeError, Route};
 use crate::danmaku::proxy::BoxedTransport;
 
 /// Fallback Linkd addresses tried after any valid endpoints advertised in
@@ -45,18 +47,52 @@ const MAX_COLLECTION_ITEMS: usize = 4096;
 /// The status requests carry and successful answers report.
 pub(super) const STATUS_OK: u16 = 200;
 
+/// The app id carried by svcapi requests.
+pub(super) const APP_ID: i32 = 60;
+/// Observed server batch limit for `PCS_QueryUserLiveStatusReq` (`resCode = 101` above this).
+pub const MAX_BATCH_STATUS_UIDS: usize = 500;
+/// Conservative per-request chunk size for `PCS_PullLiveRoomsViaUsersReq` to
+/// stay well within the Linkd frame-length ceiling (100 rooms is around 180 KB).
+pub const MAX_ROOM_INFO_UIDS: usize = 100;
+
 const KEY_REQUEST: u32 = 5636;
 const KEY_ANSWER: u32 = 5892;
 const PREPARE_LOGIN: u32 = 512_279;
 const PREPARE_LOGIN_ANSWER: u32 = 512_535;
 const LOGIN: u32 = 512_791;
 const LOGIN_ANSWER: u32 = 513_047;
+/// Server-pushed `PCS_ImKick` requesting the client close and reconnect.
+pub(super) const IM_KICK: u32 = 1_047;
+/// Server-pushed `PCS_GlobalKick` disconnecting an account session.
+pub(super) const GLOBAL_KICK: u32 = 34_839;
+/// Server-pushed `PCS_LinkdPressureNotice` asking clients to shed load when
+/// `level` is 2 or 3.
+pub(super) const PRESSURE_NOTICE: u32 = 36_761;
 pub(super) const JOIN_CHANNEL: u32 = 5064;
 pub(super) const JOIN_CHANNEL_ANSWER: u32 = 1224;
+const QUERY_USER_LIVE_STATUS: u32 = 2_517_641;
+const QUERY_USER_LIVE_STATUS_ANSWER: u32 = 2_517_897;
+const PULL_LIVE_ROOMS: u32 = 7_305;
+const PULL_LIVE_ROOMS_ANSWER: u32 = 7_561;
+pub(super) const GET_SHOW_NOTICE_LIST: u32 = 1_008_413;
+pub(super) const GET_SHOW_NOTICE_LIST_ANSWER: u32 = 1_008_669;
 
-/// Prepare-login result for a refused native login; see
-/// [`NativeError::IpRestricted`].
+/// `PCS_PrepareLoginLinkdRes` result codes defined in `LinkdEventListener`.
 const IP_RESTRICTED: i32 = 10;
+const INVALID_COOKIE: i32 = 527;
+const USER_AUTH_FAIL: i32 = 528;
+const APP_BLACKLIST: i32 = 530;
+const USER_BLACKLIST: i32 = 531;
+const USER_WHITELIST: i32 = 532;
+const EXCEED_USER_LIMITS: i32 = 533;
+/// How long a Linkd node that sent a level 2/3 pressure notice is tried after
+/// healthier candidates.
+const PRESSURE_COOLDOWN: Duration = Duration::from_secs(5 * 60);
+/// Maximum number of pressured Linkd addresses remembered at once.
+const MAX_PRESSURED_ADDRS: usize = 64;
+
+static PRESSURED_ADDRS: LazyLock<Mutex<HashMap<(String, u16), Instant>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 /// The app state prepare-login reports.
 const FOREGROUND: i16 = 0;
 /// The client type prepare-login reports.
@@ -82,14 +118,17 @@ pub struct Linkd {
     output: BytesMut,
     /// The signed-in uid.
     pub(super) uid: u32,
+    /// Connected Linkd server address, used to deprioritize nodes that send
+    /// `PCS_LinkdPressureNotice` load-shedding notices.
+    peer: (String, u16),
 }
 
 /// A frame as received.
-pub(super) struct Frame {
-    pub(super) uri: u32,
+pub(in super::super) struct Frame {
+    pub(in super::super) uri: u32,
     /// [`STATUS_OK`] unless the request it answers failed.
-    pub(super) status: u16,
-    pub(super) body: Bytes,
+    pub(in super::super) status: u16,
+    pub(in super::super) body: Bytes,
 }
 
 impl Linkd {
@@ -100,7 +139,12 @@ impl Linkd {
     /// explicit login rejection ends the attempt. When one address answered
     /// `IpRestricted` and the rest could not be reached, that is the error.
     pub async fn connect(route: &Route, ticket: &Ticket) -> Result<Self, NativeError> {
-        let candidates = linkd_candidates(&ticket.addresses);
+        let candidates = {
+            let mut pressured = PRESSURED_ADDRS.lock();
+            let now = Instant::now();
+            pressured.retain(|_, &mut until| until > now);
+            order_candidates_by_pressure(linkd_candidates(&ticket.addresses), &pressured, now)
+        };
         let mut iter = candidates.iter();
         let Some((first_host, first_port)) = iter.next() else {
             return Err(NativeError::Protocol("no Linkd address available".into()));
@@ -110,17 +154,23 @@ impl Linkd {
         for (host, port) in iter {
             match result {
                 Err(NativeError::IpRestricted) => restricted = true,
-                Err(NativeError::Io(_) | NativeError::Timeout(_) | NativeError::Protocol(_)) => {}
+                Err(
+                    NativeError::Io(_)
+                    | NativeError::Timeout(_)
+                    | NativeError::Protocol(_)
+                    | NativeError::LinkdOverloaded { .. },
+                ) => {}
                 _ => break,
             }
             result = Self::connect_to((host, *port), route, ticket).await;
         }
         let final_result = match result {
-            Err(NativeError::Io(_) | NativeError::Timeout(_) | NativeError::Protocol(_))
-                if restricted =>
-            {
-                Err(NativeError::IpRestricted)
-            }
+            Err(
+                NativeError::Io(_)
+                | NativeError::Timeout(_)
+                | NativeError::Protocol(_)
+                | NativeError::LinkdOverloaded { .. },
+            ) if restricted => Err(NativeError::IpRestricted),
             result => result,
         };
         if let Err(ref error) = final_result {
@@ -163,15 +213,44 @@ impl Linkd {
             input: BytesMut::new(),
             output: BytesMut::new(),
             uid: ticket.uid,
+            peer: (host.to_owned(), port),
         };
 
         linkd.queue(PREPARE_LOGIN, &prepare_login_body(ticket));
-        let mut answer = &linkd.answer(PREPARE_LOGIN_ANSWER, |_| true).await?[..];
+        let frame = linkd.answer_frame(PREPARE_LOGIN_ANSWER, |_| true).await?;
+        if frame.status != STATUS_OK {
+            return Err(NativeError::Rejected {
+                request: "prepare-login",
+                result: i32::from(frame.status),
+            });
+        }
+        let mut answer = &frame.body[..];
         // The uid, then the result.
         answer.try_get_u32_le()?;
         match answer.try_get_i32_le()? {
             200 => {}
             IP_RESTRICTED => return Err(NativeError::IpRestricted),
+            result @ (INVALID_COOKIE | USER_AUTH_FAIL) => {
+                return Err(NativeError::AuthRejected { result });
+            }
+            APP_BLACKLIST => {
+                return Err(NativeError::LoginRestricted(LoginRestriction::AppBlacklist));
+            }
+            USER_BLACKLIST => {
+                return Err(NativeError::LoginRestricted(
+                    LoginRestriction::UserBlacklist,
+                ));
+            }
+            USER_WHITELIST => {
+                return Err(NativeError::LoginRestricted(
+                    LoginRestriction::UserWhitelist,
+                ));
+            }
+            EXCEED_USER_LIMITS => {
+                return Err(NativeError::LoginRestricted(
+                    LoginRestriction::ExceedUserLimits,
+                ));
+            }
             result => {
                 return Err(NativeError::Rejected {
                     request: "prepare-login",
@@ -183,7 +262,14 @@ impl Linkd {
         let mut body = Vec::new();
         put_blob(&mut body, b"CN");
         linkd.queue(LOGIN, &body);
-        let mut answer = &linkd.answer(LOGIN_ANSWER, |_| true).await?[..];
+        let frame = linkd.answer_frame(LOGIN_ANSWER, |_| true).await?;
+        if frame.status != STATUS_OK {
+            return Err(NativeError::Rejected {
+                request: "login",
+                result: i32::from(frame.status),
+            });
+        }
+        let mut answer = &frame.body[..];
         match answer.try_get_i32_le()? {
             0 | 200 => Ok(linkd),
             result => Err(NativeError::Rejected {
@@ -196,12 +282,7 @@ impl Linkd {
     /// Looks up a room's media servers, then closes the connection. The
     /// answer's media ticket must be used within a few seconds.
     pub async fn join_channel(mut self, room_id: u64) -> Result<Channel, NativeError> {
-        let seq = loop {
-            let candidate = rand::rng().random::<u32>();
-            if candidate != 0 {
-                break candidate;
-            }
-        };
+        let seq = next_random_seq();
         // The room's session id is the low 32 bits of its id.
         let sid = room_id as u32;
         self.queue(JOIN_CHANNEL, &join_channel_body(seq, self.uid, sid));
@@ -220,16 +301,69 @@ impl Linkd {
         channel
     }
 
-    /// Writes the queued requests, then reads frames until one with `uri`
-    /// whose body `matches` arrives, dropping the others.
-    async fn answer(
+    /// Queries live status for up to [`MAX_BATCH_STATUS_UIDS`] BIGO numeric
+    /// uids via `PCS_QueryUserLiveStatusReq` (`2517641`). Works on both guest
+    /// and signed-in Linkd connections.
+    pub async fn query_user_live_status(
         &mut self,
-        uri: u32,
-        matches: impl Fn(&[u8]) -> bool,
-    ) -> Result<Bytes, NativeError> {
-        Ok(self.answer_frame(uri, matches).await?.body)
+        uids: &[u32],
+    ) -> Result<BatchLiveStatus, NativeError> {
+        if uids.is_empty() {
+            return Ok(BatchLiveStatus {
+                res_code: 0,
+                statuses: HashMap::new(),
+            });
+        }
+        if uids.len() > MAX_BATCH_STATUS_UIDS {
+            return Err(NativeError::Protocol(format!(
+                "batch live status request of {} uids exceeds limit {MAX_BATCH_STATUS_UIDS}",
+                uids.len()
+            )));
+        }
+        let seq = next_random_seq();
+        self.queue(
+            QUERY_USER_LIVE_STATUS,
+            &query_user_live_status_body(seq, uids),
+        );
+        let lookup = self.answer_frame(QUERY_USER_LIVE_STATUS_ANSWER, |body| {
+            body.get(0..4) == Some(&seq.to_le_bytes()[..])
+        });
+        let answer = timeout(ANSWER_TIMEOUT, lookup)
+            .await
+            .map_err(|_| NativeError::Timeout("the batch live status query"))??;
+        decode_user_live_status_frame(&answer)
     }
 
+    /// Fetches `RoomInfo` metadata for up to [`MAX_ROOM_INFO_UIDS`] live BIGO
+    /// numeric uids via `PCS_PullLiveRoomsViaUsersReq` (`7305`). Offline or
+    /// filtered uids are omitted from the returned map.
+    pub async fn pull_live_rooms(
+        &mut self,
+        uids: &[u32],
+    ) -> Result<HashMap<u32, LiveRoomInfo>, NativeError> {
+        if uids.is_empty() {
+            return Ok(HashMap::new());
+        }
+        if uids.len() > MAX_ROOM_INFO_UIDS {
+            return Err(NativeError::Protocol(format!(
+                "batch room info request of {} uids exceeds limit {MAX_ROOM_INFO_UIDS}",
+                uids.len()
+            )));
+        }
+        let seq = next_random_seq();
+        self.queue(PULL_LIVE_ROOMS, &pull_live_rooms_body(seq, self.uid, uids));
+        let lookup = self.answer_frame(PULL_LIVE_ROOMS_ANSWER, |body| {
+            body.get(4..8) == Some(&seq.to_le_bytes()[..])
+        });
+        let answer = timeout(ANSWER_TIMEOUT, lookup)
+            .await
+            .map_err(|_| NativeError::Timeout("the batch room info query"))??;
+        decode_pull_live_rooms_frame(&answer)
+    }
+
+    /// Writes the queued requests, then reads frames until one with `uri`
+    /// whose body `matches` arrives, failing immediately on server kick or
+    /// load-shedding control frames.
     async fn answer_frame(
         &mut self,
         uri: u32,
@@ -241,6 +375,68 @@ impl Linkd {
             if frame.uri == uri && matches(&frame.body) {
                 return Ok(frame);
             }
+            if let Some(error) = self.check_control_frame(&frame) {
+                return Err(error);
+            }
+        }
+    }
+
+    /// Inspects server-pushed Linkd control frames (`PCS_ImKick`,
+    /// `PCS_GlobalKick`, `PCS_LinkdPressureNotice`). Returns `Some(error)`
+    /// when the server asks the client to disconnect.
+    pub(super) fn check_control_frame(&self, frame: &Frame) -> Option<NativeError> {
+        match frame.uri {
+            IM_KICK => {
+                let cause = decode_im_kick(&frame.body);
+                debug!(
+                    host = %self.peer.0,
+                    port = self.peer.1,
+                    cause,
+                    "received BIGO PCS_ImKick"
+                );
+                Some(NativeError::Kicked(LinkdKick::Im { cause }))
+            }
+            GLOBAL_KICK => {
+                let cause = decode_global_kick(&frame.body);
+                debug!(
+                    host = %self.peer.0,
+                    port = self.peer.1,
+                    cause = cause.code(),
+                    %cause,
+                    "received BIGO PCS_GlobalKick"
+                );
+                Some(NativeError::Kicked(LinkdKick::Global { cause }))
+            }
+            PRESSURE_NOTICE => {
+                let Some((seqid, level)) = decode_pressure_notice(&frame.body) else {
+                    debug!(
+                        len = frame.body.len(),
+                        "ignoring truncated BIGO PCS_LinkdPressureNotice"
+                    );
+                    return None;
+                };
+                if matches!(level, 2 | 3) {
+                    record_pressured_addr(&self.peer, Instant::now());
+                    debug!(
+                        host = %self.peer.0,
+                        port = self.peer.1,
+                        seqid,
+                        level,
+                        "received BIGO PCS_LinkdPressureNotice requesting disconnect"
+                    );
+                    Some(NativeError::LinkdOverloaded { level })
+                } else {
+                    debug!(
+                        host = %self.peer.0,
+                        port = self.peer.1,
+                        seqid,
+                        level,
+                        "ignoring non-shedding BIGO PCS_LinkdPressureNotice"
+                    );
+                    None
+                }
+            }
+            _ => None,
         }
     }
 
@@ -350,6 +546,93 @@ impl fmt::Debug for Channel {
 pub struct MediaServer {
     pub ip: Ipv4Addr,
     pub tcp_ports: Vec<u16>,
+}
+
+/// One user's entry in `PCS_QueryUserLiveStatusRes` (`2517897`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UserLiveStatus {
+    /// Raw status reported by Linkd (`0` = offline, `1` = live).
+    pub status: i32,
+    /// Optional positive `room_id` attribute when live.
+    pub room_id: Option<u64>,
+    /// Optional positive `owner_uid` attribute when live.
+    pub owner_uid: Option<u32>,
+}
+
+impl UserLiveStatus {
+    pub fn is_live(&self) -> bool {
+        self.status == 1
+    }
+
+    pub fn is_offline(&self) -> bool {
+        self.status == 0
+    }
+}
+
+/// Decoded `PCS_QueryUserLiveStatusRes` (`2517897`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BatchLiveStatus {
+    /// `0` on success; `101` when the server rejected an oversized batch.
+    pub res_code: i32,
+    pub statuses: HashMap<u32, UserLiveStatus>,
+}
+
+/// Room metadata from `PCS_PullLiveRoomsViaUsersRes` (`7561`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LiveRoomInfo {
+    pub room_id: u64,
+    /// Raw `sid` from `RoomInfo` (frequently `0` on `7305`).
+    pub sid: u32,
+    pub owner_uid: u32,
+    pub room_name: String,
+    pub user_count: i32,
+    pub time_stamp: i32,
+    pub is_locked: u8,
+    pub public_id: i32,
+    pub room_flag: i16,
+    pub room_topic: String,
+    /// Preferred validated `http(s)` cover URL from `reserve`
+    /// (`cover_l`, `cover_m`, `cover_webp`).
+    pub cover_url: Option<String>,
+}
+
+impl LiveRoomInfo {
+    /// Effective 32-bit room session id: raw `sid` when non-zero, otherwise
+    /// the low 32 bits of `room_id`.
+    pub fn effective_sid(&self) -> u32 {
+        if self.sid != 0 {
+            self.sid
+        } else {
+            self.room_id as u32
+        }
+    }
+}
+
+/// One followed streamer's live-notice state from `PCS_GetShowNoticeListRes`
+/// (`1008669`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShowNoticeEntry {
+    pub uid: u32,
+    /// True when `AppUserInfoMap.version == 1`.
+    pub enabled: bool,
+}
+
+/// One page from `PCS_GetShowNoticeListRes` (`1008669`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShowNoticePage {
+    pub next_offset: i64,
+    pub limit: i32,
+    /// True when the account's global live-notification switch is enabled
+    /// (`allBlocked != 0`).
+    pub all_enabled: bool,
+    pub last_page: bool,
+    pub entries: Vec<ShowNoticeEntry>,
+}
+
+/// Generates a positive 32-bit sequence id that stays non-negative as Java
+/// signed `int`.
+fn next_random_seq() -> u32 {
+    rand::rng().random_range(1..=i32::MAX as u32)
 }
 
 /// Sends the client's key and returns the session key from the server's
@@ -581,7 +864,7 @@ fn decode_suffix_hls(body: &mut &[u8]) -> Option<String> {
         let value = get_blob(body).ok()?;
         if key == b"hls"
             && let Ok(text) = std::str::from_utf8(value)
-            && let Some(valid) = valid_hls_url(text)
+            && let Some(valid) = valid_http_url(text)
         {
             hls_url = Some(valid);
         }
@@ -589,14 +872,309 @@ fn decode_suffix_hls(body: &mut &[u8]) -> Option<String> {
     hls_url
 }
 
-fn valid_hls_url(raw: &str) -> Option<String> {
+fn valid_http_url(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     let parsed = Url::parse(trimmed).ok()?;
-    if matches!(parsed.scheme(), "http" | "https") && parsed.has_host() {
+    if matches!(parsed.scheme(), "http" | "https")
+        && parsed.has_host()
+        && parsed.username().is_empty()
+        && parsed.password().is_none()
+    {
         Some(trimmed.to_owned())
     } else {
         None
     }
+}
+
+fn get_count(body: &mut &[u8], context: &str) -> Result<usize, NativeError> {
+    let count = body.try_get_i32_le()?;
+    if !(0..=MAX_COLLECTION_ITEMS as i32).contains(&count) {
+        return Err(NativeError::Protocol(format!(
+            "{context} count {count} out of bounds"
+        )));
+    }
+    Ok(count as usize)
+}
+
+fn query_user_live_status_body(seq: u32, uids: &[u32]) -> Vec<u8> {
+    let mut body = Vec::with_capacity(8 + uids.len() * 4);
+    body.put_u32_le(seq);
+    body.put_i32_le(uids.len() as i32);
+    for &uid in uids {
+        body.put_u32_le(uid);
+    }
+    body
+}
+
+fn decode_user_live_status_frame(frame: &Frame) -> Result<BatchLiveStatus, NativeError> {
+    if frame.status != STATUS_OK {
+        return Err(NativeError::Rejected {
+            request: "batch live status",
+            result: i32::from(frame.status),
+        });
+    }
+    let mut body = &frame.body[..];
+    // Matched seq.
+    body.try_get_u32_le()?;
+    let res_code = body.try_get_i32_le()?;
+    let count = get_count(&mut body, "batch live status")?;
+    // Each entry carries at least 4 (uid) + 4 (status) + 4 (attr count) = 12 bytes.
+    if body.len() / 12 < count {
+        return Err(TryGetError {
+            requested: count.saturating_mul(12),
+            available: body.len(),
+        }
+        .into());
+    }
+    let mut statuses = HashMap::with_capacity(count);
+    for _ in 0..count {
+        let uid = body.try_get_u32_le()?;
+        let status = body.try_get_i32_le()?;
+        let attr_count = get_count(&mut body, "batch live status attrs")?;
+        let mut room_id = None;
+        let mut owner_uid = None;
+        for _ in 0..attr_count {
+            let key = get_blob(&mut body)?;
+            let value = get_blob(&mut body)?;
+            if key == b"room_id" {
+                room_id = std::str::from_utf8(value)
+                    .ok()
+                    .and_then(|s| s.trim().parse::<u64>().ok())
+                    .filter(|&id| id > 0);
+            } else if key == b"owner_uid" {
+                owner_uid = std::str::from_utf8(value)
+                    .ok()
+                    .and_then(|s| s.trim().parse::<u32>().ok())
+                    .filter(|&id| id > 0);
+            }
+        }
+        statuses.insert(
+            uid,
+            UserLiveStatus {
+                status,
+                room_id,
+                owner_uid,
+            },
+        );
+    }
+    if !body.is_empty() {
+        return Err(NativeError::Protocol(format!(
+            "batch live status answer has {} trailing bytes",
+            body.len()
+        )));
+    }
+    Ok(BatchLiveStatus { res_code, statuses })
+}
+
+fn pull_live_rooms_body(seq: u32, self_uid: u32, uids: &[u32]) -> Vec<u8> {
+    let mut body = Vec::with_capacity(27 + uids.len() * 4);
+    body.put_u32_le(self_uid);
+    body.put_u32_le(seq);
+    body.put_i32_le(uids.len() as i32);
+    for &uid in uids {
+        body.put_u32_le(uid);
+    }
+    body.put_i32_le(APP_ID);
+    // Source = 3 (PullRoomInfoManager default), reserved = 0.
+    body.put_i32_le(3);
+    body.put_i32_le(0);
+    // mapSelector = 1 (populate map1), needGroupLiveInfo = 0, needViewerStatus = 0.
+    body.put_u8(1);
+    body.put_u8(0);
+    body.put_u8(0);
+    body
+}
+
+fn decode_room_info(body: &mut &[u8]) -> Result<LiveRoomInfo, NativeError> {
+    let raw_room_id = body.try_get_i64_le()?;
+    let room_id = u64::try_from(raw_room_id)
+        .map_err(|_| NativeError::Protocol(format!("negative roomId {raw_room_id} in RoomInfo")))?;
+    let sid = body.try_get_u32_le()?;
+    let owner_uid = body.try_get_u32_le()?;
+    let room_name = String::from_utf8_lossy(get_blob(body)?).into_owned();
+    let user_count = body.try_get_i32_le()?;
+    let time_stamp = body.try_get_i32_le()?;
+    let is_locked = body.try_get_u8()?;
+    let public_id = body.try_get_i32_le()?;
+    let room_flag = body.try_get_i16_le()?;
+    let room_topic = String::from_utf8_lossy(get_blob(body)?).into_owned();
+    let reserve_count = get_count(body, "room reserve")?;
+    let mut cover_l = None;
+    let mut cover_m = None;
+    let mut cover_webp = None;
+    for _ in 0..reserve_count {
+        let key = get_blob(body)?;
+        let value = get_blob(body)?;
+        let slot = match key {
+            b"cover_l" => &mut cover_l,
+            b"cover_m" => &mut cover_m,
+            b"cover_webp" => &mut cover_webp,
+            _ => continue,
+        };
+        if slot.is_none()
+            && let Ok(text) = std::str::from_utf8(value)
+        {
+            *slot = valid_http_url(text);
+        }
+    }
+    Ok(LiveRoomInfo {
+        room_id,
+        sid,
+        owner_uid,
+        room_name,
+        user_count,
+        time_stamp,
+        is_locked,
+        public_id,
+        room_flag,
+        room_topic,
+        cover_url: cover_l.or(cover_m).or(cover_webp),
+    })
+}
+
+fn decode_room_map(body: &mut &[u8]) -> Result<HashMap<u32, LiveRoomInfo>, NativeError> {
+    let count = get_count(body, "room info map")?;
+    // Minimum encoded size per entry: 4 (uid) + 39 (fixed RoomInfo fields & lengths) = 43 bytes.
+    if body.len() / 43 < count {
+        return Err(TryGetError {
+            requested: count.saturating_mul(43),
+            available: body.len(),
+        }
+        .into());
+    }
+    let mut rooms = HashMap::with_capacity(count);
+    for _ in 0..count {
+        let uid = body.try_get_u32_le()?;
+        let room = decode_room_info(body)?;
+        rooms.insert(uid, room);
+    }
+    Ok(rooms)
+}
+
+fn decode_pull_live_rooms_frame(frame: &Frame) -> Result<HashMap<u32, LiveRoomInfo>, NativeError> {
+    if frame.status != STATUS_OK {
+        return Err(NativeError::Rejected {
+            request: "batch room info",
+            result: i32::from(frame.status),
+        });
+    }
+    let mut body = &frame.body[..];
+    // selfUid, seq.
+    body.try_get_u32_le()?;
+    body.try_get_u32_le()?;
+    // Java declares resCode as signed byte.
+    let res_code = body.try_get_i8()?;
+    let rooms1 = decode_room_map(&mut body)?;
+    // appId.
+    body.try_get_i32_le()?;
+    let _rooms2 = decode_room_map(&mut body)?;
+    if !body.is_empty() {
+        return Err(NativeError::Protocol(format!(
+            "batch room info answer has {} trailing bytes",
+            body.len()
+        )));
+    }
+    if res_code != 0 {
+        return Err(NativeError::Rejected {
+            request: "batch room info",
+            result: i32::from(res_code),
+        });
+    }
+    Ok(rooms1)
+}
+
+pub(super) fn get_show_notice_list_body(
+    seq: u32,
+    self_uid: u32,
+    offset: i64,
+    limit: i32,
+) -> Vec<u8> {
+    let mut body = Vec::with_capacity(28);
+    body.put_i32_le(APP_ID);
+    body.put_u32_le(seq);
+    body.put_u32_le(self_uid);
+    body.put_i64_le(offset);
+    body.put_i32_le(limit);
+    // reserved
+    body.put_i32_le(0);
+    body
+}
+
+pub(super) fn decode_show_notice_list_frame(frame: &Frame) -> Result<ShowNoticePage, NativeError> {
+    if frame.status != STATUS_OK {
+        return Err(NativeError::Rejected {
+            request: "show notice list",
+            result: i32::from(frame.status),
+        });
+    }
+    let mut body = &frame.body[..];
+    // Matched seq.
+    body.try_get_u32_le()?;
+    let err = body.try_get_i32_le()?;
+    let next_offset = body.try_get_i64_le()?;
+    let limit = body.try_get_i32_le()?;
+    let all_enabled = body.try_get_u8()? != 0;
+    let last_page = body.try_get_u8()? != 0;
+    if err != 0 {
+        return Err(NativeError::Rejected {
+            request: "show notice list",
+            result: err,
+        });
+    }
+
+    let uid_count = get_count(&mut body, "show notice uids")?;
+    if body.len() / 4 < uid_count {
+        return Err(TryGetError {
+            requested: uid_count.saturating_mul(4),
+            available: body.len(),
+        }
+        .into());
+    }
+    let mut uids = Vec::with_capacity(uid_count);
+    for _ in 0..uid_count {
+        uids.push(body.try_get_u32_le()?);
+    }
+
+    let info_count = get_count(&mut body, "show notice infos")?;
+    // Each AppUserInfoMap carries at least 4 (version) + 4 (map count) = 8 bytes.
+    if body.len() / 8 < info_count {
+        return Err(TryGetError {
+            requested: info_count.saturating_mul(8),
+            available: body.len(),
+        }
+        .into());
+    }
+    let mut versions = Vec::with_capacity(info_count);
+    for _ in 0..info_count {
+        let version = body.try_get_i32_le()?;
+        let attr_count = get_count(&mut body, "show notice info attrs")?;
+        for _ in 0..attr_count {
+            get_blob(&mut body)?;
+            get_blob(&mut body)?;
+        }
+        versions.push(version);
+    }
+    if !body.is_empty() {
+        return Err(NativeError::Protocol(format!(
+            "show notice list answer has {} trailing bytes",
+            body.len()
+        )));
+    }
+    let entries = uids
+        .into_iter()
+        .enumerate()
+        .map(|(index, uid)| ShowNoticeEntry {
+            uid,
+            enabled: versions.get(index).is_some_and(|&v| v == 1),
+        })
+        .collect();
+    Ok(ShowNoticePage {
+        next_offset,
+        limit,
+        all_enabled,
+        last_page,
+        entries,
+    })
 }
 
 /// Skips a list of `item_len`-byte items behind a u32 count.
@@ -796,8 +1374,229 @@ impl Linkd {
             input: BytesMut::new(),
             output: BytesMut::new(),
             uid,
+            peer: ("unconnected".to_owned(), 0),
         }
     }
+
+    /// Connects directly to a local test Linkd listener without candidate
+    /// filtering.
+    pub(crate) async fn connect_to_addr(
+        addr: std::net::SocketAddr,
+        route: &Route,
+        ticket: &Ticket,
+    ) -> Result<Self, NativeError> {
+        let host = addr.ip().to_string();
+        Self::connect_to((&host, addr.port()), route, ticket).await
+    }
+}
+
+/// Test helper that runs a local fake Linkd server supporting RSA-512 key
+/// exchange, RC4 session encryption, prepare-login/login, and custom frame
+/// dispatch.
+#[cfg(test)]
+pub(in crate::extractor::platforms::bigo) mod test_server {
+    use std::net::SocketAddr;
+    use std::sync::Arc;
+
+    use bytes::{Buf, BufMut};
+    use num_bigint::BigUint;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    use super::{
+        Frame, HEADER_LEN, KEY_ANSWER, KEY_REQUEST, LOGIN, LOGIN_ANSWER, MODULUS_LEN,
+        PREPARE_LOGIN, PREPARE_LOGIN_ANSWER, Rc4, STATUS_OK, get_blob, put_blob, put_frame,
+    };
+
+    /// Answer returned by a fake Linkd frame handler: `(uri, status, body)`.
+    pub(in crate::extractor::platforms::bigo) type FrameReply = (u32, u16, Vec<u8>);
+
+    /// Spawns a local Linkd server. `handler` receives every post-login frame
+    /// and returns `Some(reply)` to write back or `None` to close the socket.
+    pub(in crate::extractor::platforms::bigo) async fn spawn_fake_linkd<F>(handler: F) -> SocketAddr
+    where
+        F: Fn(Frame) -> Option<FrameReply> + Send + Sync + 'static,
+    {
+        spawn_fake_linkd_with_prepare_result(200, handler).await
+    }
+
+    /// Spawns a local Linkd server whose `PREPARE_LOGIN_ANSWER` reports
+    /// `prepare_result` (e.g. `10` for `IpRestricted`).
+    pub(in crate::extractor::platforms::bigo) async fn spawn_fake_linkd_with_prepare_result<F>(
+        prepare_result: i32,
+        handler: F,
+    ) -> SocketAddr
+    where
+        F: Fn(Frame) -> Option<FrameReply> + Send + Sync + 'static,
+    {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handler = Arc::new(handler);
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let handler = Arc::clone(&handler);
+                tokio::spawn(async move {
+                    let _ = serve_one(&mut stream, prepare_result, handler).await;
+                });
+            }
+        });
+        addr
+    }
+
+    async fn serve_one<F>(
+        stream: &mut tokio::net::TcpStream,
+        prepare_result: i32,
+        handler: Arc<F>,
+    ) -> Result<(), ()>
+    where
+        F: Fn(Frame) -> Option<FrameReply>,
+    {
+        // Read client hello: 4-byte seed + encrypted KEY_REQUEST frame.
+        let mut seed = [0u8; 4];
+        stream.read_exact(&mut seed).await.map_err(|_| ())?;
+        let mut recv_hello = Rc4::new(&seed);
+        let mut len_buf = [0u8; 4];
+        stream.read_exact(&mut len_buf).await.map_err(|_| ())?;
+        recv_hello.apply(&mut len_buf);
+        let len = u32::from_le_bytes(len_buf) as usize;
+        let mut rest = vec![0u8; len.saturating_sub(4)];
+        stream.read_exact(&mut rest).await.map_err(|_| ())?;
+        recv_hello.apply(&mut rest);
+
+        let mut slice = &rest[..];
+        let uri = slice.try_get_u32_le().map_err(|_| ())?;
+        let _status = slice.try_get_u16_le().map_err(|_| ())?;
+        if uri != KEY_REQUEST {
+            return Err(());
+        }
+        let n_bytes = get_blob(&mut slice).map_err(|_| ())?;
+        let e_bytes = get_blob(&mut slice).map_err(|_| ())?;
+        let n = BigUint::from_bytes_be(n_bytes);
+        let e = BigUint::from_bytes_be(e_bytes);
+
+        // Encrypt a fixed 16-byte RC4 session key using PKCS#1 v1.5 type 2.
+        let session_key = b"test_session_key";
+        let pad_len = MODULUS_LEN - 3 - session_key.len();
+        let mut block = Vec::with_capacity(MODULUS_LEN);
+        block.push(0x00);
+        block.push(0x02);
+        block.extend(std::iter::repeat_n(0x42u8, pad_len));
+        block.push(0x00);
+        block.extend_from_slice(session_key);
+        let encrypted = BigUint::from_bytes_be(&block).modpow(&e, &n).to_bytes_be();
+
+        let answer_seed = [0x11u8, 0x22, 0x33, 0x44];
+        let mut key_body = Vec::new();
+        put_blob(&mut key_body, &encrypted);
+        let mut reply = answer_seed.to_vec();
+        put_frame(&mut reply, KEY_ANSWER, &key_body);
+        Rc4::new(&answer_seed).apply(&mut reply[4..]);
+        stream.write_all(&reply).await.map_err(|_| ())?;
+
+        let mut recv = Rc4::new(session_key);
+        let mut send = Rc4::new(session_key);
+
+        loop {
+            let mut len_buf = [0u8; 4];
+            if stream.read_exact(&mut len_buf).await.is_err() {
+                return Ok(());
+            }
+            recv.apply(&mut len_buf);
+            let len = u32::from_le_bytes(len_buf) as usize;
+            if len < HEADER_LEN {
+                return Err(());
+            }
+            let mut rest = vec![0u8; len - 4];
+            stream.read_exact(&mut rest).await.map_err(|_| ())?;
+            recv.apply(&mut rest);
+            let mut slice = &rest[..];
+            let uri = slice.try_get_u32_le().map_err(|_| ())?;
+            let status = slice.try_get_u16_le().map_err(|_| ())?;
+            let body = bytes::Bytes::copy_from_slice(slice);
+
+            let response = match uri {
+                PREPARE_LOGIN => {
+                    let uid = body.get(0..4).unwrap_or(&[0; 4]);
+                    let mut out = Vec::with_capacity(8);
+                    out.put_slice(uid);
+                    out.put_i32_le(prepare_result);
+                    Some((PREPARE_LOGIN_ANSWER, STATUS_OK, out))
+                }
+                LOGIN => {
+                    let mut out = Vec::with_capacity(4);
+                    out.put_i32_le(200);
+                    Some((LOGIN_ANSWER, STATUS_OK, out))
+                }
+                _ => handler(Frame { uri, status, body }),
+            };
+            let Some((resp_uri, resp_status, resp_body)) = response else {
+                return Ok(());
+            };
+            let mut raw = Vec::with_capacity(HEADER_LEN + resp_body.len());
+            raw.put_u32_le((HEADER_LEN + resp_body.len()) as u32);
+            raw.put_u32_le(resp_uri);
+            raw.put_u16_le(resp_status);
+            raw.put_slice(&resp_body);
+            send.apply(&mut raw);
+            stream.write_all(&raw).await.map_err(|_| ())?;
+            stream.flush().await.map_err(|_| ())?;
+        }
+    }
+}
+
+/// Decodes `PCS_ImKick` (`1047`): optional `i16` `kickCause` (defaults to `0`
+/// when empty, matching `PCS_ImKick.unmarshall`).
+fn decode_im_kick(mut body: &[u8]) -> i16 {
+    body.try_get_i16_le().unwrap_or(0)
+}
+
+/// Decodes `PCS_GlobalKick` (`34839`): `[reserved u32][kickCause i16]`
+/// followed by optional message strings. Truncated frames still report a kick
+/// with `Other(0)` rather than being ignored.
+fn decode_global_kick(mut body: &[u8]) -> GlobalKickCause {
+    if body.try_get_u32_le().is_err() {
+        return GlobalKickCause::Other(0);
+    }
+    let code = body.try_get_i16_le().unwrap_or(0);
+    GlobalKickCause::from_code(code)
+}
+
+/// Decodes `PCS_LinkdPressureNotice` (`36761`): `[seqid i32][level u8]`.
+fn decode_pressure_notice(mut body: &[u8]) -> Option<(i32, u8)> {
+    let seqid = body.try_get_i32_le().ok()?;
+    let level = body.try_get_u8().ok()?;
+    Some((seqid, level))
+}
+
+fn record_pressured_addr(peer: &(String, u16), now: Instant) {
+    if peer.1 == 0 {
+        return;
+    }
+    let mut map = PRESSURED_ADDRS.lock();
+    map.retain(|_, &mut until| until > now);
+    if !map.contains_key(peer)
+        && map.len() >= MAX_PRESSURED_ADDRS
+        && let Some(oldest) = map
+            .iter()
+            .min_by_key(|(_, until)| **until)
+            .map(|(addr, _)| addr.clone())
+    {
+        map.remove(&oldest);
+    }
+    map.insert(peer.clone(), now + PRESSURE_COOLDOWN);
+}
+
+/// Moves Linkd candidates that recently reported server pressure to the back
+/// of the dial order while keeping them available if healthier nodes fail.
+fn order_candidates_by_pressure(
+    candidates: Vec<(String, u16)>,
+    pressured: &HashMap<(String, u16), Instant>,
+    now: Instant,
+) -> Vec<(String, u16)> {
+    let (healthy, busy): (Vec<_>, Vec<_>) = candidates
+        .into_iter()
+        .partition(|addr| !pressured.get(addr).is_some_and(|&until| until > now));
+    healthy.into_iter().chain(busy).collect()
 }
 
 /// Builds the ordered, deduplicated Linkd candidate list: valid advertised
@@ -1119,6 +1918,354 @@ mod tests {
                 ("linkd.bigo.tv".to_owned(), 54953),
                 ("164.90.67.6".to_owned(), 54953),
             ]
+        );
+    }
+
+    #[test]
+    fn encodes_and_decodes_batch_live_status_and_validates_bounds() {
+        let high_uid = 0xF123_4567u32;
+        let req = query_user_live_status_body(0x0102_0304, &[10_000, high_uid]);
+        assert_eq!(req, hex("04030201 02000000 10270000 674523f1"));
+
+        let mut body = Vec::new();
+        body.put_u32_le(0x0102_0304);
+        body.put_i32_le(0); // resCode
+        body.put_i32_le(2); // mapCount
+        // Offline uid
+        body.put_u32_le(10_000);
+        body.put_i32_le(0);
+        body.put_i32_le(0);
+        // Live high-bit uid
+        body.put_u32_le(high_uid);
+        body.put_i32_le(1);
+        body.put_i32_le(2);
+        put_blob(&mut body, b"room_id");
+        put_blob(&mut body, b"7477189846412368226");
+        put_blob(&mut body, b"owner_uid");
+        put_blob(&mut body, b"4045620583");
+
+        let decoded = decode_user_live_status_frame(&Frame {
+            uri: QUERY_USER_LIVE_STATUS_ANSWER,
+            status: STATUS_OK,
+            body: Bytes::from(body),
+        })
+        .unwrap();
+        assert_eq!(decoded.res_code, 0);
+        assert!(decoded.statuses[&10_000].is_offline());
+        assert_eq!(decoded.statuses[&10_000].room_id, None);
+        assert!(decoded.statuses[&high_uid].is_live());
+        assert_eq!(
+            decoded.statuses[&high_uid].room_id,
+            Some(7_477_189_846_412_368_226)
+        );
+        assert_eq!(decoded.statuses[&high_uid].owner_uid, Some(high_uid));
+
+        // Non-200 status and negative counts are rejected.
+        let rejected = decode_user_live_status_frame(&Frame {
+            uri: QUERY_USER_LIVE_STATUS_ANSWER,
+            status: 500,
+            body: Bytes::new(),
+        });
+        assert!(matches!(
+            rejected,
+            Err(NativeError::Rejected { result: 500, .. })
+        ));
+
+        let mut neg = Vec::new();
+        neg.put_u32_le(1);
+        neg.put_i32_le(0);
+        neg.put_i32_le(-1);
+        assert!(matches!(
+            decode_user_live_status_frame(&Frame {
+                uri: QUERY_USER_LIVE_STATUS_ANSWER,
+                status: STATUS_OK,
+                body: Bytes::from(neg),
+            }),
+            Err(NativeError::Protocol(_))
+        ));
+    }
+
+    #[test]
+    fn encodes_and_decodes_pull_live_rooms_including_signed_res_code_and_cover_priority() {
+        let req = pull_live_rooms_body(7, 42, &[829_041_923, 10_000]);
+        assert_eq!(req.len(), 27 + 8);
+        assert_eq!(&req[0..12], &hex("2a000000 07000000 02000000"));
+        assert_eq!(&req[20..35], &hex("3c000000 03000000 00000000 01 00 00"));
+
+        let mut body = Vec::new();
+        body.put_u32_le(42); // selfUid
+        body.put_u32_le(7); // seq
+        body.put_i8(0); // resCode
+        body.put_i32_le(1); // map1Count
+        body.put_u32_le(829_041_923); // map key uid
+        body.put_i64_le(7_477_189_846_412_368_226); // roomId
+        body.put_u32_le(0); // sid (commonly 0 on 7305)
+        body.put_u32_le(829_041_923); // ownerUid
+        put_blob(&mut body, b"Main"); // roomName
+        body.put_i32_le(79); // userCount
+        body.put_i32_le(1_798_124_883); // timeStamp
+        body.put_u8(0); // isLocked
+        body.put_i32_le(0); // publicId
+        body.put_i16_le(1); // roomFlag
+        put_blob(&mut body, b"Hello World"); // roomTopic
+        body.put_i32_le(3); // reserve count
+        put_blob(&mut body, b"cover_webp");
+        put_blob(&mut body, b"https://esx.bigo.sg/cover.webp");
+        put_blob(&mut body, b"cover_l");
+        put_blob(&mut body, b"https://esx.bigo.sg/cover_l.jpg");
+        put_blob(&mut body, b"cover_m");
+        put_blob(&mut body, b"ftp://invalid.example/cover_m.jpg");
+        body.put_i32_le(APP_ID); // appId
+        body.put_i32_le(0); // map2Count
+
+        let rooms = decode_pull_live_rooms_frame(&Frame {
+            uri: PULL_LIVE_ROOMS_ANSWER,
+            status: STATUS_OK,
+            body: Bytes::from(body),
+        })
+        .unwrap();
+        let room = &rooms[&829_041_923];
+        assert_eq!(room.room_id, 7_477_189_846_412_368_226);
+        assert_eq!(room.sid, 0);
+        assert_eq!(room.effective_sid(), 2_844_858_722);
+        assert_eq!(room.user_count, 79);
+        assert_eq!(room.time_stamp, 1_798_124_883);
+        assert_eq!(room.room_topic, "Hello World");
+        assert_eq!(
+            room.cover_url.as_deref(),
+            Some("https://esx.bigo.sg/cover_l.jpg")
+        );
+
+        // Signed negative resCode (-1 = 0xFF) is preserved as Rejected { result: -1 }.
+        let mut err_body = Vec::new();
+        err_body.put_u32_le(42);
+        err_body.put_u32_le(7);
+        err_body.put_i8(-1);
+        err_body.put_i32_le(0);
+        err_body.put_i32_le(APP_ID);
+        err_body.put_i32_le(0);
+        let rejected = decode_pull_live_rooms_frame(&Frame {
+            uri: PULL_LIVE_ROOMS_ANSWER,
+            status: STATUS_OK,
+            body: Bytes::from(err_body),
+        });
+        assert!(matches!(
+            rejected,
+            Err(NativeError::Rejected { result: -1, .. })
+        ));
+    }
+
+    #[test]
+    fn encodes_and_decodes_show_notice_list() {
+        let high_uid = 0xF123_4567u32;
+        let req = get_show_notice_list_body(5, high_uid, 1234, 20);
+        assert_eq!(req.len(), 28);
+        assert_eq!(&req[0..12], &hex("3c000000 05000000 674523f1"));
+
+        let mut body = Vec::new();
+        body.put_u32_le(5); // seq
+        body.put_i32_le(0); // err
+        body.put_i64_le(5678); // next offset
+        body.put_i32_le(20); // limit
+        body.put_u8(1); // all_enabled
+        body.put_u8(1); // last_page
+        body.put_i32_le(2); // uid count
+        body.put_u32_le(829_041_923);
+        body.put_u32_le(high_uid);
+        body.put_i32_le(2); // info count
+        body.put_i32_le(1); // version = 1 (enabled)
+        body.put_i32_le(1);
+        put_blob(&mut body, b"nick_name");
+        put_blob(&mut body, b"Host");
+        body.put_i32_le(0); // version = 0 (disabled)
+        body.put_i32_le(0);
+
+        let page = decode_show_notice_list_frame(&Frame {
+            uri: GET_SHOW_NOTICE_LIST_ANSWER,
+            status: STATUS_OK,
+            body: Bytes::from(body),
+        })
+        .unwrap();
+        assert_eq!(page.next_offset, 5678);
+        assert!(page.all_enabled);
+        assert!(page.last_page);
+        assert_eq!(
+            page.entries,
+            vec![
+                ShowNoticeEntry {
+                    uid: 829_041_923,
+                    enabled: true,
+                },
+                ShowNoticeEntry {
+                    uid: high_uid,
+                    enabled: false,
+                },
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn prepare_login_maps_apk_auth_and_restriction_codes() {
+        let route = Route::new(default_client(), None);
+        let ticket = Ticket {
+            uid: 100_000_001,
+            user_name: "user".to_owned(),
+            device_id: "0123456789abcdef0123456789abcdef".to_owned(),
+            token: vec![1, 2, 3, 4],
+            addresses: Vec::new(),
+        };
+
+        for (code, expected) in [
+            (527, "auth"),
+            (528, "auth"),
+            (530, "app_blacklist"),
+            (531, "user_blacklist"),
+            (532, "user_whitelist"),
+            (533, "exceed_limits"),
+            (10, "ip_restricted"),
+        ] {
+            let addr = test_server::spawn_fake_linkd_with_prepare_result(code, |_| None).await;
+            let err = Linkd::connect_to_addr(addr, &route, &ticket)
+                .await
+                .err()
+                .expect("expected prepare-login failure");
+            match expected {
+                "auth" => assert!(
+                    matches!(err, NativeError::AuthRejected { result } if result == code),
+                    "code {code}: {err:?}"
+                ),
+                "app_blacklist" => assert!(
+                    matches!(
+                        err,
+                        NativeError::LoginRestricted(LoginRestriction::AppBlacklist)
+                    ),
+                    "{err:?}"
+                ),
+                "user_blacklist" => assert!(
+                    matches!(
+                        err,
+                        NativeError::LoginRestricted(LoginRestriction::UserBlacklist)
+                    ),
+                    "{err:?}"
+                ),
+                "user_whitelist" => assert!(
+                    matches!(
+                        err,
+                        NativeError::LoginRestricted(LoginRestriction::UserWhitelist)
+                    ),
+                    "{err:?}"
+                ),
+                "exceed_limits" => assert!(
+                    matches!(
+                        err,
+                        NativeError::LoginRestricted(LoginRestriction::ExceedUserLimits)
+                    ),
+                    "{err:?}"
+                ),
+                "ip_restricted" => assert!(matches!(err, NativeError::IpRestricted), "{err:?}"),
+                _ => unreachable!(),
+            }
+        }
+    }
+
+    #[test]
+    fn control_frames_decode_kicks_and_deprioritize_pressured_candidates() {
+        let linkd = Linkd::unconnected(100_000_001);
+
+        let im_kick = Frame {
+            uri: IM_KICK,
+            status: STATUS_OK,
+            body: Bytes::from(12i16.to_le_bytes().to_vec()),
+        };
+        assert!(matches!(
+            linkd.check_control_frame(&im_kick),
+            Some(NativeError::Kicked(LinkdKick::Im { cause: 12 }))
+        ));
+
+        let mut global_body = Vec::new();
+        global_body.put_u32_le(0);
+        global_body.put_i16_le(2);
+        put_blob(&mut global_body, b"banned");
+        let global_kick = Frame {
+            uri: GLOBAL_KICK,
+            status: STATUS_OK,
+            body: Bytes::from(global_body),
+        };
+        assert!(matches!(
+            linkd.check_control_frame(&global_kick),
+            Some(NativeError::Kicked(LinkdKick::Global {
+                cause: GlobalKickCause::Blacklist,
+            }))
+        ));
+
+        // Level 1 pressure notice is ignored; levels 2 and 3 request disconnect.
+        let pressure = |level: u8| {
+            let mut body = Vec::new();
+            body.put_i32_le(7);
+            body.put_u8(level);
+            Frame {
+                uri: PRESSURE_NOTICE,
+                status: STATUS_OK,
+                body: Bytes::from(body),
+            }
+        };
+        assert!(linkd.check_control_frame(&pressure(1)).is_none());
+        assert!(matches!(
+            linkd.check_control_frame(&pressure(2)),
+            Some(NativeError::LinkdOverloaded { level: 2 })
+        ));
+        assert!(matches!(
+            linkd.check_control_frame(&pressure(3)),
+            Some(NativeError::LinkdOverloaded { level: 3 })
+        ));
+
+        // Pressured candidates move behind healthy candidates while remaining fallback targets.
+        let now = Instant::now();
+        let candidates = vec![
+            ("164.90.67.6".to_owned(), 54953),
+            ("45.249.47.10".to_owned(), 54953),
+            ("164.90.64.60".to_owned(), 1299),
+        ];
+        let pressured = HashMap::from([
+            (
+                ("164.90.67.6".to_owned(), 54953),
+                now + Duration::from_secs(60),
+            ),
+            (
+                ("45.249.47.10".to_owned(), 54953),
+                now - Duration::from_secs(1),
+            ),
+        ]);
+        assert_eq!(
+            order_candidates_by_pressure(candidates, &pressured, now),
+            vec![
+                ("45.249.47.10".to_owned(), 54953),
+                ("164.90.64.60".to_owned(), 1299),
+                ("164.90.67.6".to_owned(), 54953),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn answer_frame_fails_immediately_on_server_im_kick() {
+        let addr = test_server::spawn_fake_linkd(|frame| {
+            (frame.uri == QUERY_USER_LIVE_STATUS)
+                .then(|| (IM_KICK, STATUS_OK, 12i16.to_le_bytes().to_vec()))
+        })
+        .await;
+        let route = Route::new(default_client(), None);
+        let ticket = Ticket {
+            uid: 100_000_001,
+            user_name: "guest".to_owned(),
+            device_id: "0123456789abcdef0123456789abcdef".to_owned(),
+            token: vec![1, 2, 3, 4],
+            addresses: Vec::new(),
+        };
+        let mut linkd = Linkd::connect_to_addr(addr, &route, &ticket).await.unwrap();
+        let err = linkd.query_user_live_status(&[10_000]).await.unwrap_err();
+        assert!(
+            matches!(err, NativeError::Kicked(LinkdKick::Im { cause: 12 })),
+            "{err:?}"
         );
     }
 

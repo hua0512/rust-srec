@@ -2,9 +2,15 @@ import type { ReactNode } from 'react';
 import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
-import { FormControl, FormDescription, FormItem } from '@/components/ui/form';
+import {
+  FormControl,
+  FormDescription,
+  FormItem,
+  FormMessage,
+} from '@/components/ui/form';
 import { InheritableFormField } from '@/components/ui/inheritable-form-field';
 import { Input } from '@/components/ui/input';
+import { InputWithUnit } from '@/components/ui/input-with-unit';
 import {
   Select,
   SelectContent,
@@ -21,6 +27,7 @@ import {
   ConfigFieldLabel,
   ConfigSectionHeading,
   CONFIG_DESCRIPTION,
+  CONFIG_INPUT,
   CONFIG_SELECT_CONTENT,
   CONFIG_SELECT_TRIGGER,
 } from '@/components/config/shared/config-field';
@@ -136,15 +143,16 @@ export function BigoConfigFields<TFieldValues extends FieldValues>({
           description={
             inherited ? (
               <Trans>
-                Off checks these streamers only at the check interval, even
-                while BIGO live notifications are on in the Bigo platform
-                settings.
+                Off checks these streamers individually at every check interval,
+                even while Bigo batch detection or live notifications are on in
+                the Bigo platform settings.
               </Trans>
             ) : (
               <Trans>
-                Check a streamer at once when BIGO announces its stream, besides
-                the checks at every check interval. Needs a signed-in account
-                (below).
+                Check up to 500 Bigo streamers per request without an account.
+                Choosing a Notification Account below layers instant live
+                notifications on top and pauses routine checks between safety
+                checks until notifications fail.
               </Trans>
             )
           }
@@ -180,6 +188,10 @@ function NotificationSettings<TFieldValues extends FieldValues>({
     fieldName,
     'notification_account',
   );
+  const safetyCheckPath = configPath<TFieldValues>(
+    fieldName,
+    'notification_safety_check_secs',
+  );
   const enabled = !!useWatch({ control: form.control, name: enabledPath });
   const account = useWatch({ control: form.control, name: accountPath });
   const { data: status } = useQuery(bigoNotificationStatusQueryOptions);
@@ -189,17 +201,21 @@ function NotificationSettings<TFieldValues extends FieldValues>({
       {enabled && (
         <AccountPicker form={form} name={accountPath} platformId={platformId} />
       )}
+      {enabled && !!account && (
+        <SafetyCheckField form={form} name={safetyCheckPath} />
+      )}
       {enabled && !account && (
         <Callout tone="info" icon={BellRing}>
           <Trans>
-            Live notifications need a signed-in BIGO account. rust-srec signs
-            this account in to BIGO's app service and makes it{' '}
+            Anonymous batch detection checks up to 500 streamers per request.
+            Optionally choose a signed-in BIGO account to add instant live
+            notifications: rust-srec signs this account in to BIGO's app service
+            and makes it{' '}
             <strong>
               follow every Bigo streamer you monitor (they can see it)
             </strong>
-            , with live alerts on. Turn on live notifications in that account's
-            BIGO settings. Use a dedicated account: opening BIGO with the same
-            account disconnects rust-srec, and the other way round.
+            , with live alerts on. Use a dedicated account: opening BIGO with
+            the same account disconnects rust-srec, and the other way round.
           </Trans>
         </Callout>
       )}
@@ -208,6 +224,47 @@ function NotificationSettings<TFieldValues extends FieldValues>({
         <ListenerStatus status={status} />
       )}
     </div>
+  );
+}
+
+function SafetyCheckField<TFieldValues extends FieldValues>({
+  form,
+  name,
+}: {
+  form: UseFormReturn<TFieldValues>;
+  name: Path<TFieldValues>;
+}) {
+  const { i18n } = useLingui();
+  return (
+    <InheritableFormField
+      control={form.control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="space-y-4">
+          <ConfigFieldLabel accent="sky">
+            <Trans>Safety Check Interval</Trans>
+          </ConfigFieldLabel>
+          <FormControl>
+            <InputWithUnit
+              unitType="whole-seconds"
+              value={field.value ?? null}
+              onChange={field.onChange}
+              placeholder={i18n._(msg`Default (10 mins)`)}
+              className={CONFIG_INPUT}
+            />
+          </FormControl>
+          <FormDescription className={CONFIG_DESCRIPTION}>
+            <Trans>
+              How often subscribed streamers run a batch safety check while live
+              notifications are working, in case BIGO drops a notice (1 s to 24
+              h; leave blank for 10 minutes). Routine polling resumes
+              automatically whenever notifications fail.
+            </Trans>
+          </FormDescription>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 }
 

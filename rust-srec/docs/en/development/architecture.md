@@ -190,9 +190,10 @@ longer monitored, and the health check reports it as degraded.
 
 - **`RecorderProber`** (`srec-recorder/src/recorder/prober.rs`) wraps the shared
   `PlatformExtractorRunner` (pooled HTTP clients and proxy/tunnel `ExtractorFactory`), deduplicates
-  in-flight probes by `CredentialCheckKey`, runs optional batch precheck, reports check results to
-  the Bigo live-notification listener so it can count missed notifications, tracks credential
-  blocks, persists platform metadata via CAS, and records check history non-blockingly.
+  in-flight probes by `CredentialCheckKey`, runs optional batch precheck and Bigo live-notification
+  offline gating (keeping batch chunk slots alive between configurable safety checks and reporting
+  check results so missed notifications can be counted), tracks credential blocks, persists
+  platform metadata via CAS, and records check history non-blockingly.
 - **`RecorderStore`** (`srec-recorder/src/recorder/store.rs`) executes every `DbCommitOp`
   (`StartOrResumeSession`, `ResumeHysteresis`, `EndSession`, `RecordFatalError`,
   `RecordTransientError`, `SetInfraBlocked`, etc.) under a per-streamer serialization lease and

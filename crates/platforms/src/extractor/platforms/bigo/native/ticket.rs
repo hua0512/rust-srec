@@ -53,8 +53,12 @@ pub fn device_id() -> String {
 /// A guest ticket under a fresh device id. The request carries no cookies,
 /// so the ticket never belongs to an account.
 pub async fn guest(route: &Route) -> Result<Ticket, NativeError> {
+    guest_from_url(route, WS_LINK_URL).await
+}
+
+pub(crate) async fn guest_from_url(route: &Route, url: &str) -> Result<Ticket, NativeError> {
     let device_id = device_id();
-    let data = request(route, WS_LINK_URL, None, &device_id).await?;
+    let data = request(route, url, None, &device_id).await?;
     Ticket::from_answer(&data, &data.wss_linkd, &device_id)
 }
 

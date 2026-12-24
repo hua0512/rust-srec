@@ -122,7 +122,8 @@ static PLATFORMS: &[PlatformEntry] = platform_registry![
     "Twitcasting": platforms::twitcasting::URL_REGEX => Twitcasting::new,
     "Acfun": platforms::acfun::URL_REGEX => Acfun::new,
     "SOOP": platforms::soop::URL_REGEX => Soop::new,
-    "Bigo": platforms::bigo::URL_REGEX => Bigo::new,
+    "Bigo": platforms::bigo::URL_REGEX => Bigo::new;
+        batch: platforms::bigo::BATCH_PROBE,
 ];
 
 struct RegisteredPlatform {

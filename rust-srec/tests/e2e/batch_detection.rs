@@ -274,8 +274,8 @@ async fn offline_identity_is_reused_after_restart_and_refreshed_after_url_change
     app.shutdown().await;
 }
 
-/// Bigo has no batch status call: its batch detection is BIGO's live
-/// notifications, whose listener reports how each Bigo streamer is monitored.
+/// Bigo's notification listener endpoint, reporting how each Bigo streamer is
+/// monitored (live notifications or polling).
 const BIGO_NOTIFICATIONS: &str = "/api/config/platforms/bigo/notifications";
 
 /// The notification status once the listener has read the Bigo platform.

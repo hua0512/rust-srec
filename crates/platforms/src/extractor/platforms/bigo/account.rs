@@ -19,6 +19,11 @@ const USER_INFO_URL: &str = "https://ta.bigo.tv/official_website/usercenter/getU
 const SITE: &str = "https://www.bigo.tv";
 /// The website reloads as a logged-out visitor on this code.
 pub const SIGNED_OUT_CODE: i64 = 700001;
+/// Web account error code for a banned BIGO account (`ACCOUNT_BANNED`).
+pub const ACCOUNT_BANNED_CODE: i64 = 800024;
+/// Web account error code for a deletion-frozen BIGO account
+/// (`ACCOUNT_DELETE_FREEZE`).
+pub const ACCOUNT_DELETE_FREEZE_CODE: i64 = 426;
 
 /// Whether a set of cookies holds a Bigo login.
 pub enum AccountSession {
@@ -28,6 +33,10 @@ pub enum AccountSession {
         cookies: String,
     },
     SignedOut,
+    /// BIGO reported the account banned (`800024`).
+    Banned,
+    /// BIGO reported the account frozen for deletion (`426`).
+    Frozen,
 }
 
 impl std::fmt::Debug for AccountSession {
@@ -38,6 +47,8 @@ impl std::fmt::Debug for AccountSession {
                 .field("cookies", &"[redacted]")
                 .finish(),
             Self::SignedOut => f.write_str("SignedOut"),
+            Self::Banned => f.write_str("Banned"),
+            Self::Frozen => f.write_str("Frozen"),
         }
     }
 }
@@ -100,9 +111,17 @@ pub(super) fn auth_cookie_header(cookies: &str) -> Cow<'_, str> {
 
 /// Asks Bigo whether `cookies` hold a login.
 pub async fn user_info(client: &Client, cookies: &str) -> Result<AccountSession, ExtractorError> {
+    user_info_from_url(client, USER_INFO_URL, cookies).await
+}
+
+async fn user_info_from_url(
+    client: &Client,
+    url: &str,
+    cookies: &str,
+) -> Result<AccountSession, ExtractorError> {
     let cookie_header = auth_cookie_header(cookies);
     let mut request = client
-        .get(USER_INFO_URL)
+        .get(url)
         .header(USER_AGENT, DEFAULT_UA)
         .header(ORIGIN, SITE)
         .header(REFERER, format!("{SITE}/"));
@@ -110,7 +129,7 @@ pub async fn user_info(client: &Client, cookies: &str) -> Result<AccountSession,
         request = request.header(COOKIE, cookie_header.as_ref());
     }
     let response = request.send().await?;
-    let response = ExtractorError::check_response(response)?;
+    let response = super::check_response(response)?;
     let renewed = response
         .headers()
         .get_all(SET_COOKIE)
@@ -150,6 +169,8 @@ fn session_from(code: i64, cookies: &str, renewed: &str) -> Result<AccountSessio
             Ok(AccountSession::SignedIn { cookies: next })
         }
         SIGNED_OUT_CODE => Ok(AccountSession::SignedOut),
+        ACCOUNT_BANNED_CODE => Ok(AccountSession::Banned),
+        ACCOUNT_DELETE_FREEZE_CODE => Ok(AccountSession::Frozen),
         code => Err(ExtractorError::ValidationError(format!(
             "bigo getUserInfo answered code {code}"
         ))),
@@ -212,5 +233,44 @@ mod tests {
             panic!("expected signed in");
         };
         assert!(cookies.contains("yyuid=2"), "{cookies}");
+
+        assert!(matches!(
+            session_from(SIGNED_OUT_CODE, "uniqid=u", "").unwrap(),
+            AccountSession::SignedOut
+        ));
+        assert!(matches!(
+            session_from(ACCOUNT_BANNED_CODE, "uniqid=u", "").unwrap(),
+            AccountSession::Banned
+        ));
+        assert!(matches!(
+            session_from(ACCOUNT_DELETE_FREEZE_CODE, "uniqid=u", "").unwrap(),
+            AccountSession::Frozen
+        ));
+    }
+
+    #[tokio::test]
+    async fn user_info_maps_http_412_to_rate_limited() {
+        use std::time::Duration;
+
+        use crate::extractor::default::default_client;
+        use crate::extractor::test_support::{Reply, serve_in_order};
+
+        let (url, _) = serve_in_order(vec![
+            Reply::json("412 Precondition Failed", "{}").header("retry-after", "75"),
+        ])
+        .await;
+        let error = user_info_from_url(&default_client(), &url, "uniqid=u")
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(
+                error,
+                ExtractorError::RateLimited {
+                    code: Some(ref code),
+                    retry_after: Some(delay),
+                } if code == "412" && delay == Duration::from_secs(75)
+            ),
+            "{error:?}"
+        );
     }
 }

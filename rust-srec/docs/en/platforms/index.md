@@ -46,11 +46,11 @@ A streamer URL that no platform above recognizes, but the `streamlink` CLI can h
 
 ### Batch detection {#batch-detection}
 
-Bilibili and Twitch can report whether many streamers are live in a single request. To use this, turn on **Batch Detection** on the platform's **Specific** tab. It is off by default.
+Bilibili, Twitch and Bigo can report whether many streamers are live in a single request. To use this, turn on **Batch Detection** on the platform's **Specific** tab. It is off by default.
 
-Bigo has no such request. For Bigo, the same switch turns on [live notifications](./bigo.md#live-notifications) instead: BIGO tells rust-srec when a streamer goes live, and that streamer is checked at once. Every streamer is still checked individually at its check interval. Notifications need a signed-in BIGO account that follows every monitored streamer; the rest of this section describes Bilibili and Twitch.
+On Bigo, batch detection runs without an account once each streamer's first individual check has learned its BIGO account ID (refreshed every 24 hours). You can also choose a **Notification Account** on Bigo to layer [instant live notifications](./bigo.md#live-notifications) on top of batch checks.
 
-With it on, rust-srec asks the platform about up to 100 of its streamers at once, and uses the answer for the routine check of each streamer that is not recording:
+With it on, rust-srec asks the platform about up to 100 of its streamers at once (up to 500 on Bigo), and uses the answer for the routine check of each streamer that is not recording:
 
 - A streamer the answer shows as offline counts as checked, with no request of its own.
 - When a batch reports a streamer live, rust-srec brings forward their next routine check. They don't have to wait for their own timer, even if another streamer triggered the request. Recording still starts only after the individual check confirms the stream and its recording rules allow it. The platform's own room page can show a new stream a little later than the batch answer, so while the batch keeps reporting the streamer live, each new batch answer checks them again, until their next routine check is due.
@@ -81,9 +81,9 @@ When **Split On Title Change** (`split_on_title_change`, off by default) is enab
 
 ### Start times and viewer counts {#start-times-and-viewer-counts}
 
-When a platform says when the stream began, the recording's page shows that time as **Stream went live**. It is earlier than **Started** when rust-srec found the stream after it had begun. Supported on **AcFun**, **Bilibili**, **Douyin**, **Douyu**, **Huya**, **PandaTV**, **SOOP**, **TikTok** and **Twitch**. On Douyin this is usually the time the room was opened, which can be a few minutes before the video starts.
+When a platform says when the stream began, the recording's page shows that time as **Stream went live**. It is earlier than **Started** when rust-srec found the stream after it had begun. Supported on **AcFun**, **Bilibili**, **Bigo** (when **Batch Detection** is enabled), **Douyin**, **Douyu**, **Huya**, **PandaTV**, **SOOP**, **TikTok** and **Twitch**. On Douyin this is usually the time the room was opened, which can be a few minutes before the video starts.
 
-The bars of a streamer's check history show the number of **Viewers** at that check on **AcFun**, **Douyin**, **PandaTV**, **Picarto**, **TikTok** and **Twitch**. Some Douyin rooms publish only the total number of visits, which is not shown. Bilibili, Douyu and Huya publish a popularity score instead of a viewer count, so no number is shown for them either. Checks answered by a batch request never include the number.
+The bars of a streamer's check history show the number of **Viewers** at that check on **AcFun**, **Bigo** (when **Batch Detection** is enabled), **Douyin**, **PandaTV**, **Picarto**, **TikTok** and **Twitch**. Some Douyin rooms publish only the total number of visits, which is not shown. Bilibili, Douyu and Huya publish a popularity score instead of a viewer count, so no number is shown for them either. Checks answered by a batch request never include the number.
 
 ### Stream Inspection
 

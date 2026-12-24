@@ -1,24 +1,22 @@
-//! Live notifications, Bigo's batch detection.
+//! Live notifications for Bigo streamers.
 //!
-//! BIGO's website has no request that reports many rooms at once. Instead, a
-//! signed-in account that follows a streamer, with the streamer's live notices
-//! on, receives a push over BIGO's app connection when the streamer starts
-//! streaming. With the Bigo platform's `batch_detection` option on and a
-//! credential profile chosen as its `notification_account`,
-//! [`BigoNotifications`] keeps that connection open and follows every
-//! monitored Bigo streamer whose numeric account id (uid) an individual check
-//! has stored. A push makes `ActorRegistry` check the streamer at once,
-//! and again at the [`RECHECKS`] offsets while the profile API may still read
-//! it offline.
+//! With the Bigo platform's `batch_detection` option on and a credential
+//! profile chosen as its `notification_account`, [`BigoNotifications`] keeps
+//! BIGO's app connection open and follows every monitored Bigo streamer whose
+//! numeric account id (uid) an individual check has stored. Then:
 //!
-//! Pushes only add checks. BIGO leaves out the push for many starts, even on
-//! a working connection, and never pushes stream ends, so every streamer is
-//! also polled at its own check interval, whatever the listener's state.
+//! - a push makes `ActorRegistry` check the streamer at once, and again at the
+//!   [`RECHECKS`] offsets while the profile API may still read it offline;
+//! - while the streamer is subscribed on the current connection and a real
+//!   check confirmed it offline within the configured safety-check interval
+//!   (default [`DEFAULT_SAFETY_CHECK`]), [`BigoNotifications::answers_offline`]
+//!   satisfies routine offline polls without sending a request.
 //!
-//! BIGO can also confirm the subscriptions but send no pushes at all: after
-//! [`NOT_ARRIVING_AFTER`] starts in a row that checks found without a push,
-//! streamers are reported as polled until a push attributed to a monitored
-//! streamer arrives.
+//! Stream ends are not pushed, so they still come from checks. Once the safety
+//! check interval elapses, or whenever notifications fail (disconnected,
+//! unsubscribed, follow refused, no account, or [`NOT_ARRIVING_AFTER`] missed
+//! starts in a row), routine checks fall back to BIGO's anonymous batch status
+//! probe (or individual checks when no uid is known).
 //!
 //! The notification channels hear once when pushes stop arriving and once
 //! when the listener stays disconnected for [`DOWN_ALERT_AFTER`], and once
@@ -39,12 +37,14 @@ use parking_lot::Mutex;
 use platforms_parser::danmaku::DanmuProxy;
 use platforms_parser::extractor::error::ExtractorError;
 use platforms_parser::extractor::factory::ExtractorSelection;
-use platforms_parser::extractor::platforms::bigo::native::linkd::{ANSWER_TIMEOUT, Channel};
+use platforms_parser::extractor::platforms::bigo::native::linkd::{
+    ANSWER_TIMEOUT, Channel, ShowNoticePage,
+};
 use platforms_parser::extractor::platforms::bigo::native::listener::{
     Event, Listener, normalize_avatar_key,
 };
 use platforms_parser::extractor::platforms::bigo::native::{
-    NativeError, RoomLookup, Route, ticket,
+    GlobalKickCause, LinkdKick, LoginRestriction, NativeError, RoomLookup, Route, ticket,
 };
 use platforms_parser::extractor::platforms::bigo::{metadata_uid, site_id_from_url};
 use serde::Serialize;
@@ -68,14 +68,25 @@ use srec_sqlite::repositories::streamer::SqlxStreamerRepository;
 /// The `platform_name` of the Bigo platform row.
 const PLATFORM: &str = "bigo";
 
+/// Default longest time a subscribed streamer goes without a real check while
+/// its offline polls are answered from live notifications. BIGO may delay or
+/// drop a notice; this bounds how late such a start is noticed and allows
+/// silent push failures to be detected. Configurable per platform via
+/// `notification_safety_check_secs`.
+const DEFAULT_SAFETY_CHECK: Duration = Duration::from_secs(10 * 60);
+const MIN_SAFETY_CHECK_SECS: u64 = 1;
+const MAX_SAFETY_CHECK_SECS: u64 = 24 * 60 * 60;
+
 /// Missed-push attribution window for a streamer whose resolved check interval
-/// is `check_interval`.
+/// is `check_interval` and whose platform safety check is `safety_check`.
 ///
-/// The profile API can read a pushed start offline for up to
-/// [`PENDING_LIMIT`], and the routine check that then finds it live can come a
-/// whole check interval later. A start found within both is the pushed one.
-fn missed_push_window(check_interval: Duration) -> Duration {
-    PENDING_LIMIT.saturating_add(check_interval)
+/// The profile API can read a pushed start offline through every real check of
+/// [`PENDING_LIMIT`], and routine polls are then answered offline until at
+/// least `safety_check` (or `check_interval` when slower than `safety_check`).
+/// Scaling the window up keeps a pushed start caught by the next routine check
+/// from falsely counting as a missed push.
+fn missed_push_window(check_interval: Duration, safety_check: Duration) -> Duration {
+    PENDING_LIMIT.saturating_add(safety_check.max(check_interval))
 }
 
 /// Offsets after a push at which the streamer is checked. The profile API can
@@ -117,9 +128,23 @@ const SUBSCRIBE_TIMEOUT: Duration = Duration::from_secs(15);
 const FIRST_SUBSCRIBE_RETRY: Duration = Duration::from_secs(30);
 const MAX_SUBSCRIBE_RETRY: Duration = Duration::from_secs(5 * 60);
 
+/// Consecutive explicit `FOLLOW` / `LIVE_NOTICE` refusals on the same
+/// connection before pausing new subscription attempts across all streamers
+/// (exponentially from [`FIRST_SUBSCRIBE_RETRY`] up to [`MAX_SUBSCRIBE_RETRY`])
+/// so an account hitting BIGO's follow cap does not burst refused requests.
+const SUBSCRIBE_REFUSAL_BURST_THRESHOLD: u32 = 3;
+
 /// Minimum gap between accepted manual restart requests so repeated clicks do
 /// not hammer BIGO's login endpoints.
 const RESTART_COOLDOWN: Duration = Duration::from_secs(5);
+
+/// Page size the official BIGO Android client requests for
+/// `PCS_GetShowNoticeListReq` (`1008413`).
+const SHOW_NOTICE_PAGE_LIMIT: i32 = 20;
+
+/// Upper bound on startup notice-list pages so a non-terminating server
+/// response cannot paginate indefinitely.
+const MAX_SHOW_NOTICE_PAGES: usize = 50;
 
 /// Metadata saves publish no event, so the streamer set is also re-read on
 /// this period to pick up newly learned uids.
@@ -249,8 +274,8 @@ pub struct BigoNotificationStatus {
     /// Every Bigo streamer, disabled ones included.
     pub streamers: Vec<StreamerNotificationMethod>,
     /// Starts that a check found on a subscribed streamer without a push from
-    /// BIGO, since rust-srec started. Usually the account's own live
-    /// notification setting in BIGO is off.
+    /// BIGO, for the current notification account. Usually the account's own
+    /// live notification setting in BIGO is off.
     pub missed_pushes: u64,
     /// When the latest of those was found.
     pub last_missed_at: Option<Timestamp>,
@@ -483,7 +508,27 @@ impl RoomLookup for BigoNotifications {
 }
 
 impl BigoNotifications {
-    /// Records a successful individual check that started at `started`.
+    /// Whether `streamer_id` has an active push recheck window.
+    ///
+    /// Used by the status prober so push-triggered checks bypass cached batch
+    /// offline answers and inspect the room directly.
+    pub(crate) fn has_pending_push(&self, streamer_id: &str) -> bool {
+        self.rule
+            .lock()
+            .has_pending_push(streamer_id, Instant::now())
+    }
+
+    /// Whether a routine offline poll for `streamer_id` can be answered offline
+    /// without contacting BIGO, because live notifications are healthy for this
+    /// streamer and a real check confirmed it offline within the configured
+    /// safety-check interval.
+    pub(crate) fn answers_offline(&self, streamer_id: &str) -> bool {
+        self.rule
+            .lock()
+            .answers_offline(streamer_id, Instant::now())
+    }
+
+    /// Records a successful status observation that started at `started`.
     pub(crate) fn checked(
         &self,
         streamer_id: &str,
@@ -612,7 +657,8 @@ impl BigoNotifications {
 
     /// Ends the running outage, if any. Only an alerted outage that ends
     /// because a connection lasted [`STABLE_CONNECTION`], rather than because
-    /// the settings turned notifications off, sends an alert that it ended.
+    /// the settings turned notifications off or switched accounts, sends an
+    /// alert that it ended.
     fn end_outage(&self, connected: bool) {
         let alerted = self.listener.lock().up();
         if alerted && connected {
@@ -817,7 +863,11 @@ impl BigoNotifications {
             Ok(platform) => platform,
             Err(crate::Error::Core(CoreError::NotFound { .. })) => {
                 self.listener.lock().platform_id = None;
-                self.rule.lock().set_streamers(HashMap::new());
+                {
+                    let mut rule = self.rule.lock();
+                    rule.set_streamers(HashMap::new());
+                    rule.set_safety_check(DEFAULT_SAFETY_CHECK);
+                }
                 self.status_changed.notify_one();
                 return Some(Settings::Off);
             }
@@ -826,8 +876,9 @@ impl BigoNotifications {
                 return None;
             }
         };
-        let (enabled, account) =
+        let (enabled, account, safety_check) =
             notification_settings(platform.platform_specific_config.as_deref());
+        self.rule.lock().set_safety_check(safety_check);
         let settings = match (enabled, account) {
             (false, _) => Settings::Off,
             (true, None) => Settings::NoAccount,
@@ -907,6 +958,59 @@ impl BigoNotifications {
         Some(settings)
     }
 
+    /// Resets per-account diagnostics, refresh throttling, and rule state when
+    /// the configured notification account profile changes or is cleared.
+    fn apply_account_change(
+        &self,
+        account: &mut Option<String>,
+        current: &Settings,
+        backoff: &mut Duration,
+        last_refresh: &mut Option<Instant>,
+    ) {
+        // Whether pushes arrive, and whether a sign-out refresh cooldown or
+        // outage applies, are properties of the account profile, so choosing
+        // another one (or none) starts them over.
+        let current_account = match current {
+            Settings::Account { id, .. } | Settings::Unusable { id } => Some(id.clone()),
+            Settings::Unknown | Settings::Off | Settings::NoAccount => None,
+        };
+        if current_account != *account {
+            *account = current_account;
+            *backoff = FIRST_BACKOFF;
+            *last_refresh = None;
+            self.rule.lock().account_changed();
+            {
+                let mut listener = self.listener.lock();
+                listener.message = None;
+                listener.missed_pushes = 0;
+                listener.last_missed_at = None;
+                let _ = listener.up();
+            }
+            self.status_changed.notify_one();
+        }
+        if !matches!(current, Settings::Account { .. } | Settings::Unknown) {
+            self.end_outage(false);
+        }
+    }
+
+    /// Marks the listener connected for `account_uid`. If the same profile was
+    /// re-logged in with a different BIGO account, per-account missed-push
+    /// counters are also cleared alongside the rule's cached subscriptions.
+    fn on_connected(&self, connected_at: Instant, account_uid: u32) {
+        let switched_uid = self.rule.lock().connected(connected_at, account_uid);
+        {
+            let mut listener = self.listener.lock();
+            listener.state = ListenerState::Connected;
+            listener.reason = None;
+            listener.message = None;
+            if switched_uid {
+                listener.missed_pushes = 0;
+                listener.last_missed_at = None;
+            }
+        }
+        self.status_changed.notify_one();
+    }
+
     /// Runs the connection the settings ask for, starting over whenever they
     /// change.
     async fn listen(
@@ -921,19 +1025,7 @@ impl BigoNotifications {
         let mut restart = self.restart.subscribe();
         loop {
             let current = settings.borrow_and_update().clone();
-            // Whether pushes arrive is a property of the account, so only
-            // choosing another one, or none, starts its count over.
-            let current_account = match &current {
-                Settings::Account { id, .. } | Settings::Unusable { id } => Some(id.clone()),
-                Settings::Unknown | Settings::Off | Settings::NoAccount => None,
-            };
-            if current_account != account {
-                account = current_account;
-                self.rule.lock().account_changed();
-            }
-            if !matches!(current, Settings::Account { .. } | Settings::Unknown) {
-                self.end_outage(false);
-            }
+            self.apply_account_change(&mut account, &current, &mut backoff, &mut last_refresh);
             // How long to wait before trying again; `None` waits for a
             // settings change.
             let retry = match current {
@@ -962,6 +1054,9 @@ impl BigoNotifications {
                     let message = {
                         let mut listener = self.listener.lock();
                         listener.down(Instant::now());
+                        if listener.reason == Some(PollingReason::AccountUnusable) {
+                            listener.message = None;
+                        }
                         listener.message.clone()
                     };
                     self.set_listener(
@@ -1023,7 +1118,34 @@ impl BigoNotifications {
                             backoff = FIRST_BACKOFF;
                             Some(SLOW_RETRY)
                         }
+                        Ended::Blocked(message) => {
+                            warn!(profile_id = %id, %message, retry_in = ?SLOW_RETRY, "BIGO restricted the notification account");
+                            self.set_listener(
+                                ListenerState::Error,
+                                Some(PollingReason::Disconnected),
+                                Some(message),
+                            );
+                            backoff = FIRST_BACKOFF;
+                            Some(SLOW_RETRY)
+                        }
+                        Ended::Evicted(message) => {
+                            if lived.is_some_and(|lived| lived >= STABLE_CONNECTION) {
+                                backoff = MAX_BACKOFF;
+                            }
+                            let wait = backoff.max(MAX_BACKOFF).min(MAX_REFUSED_BACKOFF);
+                            backoff = (wait * 2).min(MAX_REFUSED_BACKOFF);
+                            warn!(profile_id = %id, %message, retry_in = ?wait, "BIGO disconnected the notification listener because another session signed in");
+                            self.set_listener(
+                                ListenerState::Error,
+                                Some(PollingReason::Disconnected),
+                                Some(message),
+                            );
+                            Some(wait)
+                        }
                         Ended::Refused(message) => {
+                            if lived.is_some_and(|lived| lived >= STABLE_CONNECTION) {
+                                backoff = FIRST_BACKOFF;
+                            }
                             let wait = backoff;
                             backoff = (backoff * 2).min(MAX_REFUSED_BACKOFF);
                             warn!(profile_id = %id, %message, retry_in = ?wait, "BIGO refused the notification login");
@@ -1084,34 +1206,33 @@ impl BigoNotifications {
             let route = native_route(session.route)?;
             let device_id = device_id(profile_id);
             let cookies = account_cookies(deps, profile_id).await?;
+            let mut refreshed = false;
             let ticket = match ticket::account(&route, &cookies, &device_id).await {
                 Err(NativeError::SignedOut) => {
                     self.refresh(deps, profile_id, session.last_refresh).await?;
+                    refreshed = true;
                     let cookies = account_cookies(deps, profile_id).await?;
                     ticket::account(&route, &cookies, &device_id)
                         .await
-                        .map_err(|error| match error {
-                            NativeError::SignedOut => Ended::SignedOut(
-                                "BIGO still sees the account as signed out after a refresh"
-                                    .to_owned(),
-                            ),
-                            error => Ended::Failed(error.to_string()),
-                        })?
+                        .map_err(|error| ticket_error(error, true))?
                 }
-                ticket => ticket.map_err(|error| Ended::Failed(error.to_string()))?,
+                ticket => ticket.map_err(|error| ticket_error(error, false))?,
             };
-            let listener = Listener::connect(&route, &ticket).await.map_err(
-                |error| match error {
-                    // BIGO allows one app session per account, so for an
-                    // account the refusal can also come from a sign-in
-                    // elsewhere.
-                    NativeError::IpRestricted => Ended::Refused(format!(
-                        "{error}, or the account being signed in elsewhere, such as in the BIGO app"
-                    )),
-                    NativeError::Rejected { .. } => Ended::Refused(error.to_string()),
-                    error => Ended::Failed(error.to_string()),
-                },
-            )?;
+            let (listener, ticket) = match Listener::connect(&route, &ticket).await {
+                Ok(listener) => (listener, ticket),
+                Err(NativeError::AuthRejected { .. }) if !refreshed => {
+                    self.refresh(deps, profile_id, session.last_refresh).await?;
+                    let cookies = account_cookies(deps, profile_id).await?;
+                    let ticket = ticket::account(&route, &cookies, &device_id)
+                        .await
+                        .map_err(|error| ticket_error(error, true))?;
+                    let listener = Listener::connect(&route, &ticket)
+                        .await
+                        .map_err(connect_error)?;
+                    (listener, ticket)
+                }
+                Err(error) => return Err(connect_error(error)),
+            };
             Ok((listener, ticket.uid(), route.proxy))
         };
         let (mut listener, account_uid, session_proxy) = tokio::select! {
@@ -1134,11 +1255,12 @@ impl BigoNotifications {
             ActiveSessionGuard::install(&self.active_session, session_proxy, join_tx);
         let connected_at = Instant::now();
         session.connected_at = Some(connected_at);
-        self.rule.lock().connected(connected_at, account_uid);
-        self.set_listener(ListenerState::Connected, None, None);
+        self.on_connected(connected_at, account_uid);
 
         let stable_at = Instant::now() + STABLE_CONNECTION;
         let mut stable = false;
+        let mut notice_audit = NoticeAudit::start();
+        listener.query_show_notice_list(0, SHOW_NOTICE_PAGE_LIMIT);
         let mut pace = tokio::time::interval(SUBSCRIBE_INTERVAL);
         pace.set_missed_tick_behavior(MissedTickBehavior::Delay);
         let mut in_flight: Option<(u32, Instant)> = None;
@@ -1189,14 +1311,97 @@ impl BigoNotifications {
                         if in_flight.is_some_and(|(pending_uid, _)| pending_uid == uid) {
                             in_flight = None;
                         }
-                        let retry_in =
-                            self.rule.lock().subscribed(uid, result.is_ok(), Instant::now());
+                        let outcome = self.rule.lock().subscribed(uid, result, Instant::now());
                         if let Err(refusal) = result {
-                            warn!(uid, %refusal, ?retry_in, "BIGO refused a live-notice subscription");
+                            let retry_in = outcome.map(|o| o.retry_in);
+                            let burst_pause = outcome.and_then(|o| o.burst_pause);
+                            if refusal.is_follow_limit_reached() {
+                                warn!(
+                                    uid,
+                                    %refusal,
+                                    ?retry_in,
+                                    pause_for = ?burst_pause,
+                                    "BIGO notification account reached its maximum follow limit; pausing further follows"
+                                );
+                            } else if let Some(pause) = burst_pause {
+                                warn!(
+                                    uid,
+                                    %refusal,
+                                    ?retry_in,
+                                    pause_for = ?pause,
+                                    "BIGO refused consecutive live-notice subscriptions; pausing further follows temporarily"
+                                );
+                            } else {
+                                warn!(uid, %refusal, ?retry_in, "BIGO refused a live-notice subscription");
+                            }
                         }
                         self.status_changed.notify_one();
                     }
-                    Err(error) => return Ended::Failed(error.to_string()),
+                    Ok(Event::ShowNoticeList(Ok(page))) => {
+                        let step = notice_audit.on_page(&page);
+                        if step.enable_global {
+                            warn!(
+                                profile_id,
+                                account_uid,
+                                "BIGO reports global live notifications are disabled for the notification account; attempting to enable them"
+                            );
+                            listener.set_global_live_notice(true);
+                        }
+                        if let Some(next_offset) = step.next_offset {
+                            listener.query_show_notice_list(next_offset, SHOW_NOTICE_PAGE_LIMIT);
+                        } else if step.finished {
+                            debug!(
+                                profile_id,
+                                account_uid,
+                                all_enabled = notice_audit.first_page_all_enabled,
+                                pages = notice_audit.pages,
+                                entries = notice_audit.total_entries,
+                                enabled_entries = notice_audit.enabled_entries,
+                                "Completed BIGO show-notice list audit"
+                            );
+                        }
+                    }
+                    Ok(Event::ShowNoticeList(Err(error))) => {
+                        notice_audit.on_error();
+                        debug!(
+                            profile_id,
+                            account_uid,
+                            %error,
+                            "BIGO show-notice list query failed; continuing with normal subscriptions"
+                        );
+                    }
+                    Ok(Event::GlobalLiveNotice { enabled, result }) => match result {
+                        Ok(()) => info!(
+                            profile_id,
+                            account_uid,
+                            enabled,
+                            "Updated BIGO account global live-notification setting"
+                        ),
+                        Err(refusal) => warn!(
+                            profile_id,
+                            account_uid,
+                            enabled,
+                            %refusal,
+                            "BIGO refused to update the account global live-notification setting; check the notification account's settings in the BIGO app"
+                        ),
+                    },
+                    Err(
+                        error @ NativeError::Kicked(LinkdKick::Global {
+                            cause: GlobalKickCause::CookieExpired,
+                        }),
+                    ) => {
+                        // Drop the shared session handle before awaiting web
+                        // refresh so room lookups do not enqueue onto a kicked
+                        // connection.
+                        drop(_active_session);
+                        if let Err(ended) =
+                            self.refresh(deps, profile_id, session.last_refresh).await
+                        {
+                            return ended;
+                        }
+                        return Ended::Refused(error.to_string());
+                    }
+                    Err(error) => return event_error(error),
                 },
                 Some(request) = join_rx.recv() => {
                     listener.join_channel(request.room_id, request.reply);
@@ -1294,6 +1499,84 @@ impl BigoNotifications {
     }
 }
 
+/// Best-effort startup audit of the notification account's `1008413`
+/// show-notice list on one Linkd connection.
+///
+/// Inspects the global live-notification switch on page 0 and requests
+/// enabling it (`playerUid = 0, noticeOn = 1`) when off, then walks up to
+/// [`MAX_SHOW_NOTICE_PAGES`] pages to summarize enabled anchors. Failures
+/// stop the audit without affecting the session or per-streamer subscriptions.
+#[derive(Debug, Default)]
+struct NoticeAudit {
+    active: bool,
+    first_page_all_enabled: Option<bool>,
+    pages: usize,
+    last_offset: i64,
+    total_entries: usize,
+    enabled_entries: usize,
+    global_enable_requested: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct NoticeAuditStep {
+    enable_global: bool,
+    next_offset: Option<i64>,
+    finished: bool,
+}
+
+impl NoticeAudit {
+    fn start() -> Self {
+        Self {
+            active: true,
+            ..Self::default()
+        }
+    }
+
+    fn on_page(&mut self, page: &ShowNoticePage) -> NoticeAuditStep {
+        if !self.active {
+            return NoticeAuditStep {
+                enable_global: false,
+                next_offset: None,
+                finished: false,
+            };
+        }
+        let enable_global = self.pages == 0 && !page.all_enabled && !self.global_enable_requested;
+        if self.pages == 0 {
+            self.first_page_all_enabled = Some(page.all_enabled);
+        }
+        if enable_global {
+            self.global_enable_requested = true;
+        }
+        self.pages += 1;
+        self.total_entries += page.entries.len();
+        self.enabled_entries += page.entries.iter().filter(|entry| entry.enabled).count();
+
+        let continue_paging = !page.last_page
+            && page.entries.len() >= SHOW_NOTICE_PAGE_LIMIT as usize
+            && page.next_offset != self.last_offset
+            && self.pages < MAX_SHOW_NOTICE_PAGES;
+        if continue_paging {
+            self.last_offset = page.next_offset;
+            NoticeAuditStep {
+                enable_global,
+                next_offset: Some(page.next_offset),
+                finished: false,
+            }
+        } else {
+            self.active = false;
+            NoticeAuditStep {
+                enable_global,
+                next_offset: None,
+                finished: true,
+            }
+        }
+    }
+
+    fn on_error(&mut self) {
+        self.active = false;
+    }
+}
+
 /// What one connection works with.
 struct Session<'a> {
     profile_id: &'a str,
@@ -1318,6 +1601,7 @@ struct RestartSignal {
 }
 
 /// Why a connection ended.
+#[derive(Debug, PartialEq, Eq)]
 enum Ended {
     SettingsChanged,
     ManualRestart,
@@ -1328,11 +1612,73 @@ enum Ended {
     NeedsLogin,
     /// BIGO sees the account as signed out after a refresh.
     SignedOut(String),
+    /// BIGO reported the account blacklisted, frozen, deleted, or compromised;
+    /// retried only on [`SLOW_RETRY`] until settings change or manual restart.
+    Blocked(String),
+    /// BIGO disconnected this session because another client signed in with
+    /// the same account; waits at least [`MAX_BACKOFF`] (30 s) up to
+    /// [`MAX_REFUSED_BACKOFF`] (5 min) to avoid evicting the other client.
+    Evicted(String),
     /// BIGO refused the login, as it does after an address change or a
     /// sign-in elsewhere, or rejected the account.
     Refused(String),
     /// Anything else; retried after the backoff.
     Failed(String),
+}
+
+/// Maps a `ticket::account` error to the listener's reconnect policy.
+///
+/// WAF/rate-limit refusals (`403`/`412`/`429`) use [`Ended::Refused`] so
+/// reconnects back off up to [`MAX_REFUSED_BACKOFF`] (5 min) instead of
+/// retrying every [`MAX_BACKOFF`] (30 s).
+fn ticket_error(error: NativeError, after_refresh: bool) -> Ended {
+    match error {
+        NativeError::SignedOut if after_refresh => {
+            Ended::SignedOut("BIGO still sees the account as signed out after a refresh".to_owned())
+        }
+        NativeError::TicketRefused(_) => Ended::Refused(error.to_string()),
+        error => Ended::Failed(error.to_string()),
+    }
+}
+
+/// Maps a `Listener::connect` error to the listener's reconnect policy.
+fn connect_error(error: NativeError) -> Ended {
+    match error {
+        // BIGO allows one app session per account, so for an account result 10
+        // can follow an address change or another active session.
+        NativeError::IpRestricted => Ended::Refused(format!(
+            "{error}, or the account being signed in elsewhere, such as in the BIGO app"
+        )),
+        NativeError::AuthRejected { .. } => Ended::SignedOut(error.to_string()),
+        NativeError::LoginRestricted(
+            LoginRestriction::AppBlacklist
+            | LoginRestriction::UserBlacklist
+            | LoginRestriction::UserWhitelist,
+        ) => Ended::Blocked(error.to_string()),
+        NativeError::LoginRestricted(LoginRestriction::ExceedUserLimits)
+        | NativeError::Rejected { .. } => Ended::Refused(error.to_string()),
+        error => Ended::Failed(error.to_string()),
+    }
+}
+
+/// Maps a `Listener::next_event` error to the listener's reconnect policy.
+fn event_error(error: NativeError) -> Ended {
+    match error {
+        NativeError::Kicked(LinkdKick::Im { .. }) => Ended::Refused(error.to_string()),
+        NativeError::Kicked(LinkdKick::Global { cause }) => match cause {
+            GlobalKickCause::CookieExpired => Ended::SignedOut(error.to_string()),
+            GlobalKickCause::Blacklist
+            | GlobalKickCause::UserFrozen
+            | GlobalKickCause::AccountFrozen
+            | GlobalKickCause::AccountDeletedOrConflict
+            | GlobalKickCause::AccountHacked => Ended::Blocked(error.to_string()),
+            GlobalKickCause::OtherLogin
+            | GlobalKickCause::LowLevelLogin
+            | GlobalKickCause::WebLogin
+            | GlobalKickCause::Other(_) => Ended::Evicted(error.to_string()),
+        },
+        error => Ended::Failed(error.to_string()),
+    }
 }
 
 /// Held by both tasks. When either ends, on shutdown or by a panic, it stops
@@ -1390,13 +1736,15 @@ async fn watch_changed<T>(rx: &mut watch::Receiver<T>) {
     }
 }
 
-/// `batch_detection` and `notification_account` from the platform row's
-/// options.
-fn notification_settings(platform_specific_config: Option<&str>) -> (bool, Option<String>) {
+/// `batch_detection`, `notification_account`, and
+/// `notification_safety_check_secs` from the platform row's options.
+fn notification_settings(
+    platform_specific_config: Option<&str>,
+) -> (bool, Option<String>, Duration) {
     let Some(options) = platform_specific_config
         .and_then(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
     else {
-        return (false, None);
+        return (false, None, DEFAULT_SAFETY_CHECK);
     };
     let enabled = super::batch_detection_enabled(Some(&options));
     let account = options
@@ -1405,7 +1753,13 @@ fn notification_settings(platform_specific_config: Option<&str>) -> (bool, Optio
         .map(str::trim)
         .filter(|id| !id.is_empty())
         .map(str::to_owned);
-    (enabled, account)
+    let safety_check = options
+        .get("notification_safety_check_secs")
+        .and_then(serde_json::Value::as_u64)
+        .filter(|&secs| secs >= MIN_SAFETY_CHECK_SECS)
+        .map(|secs| Duration::from_secs(secs.min(MAX_SAFETY_CHECK_SECS)))
+        .unwrap_or(DEFAULT_SAFETY_CHECK);
+    (enabled, account, safety_check)
 }
 
 /// The uid a Bigo check stored, however old: a broadcaster's uid does not

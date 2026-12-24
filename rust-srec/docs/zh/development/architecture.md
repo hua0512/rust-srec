@@ -143,7 +143,7 @@ SQLite 行是权威数据源。`StreamerManager` 为 Actor 检查提供不可变
 
 ### `RecorderProber` 与 `RecorderStore`（探测、持久化与 Outbox） {#探测与持久化存储}
 
-- **`RecorderProber`**（位于 `srec-recorder/src/recorder/prober.rs`）封装共享的 `PlatformExtractorRunner`（复用的 HTTP 连接池与代理/隧道 `ExtractorFactory`），按 `CredentialCheckKey` 对在途探测去重，执行批量预检，将检查结果上报给 Bigo 开播通知监听器以统计漏发的通知，跟踪凭据阻断状态，通过 CAS 持久化平台元数据，并异步记录检查历史。
+- **`RecorderProber`**（位于 `srec-recorder/src/recorder/prober.rs`）封装共享的 `PlatformExtractorRunner`（复用的 HTTP 连接池与代理/隧道 `ExtractorFactory`），按 `CredentialCheckKey` 对在途探测去重，执行批量预检与 Bigo 开播通知离线门控（在可配置的安全复核间隔之间保活批量分片槽位，并将检查结果上报给监听器以统计漏发通知），跟踪凭据阻断状态，通过 CAS 持久化平台元数据，并异步记录检查历史。
 - **`RecorderStore`**（位于 `srec-recorder/src/recorder/store.rs`）在每主播串行化租约与 `CommittedWriter`（`committed_write_supervisor`）保护下执行所有 `DbCommitOp`（`StartOrResumeSession`、`ResumeHysteresis`、`EndSession`、`RecordFatalError`、`RecordTransientError`、`SetInfraBlocked` 等）。已封存的提交即使在 Actor 停止或被丢弃后仍会完成，并同步发布到 `StreamerCache`、释放 SQLite 写连接与主播租约，随后再唤醒 `NotificationOutboxDrainer` 并通知 `PostPublicationListener`。
 
 **Outbox 模式**：面向用户的通知记录（`srec-core` 中的 `OutboxEvent`）与状态/会话更新在同一 SQLite 事务中写入 `monitor_event_outbox`。`NotificationOutboxDrainer`（位于 `srec-notify`）按 `id` 升序扫描未投递行，同时兼容解析当前 `OutboxEvent` 与升级遗留的 `LegacyOutboxEvent`，仅在 `NotificationService::deliver_durable_for_outbox` 完成投递后才标记 `delivered_at`。最多 32 行同时投递，因此等待缓慢或故障通道的通知不会拖住其他主播的通知；同一主播的行仍按 `id` 顺序逐条完成。

@@ -174,6 +174,80 @@ describe('config editors reset dirty state after saving in place', () => {
     },
   );
 
+  it('saves, clears, and validates Bigo safety check interval without leaving stale dirty state', async () => {
+    const platform = PlatformConfigSchema.parse({
+      id: 'platform-bigo',
+      name: 'bigo',
+      platform_specific_config: JSON.stringify({
+        batch_detection: true,
+        notification_account: 'account-1',
+      }),
+    });
+    const client = newQueryClient();
+    client.setQueryData(queryKeys.engines.list(), []);
+
+    const submitted: Array<Record<string, unknown> | null | undefined> = [];
+    renderWithProviders(
+      <PlatformEditor
+        platform={platform}
+        onSubmit={(values, onSaved) => {
+          submitted.push(
+            values.platform_specific_config as
+              | Record<string, unknown>
+              | null
+              | undefined,
+          );
+          onSaved?.(
+            PlatformConfigSchema.parse({
+              ...platform,
+              ...values,
+              platform_specific_config:
+                values.platform_specific_config != null
+                  ? JSON.stringify(values.platform_specific_config)
+                  : null,
+            }),
+          );
+        }}
+        isUpdating={false}
+      />,
+      { client },
+    );
+
+    expect(isGuardActive()).toBe('false');
+    const safetyInput = screen.getByLabelText(
+      'Safety Check Interval',
+    ) as HTMLInputElement;
+
+    // Values beyond 24 h (86,400 s) fail Zod validation and block submission.
+    fireEvent.change(safetyInput, { target: { value: '90000' } });
+    expect(isGuardActive()).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => {
+      expect(safetyInput).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(submitted).toHaveLength(0);
+
+    // Saving a valid value persists seconds and clears the dirty guard.
+    fireEvent.change(safetyInput, { target: { value: '300' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => {
+      expect(submitted).toHaveLength(1);
+      expect(isGuardActive()).toBe('false');
+    });
+    expect(submitted[0]?.notification_safety_check_secs).toBe(300);
+
+    // Clearing back to default stays blank across saves and clears the dirty guard.
+    fireEvent.change(safetyInput, { target: { value: '' } });
+    expect(isGuardActive()).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => {
+      expect(submitted).toHaveLength(2);
+      expect(isGuardActive()).toBe('false');
+    });
+    expect(submitted[1]?.notification_safety_check_secs).toBeNull();
+    expect(safetyInput.value).toBe('');
+  });
+
   it('keeps an untouched platform_specific_config null when saving another tab', async () => {
     const platform = PlatformConfigSchema.parse({
       id: 'platform-bigo',

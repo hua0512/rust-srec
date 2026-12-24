@@ -59,11 +59,26 @@ impl Presence {
         if url.scheme() != "bigolive" || url.host_str() != Some("livevideoshow") {
             return None;
         }
-        let (mut room_id, mut uid) = (None, None);
+        let mut room_id = None;
+        let mut uid = None;
+        let mut room_id_seen = false;
+        let mut uid_seen = false;
         for (key, value) in url.query_pairs() {
             match key.as_ref() {
-                "roomid" => room_id = value.parse::<u64>().ok(),
-                "uid" => uid = value.parse::<u64>().ok(),
+                "roomid" => {
+                    if room_id_seen {
+                        return None;
+                    }
+                    room_id_seen = true;
+                    room_id = value.parse::<u64>().ok();
+                }
+                "uid" => {
+                    if uid_seen {
+                        return None;
+                    }
+                    uid_seen = true;
+                    uid = value.parse::<u64>().ok();
+                }
                 _ => {}
             }
         }
@@ -291,6 +306,8 @@ mod tests {
             "bigolive://otherpage?roomid=7000000000000000002&uid=300000003",
             "https://livevideoshow/?roomid=7000000000000000002&uid=300000003",
             "bigolive://livevideoshow?roomid=abc&uid=300000003",
+            "bigolive://livevideoshow?roomid=1&roomid=7000000000000000002&uid=300000003",
+            "bigolive://livevideoshow?roomid=7000000000000000002&uid=1&uid=300000003",
         ] {
             assert_eq!(presence(link).room_id(), None, "{link}");
         }

@@ -17,6 +17,7 @@ import {
   SettingsIdBadge,
 } from '@/components/config/settings-card';
 import { PlatformConfigFormSchema, PlatformConfigSchema } from '@/api/schemas';
+import { platformOptionsFormSchema } from '@/api/schemas/platform-configs';
 import { platformOptionsFormValue } from './platform-options-value';
 import { PlatformSpecificTab } from './tabs/platform-specific-tab';
 import {
@@ -106,12 +107,19 @@ export function PlatformEditor({
   const goBack = useGoBack('/config/platforms');
   const { data: engines = [] } = useQuery(enginesQueryOptions);
 
+  const editSchema = useMemo(
+    () =>
+      EditPlatformSchema.extend({
+        platform_specific_config: platformOptionsFormSchema(platform.name),
+      }),
+    [platform.name],
+  );
   const defaultValues = useMemo(
     () => toPlatformFormValues(platform),
     [platform],
   );
   const form = useForm({
-    resolver: zodResolver(EditPlatformSchema),
+    resolver: zodResolver(editSchema),
     defaultValues,
   });
   useFormRecordSync(form, platform.id, defaultValues);

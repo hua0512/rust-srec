@@ -1,4 +1,4 @@
-use platforms_parser::extractor::platforms::bigo::native::listener::LiveNotice;
+use platforms_parser::extractor::platforms::bigo::native::listener::{LiveNotice, Refusal};
 
 use super::*;
 
@@ -31,7 +31,7 @@ fn subscribed(now: Instant) -> Rule {
         ("b".to_owned(), member(2)),
     ]));
     while let Some(uid) = rule.next_subscription(now) {
-        rule.subscribed(uid, true, now);
+        rule.subscribed(uid, Ok(()), now);
     }
     rule.checked("a", now, false, DEFAULT_CHECK_INTERVAL);
     rule.checked("b", now, false, DEFAULT_CHECK_INTERVAL);
@@ -53,7 +53,7 @@ fn a_start_that_may_predate_the_subscription_or_connection_is_no_missed_push() {
     rule.set_streamers(HashMap::from([("a".to_owned(), member(1))]));
     rule.checked("a", start, false, DEFAULT_CHECK_INTERVAL);
     assert_eq!(rule.next_subscription(start), Some(1));
-    rule.subscribed(1, true, seconds(1));
+    rule.subscribed(1, Ok(()), seconds(1));
     assert!(
         !rule.checked("a", seconds(2), true, DEFAULT_CHECK_INTERVAL),
         "last read offline before the subscription"
@@ -87,7 +87,7 @@ fn a_streamer_that_was_excluded_starts_without_check_history() {
     // Re-enabling an excluded streamer drops its cached subscription so it
     // re-confirms with BIGO.
     assert_eq!(rule.next_subscription(start), Some(1));
-    rule.subscribed(1, true, start);
+    rule.subscribed(1, Ok(()), start);
     let checked = start + Duration::from_secs(1);
     assert!(
         !rule.checked("a", checked, true, DEFAULT_CHECK_INTERVAL),
@@ -116,8 +116,8 @@ fn reconnect_reuses_confirmed_subscriptions_only_for_the_same_account() {
     }
     sent.sort();
     assert_eq!(sent, [1, 2, 3]);
-    rule.subscribed(1, true, start);
-    rule.subscribed(3, false, start);
+    rule.subscribed(1, Ok(()), start);
+    rule.subscribed(3, Err(Refusal::Follow(Some(5))), start);
 
     rule.disconnected();
     assert_eq!(rule.methods(None).1, 0, "disconnected reports 0 subscribed");
@@ -132,8 +132,8 @@ fn reconnect_reuses_confirmed_subscriptions_only_for_the_same_account() {
     }
     retried.sort();
     assert_eq!(retried, [2, 3]);
-    rule.subscribed(2, true, t1);
-    rule.subscribed(3, true, t1);
+    rule.subscribed(2, Ok(()), t1);
+    rule.subscribed(3, Ok(()), t1);
 
     // Signing in with a different BIGO uid (e.g. cookies swapped in place)
     // clears cached subscriptions and missed-push state for the old account.
@@ -164,7 +164,7 @@ fn reconnect_reuses_confirmed_subscriptions_only_for_the_same_account() {
     resubscribed.sort();
     assert_eq!(resubscribed, [1, 2, 3]);
     for uid in [1, 2, 3] {
-        rule.subscribed(uid, true, t2);
+        rule.subscribed(uid, Ok(()), t2);
     }
 
     // Switching the configured notification account also clears the cache.
@@ -291,7 +291,8 @@ fn pushes_count_as_not_arriving_after_starts_in_a_row_without_one() {
     // A push for a monitored streamer clears missed state.
     rule.pushed(&notice(Some(2)), seconds(40));
     assert!(!rule.not_arriving());
-    let t_after_push = seconds(40) + missed_push_window(DEFAULT_CHECK_INTERVAL);
+    let t_after_push =
+        seconds(40) + missed_push_window(DEFAULT_CHECK_INTERVAL, rule.safety_check());
     rule.checked("a", t_after_push, false, DEFAULT_CHECK_INTERVAL);
     rule.checked("b", t_after_push, false, DEFAULT_CHECK_INTERVAL);
     missed(&mut rule, "b", t_after_push + Duration::from_secs(10));
@@ -316,7 +317,7 @@ fn pushes_count_as_not_arriving_after_starts_in_a_row_without_one() {
     let mut reconfirmed = Vec::new();
     while let Some(uid) = rule.next_subscription(t_reconnect) {
         reconfirmed.push(uid);
-        rule.subscribed(uid, true, t_reconnect);
+        rule.subscribed(uid, Ok(()), t_reconnect);
     }
     reconfirmed.sort();
     assert_eq!(reconfirmed, [1, 2]);
@@ -359,30 +360,126 @@ fn pushes_count_as_not_arriving_after_starts_in_a_row_without_one() {
         DEFAULT_CHECK_INTERVAL
     ));
     assert!(!rule.not_arriving());
+    assert!(rule.answers_offline("a", t_generic_live + PAIR_WINDOW + PENDING_LIMIT));
     assert_eq!(reason(&rule, "a"), None);
+}
+
+#[test]
+fn answers_offline_honors_configurable_safety_check_and_resumes_polling_on_failure() {
+    let start = Instant::now();
+    let mut rule = subscribed(start);
+
+    // Default safety check is 10 minutes: offline polls are suppressed until
+    // the configured interval elapses, then one real check runs.
+    assert_eq!(rule.safety_check(), DEFAULT_SAFETY_CHECK);
+    assert!(rule.answers_offline("a", start + DEFAULT_SAFETY_CHECK - Duration::from_secs(1)));
+    assert!(!rule.answers_offline("a", start + DEFAULT_SAFETY_CHECK));
+
+    // User-configured shorter safety check takes effect immediately.
+    let custom = Duration::from_secs(120);
+    rule.set_safety_check(custom);
+    assert!(rule.answers_offline("a", start + custom - Duration::from_secs(1)));
+    assert!(!rule.answers_offline("a", start + custom));
+
+    // A real offline check refreshes the safety-check window.
+    let check_at = start + custom;
+    rule.checked("a", check_at, false, DEFAULT_CHECK_INTERVAL);
+    assert!(rule.answers_offline("a", check_at + custom - Duration::from_secs(1)));
+
+    // Pending push or live observation disables offline suppression.
+    let push_at = check_at + Duration::from_secs(10);
+    rule.pushed(&notice(Some(1)), push_at);
+    assert!(!rule.answers_offline("a", push_at + Duration::from_secs(1)));
+    rule.checked(
+        "a",
+        push_at + Duration::from_secs(5),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    assert!(!rule.answers_offline("a", push_at + Duration::from_secs(6)));
+    rule.checked(
+        "a",
+        push_at + Duration::from_secs(30),
+        false,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    assert!(rule.answers_offline("a", push_at + Duration::from_secs(31)));
+
+    // Disconnect immediately falls back to polling; after reconnect, one real
+    // check is required before offline suppression resumes.
+    rule.disconnected();
+    assert!(!rule.answers_offline("a", push_at + Duration::from_secs(32)));
+    let reconnect_at = push_at + Duration::from_secs(40);
+    rule.connected(reconnect_at, ACCOUNT_UID);
+    assert!(!rule.answers_offline("a", reconnect_at + Duration::from_secs(1)));
+    rule.checked(
+        "a",
+        reconnect_at + Duration::from_secs(2),
+        false,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    assert!(rule.answers_offline("a", reconnect_at + Duration::from_secs(3)));
+
+    // Once pushes stop arriving, polling takes over until a real push arrives.
+    rule.checked(
+        "b",
+        reconnect_at + Duration::from_secs(2),
+        false,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    let after_window = reconnect_at + missed_push_window(DEFAULT_CHECK_INTERVAL, custom);
+    missed(&mut rule, "a", after_window);
+    missed(&mut rule, "b", after_window + Duration::from_secs(10));
+    missed(&mut rule, "a", after_window + Duration::from_secs(20));
+    assert!(rule.not_arriving());
+    assert!(!rule.answers_offline("a", after_window + Duration::from_secs(25)));
+
+    // Option parsing defaults, clamps, and ignores invalid values.
+    assert_eq!(notification_settings(None).2, DEFAULT_SAFETY_CHECK);
+    assert_eq!(
+        notification_settings(Some(
+            r#"{"batch_detection":true,"notification_safety_check_secs":300}"#
+        ))
+        .2,
+        Duration::from_secs(300)
+    );
+    assert_eq!(
+        notification_settings(Some(r#"{"notification_safety_check_secs":0}"#)).2,
+        DEFAULT_SAFETY_CHECK
+    );
+    assert_eq!(
+        notification_settings(Some(r#"{"notification_safety_check_secs":999999}"#)).2,
+        Duration::from_secs(MAX_SAFETY_CHECK_SECS)
+    );
 }
 
 #[test]
 fn a_pushed_start_found_by_the_next_routine_check_is_no_missed_push() {
     let start = Instant::now();
     let push = start + Duration::from_secs(10);
-    for interval in [Duration::from_secs(30), Duration::from_secs(30 * 60)] {
+    for (safety_check, interval) in [
+        (DEFAULT_SAFETY_CHECK, Duration::from_secs(30)),
+        (DEFAULT_SAFETY_CHECK, Duration::from_secs(30 * 60)),
+        (Duration::from_secs(180), Duration::from_secs(30)),
+    ] {
         // The profile API read the pushed start offline until PENDING_LIMIT,
-        // and the next check came an interval later.
-        let window_end = push + PENDING_LIMIT + interval;
+        // and the next real check came after max(safety_check, interval).
+        let window_end = push + PENDING_LIMIT + safety_check.max(interval);
         let last_inside = window_end - Duration::from_secs(1);
         let mut rule = subscribed(start);
+        rule.set_safety_check(safety_check);
         rule.pushed(&notice(Some(1)), push);
         assert!(
             !rule.checked("a", last_inside, true, interval),
-            "{interval:?}: the push was this start's"
+            "safety={safety_check:?} interval={interval:?}: the push was this start's"
         );
 
         let mut rule = subscribed(start);
+        rule.set_safety_check(safety_check);
         rule.pushed(&notice(Some(1)), push);
         assert!(
             rule.checked("a", window_end, true, interval),
-            "{interval:?}: too late to be this start's push"
+            "safety={safety_check:?} interval={interval:?}: too late to be this start's push"
         );
     }
 }
@@ -525,7 +622,7 @@ fn avatar_pairing_bigo_id_matching_and_metadata_updates() {
     };
     rule.set_streamers(members("esx.bigo.sg/a.jpg"));
     while let Some(uid) = rule.next_subscription(start) {
-        rule.subscribed(uid, true, start);
+        rule.subscribed(uid, Ok(()), start);
     }
     for id in ["a", "b", "c"] {
         rule.checked(id, start, false, DEFAULT_CHECK_INTERVAL);
@@ -720,4 +817,494 @@ fn manual_restart_clears_missed_state_and_subscriptions_with_cooldown() {
             kind: RestartKind::Manual,
         }
     );
+}
+
+#[test]
+fn notice_audit_enables_global_once_and_stops_on_terminal_conditions() {
+    use platforms_parser::extractor::platforms::bigo::native::linkd::ShowNoticeEntry;
+
+    let full_page = |all_enabled: bool, next_offset: i64, last_page: bool| ShowNoticePage {
+        all_enabled,
+        next_offset,
+        limit: SHOW_NOTICE_PAGE_LIMIT,
+        last_page,
+        entries: (0..SHOW_NOTICE_PAGE_LIMIT as u32)
+            .map(|i| ShowNoticeEntry {
+                uid: 100 + i,
+                enabled: i % 2 == 0,
+            })
+            .collect(),
+    };
+
+    // Disabled global switch on page 0 requests global enable once and paginates.
+    let mut audit = NoticeAudit::start();
+    assert_eq!(
+        audit.on_page(&full_page(false, 20, false)),
+        NoticeAuditStep {
+            enable_global: true,
+            next_offset: Some(20),
+            finished: false,
+        }
+    );
+    // Page 1 with same offset (non-advancing cursor) stops safely and does not
+    // re-request global enable even if `all_enabled` is still false.
+    assert_eq!(
+        audit.on_page(&full_page(false, 20, false)),
+        NoticeAuditStep {
+            enable_global: false,
+            next_offset: None,
+            finished: true,
+        }
+    );
+    assert_eq!(audit.first_page_all_enabled, Some(false));
+    assert_eq!(audit.pages, 2);
+    assert_eq!(audit.total_entries, 40);
+    assert_eq!(audit.enabled_entries, 20);
+
+    // Late pages after completion or error are ignored.
+    assert_eq!(
+        audit.on_page(&full_page(false, 40, false)),
+        NoticeAuditStep {
+            enable_global: false,
+            next_offset: None,
+            finished: false,
+        }
+    );
+
+    // Stops at MAX_SHOW_NOTICE_PAGES even if the server never sets `last_page`.
+    let mut capped = NoticeAudit::start();
+    for page_idx in 0..MAX_SHOW_NOTICE_PAGES {
+        let step = capped.on_page(&full_page(true, (page_idx as i64 + 1) * 20, false));
+        assert!(!step.enable_global);
+        if page_idx + 1 < MAX_SHOW_NOTICE_PAGES {
+            assert_eq!(step.next_offset, Some((page_idx as i64 + 1) * 20));
+            assert!(!step.finished);
+        } else {
+            assert_eq!(step.next_offset, None);
+            assert!(step.finished);
+        }
+    }
+
+    // Error stops the audit without panicking or further paging.
+    let mut errored = NoticeAudit::start();
+    errored.on_error();
+    assert_eq!(
+        errored.on_page(&full_page(false, 20, false)),
+        NoticeAuditStep {
+            enable_global: false,
+            next_offset: None,
+            finished: false,
+        }
+    );
+}
+
+#[test]
+fn pending_push_bypasses_batch_until_live_or_expired_and_batch_offline_tracks_misses() {
+    let start = Instant::now();
+    let mut rule = subscribed(start);
+
+    // A named push marks the streamer pending so status probes bypass cached
+    // batch offline results until either live is confirmed or PENDING_LIMIT elapses.
+    rule.pushed(
+        &LiveNotice {
+            uid: Some(1),
+            ..LiveNotice::default()
+        },
+        start + Duration::from_secs(5),
+    );
+    assert!(rule.has_pending_push("a", start + Duration::from_secs(5)));
+    assert!(rule.has_pending_push("a", start + Duration::from_secs(60)));
+    assert!(!rule.has_pending_push("b", start + Duration::from_secs(5)));
+    assert!(!rule.has_pending_push("a", start + Duration::from_secs(5) + PENDING_LIMIT));
+
+    // Confirming live clears pending immediately.
+    rule.checked(
+        "a",
+        start + Duration::from_secs(6),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    assert!(!rule.has_pending_push("a", start + Duration::from_secs(7)));
+
+    // A subsequent offline observation (e.g. from batch precheck) resets
+    // `last_live` so a later unpushed live transition is still counted as missed.
+    let offline_at = start
+        + Duration::from_secs(5)
+        + missed_push_window(DEFAULT_CHECK_INTERVAL, rule.safety_check());
+    rule.checked("a", offline_at, false, DEFAULT_CHECK_INTERVAL);
+    assert!(rule.checked(
+        "a",
+        offline_at + Duration::from_secs(60),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    ));
+}
+
+#[test]
+fn switching_account_resets_refresh_outage_and_diagnostics() {
+    #[derive(Default)]
+    struct RecordingAlerts {
+        alerts: Mutex<Vec<RuntimeAlert>>,
+    }
+
+    impl RuntimeAlertSink for RecordingAlerts {
+        fn emit(self: Arc<Self>, alert: RuntimeAlert) {
+            self.alerts.lock().push(alert);
+        }
+    }
+
+    let start = Instant::now();
+    let notifications = BigoNotifications::default();
+    let sink = Arc::new(RecordingAlerts::default());
+    let _ = notifications.alerts.set(sink.clone());
+
+    let account_settings = |id: &str, version: i64| Settings::Account {
+        id: id.to_owned(),
+        version,
+        route: ResolvedRoute::default(),
+    };
+
+    let mut account = None;
+    let mut backoff = FIRST_BACKOFF;
+    let mut last_refresh = None;
+    notifications.apply_account_change(
+        &mut account,
+        &account_settings("acct-a", 1),
+        &mut backoff,
+        &mut last_refresh,
+    );
+    assert_eq!(account.as_deref(), Some("acct-a"));
+
+    // Populate Account A with confirmed subscriptions, missed pushes, an
+    // alerted outage, an error message, elevated backoff, and a recent refresh.
+    *notifications.rule.lock() = subscribed(start);
+    notifications.set_listener(ListenerState::Connected, None, None);
+    notifications.checked(
+        "a",
+        start + Duration::from_secs(10),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    notifications.checked(
+        "b",
+        start + Duration::from_secs(20),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    notifications.checked(
+        "a",
+        start + Duration::from_secs(25),
+        false,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    notifications.checked(
+        "a",
+        start + Duration::from_secs(30),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    {
+        let mut listener = notifications.listener.lock();
+        listener.state = ListenerState::Error;
+        listener.reason = Some(PollingReason::SignedOut);
+        listener.message = Some("Account A signed out".to_owned());
+        listener.down(start);
+        assert!(listener.take_alert(start + DOWN_ALERT_AFTER));
+    }
+    backoff = MAX_REFUSED_BACKOFF;
+    last_refresh = Some(start);
+    let alerts_before_switch = sink.alerts.lock().len();
+
+    // Updating the same profile (e.g. version bump from refresh_profile) must
+    // keep refresh cooldown, outage, diagnostics, and cached subscriptions.
+    notifications.apply_account_change(
+        &mut account,
+        &account_settings("acct-a", 2),
+        &mut backoff,
+        &mut last_refresh,
+    );
+    assert_eq!(last_refresh, Some(start));
+    assert_eq!(backoff, MAX_REFUSED_BACKOFF);
+    let status_same = notifications.status();
+    assert_eq!(status_same.message.as_deref(), Some("Account A signed out"));
+    assert_eq!(status_same.missed_pushes, 3);
+    assert!(status_same.last_missed_at.is_some());
+    assert!(status_same.down_since.is_some());
+    assert!(notifications.rule.lock().not_arriving());
+
+    // Switching directly to Account B clears Account A's refresh cooldown,
+    // outage timer (without emitting a restored alert), error message,
+    // missed-push diagnostics, and cached subscriptions.
+    notifications.apply_account_change(
+        &mut account,
+        &account_settings("acct-b", 1),
+        &mut backoff,
+        &mut last_refresh,
+    );
+    assert_eq!(account.as_deref(), Some("acct-b"));
+    assert_eq!(last_refresh, None);
+    assert_eq!(backoff, FIRST_BACKOFF);
+    assert_eq!(
+        sink.alerts.lock().len(),
+        alerts_before_switch,
+        "switching accounts must not emit a spurious restored alert"
+    );
+    let status_switched = notifications.status();
+    assert_eq!(status_switched.message, None);
+    assert_eq!(status_switched.missed_pushes, 0);
+    assert_eq!(status_switched.last_missed_at, None);
+    assert_eq!(status_switched.down_since, None);
+    assert_eq!(notifications.listener.lock().alert_at(), None);
+    assert!(!notifications.rule.lock().not_arriving());
+
+    // Account B connects and must re-subscribe (FOLLOW + LIVE_NOTICE) every
+    // monitored streamer with a stored uid.
+    let t_b = start + Duration::from_secs(60);
+    notifications.on_connected(t_b, ACCOUNT_UID + 1);
+    {
+        let mut rule = notifications.rule.lock();
+        let mut resubs = Vec::new();
+        while let Some(uid) = rule.next_subscription(t_b) {
+            resubs.push(uid);
+            rule.subscribed(uid, Ok(()), t_b);
+        }
+        resubs.sort();
+        assert_eq!(resubs, [1, 2]);
+        rule.checked("a", t_b, false, DEFAULT_CHECK_INTERVAL);
+    }
+    notifications.checked(
+        "a",
+        t_b + Duration::from_secs(10),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    assert_eq!(notifications.status().missed_pushes, 1);
+
+    // Reconnecting the same profile with the same BIGO uid preserves
+    // missed_pushes and confirmed subscriptions.
+    notifications.rule.lock().disconnected();
+    let t_same_uid = t_b + Duration::from_secs(20);
+    notifications.on_connected(t_same_uid, ACCOUNT_UID + 1);
+    assert_eq!(notifications.status().missed_pushes, 1);
+    assert_eq!(
+        notifications.rule.lock().next_subscription(t_same_uid),
+        None
+    );
+
+    // Replacing cookies in place on the same profile with another BIGO account
+    // resets missed_pushes/last_missed_at and clears cached subscriptions.
+    notifications.rule.lock().disconnected();
+    let t_other_uid = t_b + Duration::from_secs(30);
+    notifications.on_connected(t_other_uid, ACCOUNT_UID + 2);
+    let status_swapped = notifications.status();
+    assert_eq!(status_swapped.missed_pushes, 0);
+    assert_eq!(status_swapped.last_missed_at, None);
+    let mut swapped_resubs = Vec::new();
+    {
+        let mut rule = notifications.rule.lock();
+        while let Some(uid) = rule.next_subscription(t_other_uid) {
+            swapped_resubs.push(uid);
+        }
+    }
+    swapped_resubs.sort();
+    assert_eq!(swapped_resubs, [1, 2]);
+}
+
+#[test]
+fn ticket_refused_maps_to_refused_backoff() {
+    use reqwest::StatusCode;
+
+    for status in [
+        StatusCode::FORBIDDEN,
+        StatusCode::PRECONDITION_FAILED,
+        StatusCode::TOO_MANY_REQUESTS,
+    ] {
+        assert!(matches!(
+            ticket_error(NativeError::TicketRefused(status), false),
+            Ended::Refused(_)
+        ));
+        assert!(matches!(
+            ticket_error(NativeError::TicketRefused(status), true),
+            Ended::Refused(_)
+        ));
+    }
+    assert!(matches!(
+        ticket_error(NativeError::SignedOut, true),
+        Ended::SignedOut(_)
+    ));
+    assert!(matches!(
+        ticket_error(NativeError::Timeout("ticket"), false),
+        Ended::Failed(_)
+    ));
+}
+
+#[test]
+fn consecutive_subscribe_refusals_pause_follow_bursts() {
+    let start = Instant::now();
+    let mut rule = Rule::default();
+    rule.set_streamers(HashMap::from([
+        ("s1".into(), member(1)),
+        ("s2".into(), member(2)),
+        ("s3".into(), member(3)),
+        ("s4".into(), member(4)),
+        ("s5".into(), member(5)),
+    ]));
+    rule.connected(start, ACCOUNT_UID);
+
+    // First two refusals back off only their own uids and allow other
+    // streamers to continue subscribing.
+    let first = rule.next_subscription(start).unwrap();
+    let outcome = rule
+        .subscribed(first, Err(Refusal::Follow(Some(5))), start)
+        .unwrap();
+    assert_eq!(outcome.retry_in, FIRST_SUBSCRIBE_RETRY);
+    assert_eq!(outcome.burst_pause, None);
+    assert!(rule.has_unsent(start));
+
+    let second = rule.next_subscription(start).unwrap();
+    let outcome = rule
+        .subscribed(second, Err(Refusal::Follow(Some(5))), start)
+        .unwrap();
+    assert_eq!(outcome.burst_pause, None);
+    assert!(rule.has_unsent(start));
+
+    // The third consecutive refusal pauses further follow bursts for 30s.
+    let third = rule.next_subscription(start).unwrap();
+    let outcome = rule
+        .subscribed(third, Err(Refusal::Follow(Some(5))), start)
+        .unwrap();
+    assert_eq!(outcome.burst_pause, Some(FIRST_SUBSCRIBE_RETRY));
+    assert!(!rule.has_unsent(start));
+    assert_eq!(rule.next_subscription(start), None);
+    assert_eq!(rule.next_retry(start), Some(start + FIRST_SUBSCRIBE_RETRY));
+
+    // When the pause expires, a fourth consecutive refusal doubles the pause
+    // to 60s.
+    let after_first_pause = start + FIRST_SUBSCRIBE_RETRY;
+    assert!(rule.has_unsent(after_first_pause));
+    let fourth = rule.next_subscription(after_first_pause).unwrap();
+    let outcome = rule
+        .subscribed(fourth, Err(Refusal::Follow(Some(5))), after_first_pause)
+        .unwrap();
+    assert_eq!(outcome.burst_pause, Some(FIRST_SUBSCRIBE_RETRY * 2));
+    assert!(!rule.has_unsent(after_first_pause));
+    assert_eq!(
+        rule.next_retry(after_first_pause),
+        Some(after_first_pause + FIRST_SUBSCRIBE_RETRY * 2)
+    );
+
+    // An accepted subscription clears the burst pause and resumes immediately.
+    let after_second_pause = after_first_pause + FIRST_SUBSCRIBE_RETRY * 2;
+    let probe = rule.next_subscription(after_second_pause).unwrap();
+    assert_eq!(rule.subscribed(probe, Ok(()), after_second_pause), None);
+    assert!(rule.has_unsent(after_second_pause));
+    assert!(rule.next_subscription(after_second_pause).is_some());
+}
+
+#[test]
+fn follow_limit_pauses_immediately_and_blocklist_refusals_stay_isolated() {
+    let start = Instant::now();
+    let mut rule = Rule::default();
+    rule.set_streamers(HashMap::from([
+        ("s1".into(), member(1)),
+        ("s2".into(), member(2)),
+        ("s3".into(), member(3)),
+        ("s4".into(), member(4)),
+    ]));
+    rule.connected(start, ACCOUNT_UID);
+
+    // Blocklist refusals (codes 2 and 4) back off only that streamer to
+    // MAX_SUBSCRIBE_RETRY and do not trip the global burst pause even across
+    // three consecutive blocked targets.
+    for code in [2, 4, 2] {
+        let uid = rule.next_subscription(start).unwrap();
+        let outcome = rule
+            .subscribed(uid, Err(Refusal::Follow(Some(code))), start)
+            .unwrap();
+        assert_eq!(outcome.retry_in, MAX_SUBSCRIBE_RETRY);
+        assert_eq!(outcome.burst_pause, None);
+    }
+    assert!(rule.has_unsent(start));
+
+    // Follow-limit refusal (code 6) pauses further follow attempts immediately
+    // for MAX_SUBSCRIBE_RETRY on the very first occurrence.
+    let capped = rule.next_subscription(start).unwrap();
+    let outcome = rule
+        .subscribed(
+            capped,
+            Err(Refusal::Follow(Some(Refusal::FOLLOW_LIMIT_REACHED))),
+            start,
+        )
+        .unwrap();
+    assert_eq!(outcome.retry_in, MAX_SUBSCRIBE_RETRY);
+    assert_eq!(outcome.burst_pause, Some(MAX_SUBSCRIBE_RETRY));
+    assert!(!rule.has_unsent(start));
+    assert_eq!(rule.next_retry(start), Some(start + MAX_SUBSCRIBE_RETRY));
+}
+
+#[test]
+fn linkd_login_restrictions_and_kicks_map_to_distinct_reconnect_policies() {
+    assert!(matches!(
+        connect_error(NativeError::AuthRejected { result: 527 }),
+        Ended::SignedOut(_)
+    ));
+    assert!(matches!(
+        connect_error(NativeError::LoginRestricted(
+            LoginRestriction::UserBlacklist
+        )),
+        Ended::Blocked(_)
+    ));
+    assert!(matches!(
+        connect_error(NativeError::LoginRestricted(LoginRestriction::AppBlacklist)),
+        Ended::Blocked(_)
+    ));
+    assert!(matches!(
+        connect_error(NativeError::LoginRestricted(
+            LoginRestriction::ExceedUserLimits
+        )),
+        Ended::Refused(_)
+    ));
+
+    assert!(matches!(
+        event_error(NativeError::Kicked(LinkdKick::Im { cause: 12 })),
+        Ended::Refused(_)
+    ));
+    for cause in [
+        GlobalKickCause::Blacklist,
+        GlobalKickCause::UserFrozen,
+        GlobalKickCause::AccountFrozen,
+        GlobalKickCause::AccountDeletedOrConflict,
+        GlobalKickCause::AccountHacked,
+    ] {
+        assert!(
+            matches!(
+                event_error(NativeError::Kicked(LinkdKick::Global { cause })),
+                Ended::Blocked(_)
+            ),
+            "{cause:?}"
+        );
+    }
+    for cause in [
+        GlobalKickCause::OtherLogin,
+        GlobalKickCause::LowLevelLogin,
+        GlobalKickCause::WebLogin,
+    ] {
+        assert!(
+            matches!(
+                event_error(NativeError::Kicked(LinkdKick::Global { cause })),
+                Ended::Evicted(_)
+            ),
+            "{cause:?}"
+        );
+    }
+    assert!(matches!(
+        event_error(NativeError::Kicked(LinkdKick::Global {
+            cause: GlobalKickCause::CookieExpired,
+        })),
+        Ended::SignedOut(_)
+    ));
+    assert!(matches!(
+        event_error(NativeError::LinkdOverloaded { level: 2 }),
+        Ended::Failed(_)
+    ));
 }

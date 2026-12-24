@@ -124,6 +124,9 @@ struct Member {
 #[derive(Default)]
 pub(crate) struct BatchAnswer {
     pub offline: bool,
+    /// When the batch call that answered `offline` started; `None` when not
+    /// answered offline.
+    pub checked_at: Option<Instant>,
     pub live_hint: Option<watch::Receiver<bool>>,
 }
 
@@ -182,6 +185,9 @@ impl ChunkState {
     fn answer(&self, poll: &Poll<'_>, offline: bool) -> BatchAnswer {
         BatchAnswer {
             offline,
+            checked_at: offline
+                .then(|| self.result.as_ref().map(|cached| cached.at))
+                .flatten(),
             live_hint: self
                 .members
                 .get(poll.streamer_id)
@@ -367,6 +373,36 @@ impl BatchPrecheck {
                 state.answer(&poll, false)
             }
         }
+    }
+
+    /// Keeps the streamer's slot registered in its chunk without making a
+    /// network request.
+    ///
+    /// Returns `Some(live_hint)` when the caller may answer offline without
+    /// refreshing (no fresh cached live report exists for this key), or `None`
+    /// when a fresh batch result already reported this key live so the caller
+    /// should run an individual check immediately.
+    pub(crate) fn keep_alive_if_not_live(
+        &self,
+        poll: &Poll<'_>,
+    ) -> Option<Option<watch::Receiver<bool>>> {
+        let chunk = self.join(poll);
+        let state = chunk.state.lock();
+        let now = Instant::now();
+        let fresh_live = state.result.as_ref().is_some_and(|cached| {
+            cached.presence.get(&poll.key) == Some(&BatchPresence::Live)
+                && now.saturating_duration_since(cached.completed_at) <= poll.interval / 4
+        });
+        if fresh_live {
+            return None;
+        }
+        Some(
+            state
+                .members
+                .get(poll.streamer_id)
+                .filter(|member| member.key == poll.key)
+                .map(|member| member.live.subscribe()),
+        )
     }
 
     /// The chunk the poll's streamer belongs to, joining one if it has none in the poll's group.
@@ -797,5 +833,58 @@ mod tests {
         tokio::time::advance(Duration::from_millis(1)).await;
         assert!(precheck.check(poll("late", 100), huge_hint).await.offline);
         assert_eq!(calls.load(Ordering::SeqCst), 4);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn keep_alive_preserves_chunk_membership_and_yields_on_fresh_live_report() {
+        let precheck = BatchPrecheck::default();
+        let calls = Mutex::new(Vec::<Vec<String>>::new());
+        let live_b = std::sync::atomic::AtomicBool::new(false);
+
+        let batch = |keys: Vec<String>| {
+            calls.lock().push(keys.clone());
+            let is_live = live_b.load(Ordering::SeqCst);
+            async move {
+                let mut presence: BatchResult = keys
+                    .into_iter()
+                    .map(|key| (key, BatchPresence::Offline))
+                    .collect();
+                if is_live && presence.contains_key("key-b") {
+                    presence.insert("key-b".to_owned(), BatchPresence::Live);
+                }
+                Ok::<_, crate::Error>(BatchProbeOutput::new(presence))
+            }
+        };
+
+        // Both streamers register silently while notifications suppress polling.
+        assert!(precheck.keep_alive_if_not_live(&poll("a", 100)).is_some());
+        let mut live_hint_b = precheck
+            .keep_alive_if_not_live(&poll("b", 100))
+            .expect("not live yet")
+            .expect("registered member has a live hint");
+        assert!(calls.lock().is_empty());
+
+        // Even past EXPIRY_INTERVALS, periodic keep-alives keep both streamers
+        // in the same chunk so a single safety check covers both.
+        for _ in 0..6 {
+            tokio::time::advance(INTERVAL).await;
+            assert!(precheck.keep_alive_if_not_live(&poll("a", 100)).is_some());
+            assert!(precheck.keep_alive_if_not_live(&poll("b", 100)).is_some());
+        }
+        assert!(calls.lock().is_empty());
+
+        // When `a`'s safety check runs and BIGO reports `b` live, both keys go
+        // out in one call, `b`'s live_hint wakes, and `keep_alive_if_not_live`
+        // refuses to suppress `b` as offline.
+        live_b.store(true, Ordering::SeqCst);
+        let answer_a = precheck.check(poll("a", 100), batch).await;
+        assert!(answer_a.offline);
+        assert_eq!(calls.lock().len(), 1);
+        let mut sent = calls.lock()[0].clone();
+        sent.sort();
+        assert_eq!(sent, ["key-a", "key-b"]);
+        assert!(live_hint_b.has_changed().unwrap());
+        assert!(*live_hint_b.borrow_and_update());
+        assert!(precheck.keep_alive_if_not_live(&poll("b", 100)).is_none());
     }
 }

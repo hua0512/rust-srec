@@ -3,12 +3,13 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Duration;
 
-use platforms_parser::extractor::platforms::bigo::native::listener::LiveNotice;
+use platforms_parser::extractor::platforms::bigo::native::listener::{LiveNotice, Refusal};
 use tokio::time::Instant;
 
 use super::{
-    FIRST_SUBSCRIBE_RETRY, MAX_SUBSCRIBE_RETRY, MonitoringMethod, NOT_ARRIVING_AFTER, PAIR_WINDOW,
-    PENDING_LIMIT, PollingReason, RECHECKS, StreamerNotificationMethod, missed_push_window,
+    DEFAULT_SAFETY_CHECK, FIRST_SUBSCRIBE_RETRY, MAX_SUBSCRIBE_RETRY, MonitoringMethod,
+    NOT_ARRIVING_AFTER, PAIR_WINDOW, PENDING_LIMIT, PollingReason, RECHECKS,
+    SUBSCRIBE_REFUSAL_BURST_THRESHOLD, StreamerNotificationMethod, missed_push_window,
 };
 
 /// Maximum number of recent unnamed/named notice hints retained for avatar
@@ -96,11 +97,25 @@ struct NamedDetail {
     paired: bool,
 }
 
-/// Which checks a push asks for and which starts came without one. Time is
-/// passed in, so the rule is tested without a clock.
-#[derive(Debug, Default)]
+/// Retry timings returned when BIGO explicitly refuses a subscription.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct SubscribeRefusal {
+    /// Wait before retrying this specific streamer uid.
+    pub(super) retry_in: Duration,
+    /// Connection-wide pause on starting further subscriptions, set once
+    /// consecutive refusals reach [`SUBSCRIBE_REFUSAL_BURST_THRESHOLD`].
+    pub(super) burst_pause: Option<Duration>,
+}
+
+/// Which polls are answered offline, which checks a push asks for, and which
+/// starts came without one. Time is passed in, so the rule is tested without a
+/// clock.
+#[derive(Debug)]
 pub(super) struct Rule {
     pub(super) streamers: HashMap<String, Entry>,
+    /// Longest time a subscribed streamer goes without a real check while its
+    /// offline polls are answered from live notifications.
+    safety_check: Duration,
     /// When the current Linkd connection signed in; `None` while disconnected.
     connected_at: Option<Instant>,
     /// Numeric BIGO uid of the account whose confirmed subscriptions live in
@@ -110,6 +125,11 @@ pub(super) struct Rule {
     /// survive reconnects for the same account; in-flight and refused entries
     /// are dropped on disconnect so they are retried.
     subscriptions: HashMap<u32, Subscription>,
+    /// Consecutive explicit subscription refusals on the current connection.
+    consecutive_subscribe_refusals: u32,
+    /// Temporary connection-wide pause on sending new subscriptions after a
+    /// streak of consecutive refusals.
+    subscribe_paused_until: Option<Instant>,
     pending: HashMap<String, Pending>,
     /// Unnamed pushes waiting up to [`PAIR_WINDOW`] to pair with a named push.
     unnamed_hints: Vec<UnnamedHint>,
@@ -124,6 +144,26 @@ pub(super) struct Rule {
     /// choosing another account clears them.
     missed_in_a_row: u32,
     missed_streamers: HashSet<String>,
+}
+
+impl Default for Rule {
+    fn default() -> Self {
+        Self {
+            streamers: HashMap::new(),
+            safety_check: DEFAULT_SAFETY_CHECK,
+            connected_at: None,
+            account_uid: None,
+            subscriptions: HashMap::new(),
+            consecutive_subscribe_refusals: 0,
+            subscribe_paused_until: None,
+            pending: HashMap::new(),
+            unnamed_hints: Vec::new(),
+            named_details: Vec::new(),
+            wake_all_overflow: None,
+            missed_in_a_row: 0,
+            missed_streamers: HashSet::new(),
+        }
+    }
 }
 
 impl Rule {
@@ -155,6 +195,8 @@ impl Rule {
         self.clear_missed();
         self.account_uid = None;
         self.subscriptions.clear();
+        self.consecutive_subscribe_refusals = 0;
+        self.subscribe_paused_until = None;
     }
 
     /// Resets missed-push fallback state and cached subscriptions for a
@@ -163,10 +205,55 @@ impl Rule {
     pub(super) fn manual_restart(&mut self) {
         self.clear_missed();
         self.subscriptions.clear();
+        self.consecutive_subscribe_refusals = 0;
+        self.subscribe_paused_until = None;
     }
 
-    /// Records a successful individual check. Returns whether it found a
-    /// start BIGO did not push: the streamer is subscribed, its previous
+    pub(super) fn set_safety_check(&mut self, interval: Duration) {
+        self.safety_check = interval;
+    }
+
+    #[cfg(test)]
+    pub(super) fn safety_check(&self) -> Duration {
+        self.safety_check
+    }
+
+    /// Whether a routine offline poll for `streamer_id` can be answered offline
+    /// without contacting BIGO.
+    ///
+    /// Returns `true` only while notifications are healthy for this streamer
+    /// (`connected`, subscription acknowledged, not in `not_arriving` fallback,
+    /// no pending push, and latest real check confirmed it offline after the
+    /// subscription/reconnect and within `safety_check`). Once notifications
+    /// fail or `safety_check` elapses, returns `false` so routine polling
+    /// (anonymous batch or individual) takes over.
+    pub(super) fn answers_offline(&self, streamer_id: &str, now: Instant) -> bool {
+        if self.not_arriving()
+            || self
+                .pending
+                .get(streamer_id)
+                .is_some_and(|pending| pending.until > now)
+        {
+            return false;
+        }
+        let Some(entry) = self.streamers.get(streamer_id) else {
+            return false;
+        };
+        let Some(subscribed_at) = subscribed_at(self.connected_at, &self.subscriptions, entry)
+        else {
+            return false;
+        };
+        // A check from before the subscription or latest reconnect may have
+        // missed a start that happened while the connection was down.
+        !entry.last_live
+            && entry.last_check.is_some_and(|checked| {
+                checked >= subscribed_at
+                    && now.saturating_duration_since(checked) < self.safety_check
+            })
+    }
+
+    /// Records a successful individual or batch check. Returns whether it found
+    /// a start BIGO did not push: the streamer is subscribed, its previous
     /// check after the subscription read it offline, and no push that may
     /// have been its own came within [`missed_push_window`].
     ///
@@ -182,7 +269,7 @@ impl Rule {
     ) -> bool {
         let mut missed = false;
         let mut pushed_live = false;
-        let window = missed_push_window(check_interval);
+        let window = missed_push_window(check_interval, self.safety_check);
         if let Some(entry) = self.streamers.get_mut(streamer_id)
             && entry.last_check.is_none_or(|last| started >= last)
         {
@@ -332,6 +419,13 @@ impl Rule {
         });
     }
 
+    /// Whether a live push is still within its recheck window for `streamer_id`.
+    pub(super) fn has_pending_push(&self, streamer_id: &str, now: Instant) -> bool {
+        self.pending
+            .get(streamer_id)
+            .is_some_and(|pending| pending.until > now)
+    }
+
     pub(super) fn next_due(&self) -> Option<Instant> {
         self.pending
             .values()
@@ -479,8 +573,11 @@ impl Rule {
 
     /// Records a Linkd sign-in for `account_uid`. Confirmed subscriptions for
     /// the same account carry across reconnects unless pushes had stopped
-    /// arriving, in which case they are re-confirmed.
-    pub(super) fn connected(&mut self, now: Instant, account_uid: u32) {
+    /// arriving, in which case they are re-confirmed. Returns whether this
+    /// sign-in switched from a previously connected BIGO uid to a different
+    /// one (for example, cookies swapped in place on the same profile).
+    pub(super) fn connected(&mut self, now: Instant, account_uid: u32) -> bool {
+        let switched_uid = self.account_uid.is_some_and(|prev| prev != account_uid);
         if self.account_uid != Some(account_uid) {
             self.clear_missed();
             self.subscriptions.clear();
@@ -489,6 +586,9 @@ impl Rule {
         }
         self.account_uid = Some(account_uid);
         self.connected_at = Some(now);
+        self.consecutive_subscribe_refusals = 0;
+        self.subscribe_paused_until = None;
+        switched_uid
     }
 
     /// Marks the Linkd connection down. Confirmed subscriptions stay cached
@@ -496,6 +596,8 @@ impl Rule {
     /// next connection sends them at once.
     pub(super) fn disconnected(&mut self) {
         self.connected_at = None;
+        self.consecutive_subscribe_refusals = 0;
+        self.subscribe_paused_until = None;
         self.unnamed_hints.clear();
         self.named_details.clear();
         self.wake_all_overflow = None;
@@ -506,6 +608,9 @@ impl Rule {
     /// A wanted uid to send at `now`, marked as sent: one not subscribed
     /// yet, or one whose failed attempt is due again.
     pub(super) fn next_subscription(&mut self, now: Instant) -> Option<u32> {
+        if self.subscribe_paused_until.is_some_and(|until| until > now) {
+            return None;
+        }
         let (uid, failures) = self
             .streamers
             .values()
@@ -517,32 +622,50 @@ impl Rule {
     }
 
     pub(super) fn has_unsent(&self, now: Instant) -> bool {
+        if self.subscribe_paused_until.is_some_and(|until| until > now) {
+            return false;
+        }
         self.streamers
             .values()
             .filter_map(wanted_uid)
             .any(|uid| to_send(self.subscriptions.get(&uid), now).is_some())
     }
 
-    /// The earliest time after `now` at which a failed subscription falls
-    /// due again.
+    /// The earliest time after `now` at which a failed or burst-paused
+    /// subscription falls due again.
     pub(super) fn next_retry(&self, now: Instant) -> Option<Instant> {
-        self.subscriptions
+        let pause = self.subscribe_paused_until.filter(|&until| until > now);
+        self.streamers
             .values()
-            .filter_map(|state| match *state {
-                Subscription::Failed { retry_at, .. } if retry_at > now => Some(retry_at),
-                _ => None,
+            .filter_map(wanted_uid)
+            .filter_map(|uid| match self.subscriptions.get(&uid) {
+                None => pause,
+                Some(&Subscription::Failed { retry_at, .. }) => {
+                    let due = pause.map_or(retry_at, |until| retry_at.max(until));
+                    (due > now).then_some(due)
+                }
+                Some(Subscription::Sent { .. } | Subscription::Acknowledged(_)) => None,
             })
             .min()
     }
 
-    /// Records BIGO's answer for `uid`. A refused subscription is sent again
-    /// later; returns the wait until then.
+    /// Records BIGO's answer for `uid`.
+    ///
+    /// - `Refusal::is_follow_limit_reached()` (result `6`) pauses further
+    ///   follow attempts across all streamers immediately for
+    ///   [`MAX_SUBSCRIBE_RETRY`] so a capped account stops bursting doomed
+    ///   requests.
+    /// - `Refusal::is_blocked()` (result `2` or `4`) retries only that
+    ///   streamer slowly without counting toward the global consecutive
+    ///   refusal streak.
+    /// - Other refusals back off per uid and pause further follows after
+    ///   [`SUBSCRIBE_REFUSAL_BURST_THRESHOLD`] consecutive refusals.
     pub(super) fn subscribed(
         &mut self,
         uid: u32,
-        accepted: bool,
+        result: Result<(), Refusal>,
         now: Instant,
-    ) -> Option<Duration> {
+    ) -> Option<SubscribeRefusal> {
         if !self
             .streamers
             .values()
@@ -551,12 +674,54 @@ impl Rule {
         {
             return None;
         }
-        if accepted {
-            self.subscriptions
-                .insert(uid, Subscription::Acknowledged(now));
-            None
-        } else {
-            Some(self.failed(uid, true, now))
+        match result {
+            Ok(()) => {
+                self.consecutive_subscribe_refusals = 0;
+                self.subscribe_paused_until = None;
+                self.subscriptions
+                    .insert(uid, Subscription::Acknowledged(now));
+                None
+            }
+            Err(refusal) if refusal.is_follow_limit_reached() => {
+                let retry_in = self.failed_with_min_wait(uid, true, MAX_SUBSCRIBE_RETRY, now);
+                self.consecutive_subscribe_refusals = self
+                    .consecutive_subscribe_refusals
+                    .max(SUBSCRIBE_REFUSAL_BURST_THRESHOLD);
+                self.subscribe_paused_until = Some(now + MAX_SUBSCRIBE_RETRY);
+                Some(SubscribeRefusal {
+                    retry_in,
+                    burst_pause: Some(MAX_SUBSCRIBE_RETRY),
+                })
+            }
+            Err(refusal) if refusal.is_blocked() => {
+                let retry_in = self.failed_with_min_wait(uid, true, MAX_SUBSCRIBE_RETRY, now);
+                Some(SubscribeRefusal {
+                    retry_in,
+                    burst_pause: None,
+                })
+            }
+            Err(_) => {
+                let retry_in = self.failed(uid, true, now);
+                self.consecutive_subscribe_refusals =
+                    self.consecutive_subscribe_refusals.saturating_add(1);
+                let burst_pause =
+                    if self.consecutive_subscribe_refusals >= SUBSCRIBE_REFUSAL_BURST_THRESHOLD {
+                        let exponent = (self.consecutive_subscribe_refusals
+                            - SUBSCRIBE_REFUSAL_BURST_THRESHOLD)
+                            .min(4);
+                        let pause = FIRST_SUBSCRIBE_RETRY
+                            .saturating_mul(1u32 << exponent)
+                            .min(MAX_SUBSCRIBE_RETRY);
+                        self.subscribe_paused_until = Some(now + pause);
+                        Some(pause)
+                    } else {
+                        None
+                    };
+                Some(SubscribeRefusal {
+                    retry_in,
+                    burst_pause,
+                })
+            }
         }
     }
 
@@ -572,6 +737,16 @@ impl Rule {
     }
 
     fn failed(&mut self, uid: u32, refused: bool, now: Instant) -> Duration {
+        self.failed_with_min_wait(uid, refused, Duration::ZERO, now)
+    }
+
+    fn failed_with_min_wait(
+        &mut self,
+        uid: u32,
+        refused: bool,
+        min_wait: Duration,
+        now: Instant,
+    ) -> Duration {
         let failures = match self.subscriptions.get(&uid) {
             Some(Subscription::Sent { failures } | Subscription::Failed { failures, .. }) => {
                 failures.saturating_add(1)
@@ -580,6 +755,7 @@ impl Rule {
         };
         let wait = FIRST_SUBSCRIBE_RETRY
             .saturating_mul(2u32.saturating_pow(failures - 1))
+            .max(min_wait)
             .min(MAX_SUBSCRIBE_RETRY);
         self.subscriptions.insert(
             uid,

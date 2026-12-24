@@ -58,7 +58,9 @@ use crate::extractor::platforms::bigo::native::{NativeError, Route};
 use crate::extractor::utils::{
     capture_group_1_owned, extras_get_bool, extras_get_non_empty_str, extras_get_str,
 };
+use crate::media::media_info::start_time_from_unix;
 use crate::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
+use crate::proxy::ProxyTarget;
 
 pub static URL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(?:https?://)?(?:www\.)?bigo\.tv/(?:[a-z]{2}/)?([^/?#]+)").unwrap()
@@ -192,6 +194,8 @@ pub struct Bigo {
     /// How native connections reach BIGO. Without it the native stream is
     /// not offered and rooms cannot be looked up.
     native_route: Option<Route>,
+    /// Resolved network route used for looking up route-scoped batch room info.
+    proxy: ProxyTarget,
     /// The room lookup of this check, shared by its streams, so that a check
     /// signs in to Linkd once.
     lookup: OnceCell<Lookup>,
@@ -229,6 +233,7 @@ impl Bigo {
             signed_in,
             native_stream: extras_get_bool(extras.as_ref(), "native_stream").unwrap_or(true),
             native_route: None,
+            proxy: ProxyTarget::System,
             lookup: OnceCell::new(),
             presence_api: Cow::Borrowed(PRESENCE_API),
             studio_api: Cow::Borrowed(STUDIO_API),
@@ -241,6 +246,11 @@ impl Bigo {
     pub fn with_native_route(mut self, route: Route) -> Self {
         self.native_route = Some(route);
         self
+    }
+
+    #[cfg(test)]
+    pub(super) fn set_presence_api_for_test(&mut self, url: String) {
+        self.presence_api = Cow::Owned(url);
     }
 
     fn extract_site_id(&self) -> Result<String, ExtractorError> {
@@ -279,7 +289,7 @@ impl Bigo {
             .query(&[("bigoId", site_id)])
             .send()
             .await?;
-        Ok(ExtractorError::check_response(response)?
+        Ok(super::check_response(response)?
             .json::<PresenceResponse>()
             .await?)
     }
@@ -321,7 +331,7 @@ impl Bigo {
             .form(&form)
             .send()
             .await?;
-        let response = ExtractorError::check_response(response)?
+        let response = super::check_response(response)?
             .json::<StudioResponse>()
             .await?;
         if !response.is_success() {
@@ -442,6 +452,20 @@ impl Bigo {
         }
 
         let mut media = self.media_info(presence, site_id);
+        if let Some(owner_uid) = owner_uid
+            && let Some(room) =
+                super::batch_status::cached_room_info(&self.proxy, owner_uid, room_id)
+        {
+            if let Ok(viewers) = u64::try_from(room.user_count) {
+                media.viewer_count = Some(viewers);
+            }
+            if let Some(started_at) = start_time_from_unix(i64::from(room.time_stamp)) {
+                media.live_start_time = Some(started_at);
+            }
+            if media.cover_url.is_none() {
+                media.cover_url = room.cover_url;
+            }
+        }
         media.is_live = true;
         media.streams = streams;
         media.extras = Some(extras);
@@ -633,6 +657,7 @@ impl PlatformExtractor for Bigo {
             // The broadcast that failed to record natively is over.
             if let Ok(owner_uid) = u32::try_from(presence.uid) {
                 stream::forget_failure(owner_uid);
+                super::batch_status::forget_cached_room_info(&self.proxy, owner_uid);
             }
             return Ok(self.offline_media(&presence, &site_id));
         }
@@ -648,13 +673,17 @@ impl PlatformExtractor for Bigo {
         }
         self.resolve_web(stream).await
     }
+
+    fn set_proxy(&mut self, proxy: ProxyTarget) {
+        self.proxy = proxy;
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::extractor::default::default_client;
-    use crate::extractor::test_support::{ReceivedRequests, serve_in_order};
+    use crate::extractor::test_support::{ReceivedRequests, Reply, serve_in_order};
 
     const ROOM_ID: u64 = 7000000000000000002;
     const LIVE: &str = r#"{"code":0,"msg":"success","data":{"uid":300000003,
@@ -1347,6 +1376,60 @@ mod tests {
                 "{error:?}"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn http_412_from_profile_or_studio_maps_to_rate_limited() {
+        let mut bigo = Bigo::new(
+            "https://www.bigo.tv/400500600".to_string(),
+            default_client(),
+            None,
+            None,
+        );
+        bigo.presence_api = Cow::Owned(
+            serve_in_order(vec![
+                Reply::json("412 Precondition Failed", "{}").header("retry-after", "120"),
+            ])
+            .await
+            .0,
+        );
+        let error = bigo.extract().await.unwrap_err();
+        assert!(
+            matches!(
+                error,
+                ExtractorError::RateLimited {
+                    code: Some(ref code),
+                    retry_after: Some(delay),
+                } if code == "412" && delay == Duration::from_secs(120)
+            ),
+            "{error:?}"
+        );
+
+        let mut bigo = Bigo::new(
+            "https://www.bigo.tv/400500600".to_string(),
+            default_client(),
+            Some(ACCOUNT.to_owned()),
+            None,
+        );
+        bigo.presence_api = Cow::Owned(serve_in_order(vec![("200 OK", LIVE)]).await.0);
+        bigo.studio_api = Cow::Owned(
+            serve_in_order(vec![
+                Reply::json("412 Precondition Failed", "{}").header("retry-after", "90"),
+            ])
+            .await
+            .0,
+        );
+        let error = web_url(&bigo).await.unwrap_err();
+        assert!(
+            matches!(
+                error,
+                ExtractorError::RateLimited {
+                    code: Some(ref code),
+                    retry_after: Some(delay),
+                } if code == "412" && delay == Duration::from_secs(90)
+            ),
+            "{error:?}"
+        );
     }
 
     /// Checks a real room. Run with

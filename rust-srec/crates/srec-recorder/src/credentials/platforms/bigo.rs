@@ -72,6 +72,12 @@ impl CredentialProvider for BigoProvider {
             AccountSession::SignedOut => {
                 Err(CredentialError::InvalidCredentials("signed_out".into()))
             }
+            AccountSession::Banned => {
+                Err(CredentialError::InvalidCredentials("account_banned".into()))
+            }
+            AccountSession::Frozen => {
+                Err(CredentialError::InvalidCredentials("account_frozen".into()))
+            }
         }
     }
 }

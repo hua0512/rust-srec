@@ -510,6 +510,14 @@ impl RecorderProber {
                         .batch_precheck(streamer, &config, purpose, deadline)
                         .await;
                     if batch.offline {
+                        if let Some(checked_at) = batch.checked_at {
+                            self.bigo_notifications.checked(
+                                &streamer.id,
+                                checked_at,
+                                false,
+                                Duration::from_millis(config.streamer_check_delay_ms),
+                            );
+                        }
                         self.unrecordable_rooms.clear(&streamer.id);
                         return Ok(CheckedProbe {
                             status: LiveStatus::Offline,
@@ -663,6 +671,7 @@ impl RecorderProber {
             || self.credential_blocks.get(&streamer.id).is_some()
             || current.consecutive_error_count != 0
             || current.disabled_until.is_some()
+            || self.bigo_notifications.has_pending_push(&streamer.id)
         {
             return BatchAnswer::default();
         }
@@ -677,13 +686,50 @@ impl RecorderProber {
             return BatchAnswer::default();
         };
         let metadata = self.fresh_platform_metadata(streamer);
-        let Some(key) = probe.key_for_url(&streamer.url, metadata.as_ref()) else {
-            return BatchAnswer::default();
-        };
+        let key = probe.key_for_url(&streamer.url, metadata.as_ref());
         // The batch cache window follows the streamer's resolved check
         // interval, so platform/template/streamer overrides govern how long a
         // batch answer may satisfy polls.
         let interval = Duration::from_millis(config.streamer_check_delay_ms);
+
+        // While Bigo live notifications are healthy and within the configured
+        // safety-check window, answer routine offline polls without contacting
+        // BIGO, while keeping the streamer's batch slot alive so periodic
+        // safety checks and failure fallbacks still coalesce into one request.
+        if platform.eq_ignore_ascii_case("bigo")
+            && self.bigo_notifications.answers_offline(&streamer.id)
+        {
+            let Some(key) = key else {
+                return BatchAnswer {
+                    offline: true,
+                    checked_at: None,
+                    live_hint: None,
+                };
+            };
+            let poll = Poll {
+                group: GroupKey {
+                    platform,
+                    platform_id: platform_id.clone(),
+                    route: route.key.clone(),
+                },
+                streamer_id: &streamer.id,
+                key,
+                max_keys: probe.max_keys(),
+                interval,
+            };
+            return match self.batch_precheck.keep_alive_if_not_live(&poll) {
+                Some(live_hint) => BatchAnswer {
+                    offline: true,
+                    checked_at: None,
+                    live_hint,
+                },
+                None => BatchAnswer::default(),
+            };
+        }
+
+        let Some(key) = key else {
+            return BatchAnswer::default();
+        };
         let client = match self.extractor_runner.client_for_proxy(&route.target) {
             Ok(client) => client,
             Err(error) => {

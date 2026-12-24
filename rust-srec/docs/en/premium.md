@@ -26,4 +26,4 @@ Sign in directly at [portal.srec.rs](https://portal.srec.rs) with your email add
 
 ## Open-Source Commitment
 
-Rust-Srec's self-hosted core stays free and dual-licensed under **MIT / Apache-2.0**. Automatic recording across all 14 built-in platforms (plus Streamlink), real-time stream repair, danmu capture and replay, visual DAG workflows, notifications, the REST API / MCP server, and batch detection for Bilibili and Twitch (plus Bigo live notifications) remain open source in the Community edition.
+Rust-Srec's self-hosted core stays free and dual-licensed under **MIT / Apache-2.0**. Automatic recording across all 14 built-in platforms (plus Streamlink), real-time stream repair, danmu capture and replay, visual DAG workflows, notifications, the REST API / MCP server, and batch detection for Bilibili, Twitch and Bigo (including Bigo live notifications) remain open source in the Community edition.

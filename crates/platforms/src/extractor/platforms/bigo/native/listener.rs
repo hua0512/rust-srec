@@ -10,7 +10,7 @@
 //! The caller owns everything around one connection: reconnecting with a
 //! fresh ticket, and subscribing streamers not yet confirmed for the account.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -22,14 +22,15 @@ use tracing::debug;
 use url::Url;
 
 use super::linkd::{
-    Channel, Frame, JOIN_CHANNEL, JOIN_CHANNEL_ANSWER, Linkd, STATUS_OK, decode_channel_frame,
-    get_blob, join_channel_body, take,
+    APP_ID, Channel, Frame, GET_SHOW_NOTICE_LIST, GET_SHOW_NOTICE_LIST_ANSWER, JOIN_CHANNEL,
+    JOIN_CHANNEL_ANSWER, Linkd, PRESSURE_NOTICE, STATUS_OK, ShowNoticePage, decode_channel_frame,
+    decode_show_notice_list_frame, get_blob, get_show_notice_list_body, join_channel_body, take,
 };
 use super::ticket::Ticket;
 use super::{NativeError, Route};
 
+/// `PCS_PingImLinkd` is both the heartbeat request and the server's echo.
 const HEARTBEAT: u32 = 791;
-const HEARTBEAT_ANSWER: u32 = 1047;
 const FOLLOW: u32 = 845_341;
 const FOLLOW_ANSWER: u32 = 845_597;
 const LIVE_NOTICE: u32 = 1_007_901;
@@ -44,11 +45,9 @@ const SILENCE_LIMIT: Duration = Duration::from_secs(60);
 /// Bound on BIGO accepting what is queued for it.
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// The app id requests carry.
-const APP_ID: i32 = 60;
-/// Follow results meaning the account follows the streamer: followed now,
-/// or already.
-const FOLLOWED: [i32; 2] = [0, 8];
+/// Follow results meaning the account follows the streamer: followed now
+/// (`0` or `200`), or already following (`8`).
+const FOLLOWED: [i32; 3] = [0, 8, 200];
 /// Maximum number of key-value pairs accepted in a `NEW_LIVE_NOTIFY` map.
 const MAX_NOTICE_FIELDS: usize = 4096;
 /// Maximum byte length of a public `bigo_id` accepted from a push.
@@ -64,6 +63,12 @@ pub struct Listener {
     /// The streamer of each follow or live-notice request still awaiting
     /// its answer, by seq.
     pending: HashMap<u32, u32>,
+    /// In-flight `PCS_GetShowNoticeListReq` (`1008413`) requests awaiting
+    /// their answer, by seq.
+    pending_notice_lists: HashSet<u32>,
+    /// In-flight global live-notice toggle requests (`player_uid = 0`)
+    /// awaiting their answer, mapped to the requested `enabled` state.
+    pending_global_notices: HashMap<u32, bool>,
     /// In-flight `PJoinChannel2` room lookups awaiting their answer, by seq.
     pending_joins: HashMap<u32, (u64, oneshot::Sender<Result<Channel, NativeError>>)>,
     heartbeat_at: Instant,
@@ -128,26 +133,100 @@ pub enum Event {
         uid: u32,
         result: Result<(), Refusal>,
     },
+    /// BIGO answered [`Listener::query_show_notice_list`].
+    ShowNoticeList(Result<ShowNoticePage, ShowNoticeError>),
+    /// BIGO answered [`Listener::set_global_live_notice`].
+    GlobalLiveNotice {
+        enabled: bool,
+        result: Result<(), Refusal>,
+    },
 }
+
+/// Why [`Listener::query_show_notice_list`] failed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShowNoticeError {
+    /// BIGO answered with a non-OK status or non-zero `err` code.
+    Rejected(Option<i32>),
+    /// The response payload could not be decoded.
+    Malformed,
+}
+
+impl fmt::Display for ShowNoticeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Rejected(Some(code)) => {
+                write!(
+                    f,
+                    "BIGO rejected the show-notice list query (result {code})"
+                )
+            }
+            Self::Rejected(None) => {
+                write!(f, "BIGO rejected the show-notice list query (no result)")
+            }
+            Self::Malformed => write!(f, "BIGO returned a malformed show-notice list answer"),
+        }
+    }
+}
+
+impl std::error::Error for ShowNoticeError {}
 
 /// A refused subscription, with BIGO's result: `None` when the answer
 /// reported a failure or carried no result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
-    /// A guest account gets result 5.
+    /// A guest account gets result 5; `6` means the account reached BIGO's
+    /// maximum follow limit; `2` or `4` means the streamer is in the
+    /// account's blocklist.
     Follow(Option<i32>),
     LiveNotice(Option<i32>),
 }
 
+impl Refusal {
+    /// `PCS_AddFollowRes` result code for reaching the account's follow cap.
+    pub const FOLLOW_LIMIT_REACHED: i32 = 6;
+    /// `PCS_AddFollowRes` result codes when the target streamer is blocked.
+    pub const FOLLOW_BLOCKED_CODES: [i32; 2] = [2, 4];
+
+    /// Whether BIGO reported that the account reached its maximum follow count.
+    pub const fn is_follow_limit_reached(self) -> bool {
+        matches!(self, Self::Follow(Some(Self::FOLLOW_LIMIT_REACHED)))
+    }
+
+    /// Whether BIGO reported that the target streamer is in the account's
+    /// blocklist.
+    pub const fn is_blocked(self) -> bool {
+        matches!(self, Self::Follow(Some(2 | 4)))
+    }
+}
+
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let (refused, result) = match self {
-            Self::Follow(result) => ("follow the streamer", result),
-            Self::LiveNotice(result) => ("turn on the streamer's live notices", result),
-        };
-        match result {
-            Some(result) => write!(f, "BIGO refused to {refused} (result {result})"),
-            None => write!(f, "BIGO refused to {refused} (no result)"),
+        match *self {
+            Self::Follow(Some(Self::FOLLOW_LIMIT_REACHED)) => {
+                write!(
+                    f,
+                    "BIGO refused to follow the streamer: maximum follow limit reached (result {})",
+                    Self::FOLLOW_LIMIT_REACHED
+                )
+            }
+            Self::Follow(Some(code @ (2 | 4))) => {
+                write!(
+                    f,
+                    "BIGO refused to follow the streamer: target is in the account's blocklist (result {code})"
+                )
+            }
+            Self::Follow(Some(result)) => {
+                write!(f, "BIGO refused to follow the streamer (result {result})")
+            }
+            Self::Follow(None) => write!(f, "BIGO refused to follow the streamer (no result)"),
+            Self::LiveNotice(Some(result)) => write!(
+                f,
+                "BIGO refused to turn on the streamer's live notices (result {result})"
+            ),
+            Self::LiveNotice(None) => write!(
+                f,
+                "BIGO refused to turn on the streamer's live notices (no result)"
+            ),
         }
     }
 }
@@ -163,6 +242,8 @@ impl Listener {
             linkd,
             seq: 0,
             pending: HashMap::new(),
+            pending_notice_lists: HashSet::new(),
+            pending_global_notices: HashMap::new(),
             pending_joins: HashMap::new(),
             heartbeat_at: now + HEARTBEAT_INTERVAL,
             last_frame: now,
@@ -202,6 +283,33 @@ impl Listener {
         self.pending.insert(seq, uid);
     }
 
+    /// Queries one page of the account's live-notice settings and global
+    /// switch via `PCS_GetShowNoticeListReq` (`1008413`). The answer arrives
+    /// as [`Event::ShowNoticeList`].
+    pub fn query_show_notice_list(&mut self, offset: i64, limit: i32) {
+        let seq = self.next_seq();
+        self.linkd.queue(
+            GET_SHOW_NOTICE_LIST,
+            &get_show_notice_list_body(seq, self.linkd.uid, offset, limit),
+        );
+        self.pending_notice_lists.insert(seq);
+    }
+
+    /// Toggles the account's global live-notification master switch via
+    /// `PCS_BlockShowNoticeReq` (`1007901`) with `player_uid = 0`. The answer
+    /// arrives as [`Event::GlobalLiveNotice`].
+    pub fn set_global_live_notice(&mut self, enabled: bool) {
+        let seq = self.next_seq();
+        let mut body = Vec::with_capacity(20);
+        body.put_i32_le(APP_ID);
+        body.put_u32_le(seq);
+        body.put_u32_le(self.linkd.uid);
+        body.put_u32_le(0);
+        body.put_i32_le(i32::from(enabled));
+        self.linkd.queue(LIVE_NOTICE, &body);
+        self.pending_global_notices.insert(seq, enabled);
+    }
+
     /// The next event. Meanwhile it sends the heartbeat, subscription
     /// requests and push acknowledgements, so the connection only stays
     /// alive while this is awaited. An error means the connection is gone,
@@ -229,8 +337,9 @@ impl Listener {
             tokio::select! {
                 biased;
                 frame = self.linkd.read_frame() => {
+                    let frame = frame?;
                     self.last_frame = Instant::now();
-                    if let Some(event) = self.dispatch(frame?) {
+                    if let Some(event) = self.handle_frame(frame)? {
                         return Ok(event);
                     }
                 }
@@ -250,12 +359,29 @@ impl Listener {
         self.seq
     }
 
+    /// Checks server kick and load-shedding frames first, then dispatches
+    /// ordinary events.
+    fn handle_frame(&mut self, frame: Frame) -> Result<Option<Event>, NativeError> {
+        if let Some(error) = self.linkd.check_control_frame(&frame) {
+            return Err(error);
+        }
+        Ok(self.dispatch(frame))
+    }
+
     /// Handles one incoming frame. Every frame goes through here, so pushes
     /// and answers that arrive in any order are all seen. A malformed frame
     /// never ends the connection.
     fn dispatch(&mut self, frame: Frame) -> Option<Event> {
         match frame.uri {
             LIVE_START_NOTIFY => {
+                if frame.status != STATUS_OK {
+                    debug!(
+                        uri = frame.uri,
+                        status = frame.status,
+                        "ignoring non-OK live notice"
+                    );
+                    return None;
+                }
                 let notice = match LiveStart::decode(&frame.body) {
                     Ok(push) => {
                         self.linkd
@@ -276,6 +402,14 @@ impl Listener {
                 Some(Event::Live(notice))
             }
             NEW_LIVE_NOTIFY => {
+                if frame.status != STATUS_OK {
+                    debug!(
+                        uri = frame.uri,
+                        status = frame.status,
+                        "ignoring non-OK new-live notice"
+                    );
+                    return None;
+                }
                 let notice = decode_new_live_notify(&frame.body).unwrap_or_else(|error| {
                     debug!(%error, "new-live notice could not be parsed");
                     LiveNotice::default()
@@ -313,13 +447,66 @@ impl Listener {
             }
             // Seq, result.
             LIVE_NOTICE_ANSWER => {
-                let (uid, result) = self.answered(&frame, 0, 4)?;
-                let result = match result {
-                    Some(0) => Ok(()),
-                    result => Err(Refusal::LiveNotice(result)),
+                let seq = frame
+                    .body
+                    .get(0..4)
+                    .and_then(|bytes| <[u8; 4]>::try_from(bytes).ok())
+                    .map(u32::from_le_bytes)?;
+                let result = frame
+                    .body
+                    .get(4..8)
+                    .and_then(|bytes| <[u8; 4]>::try_from(bytes).ok())
+                    .map(i32::from_le_bytes)
+                    .filter(|_| frame.status == STATUS_OK);
+                if let Some(uid) = self.pending.remove(&seq) {
+                    let result = match result {
+                        Some(0) => Ok(()),
+                        result => Err(Refusal::LiveNotice(result)),
+                    };
+                    debug!(uid, ?result, status = frame.status, "subscription answered");
+                    return Some(Event::Subscribed { uid, result });
+                }
+                if let Some(enabled) = self.pending_global_notices.remove(&seq) {
+                    let result = match result {
+                        Some(0) => Ok(()),
+                        result => Err(Refusal::LiveNotice(result)),
+                    };
+                    debug!(
+                        enabled,
+                        ?result,
+                        status = frame.status,
+                        "global live notice answered"
+                    );
+                    return Some(Event::GlobalLiveNotice { enabled, result });
+                }
+                debug!(uri = frame.uri, "answer to nothing pending");
+                None
+            }
+            // Seq, err, offset, limit, all_enabled, last_page, uids, infos.
+            GET_SHOW_NOTICE_LIST_ANSWER => {
+                let seq = frame
+                    .body
+                    .get(0..4)
+                    .and_then(|bytes| <[u8; 4]>::try_from(bytes).ok())
+                    .map(u32::from_le_bytes)?;
+                if !self.pending_notice_lists.remove(&seq) {
+                    debug!(
+                        uri = frame.uri,
+                        "show notice list answer to nothing pending"
+                    );
+                    return None;
+                }
+                let result = match decode_show_notice_list_frame(&frame) {
+                    Ok(page) => Ok(page),
+                    Err(NativeError::Rejected { result, .. }) => {
+                        Err(ShowNoticeError::Rejected(Some(result)))
+                    }
+                    Err(error) => {
+                        debug!(%error, "show notice list answer could not be decoded");
+                        Err(ShowNoticeError::Malformed)
+                    }
                 };
-                debug!(uid, ?result, status = frame.status, "subscription answered");
-                Some(Event::Subscribed { uid, result })
+                Some(Event::ShowNoticeList(result))
             }
             // PJoinChannel2 answer: u16 code, u32 seq, ...
             JOIN_CHANNEL_ANSWER => {
@@ -341,7 +528,7 @@ impl Listener {
                 let _ = reply.send(channel);
                 None
             }
-            HEARTBEAT | HEARTBEAT_ANSWER => None,
+            HEARTBEAT | PRESSURE_NOTICE => None,
             // Log unhandled non-heartbeat Linkd frames (header metadata only,
             // never the payload) so alternate push URIs are visible in debug logs.
             uri => {
@@ -442,7 +629,7 @@ fn decode_new_live_notify(mut body: &[u8]) -> Result<LiveNotice, NativeError> {
                 map.insert(key.to_owned(), Value::String(value.to_owned()));
             }
         }
-        parser.read_object(&Value::Object(map));
+        parser.read_object(&Value::Object(map), &["uid", "owner_uid", "poster_uid"]);
     }
     let mut notice = parser.finish();
     if seq != 0 {
@@ -458,7 +645,10 @@ fn content_fields(content: &[u8]) -> (LiveNotice, u64) {
         return (LiveNotice::default(), 0);
     };
     let mut parser = NoticeParser::default();
-    let message_id = parser.read_object(&value);
+    // In `PCS_LiveStartNotify` (`524823`), `key_reserved.uid` is the push
+    // recipient (`toUid`), never the broadcaster. Only `owner_uid`,
+    // `poster_uid` and the `key_extra` deep link carry the broadcaster uid.
+    let message_id = parser.read_object(&value, &["owner_uid", "poster_uid"]);
     (parser.finish(), message_id)
 }
 
@@ -475,11 +665,11 @@ impl NoticeParser {
     /// (including nested `key_reserved`, whether an object or JSON-in-a-string,
     /// and the `uid` query parameter of `bigolive://livevideoshow` in
     /// `key_extra`). Returns `key_reserved.seqid` when present.
-    fn read_object(&mut self, value: &Value) -> u64 {
+    fn read_object(&mut self, value: &Value, top_uid_keys: &[&str]) -> u64 {
         let Some(object) = value.as_object() else {
             return 0;
         };
-        self.read_fields(object);
+        self.read_fields(object, top_uid_keys);
 
         if let Some(extra) = object.get("key_extra").and_then(Value::as_str)
             && let Ok(link) = Url::parse(extra)
@@ -511,12 +701,15 @@ impl NoticeParser {
         let Some(reserved) = reserved else {
             return 0;
         };
-        self.read_fields(reserved);
+        // `key_reserved.uid` is the push recipient (`toUid`) and
+        // `key_reserved.poster` is IM offline chat `fromUid`, so neither is
+        // accepted as a broadcaster uid.
+        self.read_fields(reserved, &["owner_uid", "poster_uid"]);
         parse_u64(reserved.get("seqid")).unwrap_or(0)
     }
 
-    fn read_fields(&mut self, object: &serde_json::Map<String, Value>) {
-        for key in ["uid", "owner_uid"] {
+    fn read_fields(&mut self, object: &serde_json::Map<String, Value>, uid_keys: &[&str]) {
+        for &key in uid_keys {
             if let Some(uid) = parse_u64(object.get(key)).and_then(|v| u32::try_from(v).ok()) {
                 self.add_uid(uid);
             }
@@ -594,6 +787,8 @@ mod tests {
             linkd: Linkd::unconnected(100_000_001),
             seq: 0,
             pending: HashMap::new(),
+            pending_notice_lists: HashSet::new(),
+            pending_global_notices: HashMap::new(),
             pending_joins: HashMap::new(),
             heartbeat_at: now + HEARTBEAT_INTERVAL,
             last_frame: now,
@@ -894,5 +1089,259 @@ mod tests {
             listener.dispatch(malformed),
             Some(Event::Live(LiveNotice::default()))
         );
+    }
+
+    #[test]
+    fn live_start_ignores_recipient_uid_and_im_poster_and_accepts_poster_uid() {
+        // key_reserved.uid is the recipient (toUid), which must not conflict
+        // with the broadcaster's owner_uid/poster_uid/key_extra uid.
+        let with_recipient = r#"{
+            "key_extra": "bigolive://livevideoshow?roomid=7000000000000000001&uid=3000000123",
+            "key_reserved": {
+                "uid": 100000001,
+                "owner_uid": 3000000123,
+                "poster_uid": 3000000123,
+                "poster": "999999",
+                "loc-avatar": "https://esx.bigo.sg/avatar.jpg",
+                "seqid": "42"
+            }
+        }"#;
+        let (notice, msg_id) = content_fields(with_recipient.as_bytes());
+        assert_eq!(msg_id, 42);
+        assert_eq!(notice.uid, Some(3_000_000_123));
+        assert_eq!(notice.avatars, ["esx.bigo.sg/avatar.jpg"]);
+
+        // poster_uid alone resolves the broadcaster when owner_uid and key_extra are absent.
+        let poster_uid_only =
+            r#"{"key_reserved":"{\"uid\":100000001,\"poster_uid\":\"3000000123\"}"}"#;
+        let (notice, _) = content_fields(poster_uid_only.as_bytes());
+        assert_eq!(notice.uid, Some(3_000_000_123));
+
+        // Recipient uid and IM poster alone must not produce a broadcaster uid.
+        let recipient_only = r#"{"key_reserved":{"uid":100000001,"poster":"55555"}}"#;
+        let (notice, _) = content_fields(recipient_only.as_bytes());
+        assert_eq!(notice.uid, None);
+
+        // Conflicting broadcaster fields still discard identity.
+        let conflicting = r#"{"key_reserved":{"owner_uid":111,"poster_uid":222,"loc-avatar":"https://esx.bigo.sg/a.jpg"}}"#;
+        let (notice, _) = content_fields(conflicting.as_bytes());
+        assert_eq!(notice, LiveNotice::default());
+    }
+
+    #[test]
+    fn non_ok_push_frames_are_ignored_without_ack() {
+        let mut listener = listener();
+        assert_eq!(
+            listener.dispatch(Frame {
+                uri: LIVE_START_NOTIFY,
+                status: 500,
+                body: Bytes::from_static(&[0; 16]),
+            }),
+            None
+        );
+        assert_eq!(
+            listener.dispatch(Frame {
+                uri: NEW_LIVE_NOTIFY,
+                status: 500,
+                body: Bytes::from_static(&[0; 12]),
+            }),
+            None
+        );
+    }
+
+    #[test]
+    fn show_notice_list_and_global_toggle_dispatch_independently_of_per_streamer_subscriptions() {
+        use super::super::linkd::ShowNoticeEntry;
+
+        let mut listener = listener();
+        listener.subscribe(200_000_001); // seq 1
+        listener.query_show_notice_list(0, 20); // seq 2
+        listener.set_global_live_notice(true); // seq 3
+
+        let mut list_body = Vec::new();
+        list_body.put_u32_le(2); // seq
+        list_body.put_i32_le(0); // err
+        list_body.put_i64_le(99); // next_offset
+        list_body.put_i32_le(20); // limit
+        list_body.put_u8(0); // all_enabled = false
+        list_body.put_u8(1); // last_page = true
+        list_body.put_i32_le(1); // uid count
+        list_body.put_u32_le(200_000_001);
+        list_body.put_i32_le(1); // info count
+        list_body.put_i32_le(1); // version = 1 (enabled)
+        list_body.put_i32_le(0); // empty map
+
+        assert_eq!(
+            listener.dispatch(Frame {
+                uri: GET_SHOW_NOTICE_LIST_ANSWER,
+                status: STATUS_OK,
+                body: Bytes::from(list_body),
+            }),
+            Some(Event::ShowNoticeList(Ok(ShowNoticePage {
+                next_offset: 99,
+                limit: 20,
+                all_enabled: false,
+                last_page: true,
+                entries: vec![ShowNoticeEntry {
+                    uid: 200_000_001,
+                    enabled: true,
+                }],
+            })))
+        );
+
+        assert_eq!(
+            listener.dispatch(frame(LIVE_NOTICE_ANSWER, STATUS_OK, &[3, 0])),
+            Some(Event::GlobalLiveNotice {
+                enabled: true,
+                result: Ok(()),
+            })
+        );
+
+        // Per-streamer subscription seq 1 is still tracked independently.
+        assert_eq!(
+            listener.dispatch(frame(FOLLOW_ANSWER, STATUS_OK, &[60, 1, 100_000_001, 0])),
+            None
+        );
+        // Live notice for seq 1 went out as seq 4.
+        assert_eq!(
+            listener.dispatch(frame(LIVE_NOTICE_ANSWER, STATUS_OK, &[4, 0])),
+            Some(Event::Subscribed {
+                uid: 200_000_001,
+                result: Ok(()),
+            })
+        );
+    }
+
+    #[test]
+    fn im_kick_global_kick_and_pressure_frames_end_listener_while_ping_is_ignored() {
+        use super::super::linkd::{GLOBAL_KICK, IM_KICK};
+        use super::super::{GlobalKickCause, LinkdKick};
+
+        let mut listener = listener();
+
+        // 791 (PCS_PingImLinkd) is the symmetric heartbeat echo and is ignored.
+        let mut ping = Vec::new();
+        ping.put_i16_le(0);
+        ping.put_u32_le(1);
+        assert_eq!(
+            listener
+                .handle_frame(Frame {
+                    uri: HEARTBEAT,
+                    status: STATUS_OK,
+                    body: Bytes::from(ping),
+                })
+                .unwrap(),
+            None
+        );
+
+        // 1047 is PCS_ImKick (not a heartbeat answer) and must terminate the session.
+        let err = listener
+            .handle_frame(Frame {
+                uri: IM_KICK,
+                status: STATUS_OK,
+                body: Bytes::from(12i16.to_le_bytes().to_vec()),
+            })
+            .unwrap_err();
+        assert!(
+            matches!(err, NativeError::Kicked(LinkdKick::Im { cause: 12 })),
+            "{err:?}"
+        );
+
+        // 34839 is PCS_GlobalKick with kickCause at bytes 4..6.
+        let mut global = Vec::new();
+        global.put_u32_le(0);
+        global.put_i16_le(3);
+        let err = listener
+            .handle_frame(Frame {
+                uri: GLOBAL_KICK,
+                status: STATUS_OK,
+                body: Bytes::from(global),
+            })
+            .unwrap_err();
+        assert!(
+            matches!(
+                err,
+                NativeError::Kicked(LinkdKick::Global {
+                    cause: GlobalKickCause::CookieExpired,
+                })
+            ),
+            "{err:?}"
+        );
+
+        // 36761 (PCS_LinkdPressureNotice): level 1 is ignored, level 2 errors.
+        let mut low_pressure = Vec::new();
+        low_pressure.put_i32_le(1);
+        low_pressure.put_u8(1);
+        assert_eq!(
+            listener
+                .handle_frame(Frame {
+                    uri: PRESSURE_NOTICE,
+                    status: STATUS_OK,
+                    body: Bytes::from(low_pressure),
+                })
+                .unwrap(),
+            None
+        );
+
+        let mut high_pressure = Vec::new();
+        high_pressure.put_i32_le(2);
+        high_pressure.put_u8(2);
+        let err = listener
+            .handle_frame(Frame {
+                uri: PRESSURE_NOTICE,
+                status: STATUS_OK,
+                body: Bytes::from(high_pressure),
+            })
+            .unwrap_err();
+        assert!(
+            matches!(err, NativeError::LinkdOverloaded { level: 2 }),
+            "{err:?}"
+        );
+    }
+
+    #[test]
+    fn follow_answer_accepts_code_200_and_classifies_limit_and_blocklist_refusals() {
+        let mut listener = listener();
+        listener.subscribe(10); // seq 1
+        listener.subscribe(20); // seq 2
+        listener.subscribe(30); // seq 3
+        listener.subscribe(40); // seq 4
+
+        assert_eq!(
+            listener.dispatch(frame(FOLLOW_ANSWER, STATUS_OK, &[60, 1, 100_000_001, 200])),
+            None
+        );
+        // Live notice for uid 10 went out as seq 5.
+        assert_eq!(
+            listener.dispatch(frame(LIVE_NOTICE_ANSWER, STATUS_OK, &[5, 0])),
+            Some(Event::Subscribed {
+                uid: 10,
+                result: Ok(()),
+            })
+        );
+
+        let limit = listener.dispatch(frame(FOLLOW_ANSWER, STATUS_OK, &[60, 2, 100_000_001, 6]));
+        assert!(matches!(
+            limit,
+            Some(Event::Subscribed {
+                uid: 20,
+                result: Err(refusal),
+            }) if refusal.is_follow_limit_reached() && !refusal.is_blocked()
+        ));
+
+        for (seq, uid, code) in [(3, 30, 2), (4, 40, 4)] {
+            let blocked = listener.dispatch(frame(
+                FOLLOW_ANSWER,
+                STATUS_OK,
+                &[60, seq, 100_000_001, code],
+            ));
+            assert!(matches!(
+                blocked,
+                Some(Event::Subscribed {
+                    uid: got,
+                    result: Err(refusal),
+                }) if got == uid && refusal.is_blocked() && !refusal.is_follow_limit_reached()
+            ));
+        }
     }
 }
