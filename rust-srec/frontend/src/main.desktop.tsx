@@ -7,10 +7,10 @@ import { msg } from '@lingui/core/macro';
 import { toast } from 'sonner';
 
 import { desktopInitialState } from './desktop/bridge';
-import { DesktopApp, FirstContent } from './desktop/desktop-app';
+import { CrashScreen } from './desktop/crash-screen';
+import { DesktopApp } from './desktop/desktop-app';
 import { DesktopErrorBoundary } from './desktop/desktop-error-boundary';
 import { syncDesktopLocale } from './desktop/desktop-settings';
-import { createFrontendFailure, FatalScreen } from './desktop/fatal-screen';
 import {
   createDesktopErrorController,
   FALLBACK_ERROR_MESSAGE,
@@ -32,11 +32,7 @@ let activeI18n: I18n | null = null;
 
 const errorController = createDesktopErrorController({
   onBootFatal: (error) => {
-    root.render(
-      <FirstContent>
-        <FatalScreen failure={createFrontendFailure(error)} />
-      </FirstContent>,
-    );
+    root.render(<CrashScreen error={error} locale={activeI18n?.locale} />);
   },
   onRuntimeError: (message, error) => {
     console.error('[desktop] unhandled runtime error:', error);
@@ -109,7 +105,7 @@ async function bootstrap() {
 
   root.render(
     <React.StrictMode>
-      <DesktopErrorBoundary>
+      <DesktopErrorBoundary locale={locale}>
         <DesktopApp i18n={i18n} router={router} />
       </DesktopErrorBoundary>
       <MarkMounted />

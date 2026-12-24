@@ -22,6 +22,7 @@ pub(crate) fn host_state() -> HostState {
         data_dir: PathBuf::new(),
         log_dir: PathBuf::new(),
         app_path: None,
+        videos_dir: None,
         desktop_notifications: DesktopNotificationConfig::default(),
         desktop_settings: DesktopSettings::default(),
         initial_locale: DesktopLocale::En,

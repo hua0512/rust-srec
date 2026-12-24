@@ -2,15 +2,19 @@
 // `rust-srec/desktop-host/src/protocol.rs`.
 
 import type {
+  ActiveRecording,
   BootFailurePayload,
+  BootProgress,
   BootStage,
   DesktopBackendMode,
 } from '@bridge';
 
 export interface HostSettings {
-  startMinimized: boolean;
   closeToTray: boolean;
+  /** Whether the user has said what the close button does. */
+  closeChoiceMade: boolean;
   minimizeToTray: boolean;
+  setupDone: boolean;
 }
 
 export interface Listening {
@@ -19,6 +23,8 @@ export interface Listening {
   mode: DesktopBackendMode;
   remoteUrl: string | null;
   appVersion: string;
+  /** The version that ran before, when it was another one. */
+  previousVersion: string | null;
   /** The language chosen in the settings, if any. */
   savedLocale: string | null;
   /** The language of the texts the backend process sends. */
@@ -27,17 +33,11 @@ export interface Listening {
   notifications: unknown;
 }
 
-/** A streamer that is being recorded. */
-export interface RecordedStreamer {
-  id: string;
-  name: string;
-}
-
 export interface TraySnapshot {
   recording: boolean;
   tooltip: string;
   status: string;
-  streamers: RecordedStreamer[];
+  streamers: ActiveRecording[];
   menu: {
     showHide: string;
     /** `null` when recordings are on another machine. */
@@ -59,7 +59,7 @@ export interface HostNotification {
 export interface UpdateNotice {
   /** The release, when there is a newer one. */
   info: unknown;
-  /** What to show while the window is hidden. */
+  /** What to show when the page does not: there is none, or the window is hidden. */
   notification: HostNotification | null;
 }
 
@@ -73,7 +73,10 @@ export interface ExitPrompt {
 
 export type HostEvent =
   | { event: 'listening'; payload: Listening }
-  | { event: 'boot'; payload: { stage: BootStage } }
+  | {
+      event: 'boot';
+      payload: { stage: BootStage; progress: BootProgress | null };
+    }
   | { event: 'ready' }
   | { event: 'boot-failed'; payload: BootFailurePayload }
   | { event: 'tray'; payload: TraySnapshot }
@@ -82,7 +85,7 @@ export type HostEvent =
   | { event: 'notify'; payload: HostNotification }
   | {
       event: 'drain';
-      payload: { activeRecordings: number; streamers: RecordedStreamer[] };
+      payload: { activeRecordings: number; streamers: ActiveRecording[] };
     }
   | { event: 'settings-updated'; payload: HostSettings }
   | { event: 'notifications-updated'; payload: unknown }

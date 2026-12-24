@@ -35,7 +35,7 @@ use std::time::{Duration, UNIX_EPOCH};
 use futures::StreamExt;
 use reqwest::header::{AsHeaderName, HeaderMap};
 use reqwest::{Method, StatusCode};
-use rust_srec::backend::{self, DownloadManagerConfig, ServiceContainer};
+use rust_srec::backend::{self, ActiveRecordings, DownloadManagerConfig, ServiceContainer};
 use rust_srec::logging::LoggingConfig;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -505,6 +505,11 @@ impl TestApp {
             .shutdown_with_hard_cap(SHUTDOWN_GRACE_PERIOD, SHUTDOWN_TIMEOUT)
             .await
             .expect("backend shutdown failed");
+    }
+
+    /// What the desktop app shows, and asks about before it quits.
+    pub fn active_recordings(&self) -> ActiveRecordings {
+        self.container.active_recordings()
     }
 
     pub fn url(&self, path: &str) -> String {

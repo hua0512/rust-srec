@@ -39,7 +39,18 @@ impl Host {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .kill_on_drop(true);
-        for variable in ["JWT_SECRET", "RUST_SREC_LOCALE", "RUST_LOG"] {
+        for variable in [
+            "JWT_SECRET",
+            "RUST_SREC_LOCALE",
+            "RUST_LOG",
+            // Requests to the machine itself must not go through a proxy.
+            "HTTP_PROXY",
+            "HTTPS_PROXY",
+            "ALL_PROXY",
+            "http_proxy",
+            "https_proxy",
+            "all_proxy",
+        ] {
             command.env_remove(variable);
         }
         configure(&mut command);
@@ -76,10 +87,11 @@ impl Host {
             if message["event"] == name {
                 return message["payload"].take();
             }
-            assert!(
-                name == "boot-failed" || message["event"] != "boot-failed",
-                "the host did not start: {message}"
-            );
+            let unexpected = match name {
+                "boot-failed" => "ready",
+                _ => "boot-failed",
+            };
+            assert_ne!(message["event"], unexpected, "{message}");
             self.events.push(message);
         }
     }
@@ -197,6 +209,59 @@ async fn a_page_opened_before_a_restart_keeps_its_address_and_session() {
 }
 
 #[tokio::test]
+async fn a_new_installation_is_set_up_once_and_records_into_the_chosen_folder() {
+    let data_dir = tempfile::tempdir().expect("create data dir");
+    let videos = tempfile::tempdir().expect("create videos dir");
+    let start = || {
+        Host::start_with(data_dir.path(), |command| {
+            command.arg("--videos-dir").arg(videos.path());
+        })
+    };
+    let own_folder = videos.path().join("Rust-Srec");
+    let chosen = videos.path().join("streams/live");
+
+    let mut host = start();
+    let listening = host.event("listening").await;
+    assert_eq!(listening["settings"]["setupDone"], false);
+    host.event("ready").await;
+    let settings = host.call("get_desktop_settings", Value::Null).await;
+    assert_eq!(
+        settings.expect("settings")["outputDir"],
+        json!(own_folder.clone())
+    );
+    assert!(!own_folder.exists());
+
+    host.call("set_recordings_folder", json!({ "path": "relative" }))
+        .await
+        .expect_err("not an absolute path");
+    host.call("set_recordings_folder", json!({ "path": chosen }))
+        .await
+        .expect("choose a folder");
+    host.call("finish_setup", Value::Null)
+        .await
+        .expect("finish the setup");
+    assert!(chosen.is_dir());
+    assert!(!own_folder.exists());
+
+    // A start that fails still names the folder, for the page about it.
+    let mut second = start();
+    second.event("boot-failed").await;
+    let usage = second
+        .call("disk_usage", json!({ "of": "recordings" }))
+        .await
+        .expect("measure the disk");
+    // A container may have no listed disk under its temp folder.
+    if !usage.is_null() {
+        assert_eq!(usage["recordings"]["path"], json!(chosen));
+    }
+    assert_eq!(second.shut_down().await.code(), Some(0));
+    assert_eq!(host.shut_down().await.code(), Some(0));
+
+    let mut host = start();
+    assert_eq!(host.event("listening").await["settings"]["setupDone"], true);
+}
+
+#[tokio::test]
 async fn password_sign_in_needs_a_password_and_ends_automatic_sessions() {
     let data_dir = tempfile::tempdir().expect("create data dir");
     let mut host = Host::start(data_dir.path());
@@ -227,6 +292,12 @@ async fn password_sign_in_needs_a_password_and_ends_automatic_sessions() {
         host.call("desktop_auto_login", Value::Null).await,
         Ok(Value::Null)
     );
+    // Another copy of the app can still tell that this is a server to use.
+    let check = host
+        .call("test_remote_backend_connection", json!({ "url": url }))
+        .await
+        .expect("test the address");
+    assert_eq!(check["healthy"], true, "{check}");
 }
 
 #[tokio::test]
@@ -283,13 +354,21 @@ async fn remote_mode_opens_no_database_and_refuses_paths_of_the_other_machine() 
 }
 
 #[tokio::test]
-async fn the_host_stops_when_the_shell_goes_away() {
+async fn a_shell_that_stops_reading_the_log_and_crashes_disturbs_nothing() {
     let data_dir = tempfile::tempdir().expect("create data dir");
-    let mut host = Host::start(data_dir.path());
+    let mut host = Host::start_with(data_dir.path(), |command| {
+        // Far more than a pipe holds.
+        command.env("RUST_LOG", "trace").stderr(Stdio::piped());
+    });
     host.event("ready").await;
 
+    drop(host.child.stderr.take());
     host.requests = None;
+    host.event("drain").await;
 
+    // The app opened again while the process of the crashed one still stops.
+    let mut next = Host::start(data_dir.path());
+    next.event("ready").await;
     assert_eq!(host.exit().await.code(), Some(0));
 }
 
@@ -310,11 +389,12 @@ async fn the_host_finishes_cleanly_when_the_system_shuts_down() {
     host.event("ready").await;
 
     let pid = libc::pid_t::try_from(host.child.id().expect("running host")).expect("valid pid");
+    // SAFETY: the child has not been waited for, so its PID is still its own.
+    let terminate = || assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
+    terminate();
+    host.event("drain").await;
     // A second signal must not cut the drain short.
-    for _ in 0..2 {
-        // SAFETY: the child has not been waited for, so its PID is still its own.
-        assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
-    }
+    terminate();
 
     assert_eq!(host.exit().await.code(), Some(0));
 }
@@ -339,22 +419,27 @@ async fn starting_with_the_computer_updates_the_entry_of_earlier_versions() {
             .args(["--app-path", "/opt/My Apps/rust-srec"]);
     });
 
-    let names_app = || {
-        std::fs::read_to_string(&entry)
-            .is_ok_and(|entry| entry.contains("Exec=\"/opt/My Apps/rust-srec\""))
+    let command = || {
+        let entry = std::fs::read_to_string(&entry).ok()?;
+        let command = entry.lines().find_map(|line| line.strip_prefix("Exec="))?;
+        Some(command.trim_end().to_owned())
     };
 
     let settings = host.call("get_desktop_settings", Value::Null).await;
-    assert_eq!(settings.expect("settings")["autostartEnabled"], true);
-    assert!(names_app());
+    assert_eq!(settings.expect("settings")["loginStart"], "window");
+    let app = "\"/opt/My Apps/rust-srec\"";
+    assert_eq!(command().as_deref(), Some(app));
 
-    for enabled in [false, true] {
+    for (start, expected) in [
+        ("nothing", None),
+        ("tray", Some(format!("{app} --minimized"))),
+        ("window", Some(app.to_owned())),
+    ] {
         assert_eq!(
-            host.call("set_autostart_enabled", json!({ "enabled": enabled }))
+            host.call("set_login_start", json!({ "start": start }))
                 .await,
-            Ok(Value::Bool(enabled))
+            Ok(json!(start))
         );
-        assert_eq!(names_app(), enabled);
-        assert_eq!(entry.exists(), enabled);
+        assert_eq!(command(), expected);
     }
 }

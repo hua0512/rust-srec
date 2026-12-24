@@ -776,3 +776,22 @@ html:not(.dark)::view-transition-new(root) {
     clip-path: circle(0px at var(--reveal-x) var(--reveal-y));
   }
 }
+
+/* The find bar of the desktop app. Underlined as well, because the fills alone
+   stand out too little from a light page and from each other. */
+::highlight(find-match) {
+  background-color: oklch(0.9 0.16 95);
+  color: oklch(0.2 0.03 95);
+  text-decoration: underline;
+}
+
+::highlight(find-current) {
+  background-color: oklch(0.74 0.18 55);
+  color: oklch(0.15 0.03 55);
+  text-decoration: underline 3px;
+}
+
+/* The closing screen covers the page, but not the page's scrollbar. */
+html:has(.desktop-closing[open]) {
+  overflow: hidden;
+}

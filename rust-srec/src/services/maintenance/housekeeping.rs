@@ -3,10 +3,10 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use sysinfo::Disks;
 use tracing::{debug, info, warn};
 
 use super::MaintenanceScheduler;
+use crate::services::disk::disk_containing;
 use crate::{Error, Result};
 
 const AUTO_VACUUM_NONE: i64 = 0;
@@ -108,24 +108,24 @@ impl MaintenanceScheduler {
             .unwrap_or_default()
             .saturating_add(64 * 1024 * 1024);
         let probe_path = path.clone();
-        let available_space =
-            tokio::task::spawn_blocking(move || available_space_for_path(&probe_path))
-                .await
-                .map_err(|error| {
-                    Error::database(format!("Available-space probe task failed: {error}"))
-                })?
-                .map_err(|error| {
-                    Error::database(format!(
-                        "could not list disks to check available space for '{}': {error}",
-                        path.display()
-                    ))
-                })?
-                .ok_or_else(|| {
-                    Error::database(format!(
-                        "could not determine available space for '{}'",
-                        path.display()
-                    ))
-                })?;
+        let available_space = tokio::task::spawn_blocking(move || disk_containing(&probe_path))
+            .await
+            .map_err(|error| {
+                Error::database(format!("Available-space probe task failed: {error}"))
+            })?
+            .map_err(|error| {
+                Error::database(format!(
+                    "could not list disks to check available space for '{}': {error}",
+                    path.display()
+                ))
+            })?
+            .ok_or_else(|| {
+                Error::database(format!(
+                    "could not determine available space for '{}'",
+                    path.display()
+                ))
+            })?
+            .available_bytes;
 
         if available_space < required_space {
             return Err(Error::database(format!(
@@ -179,20 +179,4 @@ impl MaintenanceScheduler {
         .await?;
         Ok(result.0)
     }
-}
-
-/// Free space on the longest mount point containing `path`, or `None` when no
-/// listed disk contains it.
-fn available_space_for_path(path: &Path) -> std::result::Result<Option<u64>, sysinfo::Error> {
-    let disks = Disks::new_with_refreshed_list()?;
-    let path = path.to_string_lossy();
-    Ok(disks
-        .iter()
-        .filter_map(|disk| {
-            let mount = disk.mount_point().to_string_lossy();
-            path.starts_with(mount.as_ref())
-                .then_some((mount.len(), disk.available_space()))
-        })
-        .max_by_key(|(mount_len, _)| *mount_len)
-        .map(|(_, available)| available))
 }

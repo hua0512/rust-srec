@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { I18nProvider } from '@lingui/react';
+import { I18nProvider, useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 import type { I18n } from '@lingui/core';
 import { RouterProvider } from '@tanstack/react-router';
@@ -8,39 +8,28 @@ import { Loader2 } from 'lucide-react';
 import type { getRouter } from '@/router.desktop';
 
 import { useBackendState } from './backend-state';
-import { invokeDesktop, isDesktopRuntime, onDesktopEvent } from './bridge';
-import type { OpenTarget } from './bridge-types';
-import { ClosingOverlay } from './closing-overlay';
-import { DesktopUpdateListener } from './desktop-update-listener';
 import {
-  createNativeFailure,
-  createStoppedFailure,
-  FatalScreen,
-} from './fatal-screen';
+  desktopInitialState,
+  invokeDesktop,
+  isDesktopRuntime,
+  onDesktopEvent,
+} from './bridge';
+import type { OpenTarget } from './bridge-types';
+import { CloseChoiceDialog } from './close-choice-dialog';
+import { ClosingOverlay } from './closing-overlay';
+import { DesktopErrorBoundary } from './desktop-error-boundary';
+import { DesktopUpdateListener } from './desktop-update-listener';
+import { FindBar } from './find-bar';
+import { FirstContent, reportFirstContent } from './first-content';
+import { FirstRun } from './first-run';
+import { RecorderStoppedPage } from './recorder-stopped';
+import { StartFailedPage } from './start-failed';
 import { StartingScreen } from './starting-screen';
 
 type DesktopRouter = ReturnType<typeof getRouter>;
 
 /** A start that is over sooner shows no screen of its own. */
 const STARTING_SCREEN_DELAY_MS = 1_000;
-
-let reported = false;
-
-/** Tells the shell that there is something to see, so it shows the window. */
-export function reportFirstContent(): void {
-  if (reported || !isDesktopRuntime()) return;
-  reported = true;
-  invokeDesktop('frontend_ready').catch((error: unknown) => {
-    // The shell shows the window anyway after a moment.
-    console.warn('[desktop] could not report the first content:', error);
-  });
-}
-
-/** Reports its content as the first one, once it is on screen. */
-export function FirstContent({ children }: { children: ReactNode }) {
-  useEffect(reportFirstContent, []);
-  return children;
-}
 
 function DelayedStartingScreen(
   props: React.ComponentProps<typeof StartingScreen>,
@@ -72,7 +61,16 @@ function RestartingNotice() {
 
 /** Goes where a click on a notification or in the tray menu asks to. */
 async function followOpenTarget(router: DesktopRouter): Promise<void> {
-  const target = (await invokeDesktop('take_open_target')) as OpenTarget | null;
+  await openPage(
+    router,
+    (await invokeDesktop('take_open_target')) as OpenTarget | null,
+  );
+}
+
+async function openPage(
+  router: DesktopRouter,
+  target: OpenTarget | null,
+): Promise<void> {
   if (target?.sessionId) {
     await router.navigate({
       to: '/sessions/$sessionId',
@@ -86,7 +84,25 @@ async function followOpenTarget(router: DesktopRouter): Promise<void> {
   }
 }
 
-function Pages({ router }: { router: DesktopRouter }) {
+/**
+ * Keeps a crash to the pages. The question before closing and the closing
+ * overlay are outside of it, so the window can still be closed properly.
+ */
+function CrashBoundary({ children }: { children: ReactNode }) {
+  const { i18n } = useLingui();
+  return (
+    <DesktopErrorBoundary locale={i18n.locale}>{children}</DesktopErrorBoundary>
+  );
+}
+
+function Pages({
+  router,
+  firstStreamer,
+}: {
+  router: DesktopRouter;
+  /** The one the user just added on the first-run page. */
+  firstStreamer: string | null;
+}) {
   // The first commit may still be waiting for the route's data.
   useEffect(() => router.subscribe('onRendered', reportFirstContent), [router]);
   useEffect(() => {
@@ -100,11 +116,41 @@ function Pages({ router }: { router: DesktopRouter }) {
     follow();
     return onDesktopEvent('open-target', follow);
   }, [router]);
+  useEffect(() => {
+    if (firstStreamer === null) return;
+    void openPage(router, { streamerId: firstStreamer, sessionId: null });
+  }, [router, firstStreamer]);
   return (
     <>
-      <RouterProvider router={router} />
+      <CrashBoundary>
+        <RouterProvider router={router} />
+      </CrashBoundary>
       <DesktopUpdateListener />
+      <CloseChoiceDialog />
+      <FindBar />
     </>
+  );
+}
+
+/** The pages, or the first-run page as long as the user is not done with it. */
+function Opened({ router }: { router: DesktopRouter }) {
+  const [setupDone, setSetupDone] = useState(
+    () => desktopInitialState()?.setupDone ?? true,
+  );
+  const [firstStreamer, setFirstStreamer] = useState<string | null>(null);
+  if (setupDone) return <Pages router={router} firstStreamer={firstStreamer} />;
+  return (
+    <CrashBoundary>
+      <FirstContent>
+        <FirstRun
+          queryClient={router.options.context.queryClient}
+          onDone={(streamerId) => {
+            setFirstStreamer(streamerId);
+            setSetupDone(true);
+          }}
+        />
+      </FirstContent>
+    </CrashBoundary>
   );
 }
 
@@ -117,31 +163,31 @@ function Content({ router }: { router: DesktopRouter }) {
   if (state.phase === 'failed') {
     return (
       <FirstContent key="failed">
-        <FatalScreen failure={createNativeFailure(state.failure)} />
+        <StartFailedPage failure={state.failure} />
       </FirstContent>
     );
   }
   if (state.phase === 'stopped') {
     return (
       <FirstContent key="stopped">
-        <FatalScreen failure={createStoppedFailure(state.details)} />
+        <RecorderStoppedPage {...state} />
       </FirstContent>
     );
   }
   // The shell loads the page again after a start from the beginning.
   if (state.phase === 'starting') {
-    return <DelayedStartingScreen stage={state.stage} />;
+    return <DelayedStartingScreen progress={state.progress} />;
   }
   const closing = state.phase === 'closing';
   return (
     <>
       {opened ? (
-        <Pages router={router} />
+        <Opened router={router} />
       ) : (
-        !closing && <DelayedStartingScreen stage={null} />
+        !closing && <DelayedStartingScreen progress={null} />
       )}
       {state.phase === 'restarting' && opened && <RestartingNotice />}
-      {closing && <ClosingOverlay activeRecordings={state.activeRecordings} />}
+      {closing && <ClosingOverlay {...state} />}
     </>
   );
 }

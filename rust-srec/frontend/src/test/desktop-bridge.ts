@@ -18,6 +18,9 @@ export function stubDesktopBridge(initial: Partial<DesktopInitialState> = {}) {
     remoteUrl: null,
     locale: null,
     notifications: null,
+    appVersion: '1.0.0',
+    previousVersion: null,
+    setupDone: true,
     backend: { phase: 'ready' },
     ...initial,
   };

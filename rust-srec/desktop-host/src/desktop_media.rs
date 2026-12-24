@@ -108,7 +108,7 @@ fn resolve_playable_media_path(file_type: &str, path: &Path) -> Result<PathBuf, 
     Ok(canonical)
 }
 
-fn require_local(state: &HostState) -> Result<(), String> {
+pub(crate) fn require_local(state: &HostState) -> Result<(), String> {
     if state.active_backend_mode != BackendMode::Local {
         return Err("Not available when connected to a remote server".to_string());
     }

@@ -426,10 +426,6 @@ msgstr "{0}h {1}m"
 msgid "{activeCount, plural, one {# active download} other {# active downloads}}"
 msgstr "{activeCount, plural, one {# active download} other {# active downloads}}"
 
-#: src/desktop/closing-overlay.tsx:53
-msgid "{activeRecordings, plural, one {# recording is saved before the recorder closes.} other {# recordings are saved before the recorder closes.}}"
-msgstr "{activeRecordings, plural, one {# recording is saved before the recorder closes.} other {# recordings are saved before the recorder closes.}}"
-
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:897
 msgid "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 msgstr "{activeUploads, plural, one {# active upload} other {# active uploads}}"
@@ -505,6 +501,10 @@ msgstr "{count, plural, one {# parameter} other {# parameters}}"
 msgid "{count, plural, one {# partial file from interrupted jobs} other {# partial files from interrupted jobs}}"
 msgstr "{count, plural, one {# partial file from interrupted jobs} other {# partial files from interrupted jobs}}"
 
+#: src/components/config/desktop/recorder-card.tsx:51
+msgid "{count, plural, one {# recording at {speed}} other {# recordings at {speed}}}"
+msgstr "{count, plural, one {# recording at {speed}} other {# recordings at {speed}}}"
+
 #: src/components/pipeline/review/review-setups-notice.tsx:51
 msgid "{count, plural, one {# setup has steps that never have anything to work with. Nothing has changed in how it runs.} other {# setups have steps that never have anything to work with. Nothing has changed in how they run.}}"
 msgstr "{count, plural, one {# setup has steps that never have anything to work with. Nothing has changed in how it runs.} other {# setups have steps that never have anything to work with. Nothing has changed in how they run.}}"
@@ -534,6 +534,10 @@ msgstr "{count} overridden"
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:53
 msgid "{count} patterns"
 msgstr "{count} patterns"
+
+#: src/components/config/desktop/folder-card.tsx:61
+msgid "{diskSize} disk"
+msgstr "{diskSize} disk"
 
 #: src/components/config/platforms/tabs/platform-specific-tab.tsx:266
 msgid "{displayName} Configuration"
@@ -565,6 +569,14 @@ msgstr "{first} and {others} more"
 msgid "{free} free"
 msgstr "{free} free"
 
+#: src/desktop/first-run.tsx:197
+msgid "{free} free, about {hours} hours of 1080p"
+msgstr "{free} free, about {hours} hours of 1080p"
+
+#: src/components/config/desktop/server-card.tsx:154
+msgid "{host} does not answer"
+msgstr "{host} does not answer"
+
 #: src/components/config/shared/pipeline-stage-column.tsx:327
 msgid "{inheritedFrom} — open to edit"
 msgstr "{inheritedFrom} — open to edit"
@@ -584,6 +596,10 @@ msgstr "{linesTotal, plural, one {# Line} other {# Lines}}"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:364
 msgid "{maps} stream maps"
 msgstr "{maps} stream maps"
+
+#: src/desktop/recorder-stopped.tsx:115
+msgid "{missedTime} missed"
+msgstr "{missedTime} missed"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:803
 msgid "{monitoredStreamerCount, plural, one {Monitoring # streamer for live streams} other {Monitoring # streamers for live streams}}"
@@ -643,6 +659,14 @@ msgstr "{pending} pending · {completed} completed"
 msgid "{pending} queued"
 msgstr "{pending} queued"
 
+#: src/desktop/find-bar.tsx:185
+msgid "{position} of {count}"
+msgstr "{position} of {count}"
+
+#: src/desktop/starting-screen.tsx:87
+msgid "{previous} to {current}"
+msgstr "{previous} to {current}"
+
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1474
 msgid "{processing} processing · {pending} pending"
 msgstr "{processing} processing · {pending} pending"
@@ -656,9 +680,17 @@ msgstr "{queued} jobs queued"
 msgid "{queuedCount} queued"
 msgstr "{queuedCount} queued"
 
+#: src/components/config/desktop/folder-card.tsx:109
+msgid "{recordedSize} recorded in {folder}"
+msgstr "{recordedSize} recorded in {folder}"
+
 #: src/components/credentials/account-usage.tsx:231
 msgid "{recordings, plural, one {# live recording} other {# live recordings}}"
 msgstr "{recordings, plural, one {# live recording} other {# live recordings}}"
+
+#: src/desktop/close-choice-dialog.tsx:83
+msgid "{recordings, plural, one {# recording is running.} other {# recordings are running.}}"
+msgstr "{recordings, plural, one {# recording is running.} other {# recordings are running.}}"
 
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:99
 msgid "{retryableCount, plural, one {Retry # failed or cancelled job} other {Retry # failed or cancelled jobs}}"
@@ -696,6 +728,10 @@ msgstr "{sessions, plural, one {Wait for the active recording using it to end.} 
 msgid "{site} already belongs to the account {label}. A site can belong to one account only."
 msgstr "{site} already belongs to the account {label}. A site can belong to one account only."
 
+#: src/desktop/recorder-stopped.tsx:137
+msgid "{size} kept"
+msgstr "{size} kept"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:414
 msgid "{subscribed} of {total}"
 msgstr "{subscribed} of {total}"
@@ -732,6 +768,10 @@ msgstr "{tags} tags"
 msgid "{tool} was not found on the server, so this step will fail."
 msgstr "{tool} was not found on the server, so this step will fail."
 
+#: src/desktop/closing-overlay.tsx:87
+msgid "{total, plural, one {{saved} of # recording saved} other {{saved} of # recordings saved}}"
+msgstr "{total, plural, one {{saved} of # recording saved} other {{saved} of # recordings saved}}"
+
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:427
 msgid "{totalDownloads, plural, one {# download} other {# downloads}}"
 msgstr "{totalDownloads, plural, one {# download} other {# downloads}}"
@@ -760,6 +800,14 @@ msgstr "{usageCount, plural, one {# streamer} other {# streamers}}"
 #: src/components/health/storage-usage-card.tsx:149
 msgid "{used} of {total} used ({percent}%)"
 msgstr "{used} of {total} used ({percent}%)"
+
+#: src/components/config/desktop/preference-lists.tsx:221
+msgid "{version}, for engines that record with it"
+msgstr "{version}, for engines that record with it"
+
+#: src/components/config/desktop/preference-lists.tsx:227
+msgid "{version}, used for conversion and thumbnails"
+msgstr "{version}, used for conversion and thumbnails"
 
 #: src/components/pipeline/preset-summary.ts:343
 msgid "{width}px wide"
@@ -1155,7 +1203,6 @@ msgid "Activate license?"
 msgstr "Activate license?"
 
 #: src/components/config/appearance/language-settings-card.tsx:116
-#: src/components/config/desktop/backend-security-card.tsx:121
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:255
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:501
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:286
@@ -1764,9 +1811,13 @@ msgstr "An external link requested activating a license on this instance. Confir
 msgid "An external link requested replacing the license currently installed on this instance. Confirm only if you opened this link yourself."
 msgstr "An external link requested replacing the license currently installed on this instance. Confirm only if you opened this link yourself."
 
-#: src/main.desktop.tsx:45
+#: src/main.desktop.tsx:41
 msgid "An unexpected error occurred"
 msgstr "An unexpected error occurred"
+
+#: src/desktop/recorder-stopped.tsx:164
+msgid "and {more} more"
+msgstr "and {more} more"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:72
 msgid "Android App"
@@ -1787,6 +1838,10 @@ msgstr "Anonymous batch detection checks up to 500 streamers per request. Option
 #: src/components/proxies/proxy-test.tsx:134
 msgid "Another address…"
 msgstr "Another address…"
+
+#: src/desktop/start-failed.tsx:32
+msgid "Another copy of Rust-Srec or a database program has it open. Close it, then try again."
+msgstr "Another copy of Rust-Srec or a database program has it open. Close it, then try again."
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:246
 msgid "Another folder"
@@ -1855,6 +1910,10 @@ msgstr "API Token"
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:117
 msgid "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 msgstr "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
+
+#: src/components/config/desktop/preference-lists.tsx:154
+msgid "App data and logs"
+msgstr "App data and logs"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:176
 msgid "App Device"
@@ -2022,9 +2081,13 @@ msgstr "Asia"
 msgid "Asia route is not available yet"
 msgstr "Asia route is not available yet"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:669
-msgid "Ask for confirmation before quitting when recordings are currently in progress."
-msgstr "Ask for confirmation before quitting when recordings are currently in progress."
+#: src/components/config/desktop/preference-lists.tsx:65
+msgid "Ask before quitting"
+msgstr "Ask before quitting"
+
+#: src/components/config/desktop/preference-lists.tsx:76
+msgid "Ask for the password"
+msgstr "Ask for the password"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:46
 msgid "ASS Burn-in (AMF H.264)"
@@ -2295,14 +2358,6 @@ msgstr "Automatic sign-in failed"
 msgid "Automatically generate a thumbnail for the first segment of each recording."
 msgstr "Automatically generate a thumbnail for the first segment of each recording."
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:565
-msgid "Automatically start Rust-Srec when you sign in to your computer."
-msgstr "Automatically start Rust-Srec when you sign in to your computer."
-
-#: src/components/config/desktop/external-tools-card.tsx:38
-msgid "Available"
-msgstr "Available"
-
 #: src/components/pipeline/presets/processors/video-encoding-fields.tsx:71
 msgctxt "encoder"
 msgid "Available"
@@ -2336,6 +2391,7 @@ msgstr "Awaiting first check"
 #: src/components/config/settings-card.tsx:208
 #: src/components/config/settings-card.tsx:220
 #: src/components/streamers/detail/streamer-header.tsx:61
+#: src/desktop/first-run.tsx:437
 msgid "Back"
 msgstr "Back"
 
@@ -2398,14 +2454,6 @@ msgstr "Back up now"
 #: src/components/pipeline/presets/default-presets-i18n.ts:194
 msgid "Back Up to Cloud & Clean Up"
 msgstr "Back Up to Cloud & Clean Up"
-
-#: src/components/config/desktop/backend-security-card.tsx:330
-msgid "Backend & Security"
-msgstr "Backend & Security"
-
-#: src/components/config/desktop/backend-security-card.tsx:344
-msgid "Backend mode"
-msgstr "Backend mode"
 
 #: src/components/sidebar/footer.tsx:41
 msgid "Backend: {backendLabel}"
@@ -2577,6 +2625,10 @@ msgstr "BDUSS + STOKEN"
 #: src/components/notifications/forms/webhook-form.tsx:187
 msgid "Bearer Token"
 msgstr "Bearer Token"
+
+#: src/desktop/start-failed.tsx:52
+msgid "Before you change anything, copy the data folder to a safe place. Your recordings are separate files and are still there."
+msgstr "Before you change anything, copy the data folder to a safe place. Your recordings are separate files and are still there."
 
 #: src/components/player/playback-details.tsx:93
 msgid "Behind live edge"
@@ -2830,10 +2882,6 @@ msgstr "Builds released up to this date keep working"
 msgid "Built-in"
 msgstr "Built-in"
 
-#: src/components/config/desktop/backend-security-card.tsx:350
-msgid "Built-in local backend"
-msgstr "Built-in local backend"
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:615
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1373
 msgid "Built-in native engine"
@@ -2882,6 +2930,7 @@ msgstr "Bytes"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:407
 #: src/components/config/backup/cloud-backup-dialogs.tsx:597
+#: src/components/config/desktop/server-card.tsx:98
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:168
 #: src/components/config/engines/engines-panel.tsx:310
 #: src/components/config/global/backup-restore-card.tsx:439
@@ -2917,6 +2966,7 @@ msgstr "Bytes"
 #: src/components/proxies/proxy-editor-dialog.tsx:358
 #: src/components/shared/confirm-dialog.tsx:54
 #: src/components/streamers/add-streamer-step.tsx:155
+#: src/desktop/close-choice-dialog.tsx:146
 #: src/desktop/desktop-license-deep-link-listener.tsx:297
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:522
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:250
@@ -3045,6 +3095,7 @@ msgid "CDN"
 msgstr "CDN"
 
 #: src/components/credentials/account-selection-section.tsx:522
+#: src/desktop/first-run.tsx:211
 msgid "Change"
 msgstr "Change"
 
@@ -3052,6 +3103,10 @@ msgstr "Change"
 msgctxt "streamer setup"
 msgid "Change"
 msgstr "Change"
+
+#: src/components/config/desktop/folder-card.tsx:128
+msgid "Change folder"
+msgstr "Change folder"
 
 #: src/components/sidebar/user-menu.tsx:129
 #: src/routes/_authed/change-password.lazy.tsx:163
@@ -3251,22 +3306,6 @@ msgstr "Check duration"
 msgid "Check failed"
 msgstr "Check failed"
 
-#: src/components/config/desktop/updates-card.tsx:105
-msgid "Check for new Rust-Srec desktop app releases."
-msgstr "Check for new Rust-Srec desktop app releases."
-
-#: src/components/config/desktop/updates-card.tsx:120
-msgid "Check for newer desktop releases automatically when Rust-Srec starts."
-msgstr "Check for newer desktop releases automatically when Rust-Srec starts."
-
-#: src/components/config/desktop/updates-card.tsx:149
-msgid "Check for updates"
-msgstr "Check for updates"
-
-#: src/components/config/desktop/updates-card.tsx:118
-msgid "Check for updates automatically"
-msgstr "Check for updates automatically"
-
 #: src/components/streamers/detail/status-check-history.tsx:88
 msgid "Check history"
 msgstr "Check history"
@@ -3279,6 +3318,7 @@ msgstr "Check if file exists after conversion"
 msgid "Check multiple offline streamers in one request to reduce polling. A stream start can be noticed up to a quarter of the check interval later."
 msgstr "Check multiple offline streamers in one request to reduce polling. A stream start can be noticed up to a quarter of the check interval later."
 
+#: src/components/config/desktop/version.tsx:60
 #: src/components/streamers/card/streamer-problem.tsx:165
 msgid "Check now"
 msgstr "Check now"
@@ -3295,10 +3335,6 @@ msgstr "Check that it reaches"
 msgid "Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 msgstr "Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 
-#: src/components/config/desktop/external-tools-card.tsx:91
-msgid "Check the status and versions of local recording and media tools."
-msgstr "Check the status and versions of local recording and media tools."
-
 #: src/components/streamers/config/streamer-recording-fields.tsx:136
 msgid "Check this streamer and record when it goes live."
 msgstr "Check this streamer and record when it goes live."
@@ -3314,6 +3350,10 @@ msgstr "Check without an account when no account can be used"
 #: src/components/credentials/account-usage.tsx:180
 msgid "checked {when}"
 msgstr "checked {when}"
+
+#: src/components/config/desktop/version.tsx:44
+msgid "Checked {when}"
+msgstr "Checked {when}"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:405
 msgid "Checkers"
@@ -3335,7 +3375,7 @@ msgstr "Checking again"
 msgid "Checking inherited steps…"
 msgstr "Checking inherited steps…"
 
-#: src/components/config/desktop/external-tools-card.tsx:126
+#: src/components/config/desktop/preference-lists.tsx:196
 msgid "Checking installed tools…"
 msgstr "Checking installed tools…"
 
@@ -3429,10 +3469,6 @@ msgstr "Choose what happens after recording"
 msgid "Choose when this streamer should be recorded."
 msgstr "Choose when this streamer should be recorded."
 
-#: src/components/config/desktop/backend-security-card.tsx:332
-msgid "Choose whether to run the built-in backend or connect to a remote Rust-Srec server."
-msgstr "Choose whether to run the built-in backend or connect to a remote Rust-Srec server."
-
 #: src/components/config/shared/network-settings-card.tsx:41
 msgid "Choose which accounts sign in to the platform."
 msgstr "Choose which accounts sign in to the platform."
@@ -3524,10 +3560,6 @@ msgstr "Clear search"
 msgid "Clear selection"
 msgstr "Clear selection"
 
-#: src/components/config/desktop/updates-card.tsx:284
-msgid "Clear skipped version"
-msgstr "Clear skipped version"
-
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:502
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:520
 msgid "CLI default"
@@ -3561,6 +3593,10 @@ msgstr "Client platform type used for stream authentication signing. Different p
 msgid "Client Type (ctype)"
 msgstr "Client Type (ctype)"
 
+#: src/desktop/first-run.tsx:449
+msgid "clip it"
+msgstr "clip it"
+
 #: src/components/config/templates/template-card.tsx:156
 #: src/components/pipeline/presets/preset-card.tsx:114
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:259
@@ -3593,12 +3629,9 @@ msgstr "Cloning..."
 #: src/components/proxies/delete-proxy-dialog.tsx:82
 #: src/components/ui/dialog.tsx:71
 #: src/components/ui/sheet.tsx:71
+#: src/desktop/find-bar.tsx:214
 msgid "Close"
 msgstr "Close"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:597
-msgid "Close button hides to tray"
-msgstr "Close button hides to tray"
 
 #: src/components/player/player-card.tsx:580
 msgid "Close playback details"
@@ -3607,6 +3640,10 @@ msgstr "Close playback details"
 #: src/components/downloads/quick-download-bar.tsx:536
 msgid "Close probe details"
 msgstr "Close probe details"
+
+#: src/desktop/close-choice-dialog.tsx:152
+msgid "Close window"
+msgstr "Close window"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:660
 #: src/components/config/engines/forms/mesio-sections.tsx:677
@@ -3617,9 +3654,9 @@ msgstr "Closest to a bandwidth"
 msgid "Closest to bitrate"
 msgstr "Closest to bitrate"
 
-#: src/desktop/closing-overlay.tsx:45
-msgid "Closing the recorder…"
-msgstr "Closing the recorder…"
+#: src/desktop/closing-overlay.tsx:67
+msgid "Closing Rust-Srec"
+msgstr "Closing Rust-Srec"
 
 #: src/components/pipeline/preset-summary.ts:249
 msgctxt "io chip"
@@ -3939,10 +3976,6 @@ msgstr "Configure a download tool to record with."
 msgid "Configure download engine parameters"
 msgstr "Configure download engine parameters"
 
-#: src/components/config/desktop/external-tools-card.tsx:117
-msgid "Configure engines"
-msgstr "Configure engines"
-
 #: src/components/config/engines/engine-editor.tsx:112
 msgid "Configure granular options for the selected engine."
 msgstr "Configure granular options for the selected engine."
@@ -3986,10 +4019,6 @@ msgstr "Configure where and how you receive notifications."
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:318
 msgid "Configured Events"
 msgstr "Configured Events"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:667
-msgid "Confirm before quitting during recordings"
-msgstr "Confirm before quitting during recordings"
 
 #: src/components/config/global/backup-restore-card.tsx:454
 msgid "Confirm Import"
@@ -4039,10 +4068,6 @@ msgstr "Connect a server"
 msgid "Connect an AI assistant (MCP)"
 msgstr "Connect an AI assistant (MCP)"
 
-#: src/components/config/desktop/backend-security-card.tsx:367
-msgid "Connect the desktop app to an existing Rust-Srec server over HTTP or HTTPS."
-msgstr "Connect the desktop app to an existing Rust-Srec server over HTTP or HTTPS."
-
 #: src/components/config/engines/forms/mesio-sections.tsx:454
 msgid "Connect Timeout (ms)"
 msgstr "Connect Timeout (ms)"
@@ -4051,7 +4076,6 @@ msgstr "Connect Timeout (ms)"
 msgid "Connect to existing backups"
 msgstr "Connect to existing backups"
 
-#: src/components/config/desktop/backend-security-card.tsx:527
 #: src/components/connection-status-indicator.tsx:22
 #: src/components/logging/log-viewer.tsx:305
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:152
@@ -4063,6 +4087,10 @@ msgstr "Connected"
 msgctxt "bigo notifications"
 msgid "Connected"
 msgstr "Connected"
+
+#: src/components/config/desktop/server-card.tsx:158
+msgid "Connected to {host}"
+msgstr "Connected to {host}"
 
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:97
 msgid "Connected to CloudDrive2"
@@ -4081,6 +4109,10 @@ msgctxt "bigo notifications"
 msgid "Connecting"
 msgstr "Connecting"
 
+#: src/components/config/desktop/server-card.tsx:156
+msgid "Connecting to {host}"
+msgstr "Connecting to {host}"
+
 #: src/components/connection-status-indicator.tsx:27
 msgid "Connecting..."
 msgstr "Connecting..."
@@ -4093,11 +4125,6 @@ msgstr "Connection"
 #: src/components/connection-status-indicator.tsx:37
 msgid "Connection Error"
 msgstr "Connection Error"
-
-#: src/components/config/desktop/backend-security-card.tsx:532
-#: src/components/config/desktop/backend-security-card.tsx:555
-msgid "Connection failed"
-msgstr "Connection failed"
 
 #: src/components/streamers/card/stream-avatar-info.tsx:69
 msgid "Connection Instability"
@@ -4139,10 +4166,6 @@ msgstr "Context"
 #: src/routes/_public/login.lazy.tsx:361
 msgid "Continue without password"
 msgstr "Continue without password"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:553
-msgid "Control how Rust-Srec launches and behaves in the system tray."
-msgstr "Control how Rust-Srec launches and behaves in the system tray."
 
 #: src/components/logging/module-log-levels-card.tsx:1086
 #: src/components/logging/module-log-levels-card.tsx:1138
@@ -4225,6 +4248,7 @@ msgid "Cooling down"
 msgstr "Cooling down"
 
 #: src/components/logging/module-log-levels-card.tsx:1317
+#: src/desktop/start-failed.tsx:111
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:463
 msgid "Copied"
 msgstr "Copied"
@@ -4285,6 +4309,10 @@ msgstr "Copy authorization link"
 #: src/components/pipeline/jobs/job-uploads-card.tsx:143
 msgid "Copy destination path"
 msgstr "Copy destination path"
+
+#: src/desktop/start-failed.tsx:110
+msgid "Copy details"
+msgstr "Copy details"
 
 #: src/components/pipeline/outputs/output-card.tsx:226
 msgid "Copy Directory"
@@ -4979,13 +5007,17 @@ msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "Dark"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:727
-msgid "Data Folder"
-msgstr "Data Folder"
+#: src/components/config/desktop/preference-lists.tsx:163
+msgid "Data"
+msgstr "Data"
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:354
 msgid "Database"
 msgstr "Database"
+
+#: src/desktop/files-card.tsx:104
+msgid "Database and logs"
+msgstr "Database and logs"
 
 #: src/components/logging/module-log-levels-card.tsx:288
 msgid "Database queries"
@@ -5531,8 +5563,6 @@ msgstr "Deselect All"
 
 #: src/components/layout/page-breadcrumb.tsx:84
 #: src/components/sidebar/settings-menu.tsx:154
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:191
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:503
 msgid "Desktop"
 msgstr "Desktop"
 
@@ -5544,10 +5574,6 @@ msgstr "Desktop Notifications"
 #: src/components/notifications/desktop-channel-dialog.tsx:115
 msgid "Desktop notifications are shown by the operating system even when the app is minimized."
 msgstr "Desktop notifications are shown by the operating system even when the app is minimized."
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:202
-msgid "Desktop preferences are only available in the Rust-Srec desktop app. Open Rust-Srec on your computer to configure tray, autostart, sleep protection, and local folder shortcuts."
-msgstr "Desktop preferences are only available in the Rust-Srec desktop app. Open Rust-Srec on your computer to configure tray, autostart, sleep protection, and local folder shortcuts."
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:359
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:229
@@ -5866,6 +5892,10 @@ msgstr "Display limit {displayAreaPct}%"
 msgid "Do not process chat files"
 msgstr "Do not process chat files"
 
+#: src/components/config/desktop/window-card.tsx:40
+msgid "Do nothing"
+msgstr "Do nothing"
+
 #: src/components/config/shared/pipeline-stage-column.tsx:417
 msgid "Does not fit this stage — drop to move anyway"
 msgstr "Does not fit this stage — drop to move anyway"
@@ -5879,6 +5909,10 @@ msgstr "Does not fit this stage."
 #: src/components/config/backup/cloud-backup-setup.tsx:726
 msgid "Does not match"
 msgstr "Does not match"
+
+#: src/components/config/desktop/server-form.tsx:152
+msgid "Does not work"
+msgstr "Does not work"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:35
 msgid "Dolby Vision (30000)"
@@ -5928,6 +5962,7 @@ msgstr "Douyu SD or low rate"
 msgid "Douyu UHD rate"
 msgstr "Douyu UHD rate"
 
+#: src/components/config/desktop/version.tsx:188
 #: src/components/config/engines/forms/mesio-sections.tsx:163
 #: src/components/sessions/recordings-tab.tsx:207
 #: src/components/streamers/progress-indicator.tsx:84
@@ -5995,10 +6030,6 @@ msgstr "Download failed: {0}"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:355
 msgid "Download Manager"
 msgstr "Download Manager"
-
-#: src/components/config/desktop/updates-card.tsx:246
-msgid "Download release"
-msgstr "Download release"
 
 #: src/components/downloads/retry-download-dialog.tsx:145
 msgid "Download restarted"
@@ -6303,6 +6334,10 @@ msgstr "Each box is one argument, in order. Empty arguments, spaces, quotes and 
 msgid "Each key must be 32-character hex KID:KEY, *:KEY, or KEY"
 msgstr "Each key must be 32-character hex KID:KEY, *:KEY, or KEY"
 
+#: src/components/config/desktop/preference-lists.tsx:77
+msgid "Each time the app opens"
+msgstr "Each time the app opens"
+
 #: src/components/streamers/card/lossless-cut-action.tsx:25
 msgid "Earlier files are still being finalized, so the cut was not made. Recording continues."
 msgstr "Earlier files are still being finalized, so the cut was not made. Recording continues."
@@ -6435,6 +6470,10 @@ msgstr "Encoding Preset"
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:146
 msgid "Encoding Settings"
 msgstr "Encoding Settings"
+
+#: src/desktop/first-run.tsx:457
+msgid "encore!"
+msgstr "encore!"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:269
 #: src/components/config/backup/cloud-backup-panel.tsx:366
@@ -6683,7 +6722,6 @@ msgctxt "license-source"
 msgid "Environment variable"
 msgstr "Environment variable"
 
-#: src/components/config/desktop/external-tools-card.tsx:62
 #: src/components/notifications/events/payload-preview.tsx:34
 #: src/components/streamers/card/use-streamer-status.tsx:144
 msgid "Error"
@@ -6784,6 +6822,10 @@ msgstr "Every step in your setups has something to work with."
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:241
 msgid "Every video, chat and cover file your recordings produced"
 msgstr "Every video, chat and cover file your recordings produced"
+
+#: src/desktop/files-card.tsx:97
+msgid "Everything else"
+msgstr "Everything else"
 
 #: src/components/player/danmu-settings-panel.tsx:49
 msgid "Exact user name"
@@ -6927,10 +6969,6 @@ msgstr "External Binary Path"
 msgid "External process execution"
 msgstr "External process execution"
 
-#: src/components/config/desktop/external-tools-card.tsx:89
-msgid "External Tools"
-msgstr "External Tools"
-
 #: src/components/config/engines/forms/streamlink-form.tsx:30
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:389
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1397
@@ -7070,11 +7108,7 @@ msgstr "Failed to change password"
 msgid "Failed to check again"
 msgstr "Failed to check again"
 
-#: src/components/config/desktop/external-tools-card.tsx:137
-msgid "Failed to check external tools"
-msgstr "Failed to check external tools"
-
-#: src/components/config/desktop/updates-card.tsx:60
+#: src/components/config/desktop/version.tsx:38
 msgid "Failed to check for updates."
 msgstr "Failed to check for updates."
 
@@ -7258,7 +7292,7 @@ msgstr "Failed to load cloud backups"
 msgid "Failed to load content"
 msgstr "Failed to load content"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:516
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:80
 msgid "Failed to load desktop settings"
 msgstr "Failed to load desktop settings"
 
@@ -7347,8 +7381,9 @@ msgstr "Failed to load the review"
 msgid "Failed to load workflows"
 msgstr "Failed to load workflows"
 
+#: src/components/config/desktop/folder-card.tsx:49
+#: src/components/config/desktop/preference-lists.tsx:146
 #: src/components/config/shared/desktop-path-input.tsx:92
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:481
 msgid "Failed to open folder"
 msgstr "Failed to open folder"
 
@@ -7356,7 +7391,7 @@ msgstr "Failed to open folder"
 msgid "Failed to open path picker"
 msgstr "Failed to open path picker"
 
-#: src/components/config/desktop/updates-card.tsx:73
+#: src/components/config/desktop/version.tsx:134
 #: src/desktop/desktop-update-listener.tsx:45
 msgid "Failed to open the release page."
 msgstr "Failed to open the release page."
@@ -7410,7 +7445,7 @@ msgstr "Failed to remove license"
 msgid "Failed to restart listener"
 msgstr "Failed to restart listener"
 
-#: src/components/config/desktop/backend-security-card.tsx:298
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:159
 msgid "Failed to restart Rust-Srec"
 msgstr "Failed to restart Rust-Srec"
 
@@ -7446,7 +7481,7 @@ msgstr "Failed to retry workflow"
 msgid "Failed to revoke API key"
 msgstr "Failed to revoke API key"
 
-#: src/components/config/desktop/backend-security-card.tsx:284
+#: src/components/config/desktop/server-card.tsx:45
 msgid "Failed to save backend settings and restart"
 msgstr "Failed to save backend settings and restart"
 
@@ -7470,7 +7505,7 @@ msgstr "Failed to save recipe: {0}"
 msgid "Failed to send test notification"
 msgstr "Failed to send test notification"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:431
+#: src/hooks/use-desktop-settings.ts:282
 msgid "Failed to set the password"
 msgstr "Failed to set the password"
 
@@ -7512,7 +7547,7 @@ msgstr "Failed to update channel"
 msgid "Failed to update cloud backup settings"
 msgstr "Failed to update cloud backup settings"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:350
+#: src/hooks/use-desktop-settings.ts:155
 msgid "Failed to update desktop setting"
 msgstr "Failed to update desktop setting"
 
@@ -7524,7 +7559,7 @@ msgstr "Failed to update engine"
 msgid "Failed to update filter"
 msgstr "Failed to update filter"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:409
+#: src/hooks/use-desktop-settings.ts:222
 msgid "Failed to update launch at login setting"
 msgstr "Failed to update launch at login setting"
 
@@ -7558,7 +7593,7 @@ msgstr "Failed to update priority"
 msgid "Failed to update settings"
 msgstr "Failed to update settings"
 
-#: src/components/config/desktop/updates-card.tsx:88
+#: src/hooks/use-desktop-settings.ts:202
 msgid "Failed to update skipped version preference."
 msgstr "Failed to update skipped version preference."
 
@@ -7690,9 +7725,29 @@ msgstr "Fatal:"
 msgid "Featured Styles"
 msgstr "Featured Styles"
 
+#: src/desktop/first-run.tsx:235
+msgid "FFmpeg {version} is installed"
+msgstr "FFmpeg {version} is installed"
+
+#: src/components/config/desktop/preference-lists.tsx:186
+msgid "FFmpeg and Streamlink"
+msgstr "FFmpeg and Streamlink"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:646
 msgid "FFmpeg Audio Filter (-af)"
 msgstr "FFmpeg Audio Filter (-af)"
+
+#: src/desktop/first-run.tsx:231
+msgid "FFmpeg does not work"
+msgstr "FFmpeg does not work"
+
+#: src/desktop/first-run.tsx:237
+msgid "FFmpeg is installed"
+msgstr "FFmpeg is installed"
+
+#: src/desktop/first-run.tsx:233
+msgid "FFmpeg is not installed"
+msgstr "FFmpeg is not installed"
 
 #: src/components/config/shared/proxy-route-picker.tsx:371
 msgid "FFmpeg only supports http proxies, so FFmpeg recordings fail through this one. Choose an http proxy or another engine."
@@ -7886,6 +7941,11 @@ msgstr "Finalizing recording file..."
 msgid "Finalizing..."
 msgstr "Finalizing..."
 
+#: src/desktop/find-bar.tsx:173
+#: src/desktop/find-bar.tsx:174
+msgid "Find on this page"
+msgstr "Find on this page"
+
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:344
 msgid "Fine-tune accent tokens or override the active theme's corner radius."
 msgstr "Fine-tune accent tokens or override the active theme's corner radius."
@@ -7893,10 +7953,6 @@ msgstr "Fine-tune accent tokens or override the active theme's corner radius."
 #: src/components/streamers/card/lossless-cut-action.tsx:123
 msgid "Finish this file and continue recording at the next safe boundary."
 msgstr "Finish this file and continue recording at the next safe boundary."
-
-#: src/desktop/closing-overlay.tsx:43
-msgid "Finishing recordings…"
-msgstr "Finishing recordings…"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:301
 msgid "First device · Create encryption key"
@@ -8037,6 +8093,10 @@ msgstr "For {list}"
 msgid "For a delete that runs when the stream ends. While off, it keeps videos with chat and the other files that stage made."
 msgstr "For a delete that runs when the stream ends. While off, it keeps videos with chat and the other files that stage made."
 
+#: src/components/config/desktop/preference-lists.tsx:155
+msgid "For backups and bug reports"
+msgstr "For backups and bug reports"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:530
 msgid "For encrypted streams only."
 msgstr "For encrypted streams only."
@@ -8111,6 +8171,11 @@ msgstr "Frame rate"
 msgid "Framerate (FPS)"
 msgstr "Framerate (FPS)"
 
+#: src/components/config/desktop/folder-card.tsx:70
+msgctxt "space on a disk"
+msgid "free"
+msgstr "free"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:480
 msgid "Free disk space once the new file succeeds"
 msgstr "Free disk space once the new file succeeds"
@@ -8118,6 +8183,10 @@ msgstr "Free disk space once the new file succeeds"
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:502
 msgid "Free local disk after cloud upload finishes"
 msgstr "Free local disk after cloud upload finishes"
+
+#: src/desktop/files-card.tsx:62
+msgid "free of {diskSize}"
+msgstr "free of {diskSize}"
 
 #: src/components/health/storage-usage-card.tsx:103
 msgid "Free space on the disks recordings are written to."
@@ -8195,6 +8264,14 @@ msgstr "from the streamer"
 #: src/components/proxies/proxy-route-label.tsx:40
 msgid "from the template"
 msgstr "from the template"
+
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:173
+msgid "From then on, this computer records."
+msgstr "From then on, this computer records."
+
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:175
+msgid "From then on, your server records."
+msgstr "From then on, your server records."
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:976
 #: src/components/player/danmu-settings-panel.tsx:36
@@ -8485,10 +8562,6 @@ msgctxt "danmaku preview scene"
 msgid "Grid"
 msgstr "Grid"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:638
-msgid "Guard active recordings against sleep and accidental exits."
-msgstr "Guard active recordings against sleep and accidental exits."
-
 #: src/components/pipeline/presets/editor/preset-hero.tsx:265
 msgid "H.264"
 msgstr "H.264"
@@ -8618,10 +8691,6 @@ msgstr "Hide passphrase"
 #: src/components/auth/auth-input.tsx:89
 msgid "Hide password"
 msgstr "Hide password"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:617
-msgid "Hide the main window to the system tray instead of the taskbar or Dock when minimized."
-msgstr "Hide the main window to the system tray instead of the taskbar or Dock when minimized."
 
 #: src/components/notifications/forms/telegram-form.tsx:312
 msgid "Hide web page preview cards in text notifications."
@@ -8901,6 +8970,10 @@ msgstr "https://twitch.tv/..."
 msgid "Huya Batch Detection"
 msgstr "Huya Batch Detection"
 
+#: src/desktop/first-run.tsx:147
+msgid "I already have a server"
+msgstr "I already have a server"
+
 #: src/components/config/backup/cloud-backup-dialogs.tsx:253
 msgid "I have saved this recovery key in a safe place and understand it will not be shown again."
 msgstr "I have saved this recovery key in a safe place and understand it will not be shown again."
@@ -9166,6 +9239,10 @@ msgstr "Internal"
 msgid "Interrupted {0}"
 msgstr "Interrupted {0}"
 
+#: src/desktop/recorder-stopped.tsx:107
+msgid "Interrupted recordings"
+msgstr "Interrupted recordings"
+
 #: src/components/config/global/network-system-card.tsx:73
 msgid "Interval between checks to see if a streamer is currently live. Slower intervals reduce API usage but might delay recording starts."
 msgstr "Interval between checks to see if a streamer is currently live. Slower intervals reduce API usage but might delay recording starts."
@@ -9385,6 +9462,11 @@ msgstr "Keep date and time tokens in your filename template when multiple record
 msgid "Keep directory structure"
 msgstr "Keep directory structure"
 
+#: src/components/config/desktop/window-card.tsx:68
+#: src/desktop/close-choice-dialog.tsx:111
+msgid "Keep it open"
+msgstr "Keep it open"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:216
 msgid "Keep on this disk"
 msgstr "Keep on this disk"
@@ -9393,21 +9475,26 @@ msgstr "Keep on this disk"
 msgid "Keep original"
 msgstr "Keep original"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:599
-msgid "Keep recording in the background when you close the main window instead of quitting."
-msgstr "Keep recording in the background when you close the main window instead of quitting."
+#: src/components/config/desktop/window-card.tsx:70
+#: src/desktop/close-choice-dialog.tsx:113
+msgid "Keep recording"
+msgstr "Keep recording"
+
+#: src/desktop/close-choice-dialog.tsx:73
+msgid "Keep recording after closing?"
+msgstr "Keep recording after closing?"
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:239
 msgid "Keep Running"
 msgstr "Keep Running"
 
+#: src/desktop/close-choice-dialog.tsx:71
+msgid "Keep Rust-Srec open after closing?"
+msgstr "Keep Rust-Srec open after closing?"
+
 #: src/components/downloads/retry-download-dialog.tsx:309
 msgid "Keep saved headers"
 msgstr "Keep saved headers"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:651
-msgid "Keep the computer awake while active recordings are running; the display can still turn off."
-msgstr "Keep the computer awake while active recordings are running; the display can still turn off."
 
 #: src/components/pipeline/presets/processors/thumbnail-config-form.tsx:55
 msgid "Keep the original frame size instead of scaling to a width"
@@ -9568,6 +9655,10 @@ msgstr "Last: {refreshedAt}"
 msgid "Latency"
 msgstr "Latency"
 
+#: src/components/config/desktop/version.tsx:73
+msgid "Latest"
+msgstr "Latest"
+
 #: src/components/config/backup/cloud-backup-panel.tsx:930
 msgctxt "cloud-backup"
 msgid "Latest"
@@ -9581,10 +9672,6 @@ msgstr "Latest recordings"
 msgctxt "theme-tagline"
 msgid "Latte & Mocha"
 msgstr "Latte & Mocha"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:563
-msgid "Launch at login"
-msgstr "Launch at login"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:631
 msgid "Lazy (on-demand search & call)"
@@ -9764,6 +9851,10 @@ msgstr "Link template is required"
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:134
 msgid "Link this step to the new preset"
 msgstr "Link this step to the new preset"
+
+#: src/desktop/first-run.tsx:385
+msgid "Link to a streamer"
+msgstr "Link to a streamer"
 
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:190
 msgid "Link up to three stage workflows under one outcome-focused name."
@@ -9963,10 +10054,6 @@ msgstr "Local copies after upload"
 msgid "Local File Backup"
 msgstr "Local File Backup"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:706
-msgid "Local Folders"
-msgstr "Local Folders"
-
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:222
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:224
 msgid "Local generation"
@@ -10072,9 +10159,10 @@ msgstr "Login failed"
 msgid "Login invalid"
 msgstr "Login invalid"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:734
-msgid "Logs Folder"
-msgstr "Logs Folder"
+#: src/components/config/desktop/preference-lists.tsx:171
+#: src/desktop/start-failed.tsx:109
+msgid "Logs"
+msgstr "Logs"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:159
 msgid "Long-lived credentials for programmatic access to the REST API and the built-in MCP server. Read-only keys can inspect recordings and non-sensitive status; configuration and operational records require full access."
@@ -10083,6 +10171,14 @@ msgstr "Long-lived credentials for programmatic access to the REST API and the b
 #: src/components/config/engines/forms/mesio-sections.tsx:622
 msgid "Longest time between progress updates while data arrives. 0 updates on every chunk."
 msgstr "Longest time between progress updates while data arrives. 0 updates on every chunk."
+
+#: src/components/config/desktop/preference-lists.tsx:103
+msgid "Look for updates"
+msgstr "Look for updates"
+
+#: src/desktop/first-run.tsx:229
+msgid "Looking for FFmpeg"
+msgstr "Looking for FFmpeg"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:122
 msgid "Loop protection"
@@ -10533,10 +10629,6 @@ msgstr "Min Priority"
 msgid "Min Segment Size"
 msgstr "Min Segment Size"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:615
-msgid "Minimize to system tray"
-msgstr "Minimize to system tray"
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1247
 msgid "Minimum Gift Price (CNY)"
 msgstr "Minimum Gift Price (CNY)"
@@ -10558,10 +10650,6 @@ msgstr "Mins"
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:75
 msgid "Minute (00-59)"
 msgstr "Minute (00-59)"
-
-#: src/components/config/desktop/external-tools-card.tsx:55
-msgid "Missing"
-msgstr "Missing"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:388
 msgid "Missing folders are created by aliyunpan during upload."
@@ -10898,6 +10986,11 @@ msgstr "Native resolution"
 msgid "Native Resolution Thumbnail"
 msgstr "Native Resolution Thumbnail"
 
+#: src/components/config/desktop/preference-lists.tsx:229
+#: src/desktop/first-run.tsx:242
+msgid "Needed for conversion and thumbnails"
+msgstr "Needed for conversion and thumbnails"
+
 #: src/components/credential-attention-indicator.tsx:52
 msgid "Needs a new login"
 msgstr "Needs a new login"
@@ -10971,6 +11064,10 @@ msgctxt "cloud-backup"
 msgid "Never backed up"
 msgstr "Never backed up"
 
+#: src/desktop/first-run.tsx:118
+msgid "Never miss a stream."
+msgstr "Never miss a stream."
+
 #: src/components/notifications/forms/telegram-form.tsx:233
 msgid "Never silent (always alert)"
 msgstr "Never silent (always alert)"
@@ -11025,6 +11122,10 @@ msgctxt "pagination"
 msgid "Next"
 msgstr "Next"
 
+#: src/desktop/find-bar.tsx:205
+msgid "Next match"
+msgstr "Next match"
+
 #: src/components/credentials/account-usage.tsx:412
 msgid "Next renewal"
 msgstr "Next renewal"
@@ -11036,6 +11137,10 @@ msgstr "Next retry"
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:46
 msgid "Night"
 msgstr "Night"
+
+#: src/desktop/first-run.tsx:453
+msgid "night sky and lofi, perfect"
+msgstr "night sky and lofi, perfect"
 
 #: src/components/pipeline/workflows/issue-text.ts:41
 msgid "No {kinds} file reaches it after {upstream}, so it will have nothing to do."
@@ -11074,6 +11179,10 @@ msgstr "No active downloads"
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:798
 msgid "No active recordings"
 msgstr "No active recordings"
+
+#: src/components/config/desktop/server-card.tsx:145
+msgid "No answer"
+msgstr "No answer"
 
 #: src/components/proxies/proxy-test.tsx:37
 msgid "No answer within 10 seconds"
@@ -11160,10 +11269,6 @@ msgstr "No errors found. Max depth: {0}"
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:407
 msgid "No events found"
 msgstr "No events found"
-
-#: src/components/config/desktop/external-tools-card.tsx:205
-msgid "No external tools reported."
-msgstr "No external tools reported."
 
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:97
 msgid "No failed or cancelled jobs selected"
@@ -11274,6 +11379,10 @@ msgstr "No metadata tags added"
 #: src/components/logging/module-log-levels-card.tsx:1601
 msgid "No modules configured"
 msgstr "No modules configured"
+
+#: src/desktop/close-choice-dialog.tsx:137
+msgid "No more notifications"
+msgstr "No more notifications"
 
 #: src/components/streamers/card/lossless-cut-action.tsx:29
 msgid "No new media arrived in time, so no safe cut boundary was found. Recording continues."
@@ -11614,13 +11723,10 @@ msgstr "Not available for this configuration."
 msgid "Not checked"
 msgstr "Not checked"
 
+#: src/components/config/desktop/version.tsx:42
 #: src/components/credential-attention-indicator.tsx:149
 msgid "Not checked yet"
 msgstr "Not checked yet"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:721
-msgid "Not configured"
-msgstr "Not configured"
 
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:148
 msgid "Not connected"
@@ -11643,6 +11749,15 @@ msgstr "Not detected"
 msgid "Not detected as available on this host. You can still save this configuration."
 msgstr "Not detected as available on this host. You can still save this configuration."
 
+#: src/desktop/find-bar.tsx:183
+msgid "Not found"
+msgstr "Not found"
+
+#: src/components/config/desktop/preference-lists.tsx:218
+#: src/desktop/first-run.tsx:244
+msgid "Not found at {missingPath}"
+msgstr "Not found at {missingPath}"
+
 #: src/components/pipeline/workflows/missing-tools-banner.tsx:29
 msgid "Not found on the server: {list}"
 msgstr "Not found on the server: {list}"
@@ -11664,6 +11779,14 @@ msgstr "Not logged in"
 msgctxt "clouddrive2 status"
 msgid "Not ready"
 msgstr "Not ready"
+
+#: src/desktop/start-failed.tsx:133
+msgid "Not recording"
+msgstr "Not recording"
+
+#: src/desktop/recorder-stopped.tsx:42
+msgid "Not recording since {time}"
+msgstr "Not recording since {time}"
 
 #: src/components/config/license/license-panel.tsx:729
 msgctxt "license-verification"
@@ -11728,6 +11851,10 @@ msgstr "nothing"
 msgid "Nothing blocked."
 msgstr "Nothing blocked."
 
+#: src/desktop/close-choice-dialog.tsx:89
+msgid "Nothing is recording right now."
+msgstr "Nothing is recording right now."
+
 #: src/components/credentials/account-selection-section.tsx:336
 msgid "Nothing it inherits from chooses an account"
 msgstr "Nothing it inherits from chooses an account"
@@ -11788,6 +11915,10 @@ msgstr "Notifications"
 msgctxt "monitoring method"
 msgid "Notifications"
 msgstr "Notifications"
+
+#: src/desktop/recorder-stopped.tsx:186
+msgid "now"
+msgstr "now"
 
 #: src/components/streamers/detail/status-check-history.tsx:152
 msgid "Now"
@@ -11953,6 +12084,10 @@ msgstr "On"
 msgid "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
 msgstr "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
 
+#: src/desktop/first-run.tsx:201
+msgid "One folder for each streamer"
+msgstr "One folder for each streamer"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:833
 msgid "One key per entry in KID:KEY format (32-character hex each), *:KEY, or bare 32-character hex KEY. Overrides matching KIDs from the key file."
 msgstr "One key per entry in KID:KEY format (32-character hex each), *:KEY, or bare 32-character hex KEY. Overrides matching KIDs from the key file."
@@ -11990,6 +12125,10 @@ msgstr "Only alert on Critical"
 msgid "Only covers public vertical app broadcasts."
 msgstr "Only covers public vertical app broadcasts."
 
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:48
+msgid "Only in the desktop app"
+msgstr "Only in the desktop app"
+
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:406
 msgid "Only include files with this extension (without dot)"
 msgstr "Only include files with this extension (without dot)"
@@ -12006,6 +12145,14 @@ msgstr "Only kicks in for files above the Cutoff size. Default is 4. Set to 0 to
 msgid "Only needed for AList and OpenList, which refuse /d/ links without a signature by default. Connect the server and its links are signed for you."
 msgstr "Only needed for AList and OpenList, which refuse /d/ links without a signature by default. Connect the server and its links are signed for you."
 
+#: src/components/config/desktop/preference-lists.tsx:223
+msgid "Only needed if you record with it"
+msgstr "Only needed if you record with it"
+
+#: src/desktop/starting-screen.tsx:53
+msgid "Only once after an update. Your recordings stay as they are, and recording starts right after."
+msgstr "Only once after an update. Your recordings stay as they are, and recording starts right after."
+
 #: src/components/pipeline/skip-reasons.ts:20
 msgid "Only one video part was recorded, so there was nothing to merge."
 msgstr "Only one video part was recorded, so there was nothing to merge."
@@ -12019,12 +12166,18 @@ msgstr "Only streams in at least one of these categories are recorded. Enter the
 msgid "Only supported for MP4/MOV/M4V"
 msgstr "Only supported for MP4/MOV/M4V"
 
+#: src/components/config/desktop/preference-lists.tsx:66
+msgid "Only while something records"
+msgstr "Only while something records"
+
 #: src/components/player/danmu-settings-panel.tsx:252
 msgctxt "danmu"
 msgid "Opacity"
 msgstr "Opacity"
 
+#: src/components/config/desktop/folder-card.tsx:117
 #: src/components/streamers/card/stream-actions-menu.tsx:70
+#: src/desktop/files-card.tsx:173
 #: src/routes/_authed/_dashboard/streamers/new.lazy.tsx:26
 msgid "Open"
 msgstr "Open"
@@ -12044,7 +12197,6 @@ msgid "Open channel"
 msgstr "Open channel"
 
 #: src/components/config/shared/desktop-path-input.tsx:65
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:180
 msgid "Open folder"
 msgstr "Open folder"
 
@@ -12063,10 +12215,6 @@ msgstr "Open in external player"
 #: src/components/sessions/recordings-tab.tsx:236
 msgid "Open in player"
 msgstr "Open in player"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:708
-msgid "Open local directories used for recordings, data, and logs."
-msgstr "Open local directories used for recordings, data, and logs."
 
 #: src/components/sessions/session-card.tsx:342
 #: src/components/shared/decorated-card.tsx:145
@@ -12090,6 +12238,10 @@ msgstr "Open quality options"
 msgid "Open recording"
 msgstr "Open recording"
 
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:50
+msgid "Open Rust-Srec on your computer to change how it starts, closes and records."
+msgstr "Open Rust-Srec on your computer to change how it starts, closes and records."
+
 #: src/components/streamers/card/streamer-problem.tsx:210
 msgid "Open settings"
 msgstr "Open settings"
@@ -12110,9 +12262,17 @@ msgstr "Open the authorization link and sign in with the Aliyun Drive app or web
 msgid "Open the Bigo settings"
 msgstr "Open the Bigo settings"
 
-#: src/desktop/starting-screen.tsx:8
-msgid "Opening the database…"
-msgstr "Opening the database…"
+#: src/components/config/desktop/preference-lists.tsx:160
+msgid "Open the data folder"
+msgstr "Open the data folder"
+
+#: src/components/config/desktop/preference-lists.tsx:168
+msgid "Open the logs folder"
+msgstr "Open the logs folder"
+
+#: src/components/config/desktop/window-card.tsx:54
+msgid "Open the window"
+msgstr "Open the window"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:68
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:192
@@ -12478,6 +12638,10 @@ msgstr "Part + chat ready"
 msgid "Part Concurrency"
 msgstr "Part Concurrency"
 
+#: src/desktop/recorder-stopped.tsx:45
+msgid "Part of the app stopped."
+msgstr "Part of the app stopped."
+
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:508
 msgid "Part size (-bs, default 10240)."
 msgstr "Part size (-bs, default 10240)."
@@ -12551,11 +12715,11 @@ msgstr "Password required"
 msgid "password saved"
 msgstr "password saved"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:324
+#: src/hooks/use-desktop-settings.ts:170
 msgid "Password sign-in enabled. Please sign in to continue."
 msgstr "Password sign-in enabled. Please sign in to continue."
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:335
+#: src/hooks/use-desktop-settings.ts:179
 msgid "Password sign-in is on, but this session could not be signed out."
 msgstr "Password sign-in is on, but this session could not be signed out."
 
@@ -12588,6 +12752,10 @@ msgstr "Paste a channel link. Everything else can wait."
 #: src/components/config/license/license-panel.tsx:472
 msgid "Paste a license token below to activate licensed server features."
 msgstr "Paste a license token below to activate licensed server features."
+
+#: src/desktop/first-run.tsx:388
+msgid "Paste a streamer’s link"
+msgstr "Paste a streamer’s link"
 
 #: src/components/downloads/quick-download-bar.tsx:399
 msgid "Paste an FLV or HLS (M3U8) stream URL and press Enter..."
@@ -13175,10 +13343,6 @@ msgstr "Presets"
 msgid "Press Enter to add recipient"
 msgstr "Press Enter to add recipient"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:649
-msgid "Prevent system sleep while recording"
-msgstr "Prevent system sleep while recording"
-
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:334
 msgid "Preview failed"
 msgstr "Preview failed"
@@ -13216,6 +13380,10 @@ msgstr "Preview with last stream"
 msgctxt "pagination"
 msgid "Previous"
 msgstr "Previous"
+
+#: src/desktop/find-bar.tsx:195
+msgid "Previous match"
+msgstr "Previous match"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:100
 msgid "Previous step's outputs"
@@ -13504,6 +13672,12 @@ msgctxt "log-preset"
 msgid "Quiet"
 msgstr "Quiet"
 
+#: src/components/config/desktop/window-card.tsx:76
+#: src/desktop/close-choice-dialog.tsx:133
+#: src/desktop/start-failed.tsx:108
+msgid "Quit"
+msgstr "Quit"
+
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:198
 msgid "RAM utilization"
 msgstr "RAM utilization"
@@ -13545,10 +13719,6 @@ msgstr "rclone default: 8"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:161
 msgid "rclone defaults"
 msgstr "rclone defaults"
-
-#: src/components/config/desktop/external-tools-card.tsx:112
-msgid "Re-check"
-msgstr "Re-check"
 
 #: src/components/pipeline/presets/processors/video-encoding-fields.tsx:254
 #: src/components/pipeline/presets/processors/video-encoding-fields.tsx:255
@@ -13617,6 +13787,7 @@ msgstr "Read-only recovery"
 msgid "Read-only recovery window"
 msgstr "Read-only recovery window"
 
+#: src/components/config/desktop/preference-lists.tsx:241
 #: src/components/config/engines/engines-panel.tsx:106
 #: src/hooks/use-web-push-subscription.ts:163
 msgid "Ready"
@@ -13732,6 +13903,14 @@ msgstr "Record at least one of video and audio"
 msgid "Record chat"
 msgstr "Record chat"
 
+#: src/components/config/desktop/server-card.tsx:72
+msgid "Record on a server"
+msgstr "Record on a server"
+
+#: src/components/config/desktop/server-card.tsx:94
+msgid "Record on this computer"
+msgstr "Record on this computer"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:755
 msgid "Record Separate Audio"
 msgstr "Record Separate Audio"
@@ -13756,10 +13935,19 @@ msgstr "Record Video"
 msgid "Recorded"
 msgstr "Recorded"
 
+#: src/components/config/desktop/recorder-card.tsx:18
+msgid "Recorder"
+msgstr "Recorder"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:71
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:68
 #: src/components/notifications/forms/telegram-preview.tsx:177
 #: src/components/streamers/config/streamer-recording-fields.tsx:49
+msgid "Recording"
+msgstr "Recording"
+
+#: src/desktop/first-run.tsx:494
+msgctxt "a streamer right now"
 msgid "Recording"
 msgstr "Recording"
 
@@ -13876,10 +14064,6 @@ msgstr "Recording pairing (same segment)"
 msgid "Recording Preview"
 msgstr "Recording Preview"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:636
-msgid "Recording Protection"
-msgstr "Recording Protection"
-
 #: src/lib/notification-event-types.ts:109
 msgid "Recording rejected"
 msgstr "Recording rejected"
@@ -13926,7 +14110,12 @@ msgstr "Recording topic ID"
 msgid "Recording uses temporary chunks"
 msgstr "Recording uses temporary chunks"
 
+#: src/desktop/first-run.tsx:246
+msgid "Recording works without it. Conversion and thumbnails need it."
+msgstr "Recording works without it. Conversion and thumbnails need it."
+
 #: src/components/streamers/detail/streamer-header.tsx:29
+#: src/desktop/files-card.tsx:88
 #: src/lib/app-sections.ts:24
 #: src/lib/app-sections.ts:27
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
@@ -13949,9 +14138,13 @@ msgstr "Recordings are written to temporary chunks and combined into final files
 msgid "Recordings cleanup"
 msgstr "Recordings cleanup"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:719
-msgid "Recordings Folder"
-msgstr "Recordings Folder"
+#: src/components/config/desktop/folder-card.tsx:57
+msgid "Recordings folder"
+msgstr "Recordings folder"
+
+#: src/components/config/desktop/folder-card.tsx:107
+msgid "Recordings go to {folder}"
+msgstr "Recordings go to {folder}"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:85
 msgid "Records the broadcaster's own stream from BIGO's app servers, in its original quality (HEVC or H.264), without an account. The website's stream is recorded instead when this fails, for rooms with several hosts, and when a stream password is set (the platform's default applies to every streamer)."
@@ -14068,13 +14261,13 @@ msgstr "Reload Player"
 msgid "Remember for automatic re-login"
 msgstr "Remember for automatic re-login"
 
+#: src/components/config/desktop/version.tsx:177
+msgid "Remind me again"
+msgstr "Remind me again"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:402
 msgid "Remote destination root (optional)"
 msgstr "Remote destination root (optional)"
-
-#: src/components/config/desktop/backend-security-card.tsx:365
-msgid "Remote rust-srec server"
-msgstr "Remote rust-srec server"
 
 #: src/components/config/engines/forms/setting-fields.tsx:1013
 #: src/components/config/license/license-panel.tsx:853
@@ -14278,10 +14471,6 @@ msgstr "Render scrolling chat directly onto each video part"
 msgid "renewal due"
 msgstr "renewal due"
 
-#: src/components/config/desktop/updates-card.tsx:196
-msgid "Renewal required"
-msgstr "Renewal required"
-
 #: src/components/config/license/license-panel.tsx:684
 msgid "Renewal required for newer builds"
 msgstr "Renewal required for newer builds"
@@ -14392,14 +14581,6 @@ msgstr "Requests for this account go through {routeLabel}."
 msgid "Requests for this account use the system proxy."
 msgstr "Requests for this account use the system proxy."
 
-#: src/components/config/desktop/backend-security-card.tsx:409
-msgid "Require entering your username and password to open the local desktop app instead of signing in automatically."
-msgstr "Require entering your username and password to open the local desktop app instead of signing in automatically."
-
-#: src/components/config/desktop/backend-security-card.tsx:407
-msgid "Require password sign-in"
-msgstr "Require password sign-in"
-
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:203
 msgid "Require Subtitles"
 msgstr "Require Subtitles"
@@ -14487,7 +14668,7 @@ msgstr "Resources"
 msgid "Restart listener"
 msgstr "Restart listener"
 
-#: src/components/config/desktop/backend-security-card.tsx:395
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:183
 msgid "Restart now"
 msgstr "Restart now"
 
@@ -14502,6 +14683,14 @@ msgstr "Restart rust-srec after saving for the new timeouts to take effect."
 #: src/components/downloads/retry-download-dialog.tsx:202
 msgid "Restart the download or replace an expired stream URL and custom headers."
 msgstr "Restart the download or replace an expired stream URL and custom headers."
+
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:170
+msgid "Restart to finish the change"
+msgstr "Restart to finish the change"
+
+#: src/desktop/closing-overlay.tsx:65
+msgid "Restarting Rust-Srec"
+msgstr "Restarting Rust-Srec"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:978
 msgctxt "cloud-backup"
@@ -14588,7 +14777,6 @@ msgctxt "theme-tagline"
 msgid "Retro · Warm groove"
 msgstr "Retro · Warm groove"
 
-#: src/components/config/desktop/external-tools-card.tsx:155
 #: src/components/downloads/download-card.tsx:285
 #: src/components/downloads/download-card.tsx:538
 #: src/components/downloads/retry-download-dialog.tsx:390
@@ -14596,7 +14784,7 @@ msgstr "Retro · Warm groove"
 #: src/components/player/player-card.tsx:618
 #: src/components/sessions/danmu-stats-panel.tsx:581
 #: src/components/shared/query-error.tsx:39
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:534
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:91
 msgid "Retry"
 msgstr "Retry"
 
@@ -14737,10 +14925,7 @@ msgstr "Run command"
 msgid "Run post-processing steps on files you choose."
 msgstr "Run post-processing steps on files you choose."
 
-#: src/components/config/desktop/backend-security-card.tsx:352
-msgid "Run the embedded Rust-Srec backend locally on this computer."
-msgstr "Run the embedded Rust-Srec backend locally on this computer."
-
+#: src/components/config/desktop/recorder-card.tsx:21
 #: src/components/pipeline/status-config.ts:177
 msgid "Running"
 msgstr "Running"
@@ -14811,6 +14996,26 @@ msgstr "Rust regex syntax supported."
 msgid "Rust-Srec"
 msgstr "Rust-Srec"
 
+#: src/components/config/desktop/version.tsx:160
+msgid "Rust-Srec {version} is available"
+msgstr "Rust-Srec {version} is available"
+
+#: src/desktop/first-run.tsx:330
+msgid "Rust-Srec cannot record from this site."
+msgstr "Rust-Srec cannot record from this site."
+
+#: src/desktop/start-failed.tsx:40
+msgid "Rust-Srec cannot use its files."
+msgstr "Rust-Srec cannot use its files."
+
+#: src/desktop/closing-overlay.tsx:81
+msgid "Rust-Srec closes by itself as soon as they are saved."
+msgstr "Rust-Srec closes by itself as soon as they are saved."
+
+#: src/desktop/start-failed.tsx:73
+msgid "Rust-Srec keeps a log from the moment it starts. Make sure that its log folder can be written to, then try again."
+msgstr "Rust-Srec keeps a log from the moment it starts. Make sure that its log folder can be written to, then try again."
+
 #: src/components/streamers/card/danmu-outage-badge.tsx:21
 msgid "rust-srec keeps trying to reconnect. Chat sent while it is disconnected is missing from the recording."
 msgstr "rust-srec keeps trying to reconnect. Chat sent while it is disconnected is missing from the recording."
@@ -14818,6 +15023,10 @@ msgstr "rust-srec keeps trying to reconnect. Chat sent while it is disconnected 
 #: src/components/shared/bigo-notifications.tsx:293
 msgid "rust-srec keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
 msgstr "rust-srec keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
+
+#: src/desktop/start-failed.tsx:22
+msgid "Rust-Srec needs a little space for its database before it can start. Free about 1 GB, then try again."
+msgstr "Rust-Srec needs a little space for its database before it can start. Free about 1 GB, then try again."
 
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:58
 msgid "rust-srec now checks what each step can work with. Nothing has changed in how your setups run; fixing an item may start new work."
@@ -14827,14 +15036,46 @@ msgstr "rust-srec now checks what each step can work with. Nothing has changed i
 msgid "RUST-SREC PRO VIEWER"
 msgstr "RUST-SREC PRO VIEWER"
 
+#: src/desktop/close-choice-dialog.tsx:91
+msgid "Rust-Srec remembers your choice. You can change it in the settings."
+msgstr "Rust-Srec remembers your choice. You can change it in the settings."
+
+#: src/desktop/recorder-stopped.tsx:62
+msgid "Rust-Srec restarted it three times, but it stopped again each time."
+msgstr "Rust-Srec restarted it three times, but it stopped again each time."
+
+#: src/desktop/recorder-stopped.tsx:57
+msgid "Rust-Srec restarted it three times, but it stopped again each time. What it recorded before {time} is on your disk."
+msgstr "Rust-Srec restarted it three times, but it stopped again each time. What it recorded before {time} is on your disk."
+
+#: src/desktop/recorder-stopped.tsx:52
+msgid "Rust-Srec restarted it three times, but it stopped again each time. Your server goes on recording."
+msgstr "Rust-Srec restarted it three times, but it stopped again each time. Your server goes on recording."
+
+#: src/desktop/closing-overlay.tsx:77
+msgid "Rust-Srec starts again by itself as soon as they are saved."
+msgstr "Rust-Srec starts again by itself as soon as they are saved."
+
+#: src/desktop/close-choice-dialog.tsx:120
+msgid "Rust-Srec stays in the menu bar"
+msgstr "Rust-Srec stays in the menu bar"
+
+#: src/desktop/close-choice-dialog.tsx:122
+msgid "Rust-Srec stays in the tray"
+msgstr "Rust-Srec stays in the tray"
+
+#: src/desktop/close-choice-dialog.tsx:118
+msgid "Rust-Srec stays minimized"
+msgstr "Rust-Srec stays minimized"
+
 #. placeholder {0}: info.latestVersion
 #: src/desktop/desktop-update-listener.tsx:28
 msgid "Rust-Srec v{0} is available"
 msgstr "Rust-Srec v{0} is available"
 
-#: src/components/config/desktop/updates-card.tsx:185
-msgid "Rust-Srec v{latestVersion}"
-msgstr "Rust-Srec v{latestVersion}"
+#: src/desktop/first-run.tsx:121
+msgid "Rust-Srec waits for your streamers to go live and records them, even with the window closed."
+msgstr "Rust-Srec waits for your streamers to go live and records them, even with the window closed."
 
 #: src/components/filters/filter-types.ts:124
 msgctxt "Saturday initial"
@@ -14897,11 +15138,6 @@ msgctxt "cloud-backup"
 msgid "Save"
 msgstr "Save"
 
-#: src/components/config/desktop/backend-security-card.tsx:433
-#: src/components/config/desktop/backend-security-card.tsx:515
-msgid "Save & Restart"
-msgstr "Save & Restart"
-
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:342
 msgid "Save a JPG thumbnail image for each video"
 msgstr "Save a JPG thumbnail image for each video"
@@ -14909,6 +15145,10 @@ msgstr "Save a JPG thumbnail image for each video"
 #: src/components/credentials/profile-editor-dialog.tsx:419
 msgid "Save account"
 msgstr "Save account"
+
+#: src/components/config/desktop/server-form.tsx:174
+msgid "Save and restart"
+msgstr "Save and restart"
 
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:90
 msgid "Save as action preset"
@@ -14993,6 +15233,10 @@ msgstr "Save this configuration to see what it inherits."
 msgid "Save this template or streamer before choosing its accounts."
 msgstr "Save this template or streamer before choosing its accounts."
 
+#: src/desktop/first-run.tsx:187
+msgid "Save to {folder}"
+msgstr "Save to {folder}"
+
 #: src/components/pipeline/workflows/step-config-dialog.tsx:880
 msgid "Save with incomplete delete checks?"
 msgstr "Save with incomplete delete checks?"
@@ -15004,6 +15248,10 @@ msgstr "Save Workflow"
 #: src/components/config/backup/cloud-backup-dialogs.tsx:172
 msgid "Save your one-time recovery key"
 msgstr "Save your one-time recovery key"
+
+#: src/desktop/closing-overlay.tsx:125
+msgid "Saved"
+msgstr "Saved"
 
 #. placeholder {0}: created.name
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:56
@@ -15066,8 +15314,13 @@ msgstr "Saved to {path}"
 msgid "Saved together with this configuration."
 msgstr "Saved together with this configuration."
 
+#: src/desktop/close-choice-dialog.tsx:139
+msgid "Saves and stops recording"
+msgstr "Saves and stops recording"
+
 #: src/components/filters/FilterDialog.tsx:293
 #: src/components/shared/save-fab.tsx:91
+#: src/desktop/closing-overlay.tsx:133
 msgid "Saving"
 msgstr "Saving"
 
@@ -15078,6 +15331,10 @@ msgstr "Saving changes here applies everywhere this workflow is used."
 #: src/components/pipeline/presets/editor/preset-hero.tsx:350
 msgid "Saving changes here applies to {usageSummary} referencing this preset."
 msgstr "Saving changes here applies to {usageSummary} referencing this preset."
+
+#: src/desktop/closing-overlay.tsx:63
+msgid "Saving your recordings"
+msgstr "Saving your recordings"
 
 #: src/components/config/settings-card.tsx:235
 #: src/components/logging/module-log-levels-card.tsx:1402
@@ -15539,6 +15796,10 @@ msgstr "Selected license file is empty"
 msgid "Selected stream"
 msgstr "Selected stream"
 
+#: src/components/config/desktop/server-form.tsx:97
+msgid "Server address"
+msgstr "Server address"
+
 #: src/components/filters/FilterCard.tsx:273
 #: src/components/filters/forms/TimezoneField.tsx:24
 msgid "Server local"
@@ -15564,7 +15825,6 @@ msgstr "Server proxy relays playback through this app's server with the source's
 msgid "Server registration"
 msgstr "Server registration"
 
-#: src/components/config/desktop/backend-security-card.tsx:446
 #: src/components/notifications/channel-card.tsx:121
 #: src/components/notifications/forms/gotify-form.tsx:36
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:265
@@ -15608,6 +15868,10 @@ msgstr "Set the upload step to stream start time too, so the link matches the up
 #: src/components/config/global/output-retention-fields.tsx:43
 msgid "Set to 0 to disable automatic output cleanup. Cleanup runs every 30 minutes and only includes ended recordings with no active or recently updated processing jobs."
 msgstr "Set to 0 to disable automatic output cleanup. Cleanup runs every 30 minutes and only includes ended recordings with no active or recently updated processing jobs."
+
+#: src/components/config/desktop/preference-lists.tsx:246
+msgid "Set up"
+msgstr "Set up"
 
 #: src/components/config/engines/engine-editor.tsx:201
 msgid "Set up a new download tool configuration"
@@ -15891,11 +16155,15 @@ msgstr "Skip after duration"
 msgid "Skip existing files (default)"
 msgstr "Skip existing files (default)"
 
+#: src/desktop/first-run.tsx:140
+msgid "Skip for now"
+msgstr "Skip for now"
+
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:78
 msgid "Skip Interactive Games"
 msgstr "Skip Interactive Games"
 
-#: src/components/config/desktop/updates-card.tsx:262
+#: src/components/config/desktop/version.tsx:179
 msgid "Skip this version"
 msgstr "Skip this version"
 
@@ -16042,6 +16310,10 @@ msgstr "Specific"
 msgid "Speed"
 msgstr "Speed"
 
+#: src/desktop/first-run.tsx:489
+msgid "Speedrun practice, any% route"
+msgstr "Speedrun practice, any% route"
+
 #: src/components/sessions/danmu-stats-panel.tsx:176
 msgid "Spent (balloons)"
 msgstr "Spent (balloons)"
@@ -16187,25 +16459,37 @@ msgstr "Start Download"
 msgid "Start from a recipe or build step by step below."
 msgstr "Start from a recipe or build step by step below."
 
+#: src/components/config/desktop/window-card.tsx:46
+msgid "Start in the menu bar"
+msgstr "Start in the menu bar"
+
+#: src/components/config/desktop/window-card.tsx:48
+msgid "Start in the tray"
+msgstr "Start in the tray"
+
+#: src/desktop/recorder-stopped.tsx:34
+msgid "Start it again"
+msgstr "Start it again"
+
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:208
 msgid "Start Job"
 msgstr "Start Job"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:579
-msgid "Start minimized to tray"
-msgstr "Start minimized to tray"
 
 #: src/components/not-found.tsx:28
 msgid "Start Over"
 msgstr "Start Over"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:581
-msgid "Start quietly in the system tray without opening the main window."
-msgstr "Start quietly in the system tray without opening the main window."
+#: src/desktop/first-run.tsx:395
+msgid "Start recording"
+msgstr "Start recording"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:613
 msgid "Start Time"
 msgstr "Start Time"
+
+#: src/desktop/first-run.tsx:288
+msgid "Start when I sign in"
+msgstr "Start when I sign in"
 
 #: src/components/pipeline/presets/processor-schemas.ts:233
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:444
@@ -16241,13 +16525,9 @@ msgstr "Started {0} download(s), {1} failed"
 msgid "Starting"
 msgstr "Starting"
 
-#: src/desktop/starting-screen.tsx:13
-msgid "Starting the recorder…"
-msgstr "Starting the recorder…"
-
-#: src/desktop/starting-screen.tsx:15
-msgid "Starting up…"
-msgstr "Starting up…"
+#: src/desktop/starting-screen.tsx:35
+msgid "Starting the recorder"
+msgstr "Starting the recorder"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:426
 msgid "Starts BIGO did not notify: {missed}"
@@ -16260,10 +16540,6 @@ msgstr "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 #: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:87
 msgid "Starts with the name of a drive as CloudDrive2 lists it, such as /115/Recordings. That drive must already be added in CloudDrive2."
 msgstr "Starts with the name of a drive as CloudDrive2 lists it, such as /115/Recordings. That drive must already be added in CloudDrive2."
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:551
-msgid "Startup & Window"
-msgstr "Startup & Window"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:497
 msgid "State Directory (Optional)"
@@ -16302,6 +16578,10 @@ msgctxt "unsaved-changes"
 msgid "Stay"
 msgstr "Stay"
 
+#: src/components/config/desktop/preference-lists.tsx:54
+msgid "Stay awake while recording"
+msgstr "Stay awake while recording"
+
 #: src/components/player/playback-presets.ts:8
 msgid "Stay closer to live. Network interruptions may cause more buffering."
 msgstr "Stay closer to live. Network interruptions may cause more buffering."
@@ -16309,6 +16589,10 @@ msgstr "Stay closer to live. Network interruptions may cause more buffering."
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:39
 msgid "Stem (Filename Match)"
 msgstr "Stem (Filename Match)"
+
+#: src/desktop/starting-screen.tsx:80
+msgid "Step {step} of {steps}"
+msgstr "Step {step} of {steps}"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:463
 msgid "Step Configuration"
@@ -16772,10 +17056,6 @@ msgstr "Switched default Aliyun Drive space"
 msgid "Switched default drive to {0}"
 msgstr "Switched default drive to {0}"
 
-#: src/components/config/desktop/backend-security-card.tsx:428
-msgid "Switching back to the built-in local backend requires restarting Rust-Srec."
-msgstr "Switching back to the built-in local backend requires restarting Rust-Srec."
-
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:158
 msgid "Switching modes clears the previous command or program and arguments."
 msgstr "Switching modes clears the previous command or program and arguments."
@@ -16898,6 +17178,14 @@ msgstr "Target server"
 msgid "TB"
 msgstr "TB"
 
+#: src/desktop/start-failed.tsx:112
+msgid "Technical details"
+msgstr "Technical details"
+
+#: src/components/config/desktop/preference-lists.tsx:104
+msgid "Tells you, but installs nothing by itself"
+msgstr "Tells you, but installs nothing by itself"
+
 #: src/components/config/shared/pipeline-scope-strip.tsx:264
 #: src/components/streamers/config/streamer-recording-fields.tsx:59
 #: src/components/streamers/detail/streamer-overview.tsx:282
@@ -16961,6 +17249,7 @@ msgstr "Templates"
 msgid "Temporarily Paused"
 msgstr "Temporarily Paused"
 
+#: src/components/config/desktop/server-form.tsx:128
 #: src/components/notifications/desktop-channel-dialog.tsx:228
 #: src/components/proxies/proxy-row.tsx:184
 #: src/components/proxies/proxy-test.tsx:163
@@ -16970,10 +17259,6 @@ msgstr "Test"
 #: src/components/proxies/proxies-panel.tsx:137
 msgid "Test “{name}”"
 msgstr "Test “{name}”"
-
-#: src/components/config/desktop/backend-security-card.tsx:495
-msgid "Test connection"
-msgstr "Test connection"
 
 #: src/components/notifications/channel-card.tsx:153
 msgid "Test Notification"
@@ -16994,6 +17279,13 @@ msgstr "Text Opacity (1–255)"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1141
 msgid "Text Width Estimation"
 msgstr "Text Width Estimation"
+
+#: src/components/config/desktop/folder-card.tsx:44
+#: src/desktop/first-run.tsx:152
+#: src/desktop/first-run.tsx:294
+#: src/desktop/start-failed.tsx:113
+msgid "That did not work."
+msgstr "That did not work."
 
 #: src/components/credentials/profile-editor-dialog.tsx:318
 msgid "The access token alone signs in; cookies are optional."
@@ -17023,6 +17315,10 @@ msgstr "The account the recording uses can no longer be used."
 msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
 msgstr "The address CloudDrive2 is reached at, with its port (19798 by default)."
 
+#: src/desktop/start-failed.tsx:81
+msgid "The app cannot reach its recorder."
+msgstr "The app cannot reach its recorder."
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:335
 msgid "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
 msgstr "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
@@ -17030,10 +17326,6 @@ msgstr "The BIGO account that receives live notifications. Recording never signs
 #: src/components/player/playback-state.ts:31
 msgid "The browser could not decode this stream. Choose another quality or format."
 msgstr "The browser could not decode this stream. Choose another quality or format."
-
-#: src/components/config/desktop/backend-security-card.tsx:384
-msgid "The built-in local backend is saved and takes effect after Rust-Srec restarts."
-msgstr "The built-in local backend is saved and takes effect after Rust-Srec restarts."
 
 #: src/components/streamers/card/streamer-problem.tsx:97
 msgid "The channel may have been deleted or banned, or the link is wrong."
@@ -17062,6 +17354,14 @@ msgstr "The configured account is blocked from accessing this room."
 #: src/components/streamers/card/lossless-cut-action.tsx:97
 msgid "The cut could not be completed."
 msgstr "The cut could not be completed."
+
+#: src/desktop/start-failed.tsx:50
+msgid "The database is damaged."
+msgstr "The database is damaged."
+
+#: src/desktop/start-failed.tsx:30
+msgid "The database is in use."
+msgstr "The database is in use."
 
 #: src/components/streamers/config/streamer-identity-fields.tsx:100
 msgid "The direct link to the channel or stream."
@@ -17116,6 +17416,10 @@ msgstr "The last checks failed. The next one runs <0/>."
 msgid "The last refresh failed"
 msgstr "The last refresh failed"
 
+#: src/desktop/start-failed.tsx:71
+msgid "The logs cannot be written."
+msgstr "The logs cannot be written."
+
 #: src/components/config/engines/forms/mesio-sections.tsx:803
 msgid "The manifest's own update period applies when longer."
 msgstr "The manifest's own update period applies when longer."
@@ -17152,17 +17456,21 @@ msgstr "The platform reported this streamer as missing. The channel may have bee
 msgid "The proxy rejected the login"
 msgstr "The proxy rejected the login"
 
-#: src/desktop/desktop-app.tsx:68
+#: src/desktop/start-failed.tsx:93
+msgid "The recorder could not start."
+msgstr "The recorder could not start."
+
+#: src/desktop/desktop-app.tsx:57
 msgid "The recorder ended unexpectedly and is starting again."
 msgstr "The recorder ended unexpectedly and is starting again."
+
+#: src/desktop/recorder-stopped.tsx:47
+msgid "The recorder stopped."
+msgstr "The recorder stopped."
 
 #: src/components/streamers/card/lossless-cut-action.tsx:94
 msgid "The recording ended before the cut completed."
 msgstr "The recording ended before the cut completed."
-
-#: src/components/config/desktop/backend-security-card.tsx:389
-msgid "The remote server is saved and takes effect after Rust-Srec restarts."
-msgstr "The remote server is saved and takes effect after Rust-Srec restarts."
 
 #: src/components/streamers/unrecordable-reason.ts:39
 msgid "The room is live, but no playable stream is accessible (such as a membership-only broadcast)."
@@ -17172,6 +17480,10 @@ msgstr "The room is live, but no playable stream is accessible (such as a member
 msgid "The saved login will be removed."
 msgstr "The saved login will be removed."
 
+#: src/components/config/desktop/preference-lists.tsx:55
+msgid "The screen can still turn off"
+msgstr "The screen can still turn off"
+
 #: src/components/proxies/proxy-test.tsx:38
 msgid "The secure connection to the site failed"
 msgstr "The secure connection to the site failed"
@@ -17180,9 +17492,17 @@ msgstr "The secure connection to the site failed"
 msgid "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 msgstr "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 
+#: src/components/config/desktop/server-form.tsx:86
+msgid "The server could not be saved."
+msgstr "The server could not be saved."
+
 #: src/components/pipeline/presets/processors/openlist-connection-card.tsx:157
 msgid "The server did not answer. Links are still signed with the saved token."
 msgstr "The server did not answer. Links are still signed with the saved token."
+
+#: src/components/config/desktop/server-form.tsx:80
+msgid "The server does not answer."
+msgstr "The server does not answer."
 
 #: src/components/player/playback-state.ts:42
 msgid "The server is already converting as many videos as it can at once. Stop another one, or retry in a moment."
@@ -17248,6 +17568,10 @@ msgstr "The token may be missing permissions that uploads need. If uploads fail,
 msgid "The underlying tool used for downloading."
 msgstr "The underlying tool used for downloading."
 
+#: src/desktop/start-failed.tsx:60
+msgid "The update did not finish."
+msgstr "The update did not finish."
+
 #: src/components/upload-status-indicator.tsx:512
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
@@ -17294,6 +17618,10 @@ msgstr "These steps need {missingToolsLabel}, which were not found on the server
 msgid "These steps will not run"
 msgstr "These steps will not run"
 
+#: src/desktop/start-failed.tsx:83
+msgid "They talk over a connection inside this computer, which a firewall or a security program may block. Allow Rust-Srec there, then try again."
+msgstr "They talk over a connection inside this computer, which a firewall or a security program may block. Allow Rust-Srec there, then try again."
+
 #: src/components/config/backup/cloud-backup-setup.tsx:509
 msgid "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 msgstr "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
@@ -17330,9 +17658,14 @@ msgstr "This action does not work on {kind} files."
 msgid "This action does not work on this kind of file."
 msgstr "This action does not work on this kind of file."
 
-#: src/components/config/desktop/backend-security-card.tsx:468
-msgid "This address uses http://, so your password and sign-in tokens are sent unencrypted."
-msgstr "This address uses http://, so your password and sign-in tokens are sent unencrypted."
+#: src/components/config/desktop/server-form.tsx:138
+msgid "This address uses http, so your password travels unencrypted."
+msgstr "This address uses http, so your password travels unencrypted."
+
+#: src/components/config/desktop/server-card.tsx:75
+#: src/desktop/first-run.tsx:417
+msgid "This app then shows and controls the server. Nothing records on this computer."
+msgstr "This app then shows and controls the server. Nothing records on this computer."
 
 #: src/components/streamers/unrecordable-reason.ts:43
 msgid "This broadcast cannot currently be recorded due to a platform restriction."
@@ -17349,6 +17682,10 @@ msgstr "This broadcast uses DRM protection and cannot be recorded."
 #: src/components/config/license/license-panel.tsx:486
 msgid "This build is newer than your update window. Renew your plan or use an earlier build covered by your license."
 msgstr "This build is newer than your update window. Renew your plan or use an earlier build covered by your license."
+
+#: src/components/config/desktop/recorder-card.tsx:25
+msgid "This computer"
+msgstr "This computer"
 
 #: src/components/config/shared/pipeline-stage-card.tsx:286
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:127
@@ -17384,9 +17721,22 @@ msgstr "This filter activates only during the window highlighted on the timeline
 msgid "This filter's settings could not be read."
 msgstr "This filter's settings could not be read."
 
+#: src/desktop/files-card.tsx:147
+msgid "This folder cannot be opened."
+msgstr "This folder cannot be opened."
+
+#: src/desktop/first-run.tsx:193
+#: src/hooks/use-desktop-settings.ts:240
+msgid "This folder cannot be used."
+msgstr "This folder cannot be used."
+
 #: src/components/pipeline/presets/editor/preset-hero.tsx:345
 msgid "This is a built-in preset. Duplicate it to create your own variant while keeping the default settings intact."
 msgstr "This is a built-in preset. Duplicate it to create your own variant while keeping the default settings intact."
+
+#: src/desktop/first-run.tsx:322
+msgid "This is not a link to a streamer."
+msgstr "This is not a link to a streamer."
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:316
 msgid "This is one step of a job, so the whole job restarts."
@@ -17465,7 +17815,7 @@ msgstr "This recording has no files yet."
 msgid "This recovery key is shown only once. You will not be able to view it again after closing this dialog."
 msgstr "This recovery key is shown only once. You will not be able to view it again after closing this dialog."
 
-#: src/components/config/desktop/updates-card.tsx:212
+#: src/components/config/desktop/version.tsx:142
 msgid "This release was published after your included update period. Renew before installing this update."
 msgstr "This release was published after your included update period. Renew before installing this update."
 
@@ -17538,6 +17888,10 @@ msgstr "This stream is already active"
 msgid "This stream is live but the global download limit is fully in use. Recording and chat collection will start automatically when a slot frees."
 msgstr "This stream is live but the global download limit is fully in use. Recording and chat collection will start automatically when a slot frees."
 
+#: src/desktop/first-run.tsx:402
+msgid "This streamer could not be added."
+msgstr "This streamer could not be added."
+
 #: src/components/streamers/card/use-streamer-status.tsx:58
 msgid "This streamer has no account with a valid login."
 msgstr "This streamer has no account with a valid login."
@@ -17550,7 +17904,7 @@ msgstr "This streamer is live, but the time, title or category does not match yo
 msgid "This streamer only uses disabled accounts."
 msgstr "This streamer only uses disabled accounts."
 
-#: src/desktop/closing-overlay.tsx:59
+#: src/desktop/closing-overlay.tsx:75
 msgid "This takes a moment."
 msgstr "This takes a moment."
 
@@ -17585,6 +17939,10 @@ msgstr "This video is HEVC (H.265), which your browser cannot play. The server c
 #: src/components/player/playback-state.ts:40
 msgid "This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg was built without an HEVC decoder."
 msgstr "This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg was built without an HEVC decoder."
+
+#: src/desktop/first-run.tsx:462
+msgid "this view is so calm"
+msgstr "this view is so calm"
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:231
 msgid "This will cancel all pending and running steps of this job."
@@ -17764,6 +18122,22 @@ msgstr "To Addresses"
 msgid "To stop using it right away, disable it instead."
 msgstr "To stop using it right away, disable it instead."
 
+#: src/components/config/desktop/window-card.tsx:90
+msgid "To the Dock"
+msgstr "To the Dock"
+
+#: src/components/config/desktop/window-card.tsx:24
+msgid "To the menu bar"
+msgstr "To the menu bar"
+
+#: src/components/config/desktop/window-card.tsx:92
+msgid "To the taskbar"
+msgstr "To the taskbar"
+
+#: src/components/config/desktop/window-card.tsx:26
+msgid "To the tray"
+msgstr "To the tray"
+
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:174
 msgid "Today"
 msgstr "Today"
@@ -17941,11 +18315,6 @@ msgstr "Transient error"
 msgid "Transient monitoring errors are being preserved until sustained download progress confirms the stream is healthy."
 msgstr "Transient monitoring errors are being preserved until sustained download progress confirms the stream is healthy."
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:192
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:504
-msgid "Tray, startup & window behavior"
-msgstr "Tray, startup & window behavior"
-
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:80
 msgid "Treat interactive game streams (互动玩法) as offline."
 msgstr "Treat interactive game streams (互动玩法) as offline."
@@ -18106,6 +18475,7 @@ msgid "Try adjusting your status filter or search query."
 msgstr "Try adjusting your status filter or search query."
 
 #: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:269
+#: src/desktop/start-failed.tsx:128
 msgid "Try again"
 msgstr "Try again"
 
@@ -18114,6 +18484,10 @@ msgstr "Try again"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:86
 msgid "Try Again"
 msgstr "Try Again"
+
+#: src/desktop/start-failed.tsx:95
+msgid "Try again. If it fails again, the logs and the details below say what went wrong."
+msgstr "Try again. If it fails again, the logs and the details below say what went wrong."
 
 #: src/components/player/player-card.tsx:640
 msgid "Try server proxy"
@@ -18179,22 +18553,13 @@ msgstr "Ultrafast Compression"
 msgid "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 msgstr "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:521
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:83
 msgid "Unable to communicate with the desktop shell."
 msgstr "Unable to communicate with the desktop shell."
 
-#: src/components/config/desktop/backend-security-card.tsx:261
-msgid "Unable to connect to the remote server."
-msgstr "Unable to connect to the remote server."
-
-#: src/components/config/desktop/external-tools-card.tsx:142
+#: src/components/config/desktop/preference-lists.tsx:192
 msgid "Unable to inspect local tool binaries."
 msgstr "Unable to inspect local tool binaries."
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:729
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:736
-msgid "Unavailable"
-msgstr "Unavailable"
 
 #: src/components/player/danmu-settings-panel.tsx:370
 msgid "Unblock {value}"
@@ -18343,25 +18708,17 @@ msgstr "Until"
 msgid "Untitled Stream"
 msgstr "Untitled Stream"
 
+#: src/components/config/desktop/version.tsx:69
+msgid "Update"
+msgstr "Update"
+
 #: src/components/sessions/timeline-tab.tsx:233
 msgid "UPDATE"
 msgstr "UPDATE"
 
-#: src/components/config/desktop/updates-card.tsx:188
-msgid "Update available"
-msgstr "Update available"
-
-#: src/components/config/desktop/updates-card.tsx:272
-msgid "Update notifications are skipped for v{skippedVersion}."
-msgstr "Update notifications are skipped for v{skippedVersion}."
-
 #: src/components/config/backup/cloud-backup-dialogs.tsx:419
 msgid "Update passphrase"
 msgstr "Update passphrase"
-
-#: src/components/config/desktop/external-tools-card.tsx:48
-msgid "Update recommended"
-msgstr "Update recommended"
 
 #: src/routes/_authed/change-password.lazy.tsx:168
 msgid "Update your password before continuing to your account."
@@ -18376,10 +18733,6 @@ msgstr "Updated"
 msgid "Updated recipe “{0}”"
 msgstr "Updated recipe “{0}”"
 
-#: src/components/config/desktop/updates-card.tsx:104
-msgid "Updates"
-msgstr "Updates"
-
 #: src/components/config/global/import-mode-radio-group.tsx:99
 msgid "Updates existing items and creates new ones. Nothing is deleted."
 msgstr "Updates existing items and creates new ones. Nothing is deleted."
@@ -18393,9 +18746,9 @@ msgstr "Updates expired"
 msgid "Updates included until"
 msgstr "Updates included until"
 
-#: src/desktop/starting-screen.tsx:10
-msgid "Updating the database…"
-msgstr "Updating the database…"
+#: src/desktop/starting-screen.tsx:50
+msgid "Updating your library"
+msgstr "Updating your library"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:334
 msgid "Updating your sync passphrase re-wraps your encryption key. Existing cloud backups remain decryptable and your recovery key does not change."
@@ -18615,6 +18968,10 @@ msgstr "Use <0>-movflags +faststart</0>"
 msgid "Use a language tag such as 'en' or 'pt-BR'"
 msgstr "Use a language tag such as 'en' or 'pt-BR'"
 
+#: src/components/config/desktop/recorder-card.tsx:34
+msgid "Use a server"
+msgstr "Use a server"
+
 #: src/components/proxies/proxy-editor-dialog.tsx:66
 msgid "Use an http, https, socks5 or socks5h address."
 msgstr "Use an http, https, socks5 or socks5h address."
@@ -18666,6 +19023,10 @@ msgstr "Use this"
 #: src/components/notifications/forms/email-form.tsx:181
 msgid "Use TLS"
 msgstr "Use TLS"
+
+#: src/desktop/first-run.tsx:414
+msgid "Use your server."
+msgstr "Use your server."
 
 #: src/components/credentials/account-usage.tsx:239
 msgid "used {when}"
@@ -18831,13 +19192,14 @@ msgstr "Verify Integrity"
 msgid "Verify Output"
 msgstr "Verify Output"
 
+#: src/components/config/desktop/version.tsx:84
 #: src/components/notifications/events/payload-preview.tsx:98
 msgid "Version"
 msgstr "Version"
 
-#: src/components/config/desktop/updates-card.tsx:260
-msgid "Version skipped"
-msgstr "Version skipped"
+#: src/components/config/desktop/version.tsx:108
+msgid "Version {version}"
+msgstr "Version {version}"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:649
 msgid "Versions"
@@ -19014,7 +19376,7 @@ msgstr "View job"
 msgid "View processing jobs"
 msgstr "View processing jobs"
 
-#: src/components/config/desktop/updates-card.tsx:244
+#: src/components/config/desktop/version.tsx:188
 #: src/desktop/desktop-update-listener.tsx:39
 msgid "View release"
 msgstr "View release"
@@ -19082,6 +19444,10 @@ msgstr "Waiting for connection..."
 msgid "Waiting for slot"
 msgstr "Waiting for slot"
 
+#: src/components/config/desktop/recorder-card.tsx:49
+msgid "Waiting for your streamers"
+msgstr "Waiting for your streamers"
+
 #: src/components/streamers/card/use-streamer-status.tsx:458
 msgid "Waiting since"
 msgstr "Waiting since"
@@ -19089,6 +19455,14 @@ msgstr "Waiting since"
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:364
 msgid "Waiting, running and finished jobs"
 msgstr "Waiting, running and finished jobs"
+
+#: src/desktop/first-run.tsx:297
+msgid "Waits quietly in the menu bar"
+msgstr "Waits quietly in the menu bar"
+
+#: src/desktop/first-run.tsx:299
+msgid "Waits quietly in the tray"
+msgstr "Waits quietly in the tray"
 
 #: src/lib/notification-event-types.ts:174
 msgid "Warning when the processing queue gets too long."
@@ -19217,6 +19591,19 @@ msgstr "When a part's chat is ready"
 msgid "When a recording has been waiting in the concurrency queue longer than this, rust-srec re-checks the streamer to refresh stream URLs and headers before starting. Below this threshold the URLs captured at the original live event are reused. Default 60 seconds. Set to 0 to refresh on every queue wait."
 msgstr "When a recording has been waiting in the concurrency queue longer than this, rust-srec re-checks the streamer to refresh stream URLs and headers before starting. Below this threshold the URLs captured at the original live event are reused. Default 60 seconds. Set to 0 to refresh on every queue wait."
 
+#: src/components/config/desktop/window-card.tsx:59
+#: src/desktop/close-choice-dialog.tsx:97
+msgid "When I close the window"
+msgstr "When I close the window"
+
+#: src/components/config/desktop/window-card.tsx:81
+msgid "When I minimize"
+msgstr "When I minimize"
+
+#: src/components/config/desktop/window-card.tsx:32
+msgid "When I sign in"
+msgstr "When I sign in"
+
 #: src/components/config/global/output-retention-fields.tsx:71
 #: src/components/config/global/output-retention-fields.tsx:74
 msgid "When outputs expire"
@@ -19338,6 +19725,10 @@ msgstr "Workflows"
 msgid "Workflows & notifications"
 msgstr "Workflows & notifications"
 
+#: src/components/config/desktop/server-form.tsx:148
+msgid "Works"
+msgstr "Works"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:433
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:466
 msgctxt "quality"
@@ -19374,10 +19765,6 @@ msgstr "You are running v{0}."
 msgid "You are running v{0}. This release was published after your included update period; renew before installing."
 msgstr "You are running v{0}. This release was published after your included update period; renew before installing."
 
-#: src/components/config/desktop/updates-card.tsx:158
-msgid "You are up to date"
-msgstr "You are up to date"
-
 #: src/components/pipeline/pipeline-outcome-bar.tsx:143
 msgid "You end up with"
 msgstr "You end up with"
@@ -19392,6 +19779,14 @@ msgstr "You have unsaved changes."
 msgid "You have unsaved changes. Leave without saving?"
 msgstr "You have unsaved changes. Leave without saving?"
 
+#: src/components/config/desktop/version.tsx:151
+msgid "You skipped it, so Rust-Srec does not remind you."
+msgstr "You skipped it, so Rust-Srec does not remind you."
+
+#: src/desktop/start-failed.tsx:42
+msgid "Your account may not read or write something in the data folder. Allow that, then try again."
+msgstr "Your account may not read or write something in the data folder. Allow that, then try again."
+
 #: src/components/pipeline/presets/editor/preset-hero.tsx:380
 msgid "Your changes to this configuration will be lost."
 msgstr "Your changes to this configuration will be lost."
@@ -19400,9 +19795,29 @@ msgstr "Your changes to this configuration will be lost."
 msgid "Your configuration is encrypted on this server before upload. Save the one-time recovery key shown next — if you lose both your sync passphrase and recovery key, cloud backups cannot be decrypted."
 msgstr "Your configuration is encrypted on this server before upload. Save the one-time recovery key shown next — if you lose both your sync passphrase and recovery key, cloud backups cannot be decrypted."
 
+#: src/desktop/start-failed.tsx:20
+msgid "Your disk is full."
+msgstr "Your disk is full."
+
+#: src/desktop/files-card.tsx:82
+msgid "Your files"
+msgstr "Your files"
+
+#: src/desktop/start-failed.tsx:62
+msgid "Your library could not be brought up to this version. Try again. If it fails again, copy the details and report the problem. Your recordings are not affected."
+msgstr "Your library could not be brought up to this version. Try again. If it fails again, copy the details and report the problem. Your recordings are not affected."
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:515
 msgid "Your plan"
 msgstr "Your plan"
+
+#: src/components/config/desktop/server-card.tsx:65
+msgid "Your server"
+msgstr "Your server"
+
+#: src/desktop/close-choice-dialog.tsx:81
+msgid "Your server goes on recording either way."
+msgstr "Your server goes on recording either way."
 
 #: src/components/config/backup/cloud-backup-panel.tsx:557
 msgid "Your subscription is no longer active. Existing cloud backups remain available to unlock, restore, or delete during the retention period, but creating new backups and changing backup settings are disabled."

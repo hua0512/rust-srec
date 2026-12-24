@@ -12,12 +12,38 @@ export type BootStage =
   | 'services'
   | 'api_server';
 
+/** Which update of the database is running, starting at 1. */
+export interface BootProgress {
+  step: number;
+  steps: number;
+}
+
+export type BootFailureKind =
+  | 'database_busy'
+  | 'permission_denied'
+  | 'storage_full'
+  | 'database_corrupt'
+  | 'migration_failed'
+  | 'logging_failed'
+  | 'service_failed'
+  | 'api_server_failed'
+  | 'unknown';
+
 export interface BootFailurePayload {
-  stage: string;
-  kind: string;
-  title: string;
-  message: string;
+  stage: BootStage;
+  kind: BootFailureKind;
+  /** The error as the backend reported it, in English. */
   details: string;
+}
+
+/** What is recorded of one streamer. */
+export interface ActiveRecording {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  /** In milliseconds. */
+  startedAt: number;
+  sizeBytes: number;
 }
 
 /** What a click on a notification or in the tray menu asks to see. */
@@ -28,16 +54,35 @@ export interface OpenTarget {
 
 /** What the backend process is doing. */
 export type BackendState =
-  | { phase: 'starting'; stage: BootStage | null }
+  | {
+      phase: 'starting';
+      stage: BootStage | null;
+      /** Set while an existing database is updated. */
+      progress: BootProgress | null;
+    }
   | { phase: 'ready' }
   /** It could not start. Trying again is up to the user. */
   | { phase: 'failed'; failure: BootFailurePayload }
   /** It ended by itself and is started again. */
   | { phase: 'restarting'; attempt: number }
   /** It kept ending by itself. Nothing records any more. */
-  | { phase: 'stopped'; since: number; details: string }
-  /** The app or the backend is being closed. */
-  | { phase: 'closing'; activeRecordings: number };
+  | {
+      phase: 'stopped';
+      since: number;
+      details: string;
+      /** What it recorded until then. */
+      recordings: ActiveRecording[];
+    }
+  /** The app or, to start again, only the backend is being closed. */
+  | {
+      phase: 'closing';
+      restarting: boolean;
+      recordings: ClosingRecording[];
+    };
+
+export interface ClosingRecording extends ActiveRecording {
+  saved: boolean;
+}
 
 /** What the page needs before it can load anything. */
 export interface DesktopInitialState {
@@ -47,6 +92,11 @@ export interface DesktopInitialState {
   remoteUrl: string | null;
   locale: string | null;
   notifications: unknown;
+  appVersion: string;
+  /** The version that ran before, when it was another one. */
+  previousVersion: string | null;
+  /** Whether the first-run page is done with. */
+  setupDone: boolean;
   backend: BackendState;
 }
 
@@ -55,7 +105,14 @@ export type HostCommand =
   | 'get_desktop_settings'
   | 'update_desktop_settings'
   | 'set_desktop_locale'
-  | 'set_autostart_enabled'
+  /** `{ start: LoginStart }`, answered with the one in effect. */
+  | 'set_login_start'
+  /** Creates the recordings folder and does not show the first-run page again. */
+  | 'finish_setup'
+  /** `{ path: string }`, answered with the new output folder setting. */
+  | 'set_recordings_folder'
+  /** `{ of: 'recordings' | 'app_data' }`, answered with `DiskUsage | null`. */
+  | 'disk_usage'
   | 'test_remote_backend_connection'
   | 'desktop_auto_login'
   | 'set_desktop_password'
@@ -80,6 +137,8 @@ export type ShellCommand =
   /** Asks first when something records, and starts the backend again. */
   | 'restart_desktop'
   | 'quit_desktop'
+  /** `{ keep: boolean | null }`, the answer to `close-requested`. */
+  | 'answer_close_request'
   | 'switch_to_local_backend'
   | 'test_desktop_notifications'
   /** Returns the waiting `OpenTarget`, if any, and forgets it. */
@@ -106,7 +165,15 @@ export type DesktopEvent =
   /** Progress of a file the page saves. */
   | 'file-save'
   /** An `OpenTarget` is waiting. */
-  | 'open-target';
+  | 'open-target'
+  /** `CloseRequest`: ask what the close button does from now on. */
+  | 'close-requested';
+
+export interface CloseRequest {
+  activeRecordings: number;
+  /** Without a tray, an app that is kept open minimizes its window. */
+  tray: boolean;
+}
 
 /** `window.rustSrecDesktop` */
 export interface DesktopBridge {

@@ -50,6 +50,11 @@ export class MainWindow {
     return this.#window?.isVisible() ?? false;
   }
 
+  /** Whether the page has drawn its first content. */
+  get ready(): boolean {
+    return this.#pageReady;
+  }
+
   /** The window to attach a dialog to, if the user can see it. */
   get visibleWindow(): BrowserWindow | undefined {
     return this.visible ? (this.#window ?? undefined) : undefined;
@@ -68,6 +73,14 @@ export class MainWindow {
     this.#showTimer = setTimeout(() => this.#show(), SHOW_LIMIT_MS);
   }
 
+  /** Puts a window that was not opened yet among the minimized ones. */
+  openMinimized(): void {
+    if (this.#window) return;
+    this.#window = this.#create();
+    this.#window.showInactive();
+    this.#window.minimize();
+  }
+
   minimize(): void {
     this.#window?.minimize();
   }
@@ -75,7 +88,14 @@ export class MainWindow {
   hide(): void {
     clearTimeout(this.#showTimer);
     this.#opening = false;
-    this.#window?.hide();
+    const window = this.#window;
+    if (process.platform === 'darwin' && window?.isFullScreen()) {
+      // Hidden in full screen, a window leaves its empty space behind.
+      window.once('leave-full-screen', () => window.hide());
+      window.setFullScreen(false);
+      return;
+    }
+    window?.hide();
   }
 
   toggle(): void {

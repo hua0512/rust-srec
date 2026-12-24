@@ -19,6 +19,11 @@ pub(crate) struct Args {
     #[arg(long, default_value_t = 0)]
     pub(crate) port: u16,
 
+    /// The user's videos folder, where a new installation keeps its recordings.
+    /// Without it they go into the data folder
+    #[arg(long)]
+    pub(crate) videos_dir: Option<PathBuf>,
+
     /// Program that sign-in to the computer should start. Without it, starting
     /// with the computer is not offered
     #[arg(long)]

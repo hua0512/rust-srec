@@ -7,10 +7,12 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tokio::sync::mpsc;
 
+use crate::autostart::LoginStart;
 use crate::desktop_notifications::DesktopNotificationConfig;
 use crate::desktop_settings::{self, DesktopSettings};
 use crate::host::{ExitAction, HostState};
 use crate::protocol::Request;
+use crate::storage::{self, DiskOf};
 use crate::{autostart, deep_link, desktop_media, desktop_notifications, tool_check, updates};
 
 /// Answer requests until the shell closes its end, then stop the process.
@@ -55,8 +57,18 @@ struct LocaleParams {
 }
 
 #[derive(Deserialize)]
-struct EnabledParams {
-    enabled: bool,
+struct LoginStartParams {
+    start: LoginStart,
+}
+
+#[derive(Deserialize)]
+struct CloseChoiceParams {
+    keep: bool,
+}
+
+#[derive(Deserialize)]
+struct DiskUsageParams {
+    of: DiskOf,
 }
 
 #[derive(Deserialize)]
@@ -133,9 +145,22 @@ async fn call(state: &HostState, method: &str, arguments: Value) -> Result<Value
                     .await?,
             )
         }
-        "set_autostart_enabled" => {
-            let EnabledParams { enabled } = params(arguments)?;
-            ok(autostart::set_enabled(state, enabled).await?)
+        "set_login_start" => {
+            let LoginStartParams { start } = params(arguments)?;
+            ok(autostart::set_login_start(state, start).await?)
+        }
+        "set_close_choice" => {
+            let CloseChoiceParams { keep } = params(arguments)?;
+            ok(desktop_settings::set_close_choice(state, keep).await?)
+        }
+        "finish_setup" => ok(desktop_settings::finish_setup(state).await?),
+        "set_recordings_folder" => {
+            let PathParams { path } = params(arguments)?;
+            ok(storage::set_recordings_folder(state, &path).await?)
+        }
+        "disk_usage" => {
+            let DiskUsageParams { of } = params(arguments)?;
+            ok(storage::disk_usage(state, of).await?)
         }
         "switch_to_local_backend" => ok(desktop_settings::switch_to_local_backend(state).await?),
         "test_remote_backend_connection" => {

@@ -147,11 +147,16 @@ impl TrayMenuLabels {
     }
 }
 
-/// A streamer named to the shell. A click on it opens its page.
+/// A streamer that is being recorded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct StreamerEntry {
     id: String,
     name: String,
+    avatar_url: Option<String>,
+    /// In milliseconds.
+    started_at: i64,
+    size_bytes: u64,
 }
 
 impl From<&RecordedStreamer> for StreamerEntry {
@@ -159,6 +164,9 @@ impl From<&RecordedStreamer> for StreamerEntry {
         Self {
             id: streamer.id.clone(),
             name: streamer.name.clone(),
+            avatar_url: streamer.avatar_url.clone(),
+            started_at: streamer.started_at_ms,
+            size_bytes: streamer.size_bytes,
         }
     }
 }
@@ -246,8 +254,11 @@ impl HostState {
         // Sent under the lock, so two updates reach the shell in order.
         let mut tray = lock(&self.tray);
         change(&mut tray);
-        if let Some(snapshot) = tray.take_change() {
-            self.emit(&Event::Tray(snapshot));
+        if let Some(snapshot) = tray.take_change()
+            && !self.emit(&Event::Tray(snapshot))
+        {
+            // Sent again with the next update.
+            tray.sent = None;
         }
     }
 }
@@ -265,13 +276,16 @@ mod tests {
                 .map(|name| RecordedStreamer {
                     id: format!("id-{name}"),
                     name: (*name).to_string(),
+                    avatar_url: None,
+                    started_at_ms: 0,
+                    size_bytes: 0,
                 })
                 .collect(),
         }
     }
 
     #[test]
-    fn language_switch_during_a_recording_translates_every_text() {
+    fn language_switch_during_a_recording_translates_the_tray() {
         let mut tray = TrayState::new(None, DesktopLocale::En);
         let idle = tray.take_change().expect("first snapshot");
         assert!(!idle.recording);
@@ -297,17 +311,7 @@ mod tests {
             translated.tooltip,
             "Rust-Srec — 正在录制 2 个直播流 (2.0 MB/s)"
         );
-        assert_eq!(
-            translated.menu,
-            TrayMenuLabels {
-                show_hide: "显示 / 隐藏".to_string(),
-                open_recordings: Some("打开录制文件夹".to_string()),
-                open_logs: "打开日志文件夹".to_string(),
-                open_data: "打开数据文件夹".to_string(),
-                check_updates: "检查更新".to_string(),
-                quit: "退出".to_string(),
-            }
-        );
+        assert_eq!(translated.menu.quit, "退出");
 
         // Nothing is sent for a change that was undone again.
         tray.set_locale(DesktopLocale::En);

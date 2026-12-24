@@ -1,9 +1,10 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 
 import electronPath from 'electron';
 import {
@@ -29,17 +30,28 @@ const ELECTRON = electronPath as unknown as string;
 export class Home {
   readonly path = fs.mkdtempSync(path.join(os.tmpdir(), 'rust-srec-app-'));
 
-  constructor() {
+  /** `settings` are the app's saved ones, `null` for its first start. */
+  constructor(
+    settings: Record<string, unknown> | null = { closeChoiceMade: true },
+  ) {
     onTestFinished(() =>
       fs.rmSync(this.path, { recursive: true, force: true, maxRetries: 5 }),
     );
-    for (const folder of ['data', 'config', 'cache']) {
+    for (const folder of ['data', 'config', 'cache', 'Videos']) {
       fs.mkdirSync(path.join(this.path, folder));
+    }
+    if (settings) {
+      fs.mkdirSync(this.dataDir);
+      fs.writeFileSync(this.settingsFile, JSON.stringify(settings));
     }
   }
 
   get dataDir(): string {
     return path.join(this.path, 'data/com.hua0512.rust-srec');
+  }
+
+  get settingsFile(): string {
+    return path.join(this.dataDir, 'desktop_settings.json');
   }
 
   get env(): Record<string, string> {
@@ -74,15 +86,21 @@ export interface RunningApp {
   exited: Promise<unknown>;
 }
 
-/** `env` is added to the user's environment. */
-export async function launch(
+export interface LaunchOptions {
+  args?: string[];
+  /** Added to the user's environment. */
+  env?: Record<string, string>;
+}
+
+/** Starts the app without waiting for a window. */
+export async function start(
   home: Home,
-  env: Record<string, string> = {},
-): Promise<RunningApp> {
+  { args = [], env = {} }: LaunchOptions = {},
+): Promise<Omit<RunningApp, 'page'>> {
   const electron = await _electron.launch({
     executablePath: ELECTRON,
     // Tests use X11 also where `WAYLAND_DISPLAY` is set.
-    args: ['--ozone-platform=x11', ROOT],
+    args: ['--ozone-platform=x11', ROOT, ...args],
     env: { ...home.env, ...env },
     chromiumSandbox: true,
   });
@@ -94,35 +112,64 @@ export async function launch(
     child.kill('SIGKILL');
     await exited;
   });
-  return { electron, page: await electron.firstWindow(), exited };
+  return { electron, exited };
 }
 
-/** Like `launch`, with a way to send events in the name of the backend. */
-export async function launchWithEvents(
+export async function launch(
   home: Home,
-  env: Record<string, string> = {},
-): Promise<RunningApp & { emit: (event: string, payload: unknown) => void }> {
+  options?: LaunchOptions,
+): Promise<RunningApp> {
+  const app = await start(home, options);
+  const page = await app.electron.firstWindow();
+  // Shorter than the limit of a test, whose message would not say what is
+  // missing.
+  page.setDefaultTimeout(60_000);
+  return { ...app, page };
+}
+
+export interface Relay {
+  /** Sends an event in the name of the backend. */
+  emit: (event: string, payload: unknown) => Promise<void>;
+  /** Answers every later call of `method` in the name of the backend. */
+  answer: (method: string, ok: unknown) => Promise<void>;
+}
+
+export async function launchWithRelay(
+  home: Home,
+  { args, env }: LaunchOptions = {},
+): Promise<RunningApp & Relay> {
   const socket = path.join(home.path, 'relay.sock');
   const app = await launch(home, {
-    ...env,
-    RUST_SREC_DESKTOP_HOST: path.join(import.meta.dirname, 'relay-host.mjs'),
-    RELAY_TARGET: HOST,
-    RELAY_SOCKET: socket,
+    args,
+    env: {
+      ...env,
+      RUST_SREC_DESKTOP_HOST: path.join(import.meta.dirname, 'relay-host.mjs'),
+      RELAY_TARGET: HOST,
+      RELAY_SOCKET: socket,
+    },
   });
   const relay = net.connect(socket);
   await once(relay, 'connect');
   onTestFinished(() => void relay.destroy());
+  const confirmations = createInterface({ input: relay });
+  const send = async (message: object) => {
+    const confirmed = once(confirmations, 'line');
+    relay.write(`${JSON.stringify(message)}\n`);
+    await confirmed;
+  };
   return {
     ...app,
-    emit: (event, payload) => {
-      relay.write(`${JSON.stringify({ event, payload })}\n`);
-    },
+    emit: (event, payload) => send({ event, payload }),
+    answer: (method, ok) => send({ answer: method, ok }),
   };
 }
 
 /** Starts the app while it already runs, as a click on a link does. */
-export async function launchAgain(home: Home, arg: string): Promise<unknown> {
-  const child = spawn(ELECTRON, ['--ozone-platform=x11', ROOT, arg], {
+export async function launchAgain(
+  home: Home,
+  ...args: string[]
+): Promise<unknown> {
+  const child = spawn(ELECTRON, ['--ozone-platform=x11', ROOT, ...args], {
     env: home.env,
     stdio: 'ignore',
   });
@@ -130,20 +177,12 @@ export async function launchAgain(home: Home, arg: string): Promise<unknown> {
   return code;
 }
 
-/** The process id of the backend, from Electron's list of its children. */
-export async function hostPid(electron: ElectronApplication): Promise<number> {
-  return await electron.evaluate(() => {
-    const handles = (
-      process as unknown as {
-        _getActiveHandles(): { spawnfile?: string; pid?: number }[];
-      }
-    )._getActiveHandles();
-    const host = handles.find((handle) =>
-      handle.spawnfile?.includes('rust-srec-desktop-host'),
-    );
-    if (!host?.pid) throw new Error('The backend is not running.');
-    return host.pid;
-  });
+/** The process id of the backend. */
+export function hostPid(electron: ElectronApplication): number {
+  const parent = String(electron.process().pid);
+  return Number(
+    execFileSync('pgrep', ['-P', parent, '-f', 'rust-srec-desktop-host']),
+  );
 }
 
 export function windowVisible(electron: ElectronApplication): Promise<boolean> {
@@ -159,4 +198,28 @@ export async function closeWindow(electron: ElectronApplication) {
     // Not within the call, because it may end the app.
     setImmediate(() => BrowserWindow.getAllWindows()[0]?.close());
   });
+}
+
+/** Answers every question of the app with the button of that number. */
+export async function answerDialogs(
+  electron: ElectronApplication,
+  response: number,
+) {
+  await electron.evaluate(({ dialog }, button) => {
+    const questions: string[] = [];
+    Object.assign(globalThis, { questions });
+    dialog.showMessageBox = async (...args: unknown[]) => {
+      questions.push((args.at(-1) as Electron.MessageBoxOptions).message);
+      return { response: button, checkboxChecked: false };
+    };
+  }, response);
+}
+
+/** The questions since the last call of `answerDialogs`. */
+export function questionsAsked(
+  electron: ElectronApplication,
+): Promise<string[]> {
+  return electron.evaluate(
+    () => (globalThis as unknown as { questions: string[] }).questions,
+  );
 }

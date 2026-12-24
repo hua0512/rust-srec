@@ -49,6 +49,7 @@ export function hostLaunch(port: number): HostLaunch {
     `--data-dir=${dataDir()}`,
     `--log-dir=${logDir()}`,
     `--port=${port}`,
+    `--videos-dir=${app.getPath('videos')}`,
   ];
   // Starting with the computer needs an installed app to start.
   if (app.isPackaged) args.push(`--app-path=${path.resolve(appProgram())}`);

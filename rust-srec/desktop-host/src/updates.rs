@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -431,7 +431,30 @@ pub(crate) async fn fetch_update_info(state: &HostState) -> Result<DesktopUpdate
         body.extend_from_slice(&chunk);
     }
 
-    parse_update_feed_response(&body, current_version, license_updates_until(state))
+    let info = parse_update_feed_response(&body, current_version, license_updates_until(state))?;
+    state.set_last_update_check(UpdateCheck::now(info.clone()));
+    Ok(info)
+}
+
+/// A successful update check.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct UpdateCheck {
+    /// In milliseconds.
+    checked_at: u64,
+    info: DesktopUpdateInfo,
+}
+
+impl UpdateCheck {
+    fn now(info: DesktopUpdateInfo) -> Self {
+        let since_epoch = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default();
+        Self {
+            checked_at: u64::try_from(since_epoch.as_millis()).unwrap_or(u64::MAX),
+            info,
+        }
+    }
 }
 
 /// The outcome of an update check that the page did not ask for.

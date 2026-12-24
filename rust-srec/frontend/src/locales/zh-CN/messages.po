@@ -426,10 +426,6 @@ msgstr "{0}小时{1}分"
 msgid "{activeCount, plural, one {# active download} other {# active downloads}}"
 msgstr "{activeCount, plural, other {# 路下载中}}"
 
-#: src/desktop/closing-overlay.tsx:53
-msgid "{activeRecordings, plural, one {# recording is saved before the recorder closes.} other {# recordings are saved before the recorder closes.}}"
-msgstr "{activeRecordings, plural, other {正在保存 # 个录制，完成后录制器才会关闭。}}"
-
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:897
 msgid "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 msgstr "{activeUploads, plural, other {# 个上传中}}"
@@ -505,6 +501,10 @@ msgstr "{count, plural, other {# 个参数}}"
 msgid "{count, plural, one {# partial file from interrupted jobs} other {# partial files from interrupted jobs}}"
 msgstr "{count, plural, other {中断的任务留下了 # 个残留文件}}"
 
+#: src/components/config/desktop/recorder-card.tsx:51
+msgid "{count, plural, one {# recording at {speed}} other {# recordings at {speed}}}"
+msgstr "{count, plural, other {# 个录制，{speed}}}"
+
 #: src/components/pipeline/review/review-setups-notice.tsx:51
 msgid "{count, plural, one {# setup has steps that never have anything to work with. Nothing has changed in how it runs.} other {# setups have steps that never have anything to work with. Nothing has changed in how they run.}}"
 msgstr "{count, plural, other {有 # 个设置中的步骤始终拿不到可处理的文件。它们的运行方式没有任何变化。}}"
@@ -534,6 +534,10 @@ msgstr "{count} 项已覆盖"
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:53
 msgid "{count} patterns"
 msgstr "{count} 条规则"
+
+#: src/components/config/desktop/folder-card.tsx:61
+msgid "{diskSize} disk"
+msgstr "磁盘 {diskSize}"
 
 #: src/components/config/platforms/tabs/platform-specific-tab.tsx:266
 msgid "{displayName} Configuration"
@@ -565,6 +569,14 @@ msgstr "{first} 等 {others} 个文件"
 msgid "{free} free"
 msgstr "剩余 {free}"
 
+#: src/desktop/first-run.tsx:197
+msgid "{free} free, about {hours} hours of 1080p"
+msgstr "可用 {free}，约可录制 {hours} 小时 1080p"
+
+#: src/components/config/desktop/server-card.tsx:154
+msgid "{host} does not answer"
+msgstr "{host} 没有响应"
+
 #: src/components/config/shared/pipeline-stage-column.tsx:327
 msgid "{inheritedFrom} — open to edit"
 msgstr "{inheritedFrom} — 点击前往编辑"
@@ -584,6 +596,10 @@ msgstr "{linesTotal, plural, other {# 行}}"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:364
 msgid "{maps} stream maps"
 msgstr "{maps} 个流映射"
+
+#: src/desktop/recorder-stopped.tsx:115
+msgid "{missedTime} missed"
+msgstr "错过 {missedTime}"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:803
 msgid "{monitoredStreamerCount, plural, one {Monitoring # streamer for live streams} other {Monitoring # streamers for live streams}}"
@@ -643,6 +659,14 @@ msgstr "{pending} 待处理 · {completed} 已完成"
 msgid "{pending} queued"
 msgstr "{pending} 个排队中"
 
+#: src/desktop/find-bar.tsx:185
+msgid "{position} of {count}"
+msgstr "{position} / {count}"
+
+#: src/desktop/starting-screen.tsx:87
+msgid "{previous} to {current}"
+msgstr "{previous} 更新到 {current}"
+
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1474
 msgid "{processing} processing · {pending} pending"
 msgstr "{processing} 处理中 · {pending} 待处理"
@@ -656,9 +680,17 @@ msgstr "{queued} 个任务排队中"
 msgid "{queuedCount} queued"
 msgstr "{queuedCount} 排队"
 
+#: src/components/config/desktop/folder-card.tsx:109
+msgid "{recordedSize} recorded in {folder}"
+msgstr "已录制 {recordedSize}，位于 {folder}"
+
 #: src/components/credentials/account-usage.tsx:231
 msgid "{recordings, plural, one {# live recording} other {# live recordings}}"
 msgstr "{recordings, plural, other {# 个录制进行中}}"
+
+#: src/desktop/close-choice-dialog.tsx:83
+msgid "{recordings, plural, one {# recording is running.} other {# recordings are running.}}"
+msgstr "{recordings, plural, other {有 # 个录制正在进行。}}"
 
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:99
 msgid "{retryableCount, plural, one {Retry # failed or cancelled job} other {Retry # failed or cancelled jobs}}"
@@ -696,6 +728,10 @@ msgstr "{sessions, plural, other {请等待使用它的 # 个进行中的录制�
 msgid "{site} already belongs to the account {label}. A site can belong to one account only."
 msgstr "{site} 已属于账号 {label}。一个网站只能属于一个账号。"
 
+#: src/desktop/recorder-stopped.tsx:137
+msgid "{size} kept"
+msgstr "已保留 {size}"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:414
 msgid "{subscribed} of {total}"
 msgstr "{subscribed} / {total}"
@@ -732,6 +768,10 @@ msgstr "{tags} 个标签"
 msgid "{tool} was not found on the server, so this step will fail."
 msgstr "服务器上找不到 {tool}，这个步骤会失败。"
 
+#: src/desktop/closing-overlay.tsx:87
+msgid "{total, plural, one {{saved} of # recording saved} other {{saved} of # recordings saved}}"
+msgstr "{total, plural, other {已保存 {saved} 个，共 # 个录制}}"
+
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:427
 msgid "{totalDownloads, plural, one {# download} other {# downloads}}"
 msgstr "{totalDownloads, plural, other {# 个下载}}"
@@ -760,6 +800,14 @@ msgstr "{usageCount, plural, other {# 个主播}}"
 #: src/components/health/storage-usage-card.tsx:149
 msgid "{used} of {total} used ({percent}%)"
 msgstr "已用 {used} / {total}（{percent}%）"
+
+#: src/components/config/desktop/preference-lists.tsx:221
+msgid "{version}, for engines that record with it"
+msgstr "{version}，供使用它的录制引擎调用"
+
+#: src/components/config/desktop/preference-lists.tsx:227
+msgid "{version}, used for conversion and thumbnails"
+msgstr "{version}，用于转换和生成缩略图"
 
 #: src/components/pipeline/preset-summary.ts:343
 msgid "{width}px wide"
@@ -1155,7 +1203,6 @@ msgid "Activate license?"
 msgstr "确认激活许可证？"
 
 #: src/components/config/appearance/language-settings-card.tsx:116
-#: src/components/config/desktop/backend-security-card.tsx:121
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:255
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:501
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:286
@@ -1764,9 +1811,13 @@ msgstr "有外部链接请求在当前实例上激活许可证。请仅在由你
 msgid "An external link requested replacing the license currently installed on this instance. Confirm only if you opened this link yourself."
 msgstr "有外部链接请求替换当前实例已安装的许可证。请仅在由你本人主动打开该链接时确认。"
 
-#: src/main.desktop.tsx:45
+#: src/main.desktop.tsx:41
 msgid "An unexpected error occurred"
 msgstr "发生意外错误"
+
+#: src/desktop/recorder-stopped.tsx:164
+msgid "and {more} more"
+msgstr "还有 {more} 个"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:72
 msgid "Android App"
@@ -1787,6 +1838,10 @@ msgstr "无需账号的批量检测单次最多检查 500 位主播。可选填�
 #: src/components/proxies/proxy-test.tsx:134
 msgid "Another address…"
 msgstr "其他地址…"
+
+#: src/desktop/start-failed.tsx:32
+msgid "Another copy of Rust-Srec or a database program has it open. Close it, then try again."
+msgstr "另一个 Rust-Srec 或数据库程序正在使用它。请关闭后重试。"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:246
 msgid "Another folder"
@@ -1855,6 +1910,10 @@ msgstr "API 令牌"
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:117
 msgid "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 msgstr "App CDN 示例：hw、tct、hs、ws。兼容旧的 -h5 后缀。"
+
+#: src/components/config/desktop/preference-lists.tsx:154
+msgid "App data and logs"
+msgstr "应用数据和日志"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:176
 msgid "App Device"
@@ -2022,9 +2081,13 @@ msgstr "亚洲"
 msgid "Asia route is not available yet"
 msgstr "亚洲线路暂未开放"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:669
-msgid "Ask for confirmation before quitting when recordings are currently in progress."
-msgstr "当前有正在进行的录制时，退出前弹出确认提示。"
+#: src/components/config/desktop/preference-lists.tsx:65
+msgid "Ask before quitting"
+msgstr "退出前询问"
+
+#: src/components/config/desktop/preference-lists.tsx:76
+msgid "Ask for the password"
+msgstr "要求输入密码"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:46
 msgid "ASS Burn-in (AMF H.264)"
@@ -2295,14 +2358,6 @@ msgstr "自动登录失败"
 msgid "Automatically generate a thumbnail for the first segment of each recording."
 msgstr "自动为每场录播的第一段生成封面图。"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:565
-msgid "Automatically start Rust-Srec when you sign in to your computer."
-msgstr "登录电脑时自动启动 Rust-Srec。"
-
-#: src/components/config/desktop/external-tools-card.tsx:38
-msgid "Available"
-msgstr "可用"
-
 #: src/components/pipeline/presets/processors/video-encoding-fields.tsx:71
 msgctxt "encoder"
 msgid "Available"
@@ -2336,6 +2391,7 @@ msgstr "等待首次检查"
 #: src/components/config/settings-card.tsx:208
 #: src/components/config/settings-card.tsx:220
 #: src/components/streamers/detail/streamer-header.tsx:61
+#: src/desktop/first-run.tsx:437
 msgid "Back"
 msgstr "返回"
 
@@ -2398,14 +2454,6 @@ msgstr "立即备份"
 #: src/components/pipeline/presets/default-presets-i18n.ts:194
 msgid "Back Up to Cloud & Clean Up"
 msgstr "云端备份并清理本地"
-
-#: src/components/config/desktop/backend-security-card.tsx:330
-msgid "Backend & Security"
-msgstr "后端与安全"
-
-#: src/components/config/desktop/backend-security-card.tsx:344
-msgid "Backend mode"
-msgstr "后端模式"
 
 #: src/components/sidebar/footer.tsx:41
 msgid "Backend: {backendLabel}"
@@ -2577,6 +2625,10 @@ msgstr "BDUSS + STOKEN"
 #: src/components/notifications/forms/webhook-form.tsx:187
 msgid "Bearer Token"
 msgstr "Bearer Token"
+
+#: src/desktop/start-failed.tsx:52
+msgid "Before you change anything, copy the data folder to a safe place. Your recordings are separate files and are still there."
+msgstr "在做任何更改之前，请先把数据文件夹复制到安全的位置。录制文件是单独保存的，仍然完好。"
 
 #: src/components/player/playback-details.tsx:93
 msgid "Behind live edge"
@@ -2830,10 +2882,6 @@ msgstr "此日期前发布的版本永久有效"
 msgid "Built-in"
 msgstr "内置"
 
-#: src/components/config/desktop/backend-security-card.tsx:350
-msgid "Built-in local backend"
-msgstr "内置本地后端"
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:615
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1373
 msgid "Built-in native engine"
@@ -2882,6 +2930,7 @@ msgstr "字节"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:407
 #: src/components/config/backup/cloud-backup-dialogs.tsx:597
+#: src/components/config/desktop/server-card.tsx:98
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:168
 #: src/components/config/engines/engines-panel.tsx:310
 #: src/components/config/global/backup-restore-card.tsx:439
@@ -2917,6 +2966,7 @@ msgstr "字节"
 #: src/components/proxies/proxy-editor-dialog.tsx:358
 #: src/components/shared/confirm-dialog.tsx:54
 #: src/components/streamers/add-streamer-step.tsx:155
+#: src/desktop/close-choice-dialog.tsx:146
 #: src/desktop/desktop-license-deep-link-listener.tsx:297
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:522
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:250
@@ -3045,6 +3095,7 @@ msgid "CDN"
 msgstr "CDN"
 
 #: src/components/credentials/account-selection-section.tsx:522
+#: src/desktop/first-run.tsx:211
 msgid "Change"
 msgstr "更改"
 
@@ -3052,6 +3103,10 @@ msgstr "更改"
 msgctxt "streamer setup"
 msgid "Change"
 msgstr "修改"
+
+#: src/components/config/desktop/folder-card.tsx:128
+msgid "Change folder"
+msgstr "更改文件夹"
 
 #: src/components/sidebar/user-menu.tsx:129
 #: src/routes/_authed/change-password.lazy.tsx:163
@@ -3251,22 +3306,6 @@ msgstr "检查耗时"
 msgid "Check failed"
 msgstr "检测失败"
 
-#: src/components/config/desktop/updates-card.tsx:105
-msgid "Check for new Rust-Srec desktop app releases."
-msgstr "检查 Rust-Srec 桌面应用的新版本发布。"
-
-#: src/components/config/desktop/updates-card.tsx:120
-msgid "Check for newer desktop releases automatically when Rust-Srec starts."
-msgstr "在 Rust-Srec 启动时自动检查桌面端新版本。"
-
-#: src/components/config/desktop/updates-card.tsx:149
-msgid "Check for updates"
-msgstr "检查更新"
-
-#: src/components/config/desktop/updates-card.tsx:118
-msgid "Check for updates automatically"
-msgstr "启动时自动检查更新"
-
 #: src/components/streamers/detail/status-check-history.tsx:88
 msgid "Check history"
 msgstr "检查历史"
@@ -3279,6 +3318,7 @@ msgstr "转换后检查文件是否存在"
 msgid "Check multiple offline streamers in one request to reduce polling. A stream start can be noticed up to a quarter of the check interval later."
 msgstr "单次请求同时检测多位未开播主播以减少轮询请求。开播最多可能晚四分之一个检查间隔才被发现。"
 
+#: src/components/config/desktop/version.tsx:60
 #: src/components/streamers/card/streamer-problem.tsx:165
 msgid "Check now"
 msgstr "立即检查"
@@ -3295,10 +3335,6 @@ msgstr "检查能否访问"
 msgid "Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 msgstr "请确认通知账号没有同时登录 BIGO App，并且其 BIGO 设置中已打开开播通知。"
 
-#: src/components/config/desktop/external-tools-card.tsx:91
-msgid "Check the status and versions of local recording and media tools."
-msgstr "检查本地录制和媒体处理工具的状态与版本。"
-
 #: src/components/streamers/config/streamer-recording-fields.tsx:136
 msgid "Check this streamer and record when it goes live."
 msgstr "检查该主播，并在开播时自动录制。"
@@ -3314,6 +3350,10 @@ msgstr "没有可用账号时以未登录状态检测"
 #: src/components/credentials/account-usage.tsx:180
 msgid "checked {when}"
 msgstr "{when}检查"
+
+#: src/components/config/desktop/version.tsx:44
+msgid "Checked {when}"
+msgstr "{when}检查过"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:405
 msgid "Checkers"
@@ -3335,7 +3375,7 @@ msgstr "正在重新检查"
 msgid "Checking inherited steps…"
 msgstr "正在读取继承的步骤…"
 
-#: src/components/config/desktop/external-tools-card.tsx:126
+#: src/components/config/desktop/preference-lists.tsx:196
 msgid "Checking installed tools…"
 msgstr "正在检测已安装的工具…"
 
@@ -3429,10 +3469,6 @@ msgstr "选择录制完成后要做什么"
 msgid "Choose when this streamer should be recorded."
 msgstr "设置该主播在什么情况下会被录制。"
 
-#: src/components/config/desktop/backend-security-card.tsx:332
-msgid "Choose whether to run the built-in backend or connect to a remote Rust-Srec server."
-msgstr "选择运行内置本地后端，或连接到远程 Rust-Srec 服务器。"
-
 #: src/components/config/shared/network-settings-card.tsx:41
 msgid "Choose which accounts sign in to the platform."
 msgstr "选择用于登录平台的账号。"
@@ -3524,10 +3560,6 @@ msgstr "清空搜索"
 msgid "Clear selection"
 msgstr "清除选择"
 
-#: src/components/config/desktop/updates-card.tsx:284
-msgid "Clear skipped version"
-msgstr "清除已跳过版本"
-
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:502
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:520
 msgid "CLI default"
@@ -3561,6 +3593,10 @@ msgstr "用于流认证签名的客户端平台类型。不同平台使用不同
 msgid "Client Type (ctype)"
 msgstr "客户端类型 (ctype)"
 
+#: src/desktop/first-run.tsx:449
+msgid "clip it"
+msgstr "快切片"
+
 #: src/components/config/templates/template-card.tsx:156
 #: src/components/pipeline/presets/preset-card.tsx:114
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:259
@@ -3593,12 +3629,9 @@ msgstr "正在克隆..."
 #: src/components/proxies/delete-proxy-dialog.tsx:82
 #: src/components/ui/dialog.tsx:71
 #: src/components/ui/sheet.tsx:71
+#: src/desktop/find-bar.tsx:214
 msgid "Close"
 msgstr "关闭"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:597
-msgid "Close button hides to tray"
-msgstr "关闭窗口时隐藏到托盘"
 
 #: src/components/player/player-card.tsx:580
 msgid "Close playback details"
@@ -3607,6 +3640,10 @@ msgstr "关闭播放详情"
 #: src/components/downloads/quick-download-bar.tsx:536
 msgid "Close probe details"
 msgstr "关闭探测详情"
+
+#: src/desktop/close-choice-dialog.tsx:152
+msgid "Close window"
+msgstr "关闭窗口"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:660
 #: src/components/config/engines/forms/mesio-sections.tsx:677
@@ -3617,9 +3654,9 @@ msgstr "最接近目标带宽"
 msgid "Closest to bitrate"
 msgstr "最接近目标码率"
 
-#: src/desktop/closing-overlay.tsx:45
-msgid "Closing the recorder…"
-msgstr "正在关闭录制器…"
+#: src/desktop/closing-overlay.tsx:67
+msgid "Closing Rust-Srec"
+msgstr "正在关闭 Rust-Srec"
 
 #: src/components/pipeline/preset-summary.ts:249
 msgctxt "io chip"
@@ -3939,10 +3976,6 @@ msgstr "配置一个用于录制的下载工具。"
 msgid "Configure download engine parameters"
 msgstr "配置录制引擎参数"
 
-#: src/components/config/desktop/external-tools-card.tsx:117
-msgid "Configure engines"
-msgstr "配置引擎"
-
 #: src/components/config/engines/engine-editor.tsx:112
 msgid "Configure granular options for the selected engine."
 msgstr "配置所选引擎的详细选项。"
@@ -3986,10 +4019,6 @@ msgstr "配置接收通知的位置和方式。"
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:318
 msgid "Configured Events"
 msgstr "已配置的事件"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:667
-msgid "Confirm before quitting during recordings"
-msgstr "录制期间退出前确认"
 
 #: src/components/config/global/backup-restore-card.tsx:454
 msgid "Confirm Import"
@@ -4039,10 +4068,6 @@ msgstr "连接服务器"
 msgid "Connect an AI assistant (MCP)"
 msgstr "连接 AI 助手（MCP）"
 
-#: src/components/config/desktop/backend-security-card.tsx:367
-msgid "Connect the desktop app to an existing Rust-Srec server over HTTP or HTTPS."
-msgstr "通过 HTTP 或 HTTPS 将桌面应用连接到现有的 Rust-Srec 服务器。"
-
 #: src/components/config/engines/forms/mesio-sections.tsx:454
 msgid "Connect Timeout (ms)"
 msgstr "连接超时 (ms)"
@@ -4051,7 +4076,6 @@ msgstr "连接超时 (ms)"
 msgid "Connect to existing backups"
 msgstr "连接已有备份"
 
-#: src/components/config/desktop/backend-security-card.tsx:527
 #: src/components/connection-status-indicator.tsx:22
 #: src/components/logging/log-viewer.tsx:305
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:152
@@ -4063,6 +4087,10 @@ msgstr "已连接"
 msgctxt "bigo notifications"
 msgid "Connected"
 msgstr "已连接"
+
+#: src/components/config/desktop/server-card.tsx:158
+msgid "Connected to {host}"
+msgstr "已连接到 {host}"
 
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:97
 msgid "Connected to CloudDrive2"
@@ -4081,6 +4109,10 @@ msgctxt "bigo notifications"
 msgid "Connecting"
 msgstr "连接中"
 
+#: src/components/config/desktop/server-card.tsx:156
+msgid "Connecting to {host}"
+msgstr "正在连接 {host}"
+
 #: src/components/connection-status-indicator.tsx:27
 msgid "Connecting..."
 msgstr "连接中..."
@@ -4093,11 +4125,6 @@ msgstr "连接方式"
 #: src/components/connection-status-indicator.tsx:37
 msgid "Connection Error"
 msgstr "连接错误"
-
-#: src/components/config/desktop/backend-security-card.tsx:532
-#: src/components/config/desktop/backend-security-card.tsx:555
-msgid "Connection failed"
-msgstr "连接失败"
 
 #: src/components/streamers/card/stream-avatar-info.tsx:69
 msgid "Connection Instability"
@@ -4139,10 +4166,6 @@ msgstr "上下文"
 #: src/routes/_public/login.lazy.tsx:361
 msgid "Continue without password"
 msgstr "免密码继续进入"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:553
-msgid "Control how Rust-Srec launches and behaves in the system tray."
-msgstr "控制 Rust-Srec 的启动方式和系统托盘行为。"
 
 #: src/components/logging/module-log-levels-card.tsx:1086
 #: src/components/logging/module-log-levels-card.tsx:1138
@@ -4225,6 +4248,7 @@ msgid "Cooling down"
 msgstr "冷却中"
 
 #: src/components/logging/module-log-levels-card.tsx:1317
+#: src/desktop/start-failed.tsx:111
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:463
 msgid "Copied"
 msgstr "已复制"
@@ -4285,6 +4309,10 @@ msgstr "复制授权链接"
 #: src/components/pipeline/jobs/job-uploads-card.tsx:143
 msgid "Copy destination path"
 msgstr "复制目标路径"
+
+#: src/desktop/start-failed.tsx:110
+msgid "Copy details"
+msgstr "复制详情"
 
 #: src/components/pipeline/outputs/output-card.tsx:226
 msgid "Copy Directory"
@@ -4979,13 +5007,17 @@ msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "暗景"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:727
-msgid "Data Folder"
-msgstr "数据文件夹"
+#: src/components/config/desktop/preference-lists.tsx:163
+msgid "Data"
+msgstr "数据"
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:354
 msgid "Database"
 msgstr "数据库"
+
+#: src/desktop/files-card.tsx:104
+msgid "Database and logs"
+msgstr "数据库和日志"
 
 #: src/components/logging/module-log-levels-card.tsx:288
 msgid "Database queries"
@@ -5531,8 +5563,6 @@ msgstr "取消全选"
 
 #: src/components/layout/page-breadcrumb.tsx:84
 #: src/components/sidebar/settings-menu.tsx:154
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:191
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:503
 msgid "Desktop"
 msgstr "桌面"
 
@@ -5544,10 +5574,6 @@ msgstr "桌面通知"
 #: src/components/notifications/desktop-channel-dialog.tsx:115
 msgid "Desktop notifications are shown by the operating system even when the app is minimized."
 msgstr "即使应用已最小化，操作系统仍会显示桌面通知。"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:202
-msgid "Desktop preferences are only available in the Rust-Srec desktop app. Open Rust-Srec on your computer to configure tray, autostart, sleep protection, and local folder shortcuts."
-msgstr "桌面偏好设置仅在 Rust-Srec 桌面应用中可用。请在电脑上打开桌面应用以配置系统托盘、开机自启、防休眠和本地文件夹快捷入口。"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:359
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:229
@@ -5866,6 +5892,10 @@ msgstr "显示边界 {displayAreaPct}%"
 msgid "Do not process chat files"
 msgstr "不处理弹幕文件"
 
+#: src/components/config/desktop/window-card.tsx:40
+msgid "Do nothing"
+msgstr "不启动"
+
 #: src/components/config/shared/pipeline-stage-column.tsx:417
 msgid "Does not fit this stage — drop to move anyway"
 msgstr "不适合此阶段——松开仍会移动"
@@ -5879,6 +5909,10 @@ msgstr "不适合这个阶段。"
 #: src/components/config/backup/cloud-backup-setup.tsx:726
 msgid "Does not match"
 msgstr "两次输入不一致"
+
+#: src/components/config/desktop/server-form.tsx:152
+msgid "Does not work"
+msgstr "无法使用"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:35
 msgid "Dolby Vision (30000)"
@@ -5928,6 +5962,7 @@ msgstr "斗鱼标清或低清画质值"
 msgid "Douyu UHD rate"
 msgstr "斗鱼超清画质值"
 
+#: src/components/config/desktop/version.tsx:188
 #: src/components/config/engines/forms/mesio-sections.tsx:163
 #: src/components/sessions/recordings-tab.tsx:207
 #: src/components/streamers/progress-indicator.tsx:84
@@ -5995,10 +6030,6 @@ msgstr "下载失败：{0}"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:355
 msgid "Download Manager"
 msgstr "下载管理"
-
-#: src/components/config/desktop/updates-card.tsx:246
-msgid "Download release"
-msgstr "下载新版本"
 
 #: src/components/downloads/retry-download-dialog.tsx:145
 msgid "Download restarted"
@@ -6303,6 +6334,10 @@ msgstr "每个输入框按顺序对应一个参数。空参数、空格、引号
 msgid "Each key must be 32-character hex KID:KEY, *:KEY, or KEY"
 msgstr "每条密钥必须为 32 位十六进制格式的 KID:KEY、*:KEY 或 KEY"
 
+#: src/components/config/desktop/preference-lists.tsx:77
+msgid "Each time the app opens"
+msgstr "每次打开应用时"
+
 #: src/components/streamers/card/lossless-cut-action.tsx:25
 msgid "Earlier files are still being finalized, so the cut was not made. Recording continues."
 msgstr "之前的文件仍在收尾，本次未分段，录制仍在继续。"
@@ -6435,6 +6470,10 @@ msgstr "编码预设"
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:146
 msgid "Encoding Settings"
 msgstr "编码设置"
+
+#: src/desktop/first-run.tsx:457
+msgid "encore!"
+msgstr "再来一首！"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:269
 #: src/components/config/backup/cloud-backup-panel.tsx:366
@@ -6683,7 +6722,6 @@ msgctxt "license-source"
 msgid "Environment variable"
 msgstr "环境变量"
 
-#: src/components/config/desktop/external-tools-card.tsx:62
 #: src/components/notifications/events/payload-preview.tsx:34
 #: src/components/streamers/card/use-streamer-status.tsx:144
 msgid "Error"
@@ -6784,6 +6822,10 @@ msgstr "你的设置中每个步骤都有可处理的文件。"
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:241
 msgid "Every video, chat and cover file your recordings produced"
 msgstr "录播产生的视频、弹幕和封面文件"
+
+#: src/desktop/files-card.tsx:97
+msgid "Everything else"
+msgstr "其他内容"
 
 #: src/components/player/danmu-settings-panel.tsx:49
 msgid "Exact user name"
@@ -6927,10 +6969,6 @@ msgstr "外部可执行文件路径"
 msgid "External process execution"
 msgstr "外部进程调用"
 
-#: src/components/config/desktop/external-tools-card.tsx:89
-msgid "External Tools"
-msgstr "外部工具"
-
 #: src/components/config/engines/forms/streamlink-form.tsx:30
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:389
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1397
@@ -7070,11 +7108,7 @@ msgstr "修改密码失败"
 msgid "Failed to check again"
 msgstr "重新检查失败"
 
-#: src/components/config/desktop/external-tools-card.tsx:137
-msgid "Failed to check external tools"
-msgstr "检测外部工具失败"
-
-#: src/components/config/desktop/updates-card.tsx:60
+#: src/components/config/desktop/version.tsx:38
 msgid "Failed to check for updates."
 msgstr "检查更新失败。"
 
@@ -7258,7 +7292,7 @@ msgstr "加载云端备份列表失败"
 msgid "Failed to load content"
 msgstr "内容加载失败"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:516
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:80
 msgid "Failed to load desktop settings"
 msgstr "加载桌面设置失败"
 
@@ -7347,8 +7381,9 @@ msgstr "无法加载检查结果"
 msgid "Failed to load workflows"
 msgstr "加载工作流失败"
 
+#: src/components/config/desktop/folder-card.tsx:49
+#: src/components/config/desktop/preference-lists.tsx:146
 #: src/components/config/shared/desktop-path-input.tsx:92
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:481
 msgid "Failed to open folder"
 msgstr "无法打开文件夹"
 
@@ -7356,7 +7391,7 @@ msgstr "无法打开文件夹"
 msgid "Failed to open path picker"
 msgstr "无法打开路径选择器"
 
-#: src/components/config/desktop/updates-card.tsx:73
+#: src/components/config/desktop/version.tsx:134
 #: src/desktop/desktop-update-listener.tsx:45
 msgid "Failed to open the release page."
 msgstr "无法打开发布页面。"
@@ -7410,7 +7445,7 @@ msgstr "移除许可证失败"
 msgid "Failed to restart listener"
 msgstr "重启监听失败"
 
-#: src/components/config/desktop/backend-security-card.tsx:298
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:159
 msgid "Failed to restart Rust-Srec"
 msgstr "重启 Rust-Srec 失败"
 
@@ -7446,7 +7481,7 @@ msgstr "重试工作流失败"
 msgid "Failed to revoke API key"
 msgstr "吊销 API 密钥失败"
 
-#: src/components/config/desktop/backend-security-card.tsx:284
+#: src/components/config/desktop/server-card.tsx:45
 msgid "Failed to save backend settings and restart"
 msgstr "保存后端设置并重启失败"
 
@@ -7470,7 +7505,7 @@ msgstr "保存配方失败：{0}"
 msgid "Failed to send test notification"
 msgstr "发送测试通知失败"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:431
+#: src/hooks/use-desktop-settings.ts:282
 msgid "Failed to set the password"
 msgstr "设置密码失败"
 
@@ -7512,7 +7547,7 @@ msgstr "更新渠道失败"
 msgid "Failed to update cloud backup settings"
 msgstr "更新云备份设置失败"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:350
+#: src/hooks/use-desktop-settings.ts:155
 msgid "Failed to update desktop setting"
 msgstr "更新桌面设置失败"
 
@@ -7524,7 +7559,7 @@ msgstr "更新引擎失败"
 msgid "Failed to update filter"
 msgstr "更新过滤器失败"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:409
+#: src/hooks/use-desktop-settings.ts:222
 msgid "Failed to update launch at login setting"
 msgstr "更新开机自启设置失败"
 
@@ -7558,7 +7593,7 @@ msgstr "更新优先级失败"
 msgid "Failed to update settings"
 msgstr "更新设置失败"
 
-#: src/components/config/desktop/updates-card.tsx:88
+#: src/hooks/use-desktop-settings.ts:202
 msgid "Failed to update skipped version preference."
 msgstr "更新跳过版本设置失败。"
 
@@ -7690,9 +7725,29 @@ msgstr "致命："
 msgid "Featured Styles"
 msgstr "精选风格"
 
+#: src/desktop/first-run.tsx:235
+msgid "FFmpeg {version} is installed"
+msgstr "已安装 FFmpeg {version}"
+
+#: src/components/config/desktop/preference-lists.tsx:186
+msgid "FFmpeg and Streamlink"
+msgstr "FFmpeg 和 Streamlink"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:646
 msgid "FFmpeg Audio Filter (-af)"
 msgstr "FFmpeg 音频滤镜（-af）"
+
+#: src/desktop/first-run.tsx:231
+msgid "FFmpeg does not work"
+msgstr "FFmpeg 无法运行"
+
+#: src/desktop/first-run.tsx:237
+msgid "FFmpeg is installed"
+msgstr "已安装 FFmpeg"
+
+#: src/desktop/first-run.tsx:233
+msgid "FFmpeg is not installed"
+msgstr "未安装 FFmpeg"
 
 #: src/components/config/shared/proxy-route-picker.tsx:371
 msgid "FFmpeg only supports http proxies, so FFmpeg recordings fail through this one. Choose an http proxy or another engine."
@@ -7886,6 +7941,11 @@ msgstr "正在完成录制文件…"
 msgid "Finalizing..."
 msgstr "正在收尾…"
 
+#: src/desktop/find-bar.tsx:173
+#: src/desktop/find-bar.tsx:174
+msgid "Find on this page"
+msgstr "在此页面中查找"
+
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:344
 msgid "Fine-tune accent tokens or override the active theme's corner radius."
 msgstr "微调主题色彩变量，或覆盖当前主题的圆角风格。"
@@ -7893,10 +7953,6 @@ msgstr "微调主题色彩变量，或覆盖当前主题的圆角风格。"
 #: src/components/streamers/card/lossless-cut-action.tsx:123
 msgid "Finish this file and continue recording at the next safe boundary."
 msgstr "在下一个安全分割点结束当前文件，并继续录制到新文件。"
-
-#: src/desktop/closing-overlay.tsx:43
-msgid "Finishing recordings…"
-msgstr "正在完成录制…"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:301
 msgid "First device · Create encryption key"
@@ -8037,6 +8093,10 @@ msgstr "用于 {list}"
 msgid "For a delete that runs when the stream ends. While off, it keeps videos with chat and the other files that stage made."
 msgstr "适用于直播结束时执行的删除步骤。关闭时，会保留该阶段生成的弹幕视频和其他文件。"
 
+#: src/components/config/desktop/preference-lists.tsx:155
+msgid "For backups and bug reports"
+msgstr "用于备份和反馈问题"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:530
 msgid "For encrypted streams only."
 msgstr "仅用于加密流。"
@@ -8111,6 +8171,11 @@ msgstr "帧率"
 msgid "Framerate (FPS)"
 msgstr "帧率（FPS）"
 
+#: src/components/config/desktop/folder-card.tsx:70
+msgctxt "space on a disk"
+msgid "free"
+msgstr "可用"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:480
 msgid "Free disk space once the new file succeeds"
 msgstr "新文件生成成功后自动释放磁盘空间"
@@ -8118,6 +8183,10 @@ msgstr "新文件生成成功后自动释放磁盘空间"
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:502
 msgid "Free local disk after cloud upload finishes"
 msgstr "云端上传完成后自动释放本地磁盘"
+
+#: src/desktop/files-card.tsx:62
+msgid "free of {diskSize}"
+msgstr "可用，共 {diskSize}"
 
 #: src/components/health/storage-usage-card.tsx:103
 msgid "Free space on the disks recordings are written to."
@@ -8195,6 +8264,14 @@ msgstr "来自主播"
 #: src/components/proxies/proxy-route-label.tsx:40
 msgid "from the template"
 msgstr "来自模板"
+
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:173
+msgid "From then on, this computer records."
+msgstr "重启后由这台电脑录制。"
+
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:175
+msgid "From then on, your server records."
+msgstr "重启后由你的服务器录制。"
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:976
 #: src/components/player/danmu-settings-panel.tsx:36
@@ -8485,10 +8562,6 @@ msgctxt "danmaku preview scene"
 msgid "Grid"
 msgstr "网格"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:638
-msgid "Guard active recordings against sleep and accidental exits."
-msgstr "保护正在进行的录制不被系统休眠或误退出中断。"
-
 #: src/components/pipeline/presets/editor/preset-hero.tsx:265
 msgid "H.264"
 msgstr "H.264"
@@ -8618,10 +8691,6 @@ msgstr "隐藏口令"
 #: src/components/auth/auth-input.tsx:89
 msgid "Hide password"
 msgstr "隐藏密码"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:617
-msgid "Hide the main window to the system tray instead of the taskbar or Dock when minimized."
-msgstr "最小化主窗口时隐藏到系统托盘，而不是留在任务栏或程序坞。"
 
 #: src/components/notifications/forms/telegram-form.tsx:312
 msgid "Hide web page preview cards in text notifications."
@@ -8901,6 +8970,10 @@ msgstr "https://twitch.tv/..."
 msgid "Huya Batch Detection"
 msgstr "虎牙批量检测"
 
+#: src/desktop/first-run.tsx:147
+msgid "I already have a server"
+msgstr "我已有服务器"
+
 #: src/components/config/backup/cloud-backup-dialogs.tsx:253
 msgid "I have saved this recovery key in a safe place and understand it will not be shown again."
 msgstr "我已妥善保存此恢复码，并知晓关闭后将无法再次查看。"
@@ -9166,6 +9239,10 @@ msgstr "内部"
 msgid "Interrupted {0}"
 msgstr "{0}中断"
 
+#: src/desktop/recorder-stopped.tsx:107
+msgid "Interrupted recordings"
+msgstr "中断的录制"
+
 #: src/components/config/global/network-system-card.tsx:73
 msgid "Interval between checks to see if a streamer is currently live. Slower intervals reduce API usage but might delay recording starts."
 msgstr "检查主播是否在线的间隔。较慢的间隔可以减少 API 使用，但可能会延迟录制开始。"
@@ -9385,6 +9462,11 @@ msgstr "多场录播共用同一目标文件夹时，请在文件名模板中保
 msgid "Keep directory structure"
 msgstr "保留目录结构"
 
+#: src/components/config/desktop/window-card.tsx:68
+#: src/desktop/close-choice-dialog.tsx:111
+msgid "Keep it open"
+msgstr "保持运行"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:216
 msgid "Keep on this disk"
 msgstr "保留在本地磁盘"
@@ -9393,21 +9475,26 @@ msgstr "保留在本地磁盘"
 msgid "Keep original"
 msgstr "保留原格式"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:599
-msgid "Keep recording in the background when you close the main window instead of quitting."
-msgstr "点击主窗口关闭按钮时隐藏到后台继续录制，而不是直接退出。"
+#: src/components/config/desktop/window-card.tsx:70
+#: src/desktop/close-choice-dialog.tsx:113
+msgid "Keep recording"
+msgstr "继续录制"
+
+#: src/desktop/close-choice-dialog.tsx:73
+msgid "Keep recording after closing?"
+msgstr "关闭窗口后继续录制吗？"
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:239
 msgid "Keep Running"
 msgstr "保持运行"
 
+#: src/desktop/close-choice-dialog.tsx:71
+msgid "Keep Rust-Srec open after closing?"
+msgstr "关闭窗口后让 Rust-Srec 保持运行吗？"
+
 #: src/components/downloads/retry-download-dialog.tsx:309
 msgid "Keep saved headers"
 msgstr "保留已保存的请求头"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:651
-msgid "Keep the computer awake while active recordings are running; the display can still turn off."
-msgstr "有活跃录制时阻止电脑休眠；屏幕仍可正常熄屏。"
 
 #: src/components/pipeline/presets/processors/thumbnail-config-form.tsx:55
 msgid "Keep the original frame size instead of scaling to a width"
@@ -9568,6 +9655,10 @@ msgstr "上次：{refreshedAt}"
 msgid "Latency"
 msgstr "延迟"
 
+#: src/components/config/desktop/version.tsx:73
+msgid "Latest"
+msgstr "最新"
+
 #: src/components/config/backup/cloud-backup-panel.tsx:930
 msgctxt "cloud-backup"
 msgid "Latest"
@@ -9581,10 +9672,6 @@ msgstr "近期录播"
 msgctxt "theme-tagline"
 msgid "Latte & Mocha"
 msgstr "拿铁与摩卡"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:563
-msgid "Launch at login"
-msgstr "开机自启动"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:631
 msgid "Lazy (on-demand search & call)"
@@ -9764,6 +9851,10 @@ msgstr "必须填写链接模板"
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:134
 msgid "Link this step to the new preset"
 msgstr "将此步骤关联到新预设"
+
+#: src/desktop/first-run.tsx:385
+msgid "Link to a streamer"
+msgstr "主播链接"
 
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:190
 msgid "Link up to three stage workflows under one outcome-focused name."
@@ -9963,10 +10054,6 @@ msgstr "上传后的本地副本"
 msgid "Local File Backup"
 msgstr "本地文件备份"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:706
-msgid "Local Folders"
-msgstr "本地文件夹"
-
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:222
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:224
 msgid "Local generation"
@@ -10072,9 +10159,10 @@ msgstr "登录失败"
 msgid "Login invalid"
 msgstr "登录失效"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:734
-msgid "Logs Folder"
-msgstr "日志文件夹"
+#: src/components/config/desktop/preference-lists.tsx:171
+#: src/desktop/start-failed.tsx:109
+msgid "Logs"
+msgstr "日志"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:159
 msgid "Long-lived credentials for programmatic access to the REST API and the built-in MCP server. Read-only keys can inspect recordings and non-sensitive status; configuration and operational records require full access."
@@ -10083,6 +10171,14 @@ msgstr "用于通过 REST API 和内置 MCP 服务器进行编程访问的长期
 #: src/components/config/engines/forms/mesio-sections.tsx:622
 msgid "Longest time between progress updates while data arrives. 0 updates on every chunk."
 msgstr "数据到达期间两次进度更新的最长间隔。0 表示每个数据块都更新。"
+
+#: src/components/config/desktop/preference-lists.tsx:103
+msgid "Look for updates"
+msgstr "检查更新"
+
+#: src/desktop/first-run.tsx:229
+msgid "Looking for FFmpeg"
+msgstr "正在查找 FFmpeg"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:122
 msgid "Loop protection"
@@ -10533,10 +10629,6 @@ msgstr "最低优先级"
 msgid "Min Segment Size"
 msgstr "最小分段大小"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:615
-msgid "Minimize to system tray"
-msgstr "最小化到系统托盘"
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1247
 msgid "Minimum Gift Price (CNY)"
 msgstr "最低显示礼物金额（元）"
@@ -10558,10 +10650,6 @@ msgstr "分钟"
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:75
 msgid "Minute (00-59)"
 msgstr "分 (00-59)"
-
-#: src/components/config/desktop/external-tools-card.tsx:55
-msgid "Missing"
-msgstr "未找到"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:388
 msgid "Missing folders are created by aliyunpan during upload."
@@ -10898,6 +10986,11 @@ msgstr "原始分辨率"
 msgid "Native Resolution Thumbnail"
 msgstr "原始分辨率缩略图"
 
+#: src/components/config/desktop/preference-lists.tsx:229
+#: src/desktop/first-run.tsx:242
+msgid "Needed for conversion and thumbnails"
+msgstr "转换和生成缩略图时需要"
+
 #: src/components/credential-attention-indicator.tsx:52
 msgid "Needs a new login"
 msgstr "需要重新登录"
@@ -10971,6 +11064,10 @@ msgctxt "cloud-backup"
 msgid "Never backed up"
 msgstr "尚未备份"
 
+#: src/desktop/first-run.tsx:118
+msgid "Never miss a stream."
+msgstr "不错过每一场直播。"
+
 #: src/components/notifications/forms/telegram-form.tsx:233
 msgid "Never silent (always alert)"
 msgstr "从不静音（始终提醒）"
@@ -11025,6 +11122,10 @@ msgctxt "pagination"
 msgid "Next"
 msgstr "下一页"
 
+#: src/desktop/find-bar.tsx:205
+msgid "Next match"
+msgstr "下一处"
+
 #: src/components/credentials/account-usage.tsx:412
 msgid "Next renewal"
 msgstr "下次续期"
@@ -11036,6 +11137,10 @@ msgstr "下次重试"
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:46
 msgid "Night"
 msgstr "夜间"
+
+#: src/desktop/first-run.tsx:453
+msgid "night sky and lofi, perfect"
+msgstr "夜空配 lofi，绝了"
 
 #: src/components/pipeline/workflows/issue-text.ts:41
 msgid "No {kinds} file reaches it after {upstream}, so it will have nothing to do."
@@ -11074,6 +11179,10 @@ msgstr "当前无活跃下载"
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:798
 msgid "No active recordings"
 msgstr "暂无正在录制"
+
+#: src/components/config/desktop/server-card.tsx:145
+msgid "No answer"
+msgstr "无响应"
 
 #: src/components/proxies/proxy-test.tsx:37
 msgid "No answer within 10 seconds"
@@ -11160,10 +11269,6 @@ msgstr "未发现错误。最大深度：{0}"
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:407
 msgid "No events found"
 msgstr "未找到事件"
-
-#: src/components/config/desktop/external-tools-card.tsx:205
-msgid "No external tools reported."
-msgstr "未返回外部工具信息。"
 
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:97
 msgid "No failed or cancelled jobs selected"
@@ -11274,6 +11379,10 @@ msgstr "未添加元数据标签"
 #: src/components/logging/module-log-levels-card.tsx:1601
 msgid "No modules configured"
 msgstr "未配置模块"
+
+#: src/desktop/close-choice-dialog.tsx:137
+msgid "No more notifications"
+msgstr "不再收到通知"
 
 #: src/components/streamers/card/lossless-cut-action.tsx:29
 msgid "No new media arrived in time, so no safe cut boundary was found. Recording continues."
@@ -11614,13 +11723,10 @@ msgstr "此配置不支持该阶段。"
 msgid "Not checked"
 msgstr "未校验"
 
+#: src/components/config/desktop/version.tsx:42
 #: src/components/credential-attention-indicator.tsx:149
 msgid "Not checked yet"
 msgstr "尚未检查"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:721
-msgid "Not configured"
-msgstr "未配置"
 
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:148
 msgid "Not connected"
@@ -11643,6 +11749,15 @@ msgstr "未检测到"
 msgid "Not detected as available on this host. You can still save this configuration."
 msgstr "当前主机未检测到此硬件加速可用，你仍可保存此配置。"
 
+#: src/desktop/find-bar.tsx:183
+msgid "Not found"
+msgstr "未找到"
+
+#: src/components/config/desktop/preference-lists.tsx:218
+#: src/desktop/first-run.tsx:244
+msgid "Not found at {missingPath}"
+msgstr "在 {missingPath} 找不到"
+
 #: src/components/pipeline/workflows/missing-tools-banner.tsx:29
 msgid "Not found on the server: {list}"
 msgstr "服务器上找不到：{list}"
@@ -11664,6 +11779,14 @@ msgstr "未登录"
 msgctxt "clouddrive2 status"
 msgid "Not ready"
 msgstr "尚未就绪"
+
+#: src/desktop/start-failed.tsx:133
+msgid "Not recording"
+msgstr "未在录制"
+
+#: src/desktop/recorder-stopped.tsx:42
+msgid "Not recording since {time}"
+msgstr "{time} 起未在录制"
 
 #: src/components/config/license/license-panel.tsx:729
 msgctxt "license-verification"
@@ -11728,6 +11851,10 @@ msgstr "无文件"
 msgid "Nothing blocked."
 msgstr "暂无屏蔽内容。"
 
+#: src/desktop/close-choice-dialog.tsx:89
+msgid "Nothing is recording right now."
+msgstr "当前没有正在进行的录制。"
+
 #: src/components/credentials/account-selection-section.tsx:336
 msgid "Nothing it inherits from chooses an account"
 msgstr "继承来源未选择任何账号"
@@ -11788,6 +11915,10 @@ msgstr "通知"
 msgctxt "monitoring method"
 msgid "Notifications"
 msgstr "开播通知"
+
+#: src/desktop/recorder-stopped.tsx:186
+msgid "now"
+msgstr "现在"
 
 #: src/components/streamers/detail/status-check-history.tsx:152
 msgid "Now"
@@ -11953,6 +12084,10 @@ msgstr "开"
 msgid "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
 msgstr "当该主播至少有一场录制记录后，你可以在这里用真实文件模拟后处理步骤的执行效果。"
 
+#: src/desktop/first-run.tsx:201
+msgid "One folder for each streamer"
+msgstr "每位主播一个文件夹"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:833
 msgid "One key per entry in KID:KEY format (32-character hex each), *:KEY, or bare 32-character hex KEY. Overrides matching KIDs from the key file."
 msgstr "每条填写一个密钥，支持 KID:KEY（各为 32 位十六进制）、*:KEY 或单个 32 位十六进制 KEY。若与密钥文件中的 KID 相同，优先使用此处配置。"
@@ -11990,6 +12125,10 @@ msgstr "仅紧急事件响铃"
 msgid "Only covers public vertical app broadcasts."
 msgstr "仅覆盖公开竖屏 App 直播。"
 
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:48
+msgid "Only in the desktop app"
+msgstr "仅限桌面应用"
+
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:406
 msgid "Only include files with this extension (without dot)"
 msgstr "仅包含具有该扩展名的文件（不含点号）"
@@ -12006,6 +12145,14 @@ msgstr "仅对超过阈值大小的文件生效。默认值为 4，设为 0 可�
 msgid "Only needed for AList and OpenList, which refuse /d/ links without a signature by default. Connect the server and its links are signed for you."
 msgstr "仅 AList 和 OpenList 需要：它们默认拒绝不带签名的 /d/ 链接。连接服务器后，指向它的链接会自动签名。"
 
+#: src/components/config/desktop/preference-lists.tsx:223
+msgid "Only needed if you record with it"
+msgstr "仅在用它录制时需要"
+
+#: src/desktop/starting-screen.tsx:53
+msgid "Only once after an update. Your recordings stay as they are, and recording starts right after."
+msgstr "更新后只需进行一次。录制文件不会改变，完成后立即开始录制。"
+
 #: src/components/pipeline/skip-reasons.ts:20
 msgid "Only one video part was recorded, so there was nothing to merge."
 msgstr "本场只录到了一个视频分段，无需合并。"
@@ -12019,12 +12166,18 @@ msgstr "仅录制至少属于其中一个分类的直播。请按平台显示的
 msgid "Only supported for MP4/MOV/M4V"
 msgstr "仅支持 MP4/MOV/M4V"
 
+#: src/components/config/desktop/preference-lists.tsx:66
+msgid "Only while something records"
+msgstr "仅在录制进行时"
+
 #: src/components/player/danmu-settings-panel.tsx:252
 msgctxt "danmu"
 msgid "Opacity"
 msgstr "不透明度"
 
+#: src/components/config/desktop/folder-card.tsx:117
 #: src/components/streamers/card/stream-actions-menu.tsx:70
+#: src/desktop/files-card.tsx:173
 #: src/routes/_authed/_dashboard/streamers/new.lazy.tsx:26
 msgid "Open"
 msgstr "打开"
@@ -12044,7 +12197,6 @@ msgid "Open channel"
 msgstr "打开直播间"
 
 #: src/components/config/shared/desktop-path-input.tsx:65
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:180
 msgid "Open folder"
 msgstr "打开文件夹"
 
@@ -12063,10 +12215,6 @@ msgstr "在外部播放器中打开"
 #: src/components/sessions/recordings-tab.tsx:236
 msgid "Open in player"
 msgstr "用系统播放器打开"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:708
-msgid "Open local directories used for recordings, data, and logs."
-msgstr "快速打开录制、数据和日志所在的本地目录。"
 
 #: src/components/sessions/session-card.tsx:342
 #: src/components/shared/decorated-card.tsx:145
@@ -12090,6 +12238,10 @@ msgstr "打开画质选项"
 msgid "Open recording"
 msgstr "打开录播"
 
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:50
+msgid "Open Rust-Srec on your computer to change how it starts, closes and records."
+msgstr "请在电脑上打开 Rust-Srec，更改它的启动、关闭和录制方式。"
+
 #: src/components/streamers/card/streamer-problem.tsx:210
 msgid "Open settings"
 msgstr "打开设置"
@@ -12110,9 +12262,17 @@ msgstr "打开授权链接，并使用阿里云盘 App 或网页版登录授权�
 msgid "Open the Bigo settings"
 msgstr "打开 Bigo 设置"
 
-#: src/desktop/starting-screen.tsx:8
-msgid "Opening the database…"
-msgstr "正在打开数据库…"
+#: src/components/config/desktop/preference-lists.tsx:160
+msgid "Open the data folder"
+msgstr "打开数据文件夹"
+
+#: src/components/config/desktop/preference-lists.tsx:168
+msgid "Open the logs folder"
+msgstr "打开日志文件夹"
+
+#: src/components/config/desktop/window-card.tsx:54
+msgid "Open the window"
+msgstr "打开窗口"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:68
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:192
@@ -12478,6 +12638,10 @@ msgstr "分段 + 弹幕"
 msgid "Part Concurrency"
 msgstr "分片并发数"
 
+#: src/desktop/recorder-stopped.tsx:45
+msgid "Part of the app stopped."
+msgstr "应用的一部分已停止运行。"
+
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:508
 msgid "Part size (-bs, default 10240)."
 msgstr "上传分片大小（-bs，默认 10240）。"
@@ -12551,11 +12715,11 @@ msgstr "需要房间密码"
 msgid "password saved"
 msgstr "已保存密码"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:324
+#: src/hooks/use-desktop-settings.ts:170
 msgid "Password sign-in enabled. Please sign in to continue."
 msgstr "已启用密码登录，请重新登录后继续。"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:335
+#: src/hooks/use-desktop-settings.ts:179
 msgid "Password sign-in is on, but this session could not be signed out."
 msgstr "已开启密码登录，但无法退出当前会话。"
 
@@ -12588,6 +12752,10 @@ msgstr "先粘贴频道链接，其他设置稍后再填。"
 #: src/components/config/license/license-panel.tsx:472
 msgid "Paste a license token below to activate licensed server features."
 msgstr "在下方粘贴许可证令牌以激活服务端扩展功能。"
+
+#: src/desktop/first-run.tsx:388
+msgid "Paste a streamer’s link"
+msgstr "粘贴主播链接"
 
 #: src/components/downloads/quick-download-bar.tsx:399
 msgid "Paste an FLV or HLS (M3U8) stream URL and press Enter..."
@@ -13175,10 +13343,6 @@ msgstr "预设"
 msgid "Press Enter to add recipient"
 msgstr "按 Enter 添加收件人"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:649
-msgid "Prevent system sleep while recording"
-msgstr "录制期间阻止系统休眠"
-
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:334
 msgid "Preview failed"
 msgstr "预览失败"
@@ -13216,6 +13380,10 @@ msgstr "用上次直播预览"
 msgctxt "pagination"
 msgid "Previous"
 msgstr "上一页"
+
+#: src/desktop/find-bar.tsx:195
+msgid "Previous match"
+msgstr "上一处"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:100
 msgid "Previous step's outputs"
@@ -13504,6 +13672,12 @@ msgctxt "log-preset"
 msgid "Quiet"
 msgstr "精简"
 
+#: src/components/config/desktop/window-card.tsx:76
+#: src/desktop/close-choice-dialog.tsx:133
+#: src/desktop/start-failed.tsx:108
+msgid "Quit"
+msgstr "退出"
+
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:198
 msgid "RAM utilization"
 msgstr "内存使用率"
@@ -13545,10 +13719,6 @@ msgstr "rclone 默认值：8"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:161
 msgid "rclone defaults"
 msgstr "rclone 默认值"
-
-#: src/components/config/desktop/external-tools-card.tsx:112
-msgid "Re-check"
-msgstr "重新检测"
 
 #: src/components/pipeline/presets/processors/video-encoding-fields.tsx:254
 #: src/components/pipeline/presets/processors/video-encoding-fields.tsx:255
@@ -13617,6 +13787,7 @@ msgstr "只读恢复期"
 msgid "Read-only recovery window"
 msgstr "只读恢复窗口"
 
+#: src/components/config/desktop/preference-lists.tsx:241
 #: src/components/config/engines/engines-panel.tsx:106
 #: src/hooks/use-web-push-subscription.ts:163
 msgid "Ready"
@@ -13732,6 +13903,14 @@ msgstr "视频和音频至少录制一项"
 msgid "Record chat"
 msgstr "录制弹幕"
 
+#: src/components/config/desktop/server-card.tsx:72
+msgid "Record on a server"
+msgstr "在服务器上录制"
+
+#: src/components/config/desktop/server-card.tsx:94
+msgid "Record on this computer"
+msgstr "在这台电脑上录制"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:755
 msgid "Record Separate Audio"
 msgstr "录制独立音频"
@@ -13756,12 +13935,21 @@ msgstr "录制视频"
 msgid "Recorded"
 msgstr "录制完成"
 
+#: src/components/config/desktop/recorder-card.tsx:18
+msgid "Recorder"
+msgstr "录制端"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:71
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:68
 #: src/components/notifications/forms/telegram-preview.tsx:177
 #: src/components/streamers/config/streamer-recording-fields.tsx:49
 msgid "Recording"
 msgstr "录制"
+
+#: src/desktop/first-run.tsx:494
+msgctxt "a streamer right now"
+msgid "Recording"
+msgstr "录制中"
 
 #: src/components/config/engines/forms/streamlink-form.tsx:17
 msgctxt "engine settings section"
@@ -13876,10 +14064,6 @@ msgstr "录播配对（同一分段）"
 msgid "Recording Preview"
 msgstr "录播预览"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:636
-msgid "Recording Protection"
-msgstr "录制保护"
-
 #: src/lib/notification-event-types.ts:109
 msgid "Recording rejected"
 msgstr "录制被拒绝"
@@ -13926,7 +14110,12 @@ msgstr "录制话题 ID"
 msgid "Recording uses temporary chunks"
 msgstr "录制将使用临时分块"
 
+#: src/desktop/first-run.tsx:246
+msgid "Recording works without it. Conversion and thumbnails need it."
+msgstr "没有它也能录制，但转换和生成缩略图需要它。"
+
 #: src/components/streamers/detail/streamer-header.tsx:29
+#: src/desktop/files-card.tsx:88
 #: src/lib/app-sections.ts:24
 #: src/lib/app-sections.ts:27
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
@@ -13949,9 +14138,13 @@ msgstr "录制内容会先写入临时分块，并在分割、达到大小或时
 msgid "Recordings cleanup"
 msgstr "录制文件清理"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:719
-msgid "Recordings Folder"
+#: src/components/config/desktop/folder-card.tsx:57
+msgid "Recordings folder"
 msgstr "录制文件夹"
+
+#: src/components/config/desktop/folder-card.tsx:107
+msgid "Recordings go to {folder}"
+msgstr "录制保存到 {folder}"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:85
 msgid "Records the broadcaster's own stream from BIGO's app servers, in its original quality (HEVC or H.264), without an account. The website's stream is recorded instead when this fails, for rooms with several hosts, and when a stream password is set (the platform's default applies to every streamer)."
@@ -14068,13 +14261,13 @@ msgstr "重新加载播放器"
 msgid "Remember for automatic re-login"
 msgstr "记住凭据以便自动重新登录"
 
+#: src/components/config/desktop/version.tsx:177
+msgid "Remind me again"
+msgstr "重新提醒我"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:402
 msgid "Remote destination root (optional)"
 msgstr "远程目标根目录（可选）"
-
-#: src/components/config/desktop/backend-security-card.tsx:365
-msgid "Remote rust-srec server"
-msgstr "远程 rust-srec 服务器"
 
 #: src/components/config/engines/forms/setting-fields.tsx:1013
 #: src/components/config/license/license-panel.tsx:853
@@ -14278,10 +14471,6 @@ msgstr "将滚动弹幕直接压制到每个视频分段中"
 msgid "renewal due"
 msgstr "待续期"
 
-#: src/components/config/desktop/updates-card.tsx:196
-msgid "Renewal required"
-msgstr "需要续费"
-
 #: src/components/config/license/license-panel.tsx:684
 msgid "Renewal required for newer builds"
 msgstr "需续费以解锁新版本"
@@ -14392,14 +14581,6 @@ msgstr "此账号的请求通过 {routeLabel} 连接。"
 msgid "Requests for this account use the system proxy."
 msgstr "此账号的请求使用系统代理。"
 
-#: src/components/config/desktop/backend-security-card.tsx:409
-msgid "Require entering your username and password to open the local desktop app instead of signing in automatically."
-msgstr "打开本地桌面应用时要求输入用户名和密码，而不是自动登录。"
-
-#: src/components/config/desktop/backend-security-card.tsx:407
-msgid "Require password sign-in"
-msgstr "需要密码登录"
-
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:203
 msgid "Require Subtitles"
 msgstr "需要字幕"
@@ -14487,7 +14668,7 @@ msgstr "资源"
 msgid "Restart listener"
 msgstr "重启监听"
 
-#: src/components/config/desktop/backend-security-card.tsx:395
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:183
 msgid "Restart now"
 msgstr "立即重启"
 
@@ -14502,6 +14683,14 @@ msgstr "保存后需重启 rust-srec，新的超时设置才会生效。"
 #: src/components/downloads/retry-download-dialog.tsx:202
 msgid "Restart the download or replace an expired stream URL and custom headers."
 msgstr "重新开始下载，或替换已过期的流链接和自定义请求头。"
+
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:170
+msgid "Restart to finish the change"
+msgstr "重启后更改才会生效"
+
+#: src/desktop/closing-overlay.tsx:65
+msgid "Restarting Rust-Srec"
+msgstr "正在重启 Rust-Srec"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:978
 msgctxt "cloud-backup"
@@ -14588,7 +14777,6 @@ msgctxt "theme-tagline"
 msgid "Retro · Warm groove"
 msgstr "复古 · 暖调律动"
 
-#: src/components/config/desktop/external-tools-card.tsx:155
 #: src/components/downloads/download-card.tsx:285
 #: src/components/downloads/download-card.tsx:538
 #: src/components/downloads/retry-download-dialog.tsx:390
@@ -14596,7 +14784,7 @@ msgstr "复古 · 暖调律动"
 #: src/components/player/player-card.tsx:618
 #: src/components/sessions/danmu-stats-panel.tsx:581
 #: src/components/shared/query-error.tsx:39
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:534
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:91
 msgid "Retry"
 msgstr "重试"
 
@@ -14737,10 +14925,7 @@ msgstr "运行命令"
 msgid "Run post-processing steps on files you choose."
 msgstr "对选定的文件运行后处理步骤。"
 
-#: src/components/config/desktop/backend-security-card.tsx:352
-msgid "Run the embedded Rust-Srec backend locally on this computer."
-msgstr "在本机直接运行内置的 Rust-Srec 后端。"
-
+#: src/components/config/desktop/recorder-card.tsx:21
 #: src/components/pipeline/status-config.ts:177
 msgid "Running"
 msgstr "运行中"
@@ -14811,6 +14996,26 @@ msgstr "支持 Rust 正则语法。"
 msgid "Rust-Srec"
 msgstr "Rust-Srec"
 
+#: src/components/config/desktop/version.tsx:160
+msgid "Rust-Srec {version} is available"
+msgstr "Rust-Srec {version} 已发布"
+
+#: src/desktop/first-run.tsx:330
+msgid "Rust-Srec cannot record from this site."
+msgstr "Rust-Srec 不支持录制此网站。"
+
+#: src/desktop/start-failed.tsx:40
+msgid "Rust-Srec cannot use its files."
+msgstr "Rust-Srec 无法使用它的文件。"
+
+#: src/desktop/closing-overlay.tsx:81
+msgid "Rust-Srec closes by itself as soon as they are saved."
+msgstr "保存完成后，Rust-Srec 会自动关闭。"
+
+#: src/desktop/start-failed.tsx:73
+msgid "Rust-Srec keeps a log from the moment it starts. Make sure that its log folder can be written to, then try again."
+msgstr "Rust-Srec 从启动时就开始记录日志。请确保日志文件夹可以写入，然后重试。"
+
 #: src/components/streamers/card/danmu-outage-badge.tsx:21
 msgid "rust-srec keeps trying to reconnect. Chat sent while it is disconnected is missing from the recording."
 msgstr "rust-srec 会持续尝试重新连接。断开期间的弹幕不会出现在录制文件中。"
@@ -14818,6 +15023,10 @@ msgstr "rust-srec 会持续尝试重新连接。断开期间的弹幕不会出�
 #: src/components/shared/bigo-notifications.tsx:293
 msgid "rust-srec keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
 msgstr "rust-srec 会继续尝试重新连接。在此期间 Bigo 主播改为轮询检测，开播会较晚才被发现。"
+
+#: src/desktop/start-failed.tsx:22
+msgid "Rust-Srec needs a little space for its database before it can start. Free about 1 GB, then try again."
+msgstr "Rust-Srec 启动前需要为数据库留出一点空间。请腾出约 1 GB，然后重试。"
 
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:58
 msgid "rust-srec now checks what each step can work with. Nothing has changed in how your setups run; fixing an item may start new work."
@@ -14827,14 +15036,46 @@ msgstr "rust-srec 现在会检查每个步骤能处理哪些文件。你的设�
 msgid "RUST-SREC PRO VIEWER"
 msgstr "RUST-SREC 专业查看器"
 
+#: src/desktop/close-choice-dialog.tsx:91
+msgid "Rust-Srec remembers your choice. You can change it in the settings."
+msgstr "Rust-Srec 会记住你的选择，之后可以在设置中更改。"
+
+#: src/desktop/recorder-stopped.tsx:62
+msgid "Rust-Srec restarted it three times, but it stopped again each time."
+msgstr "Rust-Srec 已将它重启三次，但每次都再次停止。"
+
+#: src/desktop/recorder-stopped.tsx:57
+msgid "Rust-Srec restarted it three times, but it stopped again each time. What it recorded before {time} is on your disk."
+msgstr "Rust-Srec 已将它重启三次，但每次都再次停止。{time} 之前录制的内容已保存在磁盘上。"
+
+#: src/desktop/recorder-stopped.tsx:52
+msgid "Rust-Srec restarted it three times, but it stopped again each time. Your server goes on recording."
+msgstr "Rust-Srec 已将它重启三次，但每次都再次停止。你的服务器仍在继续录制。"
+
+#: src/desktop/closing-overlay.tsx:77
+msgid "Rust-Srec starts again by itself as soon as they are saved."
+msgstr "保存完成后，Rust-Srec 会自动重新启动。"
+
+#: src/desktop/close-choice-dialog.tsx:120
+msgid "Rust-Srec stays in the menu bar"
+msgstr "Rust-Srec 留在菜单栏中"
+
+#: src/desktop/close-choice-dialog.tsx:122
+msgid "Rust-Srec stays in the tray"
+msgstr "Rust-Srec 留在托盘中"
+
+#: src/desktop/close-choice-dialog.tsx:118
+msgid "Rust-Srec stays minimized"
+msgstr "Rust-Srec 保持最小化"
+
 #. placeholder {0}: info.latestVersion
 #: src/desktop/desktop-update-listener.tsx:28
 msgid "Rust-Srec v{0} is available"
 msgstr "发现新版本 Rust-Srec v{0}"
 
-#: src/components/config/desktop/updates-card.tsx:185
-msgid "Rust-Srec v{latestVersion}"
-msgstr "Rust-Srec v{latestVersion}"
+#: src/desktop/first-run.tsx:121
+msgid "Rust-Srec waits for your streamers to go live and records them, even with the window closed."
+msgstr "Rust-Srec 会等待主播开播并自动录制，关闭窗口后也不会停止。"
 
 #: src/components/filters/filter-types.ts:124
 msgctxt "Saturday initial"
@@ -14897,11 +15138,6 @@ msgctxt "cloud-backup"
 msgid "Save"
 msgstr "保存"
 
-#: src/components/config/desktop/backend-security-card.tsx:433
-#: src/components/config/desktop/backend-security-card.tsx:515
-msgid "Save & Restart"
-msgstr "保存并重启"
-
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:342
 msgid "Save a JPG thumbnail image for each video"
 msgstr "为每个视频保存一张 JPG 缩略图"
@@ -14909,6 +15145,10 @@ msgstr "为每个视频保存一张 JPG 缩略图"
 #: src/components/credentials/profile-editor-dialog.tsx:419
 msgid "Save account"
 msgstr "保存账号"
+
+#: src/components/config/desktop/server-form.tsx:174
+msgid "Save and restart"
+msgstr "保存并重启"
 
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:90
 msgid "Save as action preset"
@@ -14993,6 +15233,10 @@ msgstr "保存此配置后即可查看其继承结果。"
 msgid "Save this template or streamer before choosing its accounts."
 msgstr "请先保存此模板或主播，再为其选择账号。"
 
+#: src/desktop/first-run.tsx:187
+msgid "Save to {folder}"
+msgstr "保存到 {folder}"
+
 #: src/components/pipeline/workflows/step-config-dialog.tsx:880
 msgid "Save with incomplete delete checks?"
 msgstr "删除检查尚未完成，仍要保存吗？"
@@ -15004,6 +15248,10 @@ msgstr "保存工作流"
 #: src/components/config/backup/cloud-backup-dialogs.tsx:172
 msgid "Save your one-time recovery key"
 msgstr "保存你的一次性恢复码"
+
+#: src/desktop/closing-overlay.tsx:125
+msgid "Saved"
+msgstr "已保存"
 
 #. placeholder {0}: created.name
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:56
@@ -15066,8 +15314,13 @@ msgstr "已保存到 {path}"
 msgid "Saved together with this configuration."
 msgstr "随此配置一起保存。"
 
+#: src/desktop/close-choice-dialog.tsx:139
+msgid "Saves and stops recording"
+msgstr "保存并停止录制"
+
 #: src/components/filters/FilterDialog.tsx:293
 #: src/components/shared/save-fab.tsx:91
+#: src/desktop/closing-overlay.tsx:133
 msgid "Saving"
 msgstr "保存中"
 
@@ -15078,6 +15331,10 @@ msgstr "在此保存更改会影响所有使用此工作流的地方。"
 #: src/components/pipeline/presets/editor/preset-hero.tsx:350
 msgid "Saving changes here applies to {usageSummary} referencing this preset."
 msgstr "在此保存更改会同步应用到引用此预设的 {usageSummary}。"
+
+#: src/desktop/closing-overlay.tsx:63
+msgid "Saving your recordings"
+msgstr "正在保存录制"
 
 #: src/components/config/settings-card.tsx:235
 #: src/components/logging/module-log-levels-card.tsx:1402
@@ -15539,6 +15796,10 @@ msgstr "所选许可证文件为空"
 msgid "Selected stream"
 msgstr "已选择的流"
 
+#: src/components/config/desktop/server-form.tsx:97
+msgid "Server address"
+msgstr "服务器地址"
+
 #: src/components/filters/FilterCard.tsx:273
 #: src/components/filters/forms/TimezoneField.tsx:24
 msgid "Server local"
@@ -15564,7 +15825,6 @@ msgstr "服务器代理会通过本应用的服务器转发播放，并使用该
 msgid "Server registration"
 msgstr "服务端注册"
 
-#: src/components/config/desktop/backend-security-card.tsx:446
 #: src/components/notifications/channel-card.tsx:121
 #: src/components/notifications/forms/gotify-form.tsx:36
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:265
@@ -15608,6 +15868,10 @@ msgstr "请把上传步骤也设为直播开始时间，使链接与上传目录
 #: src/components/config/global/output-retention-fields.tsx:43
 msgid "Set to 0 to disable automatic output cleanup. Cleanup runs every 30 minutes and only includes ended recordings with no active or recently updated processing jobs."
 msgstr "设为 0 可禁用自动清理输出。每 30 分钟清理一次，仅清理已结束且没有正在运行或最近更新的处理任务的录播输出。"
+
+#: src/components/config/desktop/preference-lists.tsx:246
+msgid "Set up"
+msgstr "设置"
 
 #: src/components/config/engines/engine-editor.tsx:201
 msgid "Set up a new download tool configuration"
@@ -15891,11 +16155,15 @@ msgstr "达到时长后跳过"
 msgid "Skip existing files (default)"
 msgstr "跳过已存在的文件（默认）"
 
+#: src/desktop/first-run.tsx:140
+msgid "Skip for now"
+msgstr "暂时跳过"
+
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:78
 msgid "Skip Interactive Games"
 msgstr "跳过互动玩法"
 
-#: src/components/config/desktop/updates-card.tsx:262
+#: src/components/config/desktop/version.tsx:179
 msgid "Skip this version"
 msgstr "跳过此版本"
 
@@ -16042,6 +16310,10 @@ msgstr "特定"
 msgid "Speed"
 msgstr "速度"
 
+#: src/desktop/first-run.tsx:489
+msgid "Speedrun practice, any% route"
+msgstr "速通练习，any% 路线"
+
 #: src/components/sessions/danmu-stats-panel.tsx:176
 msgid "Spent (balloons)"
 msgstr "花费（气球）"
@@ -16187,25 +16459,37 @@ msgstr "开始下载"
 msgid "Start from a recipe or build step by step below."
 msgstr "可以从现成配方开始，或在下方逐步搭建。"
 
+#: src/components/config/desktop/window-card.tsx:46
+msgid "Start in the menu bar"
+msgstr "在菜单栏中启动"
+
+#: src/components/config/desktop/window-card.tsx:48
+msgid "Start in the tray"
+msgstr "在托盘中启动"
+
+#: src/desktop/recorder-stopped.tsx:34
+msgid "Start it again"
+msgstr "重新启动"
+
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:208
 msgid "Start Job"
 msgstr "启动任务"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:579
-msgid "Start minimized to tray"
-msgstr "启动时最小化到托盘"
 
 #: src/components/not-found.tsx:28
 msgid "Start Over"
 msgstr "重新开始"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:581
-msgid "Start quietly in the system tray without opening the main window."
-msgstr "静默启动到系统托盘，不自动弹出主窗口。"
+#: src/desktop/first-run.tsx:395
+msgid "Start recording"
+msgstr "开始录制"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:613
 msgid "Start Time"
 msgstr "开始时间"
+
+#: src/desktop/first-run.tsx:288
+msgid "Start when I sign in"
+msgstr "登录电脑时启动"
 
 #: src/components/pipeline/presets/processor-schemas.ts:233
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:444
@@ -16241,13 +16525,9 @@ msgstr "已启动 {0} 个下载任务，{1} 个失败"
 msgid "Starting"
 msgstr "正在开始"
 
-#: src/desktop/starting-screen.tsx:13
-msgid "Starting the recorder…"
-msgstr "正在启动录制器…"
-
-#: src/desktop/starting-screen.tsx:15
-msgid "Starting up…"
-msgstr "正在启动…"
+#: src/desktop/starting-screen.tsx:35
+msgid "Starting the recorder"
+msgstr "正在启动录制端"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:426
 msgid "Starts BIGO did not notify: {missed}"
@@ -16260,10 +16540,6 @@ msgstr "BIGO 未通知的开播：{missed}，最近一次在{lastMissed}"
 #: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:87
 msgid "Starts with the name of a drive as CloudDrive2 lists it, such as /115/Recordings. That drive must already be added in CloudDrive2."
 msgstr "以 CloudDrive2 中显示的云盘名称开头，例如 /115/Recordings。该云盘必须已添加到 CloudDrive2。"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:551
-msgid "Startup & Window"
-msgstr "启动与窗口"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:497
 msgid "State Directory (Optional)"
@@ -16302,6 +16578,10 @@ msgctxt "unsaved-changes"
 msgid "Stay"
 msgstr "留在此页"
 
+#: src/components/config/desktop/preference-lists.tsx:54
+msgid "Stay awake while recording"
+msgstr "录制时不休眠"
+
 #: src/components/player/playback-presets.ts:8
 msgid "Stay closer to live. Network interruptions may cause more buffering."
 msgstr "尽量接近直播最新位置，网络中断时可能更频繁地缓冲。"
@@ -16309,6 +16589,10 @@ msgstr "尽量接近直播最新位置，网络中断时可能更频繁地缓冲
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:39
 msgid "Stem (Filename Match)"
 msgstr "主文件名（文件名匹配）"
+
+#: src/desktop/starting-screen.tsx:80
+msgid "Step {step} of {steps}"
+msgstr "第 {step} 步，共 {steps} 步"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:463
 msgid "Step Configuration"
@@ -16772,10 +17056,6 @@ msgstr "已切换默认阿里云盘空间"
 msgid "Switched default drive to {0}"
 msgstr "已将默认网盘切换为 {0}"
 
-#: src/components/config/desktop/backend-security-card.tsx:428
-msgid "Switching back to the built-in local backend requires restarting Rust-Srec."
-msgstr "切换回内置本地后端需要重启 Rust-Srec。"
-
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:158
 msgid "Switching modes clears the previous command or program and arguments."
 msgstr "切换模式会清除之前的命令，或程序和参数。"
@@ -16898,6 +17178,14 @@ msgstr "目标服务端"
 msgid "TB"
 msgstr "TB"
 
+#: src/desktop/start-failed.tsx:112
+msgid "Technical details"
+msgstr "技术详情"
+
+#: src/components/config/desktop/preference-lists.tsx:104
+msgid "Tells you, but installs nothing by itself"
+msgstr "只提醒，不会自动安装"
+
 #: src/components/config/shared/pipeline-scope-strip.tsx:264
 #: src/components/streamers/config/streamer-recording-fields.tsx:59
 #: src/components/streamers/detail/streamer-overview.tsx:282
@@ -16961,6 +17249,7 @@ msgstr "模板"
 msgid "Temporarily Paused"
 msgstr "暂时暂停"
 
+#: src/components/config/desktop/server-form.tsx:128
 #: src/components/notifications/desktop-channel-dialog.tsx:228
 #: src/components/proxies/proxy-row.tsx:184
 #: src/components/proxies/proxy-test.tsx:163
@@ -16970,10 +17259,6 @@ msgstr "测试"
 #: src/components/proxies/proxies-panel.tsx:137
 msgid "Test “{name}”"
 msgstr "测试“{name}”"
-
-#: src/components/config/desktop/backend-security-card.tsx:495
-msgid "Test connection"
-msgstr "测试连接"
 
 #: src/components/notifications/channel-card.tsx:153
 msgid "Test Notification"
@@ -16994,6 +17279,13 @@ msgstr "文字不透明度（1–255）"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1141
 msgid "Text Width Estimation"
 msgstr "字宽估算模式"
+
+#: src/components/config/desktop/folder-card.tsx:44
+#: src/desktop/first-run.tsx:152
+#: src/desktop/first-run.tsx:294
+#: src/desktop/start-failed.tsx:113
+msgid "That did not work."
+msgstr "操作未成功。"
 
 #: src/components/credentials/profile-editor-dialog.tsx:318
 msgid "The access token alone signs in; cookies are optional."
@@ -17023,6 +17315,10 @@ msgstr "录制使用的账号已无法使用。"
 msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
 msgstr "CloudDrive2 的访问地址，需包含端口（默认为 19798）。"
 
+#: src/desktop/start-failed.tsx:81
+msgid "The app cannot reach its recorder."
+msgstr "应用无法连接到录制端。"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:335
 msgid "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
 msgstr "接收开播通知的 BIGO 账号。录制从不使用它登录 BIGO 的应用服务，但如果在“网络”选项卡中也选择了它，录制会使用它的 Cookie。"
@@ -17030,10 +17326,6 @@ msgstr "接收开播通知的 BIGO 账号。录制从不使用它登录 BIGO 的
 #: src/components/player/playback-state.ts:31
 msgid "The browser could not decode this stream. Choose another quality or format."
 msgstr "浏览器无法解码此直播流。请选择其他画质或格式。"
-
-#: src/components/config/desktop/backend-security-card.tsx:384
-msgid "The built-in local backend is saved and takes effect after Rust-Srec restarts."
-msgstr "已保存为内置本地后端，重启 Rust-Srec 后生效。"
 
 #: src/components/streamers/card/streamer-problem.tsx:97
 msgid "The channel may have been deleted or banned, or the link is wrong."
@@ -17062,6 +17354,14 @@ msgstr "当前配置的账号已被此直播间拉黑或禁止访问。"
 #: src/components/streamers/card/lossless-cut-action.tsx:97
 msgid "The cut could not be completed."
 msgstr "无法完成分段。"
+
+#: src/desktop/start-failed.tsx:50
+msgid "The database is damaged."
+msgstr "数据库已损坏。"
+
+#: src/desktop/start-failed.tsx:30
+msgid "The database is in use."
+msgstr "数据库正在被使用。"
 
 #: src/components/streamers/config/streamer-identity-fields.tsx:100
 msgid "The direct link to the channel or stream."
@@ -17116,6 +17416,10 @@ msgstr "最近几次检查失败，下次检查：<0/>。"
 msgid "The last refresh failed"
 msgstr "上次刷新失败"
 
+#: src/desktop/start-failed.tsx:71
+msgid "The logs cannot be written."
+msgstr "无法写入日志。"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:803
 msgid "The manifest's own update period applies when longer."
 msgstr "清单自身的更新周期更长时以其为准。"
@@ -17152,17 +17456,21 @@ msgstr "平台报告该主播不存在。直播间可能已被删除或封禁，
 msgid "The proxy rejected the login"
 msgstr "代理拒绝了登录信息"
 
-#: src/desktop/desktop-app.tsx:68
+#: src/desktop/start-failed.tsx:93
+msgid "The recorder could not start."
+msgstr "录制端无法启动。"
+
+#: src/desktop/desktop-app.tsx:57
 msgid "The recorder ended unexpectedly and is starting again."
 msgstr "录制器意外退出，正在重新启动。"
+
+#: src/desktop/recorder-stopped.tsx:47
+msgid "The recorder stopped."
+msgstr "录制端已停止。"
 
 #: src/components/streamers/card/lossless-cut-action.tsx:94
 msgid "The recording ended before the cut completed."
 msgstr "分段完成前录制已结束。"
-
-#: src/components/config/desktop/backend-security-card.tsx:389
-msgid "The remote server is saved and takes effect after Rust-Srec restarts."
-msgstr "已保存为远程服务器，重启 Rust-Srec 后生效。"
 
 #: src/components/streamers/unrecordable-reason.ts:39
 msgid "The room is live, but no playable stream is accessible (such as a membership-only broadcast)."
@@ -17172,6 +17480,10 @@ msgstr "主播正在开播，但当前账号无法获取可播放的流（例如
 msgid "The saved login will be removed."
 msgstr "保存的登录信息将被移除。"
 
+#: src/components/config/desktop/preference-lists.tsx:55
+msgid "The screen can still turn off"
+msgstr "屏幕仍可关闭"
+
 #: src/components/proxies/proxy-test.tsx:38
 msgid "The secure connection to the site failed"
 msgstr "与站点的安全连接失败"
@@ -17180,9 +17492,17 @@ msgstr "与站点的安全连接失败"
 msgid "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 msgstr "当前录制期间账号选择已更改，录制下次重新连接时将使用新的选择。"
 
+#: src/components/config/desktop/server-form.tsx:86
+msgid "The server could not be saved."
+msgstr "无法保存服务器。"
+
 #: src/components/pipeline/presets/processors/openlist-connection-card.tsx:157
 msgid "The server did not answer. Links are still signed with the saved token."
 msgstr "服务器没有响应。链接仍会使用已保存的令牌签名。"
+
+#: src/components/config/desktop/server-form.tsx:80
+msgid "The server does not answer."
+msgstr "服务器没有响应。"
 
 #: src/components/player/playback-state.ts:42
 msgid "The server is already converting as many videos as it can at once. Stop another one, or retry in a moment."
@@ -17248,6 +17568,10 @@ msgstr "此令牌可能缺少上传所需的权限。如果上传失败，请在
 msgid "The underlying tool used for downloading."
 msgstr "用于录制的底层工具。"
 
+#: src/desktop/start-failed.tsx:60
+msgid "The update did not finish."
+msgstr "更新未完成。"
+
 #: src/components/upload-status-indicator.tsx:512
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "{name} 的上传将立即停止。已完成的文件会保留在目标位置，之后可以重试该任务。"
@@ -17294,6 +17618,10 @@ msgstr "这些步骤需要 {missingToolsLabel}，但服务器上未找到这些�
 msgid "These steps will not run"
 msgstr "这些步骤不会运行"
 
+#: src/desktop/start-failed.tsx:83
+msgid "They talk over a connection inside this computer, which a firewall or a security program may block. Allow Rust-Srec there, then try again."
+msgstr "两者通过本机内部的连接通信，防火墙或安全软件可能会拦截它。请放行 Rust-Srec，然后重试。"
+
 #: src/components/config/backup/cloud-backup-setup.tsx:509
 msgid "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 msgstr "该账号已存在云备份密钥（可能已在其他设备上设置）。建议用已有同步口令或恢复码解锁以保留对历史快照的访问，或覆盖密钥重新开始。"
@@ -17330,9 +17658,14 @@ msgstr "这个操作不处理{kind}文件。"
 msgid "This action does not work on this kind of file."
 msgstr "这个操作不处理这类文件。"
 
-#: src/components/config/desktop/backend-security-card.tsx:468
-msgid "This address uses http://, so your password and sign-in tokens are sent unencrypted."
-msgstr "该地址使用 http://，你的密码和登录令牌会以未加密的方式传输。"
+#: src/components/config/desktop/server-form.tsx:138
+msgid "This address uses http, so your password travels unencrypted."
+msgstr "此地址使用 http，你的密码会以未加密的方式传输。"
+
+#: src/components/config/desktop/server-card.tsx:75
+#: src/desktop/first-run.tsx:417
+msgid "This app then shows and controls the server. Nothing records on this computer."
+msgstr "之后此应用只用来查看和控制服务器，这台电脑不再录制。"
 
 #: src/components/streamers/unrecordable-reason.ts:43
 msgid "This broadcast cannot currently be recorded due to a platform restriction."
@@ -17349,6 +17682,10 @@ msgstr "此直播受 DRM 加密保护，暂不支持录制。"
 #: src/components/config/license/license-panel.tsx:486
 msgid "This build is newer than your update window. Renew your plan or use an earlier build covered by your license."
 msgstr "当前构建版本晚于你的更新有效期，请续费或使用有效期内的版本。"
+
+#: src/components/config/desktop/recorder-card.tsx:25
+msgid "This computer"
+msgstr "这台电脑"
 
 #: src/components/config/shared/pipeline-stage-card.tsx:286
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:127
@@ -17384,9 +17721,22 @@ msgstr "此过滤器仅在时间线上突出显示的窗口期间激活。如果
 msgid "This filter's settings could not be read."
 msgstr "无法读取该过滤器的设置。"
 
+#: src/desktop/files-card.tsx:147
+msgid "This folder cannot be opened."
+msgstr "无法打开此文件夹。"
+
+#: src/desktop/first-run.tsx:193
+#: src/hooks/use-desktop-settings.ts:240
+msgid "This folder cannot be used."
+msgstr "无法使用此文件夹。"
+
 #: src/components/pipeline/presets/editor/preset-hero.tsx:345
 msgid "This is a built-in preset. Duplicate it to create your own variant while keeping the default settings intact."
 msgstr "这是内置预设。复制一份即可创建自己的变体，同时保持默认设置不变。"
+
+#: src/desktop/first-run.tsx:322
+msgid "This is not a link to a streamer."
+msgstr "这不是主播链接。"
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:316
 msgid "This is one step of a job, so the whole job restarts."
@@ -17465,7 +17815,7 @@ msgstr "这场录播还没有文件。"
 msgid "This recovery key is shown only once. You will not be able to view it again after closing this dialog."
 msgstr "此恢复码仅显示这一次，关闭此弹窗后将无法再次查看。"
 
-#: src/components/config/desktop/updates-card.tsx:212
+#: src/components/config/desktop/version.tsx:142
 msgid "This release was published after your included update period. Renew before installing this update."
 msgstr "该新版本的发布日期晚于当前包含的更新期限，安装前需续费。"
 
@@ -17538,6 +17888,10 @@ msgstr "该流已处于活动状态"
 msgid "This stream is live but the global download limit is fully in use. Recording and chat collection will start automatically when a slot frees."
 msgstr "该主播正在直播，但全局下载并发已用满。一旦有空闲槽位，录制和弹幕采集将自动开始。"
 
+#: src/desktop/first-run.tsx:402
+msgid "This streamer could not be added."
+msgstr "无法添加此主播。"
+
 #: src/components/streamers/card/use-streamer-status.tsx:58
 msgid "This streamer has no account with a valid login."
 msgstr "该主播没有登录有效的账号。"
@@ -17550,7 +17904,7 @@ msgstr "该主播正在直播，但时间、标题或分类不符合你的录制
 msgid "This streamer only uses disabled accounts."
 msgstr "该主播只使用已禁用的账号。"
 
-#: src/desktop/closing-overlay.tsx:59
+#: src/desktop/closing-overlay.tsx:75
 msgid "This takes a moment."
 msgstr "这需要一点时间。"
 
@@ -17585,6 +17939,10 @@ msgstr "此视频采用 HEVC（H.265）编码，你的浏览器无法播放。�
 #: src/components/player/playback-state.ts:40
 msgid "This video is HEVC (H.265), which your browser cannot play. The server cannot convert it, because its FFmpeg was built without an HEVC decoder."
 msgstr "此视频采用 HEVC（H.265）编码，你的浏览器无法播放。服务器无法转换此视频，因为其 FFmpeg 未包含 HEVC 解码器。"
+
+#: src/desktop/first-run.tsx:462
+msgid "this view is so calm"
+msgstr "这景色真治愈"
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:231
 msgid "This will cancel all pending and running steps of this job."
@@ -17764,6 +18122,22 @@ msgstr "收件人地址"
 msgid "To stop using it right away, disable it instead."
 msgstr "如需立即停止使用，请改为禁用它。"
 
+#: src/components/config/desktop/window-card.tsx:90
+msgid "To the Dock"
+msgstr "到程序坞"
+
+#: src/components/config/desktop/window-card.tsx:24
+msgid "To the menu bar"
+msgstr "到菜单栏"
+
+#: src/components/config/desktop/window-card.tsx:92
+msgid "To the taskbar"
+msgstr "到任务栏"
+
+#: src/components/config/desktop/window-card.tsx:26
+msgid "To the tray"
+msgstr "到托盘"
+
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:174
 msgid "Today"
 msgstr "今天"
@@ -17941,11 +18315,6 @@ msgstr "瞬时错误"
 msgid "Transient monitoring errors are being preserved until sustained download progress confirms the stream is healthy."
 msgstr "在持续的下载进度确认流状态健康之前，暂时的监控错误会继续保留。"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:192
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:504
-msgid "Tray, startup & window behavior"
-msgstr "托盘、启动与窗口行为"
-
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:80
 msgid "Treat interactive game streams (互动玩法) as offline."
 msgstr "将互动玩法直播视为离线。"
@@ -18106,6 +18475,7 @@ msgid "Try adjusting your status filter or search query."
 msgstr "尝试调整状态筛选条件或搜索关键词。"
 
 #: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:269
+#: src/desktop/start-failed.tsx:128
 msgid "Try again"
 msgstr "重试"
 
@@ -18114,6 +18484,10 @@ msgstr "重试"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:86
 msgid "Try Again"
 msgstr "重试"
+
+#: src/desktop/start-failed.tsx:95
+msgid "Try again. If it fails again, the logs and the details below say what went wrong."
+msgstr "请重试。如果仍然失败，可在日志和下方详情中查看原因。"
 
 #: src/components/player/player-card.tsx:640
 msgid "Try server proxy"
@@ -18179,22 +18553,13 @@ msgstr "极速压缩"
 msgid "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 msgstr "超快 H.264 编码（CRF 26），用于快速分享。"
 
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:521
+#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:83
 msgid "Unable to communicate with the desktop shell."
 msgstr "无法连接桌面应用。"
 
-#: src/components/config/desktop/backend-security-card.tsx:261
-msgid "Unable to connect to the remote server."
-msgstr "无法连接到远程服务器。"
-
-#: src/components/config/desktop/external-tools-card.tsx:142
+#: src/components/config/desktop/preference-lists.tsx:192
 msgid "Unable to inspect local tool binaries."
 msgstr "无法检测本地工具可执行文件。"
-
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:729
-#: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:736
-msgid "Unavailable"
-msgstr "不可用"
 
 #: src/components/player/danmu-settings-panel.tsx:370
 msgid "Unblock {value}"
@@ -18343,25 +18708,17 @@ msgstr "直到"
 msgid "Untitled Stream"
 msgstr "无标题直播"
 
+#: src/components/config/desktop/version.tsx:69
+msgid "Update"
+msgstr "有更新"
+
 #: src/components/sessions/timeline-tab.tsx:233
 msgid "UPDATE"
 msgstr "更新"
 
-#: src/components/config/desktop/updates-card.tsx:188
-msgid "Update available"
-msgstr "发现新版本"
-
-#: src/components/config/desktop/updates-card.tsx:272
-msgid "Update notifications are skipped for v{skippedVersion}."
-msgstr "已跳过 v{skippedVersion} 的更新提醒。"
-
 #: src/components/config/backup/cloud-backup-dialogs.tsx:419
 msgid "Update passphrase"
 msgstr "更新口令"
-
-#: src/components/config/desktop/external-tools-card.tsx:48
-msgid "Update recommended"
-msgstr "建议升级"
 
 #: src/routes/_authed/change-password.lazy.tsx:168
 msgid "Update your password before continuing to your account."
@@ -18376,10 +18733,6 @@ msgstr "已更新"
 msgid "Updated recipe “{0}”"
 msgstr "已更新配方“{0}”"
 
-#: src/components/config/desktop/updates-card.tsx:104
-msgid "Updates"
-msgstr "更新"
-
 #: src/components/config/global/import-mode-radio-group.tsx:99
 msgid "Updates existing items and creates new ones. Nothing is deleted."
 msgstr "更新现有项目并创建新项目，不会删除任何内容。"
@@ -18393,9 +18746,9 @@ msgstr "更新服务已到期"
 msgid "Updates included until"
 msgstr "版本更新有效期至"
 
-#: src/desktop/starting-screen.tsx:10
-msgid "Updating the database…"
-msgstr "正在更新数据库…"
+#: src/desktop/starting-screen.tsx:50
+msgid "Updating your library"
+msgstr "正在更新媒体库"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:334
 msgid "Updating your sync passphrase re-wraps your encryption key. Existing cloud backups remain decryptable and your recovery key does not change."
@@ -18615,6 +18968,10 @@ msgstr "使用 <0>-movflags +faststart</0>"
 msgid "Use a language tag such as 'en' or 'pt-BR'"
 msgstr "请使用语言标签，例如 'en' 或 'pt-BR'"
 
+#: src/components/config/desktop/recorder-card.tsx:34
+msgid "Use a server"
+msgstr "使用服务器"
+
 #: src/components/proxies/proxy-editor-dialog.tsx:66
 msgid "Use an http, https, socks5 or socks5h address."
 msgstr "请使用 http、https、socks5 或 socks5h 地址。"
@@ -18666,6 +19023,10 @@ msgstr "使用此配方"
 #: src/components/notifications/forms/email-form.tsx:181
 msgid "Use TLS"
 msgstr "启用 TLS"
+
+#: src/desktop/first-run.tsx:414
+msgid "Use your server."
+msgstr "使用你的服务器。"
 
 #: src/components/credentials/account-usage.tsx:239
 msgid "used {when}"
@@ -18831,13 +19192,14 @@ msgstr "校验完整性"
 msgid "Verify Output"
 msgstr "验证输出"
 
+#: src/components/config/desktop/version.tsx:84
 #: src/components/notifications/events/payload-preview.tsx:98
 msgid "Version"
 msgstr "版本"
 
-#: src/components/config/desktop/updates-card.tsx:260
-msgid "Version skipped"
-msgstr "已跳过该版本"
+#: src/components/config/desktop/version.tsx:108
+msgid "Version {version}"
+msgstr "版本 {version}"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:649
 msgid "Versions"
@@ -19014,7 +19376,7 @@ msgstr "查看任务"
 msgid "View processing jobs"
 msgstr "查看处理中的任务"
 
-#: src/components/config/desktop/updates-card.tsx:244
+#: src/components/config/desktop/version.tsx:188
 #: src/desktop/desktop-update-listener.tsx:39
 msgid "View release"
 msgstr "查看新版本"
@@ -19082,6 +19444,10 @@ msgstr "正在等待连接..."
 msgid "Waiting for slot"
 msgstr "等待空闲槽位"
 
+#: src/components/config/desktop/recorder-card.tsx:49
+msgid "Waiting for your streamers"
+msgstr "正在等待主播开播"
+
 #: src/components/streamers/card/use-streamer-status.tsx:458
 msgid "Waiting since"
 msgstr "等待时长"
@@ -19089,6 +19455,14 @@ msgstr "等待时长"
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:364
 msgid "Waiting, running and finished jobs"
 msgstr "等待中、处理中和已结束的任务"
+
+#: src/desktop/first-run.tsx:297
+msgid "Waits quietly in the menu bar"
+msgstr "在菜单栏中安静等待"
+
+#: src/desktop/first-run.tsx:299
+msgid "Waits quietly in the tray"
+msgstr "在托盘中安静等待"
 
 #: src/lib/notification-event-types.ts:174
 msgid "Warning when the processing queue gets too long."
@@ -19217,6 +19591,19 @@ msgstr "分段弹幕就绪时"
 msgid "When a recording has been waiting in the concurrency queue longer than this, rust-srec re-checks the streamer to refresh stream URLs and headers before starting. Below this threshold the URLs captured at the original live event are reused. Default 60 seconds. Set to 0 to refresh on every queue wait."
 msgstr "当一项录制在并发队列中等待时间超过该阈值时，rust-srec 会在启动前重新检查主播以获取新的流地址和请求头。低于此阈值时，会复用首次直播事件中捕获的 URL。默认 60 秒。设为 0 表示每次排队等待都刷新。"
 
+#: src/components/config/desktop/window-card.tsx:59
+#: src/desktop/close-choice-dialog.tsx:97
+msgid "When I close the window"
+msgstr "关闭窗口时"
+
+#: src/components/config/desktop/window-card.tsx:81
+msgid "When I minimize"
+msgstr "最小化时"
+
+#: src/components/config/desktop/window-card.tsx:32
+msgid "When I sign in"
+msgstr "登录电脑时"
+
 #: src/components/config/global/output-retention-fields.tsx:71
 #: src/components/config/global/output-retention-fields.tsx:74
 msgid "When outputs expire"
@@ -19338,6 +19725,10 @@ msgstr "工作流"
 msgid "Workflows & notifications"
 msgstr "工作流与通知渠道"
 
+#: src/components/config/desktop/server-form.tsx:148
+msgid "Works"
+msgstr "可以使用"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:433
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:466
 msgctxt "quality"
@@ -19374,10 +19765,6 @@ msgstr "你当前运行的是 v{0}。"
 msgid "You are running v{0}. This release was published after your included update period; renew before installing."
 msgstr "你当前运行的是 v{0}。该新版本的发布日期晚于当前包含的更新期限，安装前需续费。"
 
-#: src/components/config/desktop/updates-card.tsx:158
-msgid "You are up to date"
-msgstr "已是最新版本"
-
 #: src/components/pipeline/pipeline-outcome-bar.tsx:143
 msgid "You end up with"
 msgstr "最终得到"
@@ -19392,6 +19779,14 @@ msgstr "有尚未保存的更改。"
 msgid "You have unsaved changes. Leave without saving?"
 msgstr "有未保存的更改，确定要离开吗？"
 
+#: src/components/config/desktop/version.tsx:151
+msgid "You skipped it, so Rust-Srec does not remind you."
+msgstr "你已跳过此版本，Rust-Srec 不会再提醒。"
+
+#: src/desktop/start-failed.tsx:42
+msgid "Your account may not read or write something in the data folder. Allow that, then try again."
+msgstr "你的账户没有权限读写数据文件夹中的某些内容。请授予权限，然后重试。"
+
 #: src/components/pipeline/presets/editor/preset-hero.tsx:380
 msgid "Your changes to this configuration will be lost."
 msgstr "你对此配置所做的更改将会丢失。"
@@ -19400,9 +19795,29 @@ msgstr "你对此配置所做的更改将会丢失。"
 msgid "Your configuration is encrypted on this server before upload. Save the one-time recovery key shown next — if you lose both your sync passphrase and recovery key, cloud backups cannot be decrypted."
 msgstr "你的配置在上传前会先在此服务器完成加密。请务必保存下一步显示的一次性恢复码——如果同时遗忘同步口令并丢失恢复码，云端备份将无法解密。"
 
+#: src/desktop/start-failed.tsx:20
+msgid "Your disk is full."
+msgstr "磁盘已满。"
+
+#: src/desktop/files-card.tsx:82
+msgid "Your files"
+msgstr "你的文件"
+
+#: src/desktop/start-failed.tsx:62
+msgid "Your library could not be brought up to this version. Try again. If it fails again, copy the details and report the problem. Your recordings are not affected."
+msgstr "媒体库未能更新到此版本。请重试。如果仍然失败，请复制详情并反馈问题。你的录制文件不受影响。"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:515
 msgid "Your plan"
 msgstr "你的方案"
+
+#: src/components/config/desktop/server-card.tsx:65
+msgid "Your server"
+msgstr "你的服务器"
+
+#: src/desktop/close-choice-dialog.tsx:81
+msgid "Your server goes on recording either way."
+msgstr "无论如何，你的服务器都会继续录制。"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:557
 msgid "Your subscription is no longer active. Existing cloud backups remain available to unlock, restore, or delete during the retention period, but creating new backups and changing backup settings are disabled."

@@ -75,7 +75,7 @@ export class AppTray {
     // Replacing the menu closes it while it is open on some desktops.
     const contents = JSON.stringify([
       snapshot.status,
-      snapshot.streamers,
+      snapshot.streamers.map(({ id, name }) => [id, name]),
       snapshot.menu,
     ]);
     if (contents === this.#menu) return;

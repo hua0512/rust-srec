@@ -25,7 +25,8 @@ pub use crate::api::server::ApiServerConfig;
 use crate::api::server::ApiServices;
 use crate::config::backup::{ConfigExport, ImportMode, ImportOptions, ImportStats, UserExport};
 pub use crate::database::{
-    DbPool, init_database_pools, init_migration_pool, init_pool, init_write_pool,
+    DbPool, MigrationStep, init_database_pools, init_migration_pool, init_pool, init_write_pool,
+    stored_output_folder,
 };
 pub use crate::domain::engine_config::{EngineType, FfmpegEngineConfig, StreamlinkEngineConfig};
 pub use crate::downloader::{DownloadManagerConfig, DownloadManagerEvent, DownloadProgressEvent};
@@ -39,7 +40,8 @@ use crate::services::config_import::{
     AuthImportTxPort, ConfigurationImportError, ConfigurationImportService,
 };
 use crate::services::container::{DEFAULT_CACHE_TTL, DEFAULT_EVENT_CAPACITY};
-pub use crate::services::legacy_upgrade::run_migrations;
+pub use crate::services::disk::{Disk, disk_containing};
+pub use crate::services::legacy_upgrade::{run_migrations, run_migrations_reporting};
 pub use crate::services::{ActiveRecordings, RecordedStreamer};
 pub use crate::utils::http_client::install_rustls_provider;
 

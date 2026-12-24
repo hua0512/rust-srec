@@ -11,7 +11,6 @@ const DesktopBackendModeSchema = z.enum([
 ]) satisfies z.ZodType<DesktopBackendMode>;
 
 export const DesktopSettingsSchema = z.object({
-  startMinimized: z.boolean(),
   closeToTray: z.boolean(),
   minimizeToTray: z.boolean(),
   preventSleepWhileRecording: z.boolean(),
@@ -25,8 +24,26 @@ export const DesktopSettingsSchema = z.object({
 
 export type DesktopSettings = z.infer<typeof DesktopSettingsSchema>;
 
+/** What signing in to the computer does. */
+const LoginStartSchema = z.enum(['nothing', 'tray', 'window']);
+
+export type LoginStart = z.infer<typeof LoginStartSchema>;
+
+const DesktopUpdateInfoSchema = z.object({
+  currentVersion: z.string(),
+  latestVersion: z.string(),
+  updateAvailable: z.boolean(),
+  releaseUrl: z.string(),
+  publishedAt: z.string().nullable(),
+  notesExcerpt: z.string().nullable(),
+  buildDate: z.number().int().nullable().optional(),
+  coveredByLicense: z.boolean().nullable().optional(),
+});
+
+export type DesktopUpdateInfo = z.infer<typeof DesktopUpdateInfoSchema>;
+
 const DesktopSettingsSnapshotSchema = DesktopSettingsSchema.extend({
-  autostartEnabled: z.boolean(),
+  loginStart: LoginStartSchema,
   dataDir: z.string(),
   logDir: z.string(),
   outputDir: z.string().nullable(),
@@ -36,6 +53,10 @@ const DesktopSettingsSnapshotSchema = DesktopSettingsSchema.extend({
   passwordSetupRequired: z.boolean(),
   /** The account the app signs in as automatically; null in remote mode. */
   localUsername: z.string().nullable(),
+  /** The last successful check since the app started, by whomever. */
+  updateCheck: z
+    .object({ checkedAt: z.number(), info: DesktopUpdateInfoSchema })
+    .nullable(),
 });
 
 export type DesktopSettingsSnapshot = z.infer<
@@ -53,18 +74,41 @@ const DesktopToolStatusSchema = z.object({
 
 export type DesktopToolStatus = z.infer<typeof DesktopToolStatusSchema>;
 
-const DesktopUpdateInfoSchema = z.object({
-  currentVersion: z.string(),
-  latestVersion: z.string(),
-  updateAvailable: z.boolean(),
-  releaseUrl: z.string(),
-  publishedAt: z.string().nullable(),
-  notesExcerpt: z.string().nullable(),
-  buildDate: z.number().int().nullable().optional(),
-  coveredByLicense: z.boolean().nullable().optional(),
+/**
+ * The number in a version such as `n9.1` or `7.1-full_build-www.gyan.dev`.
+ * Versions of builds between releases have none and stay as they are.
+ */
+export function shortToolVersion({
+  version,
+}: DesktopToolStatus): string | null {
+  return version && (/^[nv]?(\d+(?:\.\d+)+)/.exec(version)?.[1] ?? version);
+}
+
+/** The path from the settings at which a tool was not found, if any. */
+export function missingToolPath({
+  id,
+  status,
+  configuredPath,
+}: DesktopToolStatus): string | null {
+  return status === 'missing' && configuredPath !== id ? configuredPath : null;
+}
+
+const FolderUsageSchema = z.object({
+  path: z.string(),
+  /** `null` when counting the files took too long. */
+  bytes: z.number().nullable(),
 });
 
-export type DesktopUpdateInfo = z.infer<typeof DesktopUpdateInfoSchema>;
+const DiskUsageSchema = z.object({
+  totalBytes: z.number(),
+  freeBytes: z.number(),
+  /** `null` when the recordings are on another disk or on a server. */
+  recordings: FolderUsageSchema.nullable(),
+  /** The database and the logs; `null` when they are on another disk. */
+  appData: FolderUsageSchema.nullable(),
+});
+
+export type DiskUsage = z.infer<typeof DiskUsageSchema>;
 
 const RemoteConnectionCheckSchema = z.object({
   normalizedUrl: z.string(),
@@ -115,8 +159,33 @@ export function setDesktopPassword(password: string): Promise<void> {
   return callDesktop('set_desktop_password', { password }, NoReplySchema);
 }
 
-export function setDesktopAutostartEnabled(enabled: boolean): Promise<boolean> {
-  return callDesktop('set_autostart_enabled', { enabled }, z.boolean());
+export function setLoginStart(start: LoginStart): Promise<LoginStart> {
+  return callDesktop('set_login_start', { start }, LoginStartSchema);
+}
+
+/** Creates the recordings folder and ends the first-run page for good. */
+export function finishDesktopSetup(): Promise<void> {
+  return callDesktop('finish_setup', undefined, NoReplySchema);
+}
+
+/** Records into `path` from now on. */
+export function setRecordingsFolder(path: string): Promise<string> {
+  return callDesktop('set_recordings_folder', { path }, z.string());
+}
+
+/**
+ * How full a disk is. Counting the files may take some seconds. `null` when
+ * the system does not know the disk, as with some network folders.
+ */
+export function getDiskUsage(
+  of: 'recordings' | 'app_data',
+): Promise<DiskUsage | null> {
+  return callDesktop('disk_usage', { of }, DiskUsageSchema.nullable());
+}
+
+/** Answers `close-requested`; `null` keeps the window open. */
+export function answerCloseRequest(keep: boolean | null): Promise<void> {
+  return callDesktop('answer_close_request', { keep }, NoReplySchema);
 }
 
 /**

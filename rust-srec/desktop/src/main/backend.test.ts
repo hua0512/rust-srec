@@ -1,19 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Backend } from './backend';
+import type { ActiveRecording, BootFailurePayload } from '@bridge';
+
 import type { HostHandlers } from './host-process';
-import type { Listening } from './host-protocol';
+import type { Listening, TraySnapshot } from './host-protocol';
 
 const LISTENING: Listening = {
   url: 'http://127.0.0.1:4711',
   mode: 'local',
   remoteUrl: null,
   appVersion: '1.0.0',
+  previousVersion: null,
   savedLocale: null,
   locale: 'en',
-  settings: { startMinimized: false, closeToTray: true, minimizeToTray: false },
+  settings: {
+    closeToTray: true,
+    closeChoiceMade: true,
+    minimizeToTray: false,
+    setupDone: true,
+  },
   notifications: null,
 };
+
+function recording(id: string, sizeBytes: number): ActiveRecording {
+  return { id, name: id, avatarUrl: null, startedAt: 1_000, sizeBytes };
+}
 
 /** One start of a pretend backend process. */
 interface Run {
@@ -22,6 +34,7 @@ interface Run {
   killed: boolean;
   handlers: HostHandlers;
   ready(): void;
+  records(...recordings: ActiveRecording[]): void;
   /** Ends by itself. */
   crash(): void;
 }
@@ -49,6 +62,11 @@ describe('Backend', () => {
           handlers.onEvent({ event: 'listening', payload: LISTENING });
           handlers.onEvent({ event: 'ready' });
         },
+        records: (...streamers) =>
+          handlers.onEvent({
+            event: 'tray',
+            payload: { streamers } as TraySnapshot,
+          }),
         crash: () => handlers.onExit({ reason: 'killed', log: 'last words' }),
       };
       runs.push(run);
@@ -90,6 +108,7 @@ describe('Backend', () => {
     for (let run = 1; run <= 4; run++) {
       expect(runs).toHaveLength(run);
       latest().ready();
+      if (run < 3) latest().records(recording('a', 100), recording('b', run));
       latest().crash();
       await vi.advanceTimersByTimeAsync(60_000);
     }
@@ -98,6 +117,7 @@ describe('Backend', () => {
     expect(backend.state).toMatchObject({
       phase: 'stopped',
       details: 'killed\n\nlast words',
+      recordings: [recording('a', 200), recording('b', 3)],
     });
 
     await backend.restart();
@@ -117,11 +137,9 @@ describe('Backend', () => {
   });
 
   it('leaves a backend that could not start to the user', async () => {
-    const failure = {
+    const failure: BootFailurePayload = {
       stage: 'database',
       kind: 'database_busy',
-      title: '',
-      message: '',
       details: '',
     };
     latest().handlers.onEvent({ event: 'boot-failed', payload: failure });
@@ -132,14 +150,28 @@ describe('Backend', () => {
   });
 
   it('starts again once the old process has finished its recordings', async () => {
+    const drain = (...streamers: ActiveRecording[]) =>
+      latest().handlers.onEvent({
+        event: 'drain',
+        payload: { activeRecordings: streamers.length, streamers },
+      });
     latest().ready();
+    latest().records(recording('a', 1), recording('b', 1));
     const restarted = backend.restart();
     void backend.restart();
-    latest().handlers.onEvent({
-      event: 'drain',
-      payload: { activeRecordings: 2, streamers: [] },
+    // The tray no longer names them from here on.
+    latest().records();
+    drain(recording('a', 2), recording('b', 2));
+    drain(recording('b', 3), recording('c', 1));
+    expect(backend.state).toEqual({
+      phase: 'closing',
+      restarting: true,
+      recordings: [
+        { ...recording('a', 2), saved: true },
+        { ...recording('b', 3), saved: false },
+        { ...recording('c', 1), saved: false },
+      ],
     });
-    expect(backend.state).toEqual({ phase: 'closing', activeRecordings: 2 });
     await vi.advanceTimersByTimeAsync(60_000);
     expect(runs).toHaveLength(1);
     expect(latest().calls).toEqual(['shutdown']);

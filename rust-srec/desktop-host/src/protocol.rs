@@ -57,12 +57,20 @@ pub(crate) struct Listening {
     pub(crate) mode: BackendMode,
     pub(crate) remote_url: Option<String>,
     pub(crate) app_version: &'static str,
+    /// The version that ran before, when it was another one.
+    pub(crate) previous_version: Option<String>,
     /// The language chosen in the settings, if any.
     pub(crate) saved_locale: Option<&'static str>,
     /// The language of the texts this process sends.
     pub(crate) locale: &'static str,
     pub(crate) settings: DesktopSettings,
     pub(crate) notifications: DesktopNotificationConfig,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+pub(crate) struct BootProgress {
+    pub(crate) step: usize,
+    pub(crate) steps: usize,
 }
 
 /// The recordings that are not finished yet.
@@ -95,6 +103,8 @@ pub(crate) enum Event {
     /// The boot reached `stage`.
     Boot {
         stage: BootStage,
+        /// How far the update of an existing database is.
+        progress: Option<BootProgress>,
     },
     /// The backend answers requests.
     Ready,
@@ -147,12 +157,17 @@ impl Outbox {
         Ok(Self { queue })
     }
 
-    /// Send `event`, or drop it when the shell is not reading.
-    pub(crate) fn emit(&self, event: &Event) {
-        let Some(line) = to_line(event) else { return };
-        if let Err(mpsc::error::TrySendError::Full(_)) = self.queue.try_send(Outgoing::Line(line)) {
+    /// Send `event`, or drop it when the shell is not reading. Returns whether
+    /// it was sent.
+    pub(crate) fn emit(&self, event: &Event) -> bool {
+        let Some(line) = to_line(event) else {
+            return false;
+        };
+        let sent = self.queue.try_send(Outgoing::Line(line));
+        if let Err(mpsc::error::TrySendError::Full(_)) = sent {
             tracing::warn!("The desktop shell stopped reading; dropped an event");
         }
+        sent.is_ok()
     }
 
     /// Answer the request `id`. Replies wait for room in the queue because the

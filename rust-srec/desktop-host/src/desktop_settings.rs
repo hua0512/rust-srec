@@ -4,18 +4,23 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::autostart;
-use crate::desktop_media::{output_folder_root, validate_existing_directory};
+use crate::autostart::{self, LoginStart};
+use crate::desktop_media::{require_local, validate_existing_directory};
 use crate::host::{HostState, lock};
 use crate::i18n::DesktopLocale;
 use crate::json_file::write_json_atomically;
 use crate::protocol::Event;
+use crate::storage::{self, database_path};
+use crate::updates::UpdateCheck;
 
 /// How long auto-login waits for the backend to finish starting. A database
 /// update after an upgrade is part of that and can take a while.
 const AUTO_LOGIN_BOOT_WAIT: Duration = Duration::from_secs(600);
 const REMOTE_HEALTH_CHECK_TIMEOUT: Duration = Duration::from_secs(8);
-const MAX_HEALTH_ERROR_BODY_BYTES: usize = 4096;
+/// Answers without a sign-in, which the user has not done yet when they test an
+/// address.
+const REMOTE_HEALTH_PATH: &str = "/api/health/live";
+const MAX_HEALTH_BODY_BYTES: usize = 4096;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -42,8 +47,12 @@ pub(crate) enum BackendMode {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct DesktopSettings {
+    /// Whether sign-in to the computer starts the app without its window.
     pub start_minimized: bool,
     pub close_to_tray: bool,
+    /// Whether the user has chosen what the close button does. Until then
+    /// closing to the tray asks.
+    pub close_choice_made: bool,
     pub minimize_to_tray: bool,
     pub prevent_sleep_while_recording: bool,
     pub confirm_exit_while_recording: bool,
@@ -53,6 +62,16 @@ pub(crate) struct DesktopSettings {
     pub backend_mode: BackendMode,
     pub remote_url: Option<String>,
     pub locale: Option<String>,
+    /// Whether the first-run page is done with. Settings written before it
+    /// existed belong to someone who already uses the app.
+    #[serde(default = "setup_done_without_a_record")]
+    pub setup_done: bool,
+    /// The version whose backend started last.
+    pub last_version: Option<String>,
+}
+
+fn setup_done_without_a_record() -> bool {
+    true
 }
 
 impl DesktopSettings {
@@ -76,6 +95,7 @@ impl Default for DesktopSettings {
         Self {
             start_minimized: false,
             close_to_tray: true,
+            close_choice_made: false,
             minimize_to_tray: true,
             prevent_sleep_while_recording: true,
             confirm_exit_while_recording: true,
@@ -85,6 +105,8 @@ impl Default for DesktopSettings {
             backend_mode: BackendMode::Local,
             remote_url: None,
             locale: None,
+            setup_done: false,
+            last_version: None,
         }
     }
 }
@@ -98,7 +120,7 @@ pub(crate) struct DesktopSettingsSnapshot {
     /// and the next save writes that value back.
     #[serde(flatten)]
     pub settings: DesktopSettings,
-    pub autostart_enabled: bool,
+    pub login_start: LoginStart,
     pub data_dir: String,
     pub log_dir: String,
     pub output_dir: Option<String>,
@@ -110,6 +132,8 @@ pub(crate) struct DesktopSettingsSnapshot {
     /// The account auto-login signs in as. `None` in remote mode, before the
     /// local backend is running, or when it has no active admin.
     pub local_username: Option<String>,
+    /// The last successful update check since the start.
+    pub update_check: Option<UpdateCheck>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -182,7 +206,10 @@ fn load_or_create_desktop_settings(data_dir: &Path) -> io::Result<DesktopSetting
         Ok(raw) => serde_json::from_str::<DesktopSettings>(&raw)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e)),
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            let settings = DesktopSettings::default();
+            let settings = DesktopSettings {
+                setup_done: database_path(data_dir).exists(),
+                ..DesktopSettings::default()
+            };
             persist_desktop_settings(data_dir, &settings)?;
             Ok(settings)
         }
@@ -205,6 +232,7 @@ pub(crate) fn load_desktop_settings_or_fallback(data_dir: &Path) -> DesktopSetti
             );
             DesktopSettings {
                 require_login: true,
+                setup_done: true,
                 ..DesktopSettings::default()
             }
         }
@@ -299,7 +327,7 @@ fn persist_local_desktop_sessions(
     write_json_atomically(&path, &entries)
 }
 
-async fn resolve_configured_output_folder(state: &HostState) -> Option<String> {
+pub(crate) async fn resolve_configured_output_folder(state: &HostState) -> Option<String> {
     let container = state.backend()?;
     match container.config_service().get_global_config().await {
         Ok(config) => {
@@ -319,24 +347,16 @@ async fn resolve_configured_output_folder(state: &HostState) -> Option<String> {
 
 /// The recordings folder for the shell to open.
 pub(crate) async fn open_recordings_folder(state: &HostState) -> Result<PathBuf, String> {
-    if state.active_backend_mode != BackendMode::Local {
-        return Err("Not available when connected to a remote server".to_string());
-    }
-
-    let candidate = resolve_configured_output_folder(state)
-        .await
-        .map(|folder| output_folder_root(&folder).to_string())
-        .filter(|root| !root.is_empty())
-        .unwrap_or_else(|| state.data_dir.join("output").to_string_lossy().into_owned());
-
-    tokio::task::spawn_blocking(move || validate_existing_directory(&candidate))
+    require_local(state)?;
+    let folder = storage::recordings_folder(state).await;
+    tokio::task::spawn_blocking(move || validate_existing_directory(&folder.to_string_lossy()))
         .await
         .map_err(|e| format!("Failed to validate recordings folder: {e}"))?
 }
 
 pub(crate) async fn get_desktop_settings(state: &HostState) -> DesktopSettingsSnapshot {
     let settings = state.desktop_settings();
-    let autostart_enabled = autostart::is_enabled(state).await;
+    let login_start = autostart::login_start(state).await;
     let output_dir = resolve_configured_output_folder(state).await;
     let local_account = local_desktop_account(state.backend().as_deref()).await;
     let password_setup_required = local_account
@@ -349,7 +369,7 @@ pub(crate) async fn get_desktop_settings(state: &HostState) -> DesktopSettingsSn
 
     DesktopSettingsSnapshot {
         settings,
-        autostart_enabled,
+        login_start,
         data_dir: state.data_dir.to_string_lossy().into_owned(),
         log_dir: state.log_dir.to_string_lossy().into_owned(),
         output_dir,
@@ -357,6 +377,7 @@ pub(crate) async fn get_desktop_settings(state: &HostState) -> DesktopSettingsSn
         app_version: env!("CARGO_PKG_VERSION").to_string(),
         password_setup_required,
         local_username: local_account.map(|account| account.username),
+        update_check: state.last_update_check(),
     }
 }
 
@@ -382,12 +403,17 @@ pub(crate) async fn update_desktop_settings(
 
     let _write_guard = state.settings_write_lock.lock().await;
 
-    // Only `skip_update_version` and `set_desktop_locale` change these fields.
-    // The desktop settings page sends the rest of the struct back, so a write
-    // queued concurrently would otherwise undo them.
+    // These fields have commands of their own. The desktop settings page sends
+    // the rest of the struct back, so a write queued concurrently would
+    // otherwise undo them.
     let current = state.desktop_settings();
     settings.skipped_update_version = current.skipped_update_version;
     settings.locale = current.locale;
+    settings.start_minimized = current.start_minimized;
+    settings.setup_done = current.setup_done || settings.backend_mode == BackendMode::Remote;
+    settings.last_version = current.last_version;
+    settings.close_choice_made =
+        current.close_choice_made || settings.close_to_tray != current.close_to_tray;
 
     // Without a password of its own the account could only be signed in to
     // with the seeded default, so turning sign-in on asks for a password
@@ -478,10 +504,16 @@ fn redirected_backend_url(health_url: &str, location: &str) -> Option<String> {
     let base_path = target
         .path()
         .trim_end_matches('/')
-        .strip_suffix("/api/health")?
+        .strip_suffix(REMOTE_HEALTH_PATH)?
         .to_string();
     target.set_path(&base_path);
     normalize_remote_backend_url(target.as_str()).ok()
+}
+
+/// Other programs answer unknown paths with a page of their own and HTTP 200.
+fn is_liveness_reply(body: &[u8]) -> bool {
+    serde_json::from_slice::<serde_json::Value>(body)
+        .is_ok_and(|reply| reply.get("status").is_some_and(|status| status == "alive"))
 }
 
 pub(crate) async fn test_remote_backend_connection(
@@ -498,7 +530,7 @@ pub(crate) async fn test_remote_backend_connection(
         .build()
         .map_err(|error| format!("Failed to initialize HTTP client: {error}"))?;
 
-    let health_url = format!("{normalized_url}/api/health");
+    let health_url = format!("{normalized_url}{REMOTE_HEALTH_PATH}");
     let mut response = client
         .get(&health_url)
         .send()
@@ -506,10 +538,7 @@ pub(crate) async fn test_remote_backend_connection(
         .map_err(|error| format!("Failed to reach {health_url}: {error}"))?;
 
     let status = response.status();
-    let healthy = status.is_success();
-    let detail = if healthy {
-        None
-    } else if status.is_redirection() {
+    let detail = if status.is_redirection() {
         let suggestion = response
             .headers()
             .get(reqwest::header::LOCATION)
@@ -526,28 +555,32 @@ pub(crate) async fn test_remote_backend_connection(
             ),
         })
     } else {
-        let mut buf = Vec::with_capacity(MAX_HEALTH_ERROR_BODY_BYTES.min(1024));
-        while buf.len() < MAX_HEALTH_ERROR_BODY_BYTES {
+        let mut body = Vec::with_capacity(1024);
+        while body.len() < MAX_HEALTH_BODY_BYTES {
             match response.chunk().await {
                 Ok(Some(chunk)) => {
-                    let remaining = MAX_HEALTH_ERROR_BODY_BYTES - buf.len();
-                    buf.extend_from_slice(&chunk[..chunk.len().min(remaining)]);
+                    let remaining = MAX_HEALTH_BODY_BYTES - body.len();
+                    body.extend_from_slice(&chunk[..chunk.len().min(remaining)]);
                 }
                 Ok(None) | Err(_) => break,
             }
         }
-        let body = String::from_utf8_lossy(&buf);
-        let snippet = body.trim();
-        if snippet.is_empty() {
-            Some(format!("Server returned HTTP {}", status.as_u16()))
+        if !status.is_success() {
+            Some(match String::from_utf8_lossy(&body).trim() {
+                "" => format!("Server returned HTTP {}", status.as_u16()),
+                body => format!(
+                    "Server returned HTTP {}: {}",
+                    status.as_u16(),
+                    body.chars().take(200).collect::<String>()
+                ),
+            })
+        } else if !is_liveness_reply(&body) {
+            Some("Something other than rust-srec answers at this address".to_string())
         } else {
-            let truncated: String = snippet.chars().take(200).collect();
-            Some(format!(
-                "Server returned HTTP {}: {truncated}",
-                status.as_u16()
-            ))
+            None
         }
     };
+    let healthy = detail.is_none();
 
     Ok(RemoteConnectionCheck {
         normalized_url,
@@ -633,6 +666,44 @@ pub(crate) async fn set_desktop_password(state: &HostState, password: &str) -> R
         .map_err(|error| format!("Failed to set the password: {error}"))
 }
 
+/// Store what the user chose for the close button when it asked.
+pub(crate) async fn set_close_choice(
+    state: &HostState,
+    keep_running: bool,
+) -> Result<DesktopSettings, String> {
+    let _write_guard = state.settings_write_lock.lock().await;
+    let mut settings = state.desktop_settings();
+    settings.close_to_tray = keep_running;
+    settings.close_choice_made = true;
+    state.commit_desktop_settings(&settings).await
+}
+
+/// Do not show the first-run page again.
+pub(crate) async fn finish_setup(state: &HostState) -> Result<DesktopSettings, String> {
+    if state.active_backend_mode == BackendMode::Local {
+        storage::create_recordings_folder(state).await?;
+    }
+    let _write_guard = state.settings_write_lock.lock().await;
+    let mut settings = state.desktop_settings();
+    settings.setup_done = true;
+    state.commit_desktop_settings(&settings).await
+}
+
+/// Remember that this version has started, so the next one can name it while it
+/// updates the database.
+pub(crate) async fn record_version(state: &HostState) {
+    let _write_guard = state.settings_write_lock.lock().await;
+    let mut settings = state.desktop_settings();
+    if settings.last_version.as_deref() == Some(env!("CARGO_PKG_VERSION")) {
+        return;
+    }
+    settings.last_version = Some(env!("CARGO_PKG_VERSION").to_string());
+    // Neither the shell nor the page uses it before the next start.
+    if let Err(error) = state.store_desktop_settings(&settings).await {
+        tracing::warn!(error, "Failed to store the version that started");
+    }
+}
+
 /// Store local mode for the next start, which the shell then triggers.
 pub(crate) async fn switch_to_local_backend(state: &HostState) -> Result<DesktopSettings, String> {
     let _write_guard = state.settings_write_lock.lock().await;
@@ -688,14 +759,7 @@ impl HostState {
         &self,
         settings: &DesktopSettings,
     ) -> Result<DesktopSettings, String> {
-        let data_dir = self.data_dir.clone();
-        let to_persist = settings.clone();
-        tokio::task::spawn_blocking(move || persist_desktop_settings(&data_dir, &to_persist))
-            .await
-            .map_err(|e| format!("Failed to persist desktop settings: {e}"))?
-            .map_err(|e| format!("Failed to persist desktop settings: {e}"))?;
-
-        *lock(&self.desktop_settings) = settings.clone();
+        self.store_desktop_settings(settings).await?;
         self.settings_notify.notify_one();
 
         let account = local_desktop_account(self.backend().as_deref()).await;
@@ -705,6 +769,17 @@ impl HostState {
         };
         self.emit(&Event::SettingsUpdated(reported.clone()));
         Ok(reported)
+    }
+
+    async fn store_desktop_settings(&self, settings: &DesktopSettings) -> Result<(), String> {
+        let data_dir = self.data_dir.clone();
+        let to_persist = settings.clone();
+        tokio::task::spawn_blocking(move || persist_desktop_settings(&data_dir, &to_persist))
+            .await
+            .map_err(|e| format!("Failed to persist desktop settings: {e}"))?
+            .map_err(|e| format!("Failed to persist desktop settings: {e}"))?;
+        *lock(&self.desktop_settings) = settings.clone();
+        Ok(())
     }
 }
 
@@ -741,16 +816,23 @@ mod tests {
 
     #[test]
     fn redirected_health_check_suggests_the_server_address_not_the_health_url() {
-        let health_url = "http://srec.example.com/sub/api/health";
+        let health_url = "http://srec.example.com/sub/api/health/live";
         assert_eq!(
-            redirected_backend_url(health_url, "https://srec.example.com/sub/api/health"),
+            redirected_backend_url(health_url, "https://srec.example.com/sub/api/health/live"),
             Some("https://srec.example.com/sub".to_string())
         );
         assert_eq!(
-            redirected_backend_url(health_url, "/moved/api/health/"),
+            redirected_backend_url(health_url, "/moved/api/health/live/"),
             Some("http://srec.example.com/moved".to_string())
         );
         assert_eq!(redirected_backend_url(health_url, "/login"), None);
+    }
+
+    #[test]
+    fn only_rust_srec_counts_as_a_server() {
+        assert!(is_liveness_reply(br#"{"status":"alive","uptime_secs":12}"#));
+        assert!(!is_liveness_reply(b"<!doctype html><title>Router</title>"));
+        assert!(!is_liveness_reply(br#"{"status":"ok"}"#));
     }
 
     #[test]
@@ -783,6 +865,19 @@ mod tests {
         assert!(loaded.start_minimized);
         assert!(!loaded.require_login);
         assert_eq!(loaded.locale, None);
+        assert!(loaded.setup_done);
+    }
+
+    #[test]
+    fn only_a_folder_without_a_database_needs_the_first_run_page() {
+        let data_dir = tempfile::tempdir().expect("create temp dir");
+        assert!(!load_desktop_settings_or_fallback(data_dir.path()).setup_done);
+        // Closed before the page was done with.
+        std::fs::write(database_path(data_dir.path()), "").expect("create database");
+        assert!(!load_desktop_settings_or_fallback(data_dir.path()).setup_done);
+
+        std::fs::remove_file(desktop_settings_path(data_dir.path())).expect("lose the settings");
+        assert!(load_desktop_settings_or_fallback(data_dir.path()).setup_done);
     }
 
     #[test]

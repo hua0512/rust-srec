@@ -1,4 +1,4 @@
-import { dialog, ipcMain, shell, type BrowserWindow } from 'electron';
+import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron';
 
 import type {
   DesktopCommand,
@@ -17,7 +17,10 @@ const HOST_COMMANDS: Record<HostCommand, true> = {
   get_desktop_settings: true,
   update_desktop_settings: true,
   set_desktop_locale: true,
-  set_autostart_enabled: true,
+  set_login_start: true,
+  finish_setup: true,
+  set_recordings_folder: true,
+  disk_usage: true,
   test_remote_backend_connection: true,
   desktop_auto_login: true,
   set_desktop_password: true,
@@ -41,6 +44,8 @@ export interface CommandActions {
   restart(): Promise<void>;
   switchToLocal(): Promise<void>;
   quit(): Promise<void>;
+  /** `null` when the user wants to keep the window. */
+  answerCloseRequest(keep: boolean | null): Promise<void>;
   testNotification(): Promise<void>;
   takeOpenTarget(): OpenTarget | null;
   localeChanged(locale: string): void;
@@ -48,6 +53,12 @@ export interface CommandActions {
 }
 
 type Args = Record<string, unknown>;
+
+/**
+ * What a call answers. Electron puts its own words before the message of an
+ * error thrown in a handler, and the page shows the message to the user.
+ */
+export type Reply = { value: unknown } | { error: string };
 
 function stringArg(args: Args, name: string): string {
   const value = args[name];
@@ -97,6 +108,8 @@ export function serveCommands(backend: Backend, actions: CommandActions): void {
     frontend_ready: () => actions.frontendReady(),
     restart_desktop: () => actions.restart(),
     quit_desktop: () => actions.quit(),
+    answer_close_request: ({ keep }) =>
+      actions.answerCloseRequest(typeof keep === 'boolean' ? keep : null),
     switch_to_local_backend: () => actions.switchToLocal(),
     take_open_target: () => actions.takeOpenTarget(),
     test_desktop_notifications: () => actions.testNotification(),
@@ -116,31 +129,44 @@ export function serveCommands(backend: Backend, actions: CommandActions): void {
         remoteUrl: null,
         locale: null,
         notifications: null,
+        appVersion: app.getVersion(),
+        previousVersion: null,
       }),
+      setupDone: backend.settings.setupDone,
       backend: backend.state,
     };
     event.returnValue = initial;
   });
 
+  const run = async (command: DesktopCommand, args: Args): Promise<unknown> => {
+    if (Object.hasOwn(HOST_COMMANDS, command)) {
+      const reply = await backend.call(command, args);
+      if (command === 'set_desktop_locale' && typeof reply === 'string') {
+        actions.localeChanged(reply);
+      }
+      return reply;
+    }
+    if (Object.hasOwn(OPEN_COMMANDS, command)) {
+      await openFromHost(backend, command as OpenCommand, args);
+      return null;
+    }
+    if (Object.hasOwn(shellCommands, command)) {
+      return await shellCommands[command as ShellCommand](args);
+    }
+    throw new Error('Unknown command.');
+  };
+
   ipcMain.handle(
     'desktop:invoke',
-    async (event, command: DesktopCommand, args: Args = {}) => {
+    async (event, command: DesktopCommand, args: Args = {}): Promise<Reply> => {
       if (!isPage(event.senderFrame)) throw new Error('Not allowed.');
-      if (Object.hasOwn(HOST_COMMANDS, command)) {
-        const reply = await backend.call(command, args);
-        if (command === 'set_desktop_locale' && typeof reply === 'string') {
-          actions.localeChanged(reply);
-        }
-        return reply;
+      try {
+        return { value: await run(command, args) };
+      } catch (error) {
+        return {
+          error: error instanceof Error ? error.message : String(error),
+        };
       }
-      if (Object.hasOwn(OPEN_COMMANDS, command)) {
-        await openFromHost(backend, command as OpenCommand, args);
-        return null;
-      }
-      if (Object.hasOwn(shellCommands, command)) {
-        return await shellCommands[command as ShellCommand](args);
-      }
-      throw new Error('Unknown command.');
     },
   );
 }

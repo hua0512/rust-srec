@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
   app,
@@ -10,7 +11,7 @@ import {
   type MessageBoxOptions,
 } from 'electron';
 
-import type { OpenTarget } from '@bridge';
+import type { CloseRequest, OpenTarget } from '@bridge';
 
 import { Backend } from './backend';
 import { openFromHost, openPath, serveCommands } from './commands';
@@ -22,6 +23,7 @@ import type {
   HostEvent,
   HostNotification,
   TraySnapshot,
+  UpdateNotice,
 } from './host-protocol';
 import { linksIn, registerLinks } from './links';
 import { logProblem, startLog } from './log';
@@ -32,6 +34,12 @@ import { restrictPermissions } from './security';
 import { setTextLocale, text } from './texts';
 import { AppTray } from './tray';
 import { MainWindow } from './window';
+
+/** A panel that starts with the session is there by then. */
+const TRAY_WAIT_MS = 10_000;
+
+/** How long the backend may take to say whether something records. */
+const ANSWER_LIMIT_MS = 5_000;
 
 const backend = new Backend(
   (port, handlers) => new HostProcess(hostLaunch(port), handlers),
@@ -53,6 +61,8 @@ let trayArea = process.platform === 'linux' ? null : true;
 let trayWanted = false;
 /** What a click asked to see, until the page fetches it. */
 let openTarget: OpenTarget | null = null;
+/** The page is asking what the close button does. */
+let closeAsked = false;
 let asking = false;
 let quitting = false;
 
@@ -63,11 +73,40 @@ function needsUser(): boolean {
 }
 
 function closeWindow(): void {
-  if (needsUser()) void quit();
-  else if (!backend.settings.closeToTray) void confirmAndQuit();
-  else if (tray) window.hide();
+  const { closeToTray, closeChoiceMade, setupDone } = backend.settings;
+  if (needsUser()) {
+    void quit();
+  } else if (!closeToTray || !setupDone) {
+    void confirmAndQuit();
+  } else if (
+    closeChoiceMade ||
+    closeAsked ||
+    !window.ready ||
+    backend.state.phase !== 'ready'
+  ) {
+    putAway();
+  } else {
+    closeAsked = true;
+    window.send('close-requested', {
+      activeRecordings: backend.activeRecordings,
+      tray: tray !== null,
+    } satisfies CloseRequest);
+  }
+}
+
+function putAway(): void {
+  if (tray) window.hide();
   // Hidden, nothing on the screen could bring it back.
   else window.minimize();
+}
+
+async function answerCloseRequest(keep: boolean | null): Promise<void> {
+  closeAsked = false;
+  if (keep === null) return;
+  await backend.call('set_close_choice', { keep }).catch(report);
+  if (keep) putAway();
+  // The page has said what happens to running recordings.
+  else await quit();
 }
 
 function ask(options: MessageBoxOptions): Promise<{ response: number }> {
@@ -108,9 +147,12 @@ async function confirmed(action: 'quit' | 'restart'): Promise<boolean> {
   if (!backend.running) return true;
   asking = true;
   try {
-    const prompt = (await backend.call('exit_prompt', {
-      action,
-    })) as ExitPrompt | null;
+    const prompt = (await Promise.race([
+      backend.call('exit_prompt', { action }),
+      sleep(ANSWER_LIMIT_MS, null, { ref: false }).then(() => {
+        throw new Error('The backend did not answer.');
+      }),
+    ])) as ExitPrompt | null;
     if (!prompt) return true;
     const { response } = await ask({
       type: 'warning',
@@ -177,16 +219,26 @@ function onHostEvent(event: HostEvent): void {
       window.send(event.event, event.payload);
       break;
     case 'update-available':
-      if (event.payload.info) window.send(event.event, event.payload.info);
-      if (event.payload.notification && !window.visible) {
-        notify(event.payload.notification);
-      }
+      showUpdate(event.payload);
       break;
     case 'license-link':
       window.open();
       window.send(event.event);
       break;
   }
+}
+
+function showUpdate({ info, notification }: UpdateNotice): void {
+  if (info) window.send('update-available', info);
+  // The page shows an update itself, but not that there is none.
+  if (notification && !(info && window.visible)) notify(notification);
+}
+
+async function checkForUpdates(): Promise<void> {
+  const notice = await backend.call('check_for_updates_from_tray');
+  // The window may be behind others.
+  if (window.visible) window.open();
+  showUpdate(notice as UpdateNotice);
 }
 
 /** Hands links such as `rust-srec://license?token=...` to the backend. */
@@ -209,9 +261,12 @@ function report(error: unknown): void {
 function placeTray(): void {
   if (!trayWanted || trayArea === null) return;
   tray?.destroy();
-  // Without a tray area, X11 desktops may still show icons in the older way,
+  // Without a tray area, most X11 desktops still show icons in the older way,
   // which nothing here can ask about.
-  tray = trayArea || !process.env['WAYLAND_DISPLAY'] ? createTray() : null;
+  const { WAYLAND_DISPLAY, XDG_CURRENT_DESKTOP } = process.env;
+  const olderIcons =
+    !WAYLAND_DISPLAY && !XDG_CURRENT_DESKTOP?.split(':').includes('GNOME');
+  tray = trayArea || olderIcons ? createTray() : null;
 }
 
 function createTray(): AppTray {
@@ -223,8 +278,7 @@ function createTray(): AppTray {
       void openFromHost(backend, 'open_recordings_folder').catch(report),
     openLogs: () => void openPath(logDir()).catch(report),
     openData: () => void openPath(dataDir()).catch(report),
-    checkUpdates: () =>
-      void backend.call('check_for_updates_from_tray').catch(report),
+    checkUpdates: () => void checkForUpdates().catch(report),
     quit: () => void confirmAndQuit(),
   });
   if (traySnapshot) created.update(traySnapshot);
@@ -233,13 +287,14 @@ function createTray(): AppTray {
 
 /**
  * Windows tells only windows that the session ends, and the page's window may
- * not exist. The process is ended soon after, so it asks for time while
- * something records.
+ * not exist. It waits for an app that asks for time only while that shows a
+ * window. It ends one without a window at once for asking, but otherwise gives
+ * it a few seconds.
  */
 function watchSessionEnd(): void {
   const listener = new BaseWindow({ show: false, skipTaskbar: true });
   listener.on('query-session-end', (event) => {
-    if (traySnapshot?.recording) event.preventDefault();
+    if (traySnapshot?.recording && window.visible) event.preventDefault();
     void quit();
   });
 }
@@ -305,7 +360,10 @@ async function run(): Promise<void> {
     window.send('file-save', save),
   );
   serveCommands(backend, {
-    frontendReady: () => window.pageReady(),
+    frontendReady: () => {
+      closeAsked = false;
+      window.pageReady();
+    },
     restart: async () => {
       if (await confirmed('restart')) await backend.restart();
     },
@@ -315,6 +373,7 @@ async function run(): Promise<void> {
       await backend.restart();
     },
     quit: confirmAndQuit,
+    answerCloseRequest,
     testNotification: async () =>
       notify(
         (await backend.call('test_desktop_notifications')) as HostNotification,
@@ -330,11 +389,17 @@ async function run(): Promise<void> {
   installAppMenu(() => void confirmAndQuit());
 
   await listening;
-  const minimized =
-    backend.settings.startMinimized || process.argv.includes('--minimized');
-  if (!minimized || needsUser()) window.open();
+  const inTray =
+    process.argv.includes('--minimized') && backend.settings.setupDone;
+  if (!inTray || needsUser()) window.open();
   trayWanted = true;
   placeTray();
+  if (inTray) {
+    setTimeout(() => {
+      // Otherwise nothing on the screen would say that the app runs.
+      if (!tray && !quitting) window.openMinimized();
+    }, TRAY_WAIT_MS);
+  }
   openLinks(process.argv);
 }
 

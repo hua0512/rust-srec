@@ -24,6 +24,7 @@ mod protocol;
 mod signals;
 mod sleep_inhibitor;
 mod stdio;
+mod storage;
 #[cfg(test)]
 mod test_support;
 mod tool_check;

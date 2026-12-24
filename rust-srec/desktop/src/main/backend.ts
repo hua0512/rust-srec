@@ -1,6 +1,10 @@
 import { EventEmitter } from 'node:events';
 
-import type { BackendState, DesktopInitialState } from '@bridge';
+import type {
+  ActiveRecording,
+  BackendState,
+  DesktopInitialState,
+} from '@bridge';
 
 import type { Host, HostExit, HostHandlers } from './host-process';
 import type { HostEvent, HostSettings } from './host-protocol';
@@ -20,9 +24,16 @@ const CRASH_WINDOW_MS = 5 * 60_000;
 const STOP_LIMIT_MS = 125_000;
 
 const DEFAULT_SETTINGS: HostSettings = {
-  startMinimized: false,
   closeToTray: true,
+  closeChoiceMade: false,
   minimizeToTray: false,
+  setupDone: true,
+};
+
+const STARTING: BackendState = {
+  phase: 'starting',
+  stage: null,
+  progress: null,
 };
 
 interface BackendEvents {
@@ -36,7 +47,7 @@ interface BackendEvents {
 }
 
 /** What `initial` in the page's bridge says about the backend. */
-export type Connection = Omit<DesktopInitialState, 'backend'>;
+export type Connection = Omit<DesktopInitialState, 'backend' | 'setupDone'>;
 
 export type StartHost = (port: number, handlers: HostHandlers) => Host;
 
@@ -50,11 +61,15 @@ export type StartHost = (port: number, handlers: HostHandlers) => Host;
 export class Backend extends EventEmitter<BackendEvents> {
   readonly #startHost: StartHost;
   #host: Host | null = null;
-  #state: BackendState = { phase: 'starting', stage: null };
+  #state: BackendState = STARTING;
   #connection: Connection | null = null;
   #settings = DEFAULT_SETTINGS;
   #port = 0;
   #crashes: number[] = [];
+  /** What the running process records. */
+  #recordings: ActiveRecording[] = [];
+  /** What processes that ended by themselves recorded, by streamer. */
+  #interrupted = new Map<string, ActiveRecording>();
   #restartTimer: NodeJS.Timeout | undefined;
   #closed = false;
   /** Resolves once the running process has ended, while it is being stopped. */
@@ -83,9 +98,13 @@ export class Backend extends EventEmitter<BackendEvents> {
     return this.#host !== null;
   }
 
+  get activeRecordings(): number {
+    return this.#recordings.length;
+  }
+
   start(): void {
     if (this.#closed) return;
-    this.#setState({ phase: 'starting', stage: null });
+    this.#setState(STARTING);
     this.#launch();
   }
 
@@ -101,6 +120,7 @@ export class Backend extends EventEmitter<BackendEvents> {
     if (this.#stopped) return;
     await this.#stop();
     this.#crashes = [];
+    this.#interrupted.clear();
     // The mode or the server may have changed, so the page starts over.
     this.#connection = null;
     this.start();
@@ -109,6 +129,9 @@ export class Backend extends EventEmitter<BackendEvents> {
   /** Finishes the recordings and ends the process for good. */
   async close(): Promise<void> {
     this.#closed = true;
+    if (this.#state.phase === 'closing') {
+      this.#setState({ ...this.#state, restarting: false });
+    }
     await this.#stop();
   }
 
@@ -118,7 +141,14 @@ export class Backend extends EventEmitter<BackendEvents> {
     if (!host) return;
     if (!this.#stopped) {
       this.#stopped = Promise.withResolvers();
-      this.#setState({ phase: 'closing', activeRecordings: 0 });
+      this.#setState({
+        phase: 'closing',
+        restarting: !this.#closed,
+        recordings: this.#recordings.map((recording) => ({
+          ...recording,
+          saved: false,
+        })),
+      });
       // It may already have ended, which `#onExit` reports.
       host.call('shutdown').catch(() => {});
     }
@@ -142,6 +172,7 @@ export class Backend extends EventEmitter<BackendEvents> {
       case 'listening': {
         const { url, mode, remoteUrl, savedLocale, settings, notifications } =
           event.payload;
+        const { appVersion, previousVersion } = event.payload;
         const previousUrl = this.#connection?.backendUrl;
         this.#settings = settings;
         this.#connection = {
@@ -150,6 +181,8 @@ export class Backend extends EventEmitter<BackendEvents> {
           remoteUrl,
           locale: savedLocale,
           notifications,
+          appVersion,
+          previousVersion,
         };
         if (mode === 'local' && url) this.#port = Number(new URL(url).port);
         if (previousUrl !== url) this.emit('moved');
@@ -158,7 +191,7 @@ export class Backend extends EventEmitter<BackendEvents> {
       case 'boot':
         // While it is started again, the page keeps showing its content.
         if (this.#state.phase === 'starting') {
-          this.#setState({ phase: 'starting', stage: event.payload.stage });
+          this.#setState({ phase: 'starting', ...event.payload });
         }
         break;
       case 'ready':
@@ -167,11 +200,12 @@ export class Backend extends EventEmitter<BackendEvents> {
       case 'boot-failed':
         this.#setState({ phase: 'failed', failure: event.payload });
         break;
+      case 'tray':
+        // Empty as soon as the process begins to stop.
+        if (!this.#stopped) this.#recordings = event.payload.streamers;
+        break;
       case 'drain':
-        this.#setState({
-          phase: 'closing',
-          activeRecordings: event.payload.activeRecordings,
-        });
+        this.#onDrain(event.payload.streamers);
         break;
       case 'settings-updated':
         this.#settings = event.payload;
@@ -188,11 +222,48 @@ export class Backend extends EventEmitter<BackendEvents> {
     this.emit('host', event);
   }
 
+  /** Tells which recordings are finished, given those that are not. */
+  #onDrain(unfinished: ActiveRecording[]): void {
+    const { restarting, recordings } =
+      this.#state.phase === 'closing'
+        ? this.#state
+        : { restarting: false, recordings: [] };
+    const left = new Map(unfinished.map((entry) => [entry.id, entry]));
+    const known = recordings.map((recording) => {
+      const latest = left.get(recording.id);
+      left.delete(recording.id);
+      return { ...recording, ...latest, saved: latest === undefined };
+    });
+    const started = [...left.values()].map((entry) => ({
+      ...entry,
+      saved: false,
+    }));
+    this.#setState({
+      phase: 'closing',
+      restarting,
+      recordings: [...known, ...started],
+    });
+  }
+
+  /** Remembers what a process that is gone had recorded. */
+  #keepInterrupted(): void {
+    for (const recording of this.#recordings) {
+      const earlier = this.#interrupted.get(recording.id);
+      this.#interrupted.set(recording.id, {
+        ...recording,
+        startedAt: earlier?.startedAt ?? recording.startedAt,
+        sizeBytes: (earlier?.sizeBytes ?? 0) + recording.sizeBytes,
+      });
+    }
+    this.#recordings = [];
+  }
+
   #onExit(exit: HostExit): void {
     this.#host = null;
     if (this.#stopped) {
       this.#stopped.resolve();
       this.#stopped = null;
+      this.#recordings = [];
       return;
     }
     // The page already explains what is wrong.
@@ -200,6 +271,8 @@ export class Backend extends EventEmitter<BackendEvents> {
 
     const now = Date.now();
     this.#crashes = this.#crashes.filter((at) => now - at < CRASH_WINDOW_MS);
+    if (this.#crashes.length === 0) this.#interrupted.clear();
+    this.#keepInterrupted();
     const delay = RESTART_DELAYS_MS[this.#crashes.length];
     this.#crashes.push(now);
     logProblem(exit.reason);
@@ -209,6 +282,7 @@ export class Backend extends EventEmitter<BackendEvents> {
         phase: 'stopped',
         since: now,
         details: [exit.reason, exit.log].filter(Boolean).join('\n\n'),
+        recordings: [...this.#interrupted.values()],
       });
       this.emit('gaveUp');
       return;

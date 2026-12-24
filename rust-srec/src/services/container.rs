@@ -3,7 +3,7 @@
 //! The ServiceContainer holds references to all application services
 //! and manages their lifecycle.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -102,6 +102,12 @@ pub struct ActiveRecordings {
 pub struct RecordedStreamer {
     pub id: String,
     pub name: String,
+    pub avatar_url: Option<String>,
+    /// Since when, in milliseconds. A recording that lost its connection starts
+    /// again.
+    pub started_at_ms: i64,
+    /// Recorded since then.
+    pub size_bytes: u64,
 }
 
 impl ServiceContainerConfig {
@@ -584,21 +590,32 @@ impl ServiceContainer {
             .map(|download| download.progress.speed_bytes_per_sec)
             .fold(0_u64, u64::saturating_add)
             .saturating_add(self.direct_downloads.total_speed_bytes_per_sec());
-        // Two attempts of one streamer can overlap for a moment.
-        let ids: BTreeSet<&str> = downloads
-            .iter()
-            .map(|download| download.streamer_id.as_str())
-            .collect();
-        let mut streamers: Vec<RecordedStreamer> = ids
-            .into_iter()
-            .map(|id| RecordedStreamer {
-                id: id.to_owned(),
-                name: self
-                    .streamer_manager
-                    .get_streamer(id)
-                    .map_or_else(|| id.to_owned(), |streamer| streamer.name),
-            })
-            .collect();
+        let mut by_id: BTreeMap<&str, RecordedStreamer> = BTreeMap::new();
+        for download in &downloads {
+            let started_at_ms = download.started_at.as_millisecond();
+            let size_bytes = download.progress.bytes_downloaded;
+            by_id
+                .entry(&download.streamer_id)
+                // Two attempts of one streamer can overlap for a moment.
+                .and_modify(|streamer| {
+                    streamer.started_at_ms = streamer.started_at_ms.min(started_at_ms);
+                    streamer.size_bytes = streamer.size_bytes.saturating_add(size_bytes);
+                })
+                .or_insert_with(|| {
+                    let known = self.streamer_manager.get_streamer(&download.streamer_id);
+                    let (name, avatar_url) = known
+                        .map(|streamer| (streamer.name, streamer.avatar_url))
+                        .unwrap_or_else(|| (download.streamer_id.clone(), None));
+                    RecordedStreamer {
+                        id: download.streamer_id.clone(),
+                        name,
+                        avatar_url,
+                        started_at_ms,
+                        size_bytes,
+                    }
+                });
+        }
+        let mut streamers: Vec<RecordedStreamer> = by_id.into_values().collect();
         streamers.sort_by_cached_key(|streamer| streamer.name.to_lowercase());
         ActiveRecordings {
             count: downloads.len() + self.direct_downloads.downloading_count(),

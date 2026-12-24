@@ -7,6 +7,8 @@ import type {
   DesktopInitialState,
 } from '@bridge';
 
+import type { Reply } from '../main/commands';
+
 type Listener = (
   electronEvent: IpcRendererEvent,
   event: DesktopEvent,
@@ -28,8 +30,15 @@ backendState = initial.backend;
 const bridge: DesktopBridge = {
   initial,
   backendState: () => backendState,
-  invoke: (command, args) =>
-    ipcRenderer.invoke('desktop:invoke', command, args),
+  invoke: async (command, args) => {
+    const reply = (await ipcRenderer.invoke(
+      'desktop:invoke',
+      command,
+      args,
+    )) as Reply;
+    if ('error' in reply) throw new Error(reply.error);
+    return reply.value;
+  },
   on: (event, handler) => {
     const listener: Listener = (_, name, payload) => {
       if (name === event) handler(payload);

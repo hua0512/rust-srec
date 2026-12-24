@@ -8,6 +8,7 @@ pub(crate) mod clouddrive2_connection;
 pub(crate) mod config_export;
 pub(crate) mod config_import;
 pub(crate) mod container;
+pub(crate) mod disk;
 #[doc(hidden)]
 pub mod legacy_upgrade;
 #[doc(hidden)]

@@ -12,51 +12,56 @@ import { text } from './texts';
 
 /**
  * The menu bar of macOS. The other systems show none, but its shortcuts for
- * zooming and full screen work there as well.
+ * zooming and full screen work there as well, and on Linux the one to quit.
  */
 export function installAppMenu(quit: () => void): void {
   const mac = process.platform === 'darwin';
-  const template: MenuItemConstructorOptions[] = [
-    {
-      label: app.name,
-      submenu: [
-        { role: 'about' },
-        { type: 'separator' },
-        { role: 'services' },
-        { type: 'separator' },
-        { role: 'hide' },
-        { role: 'hideOthers' },
-        { type: 'separator' },
+  const quitItem: MenuItemConstructorOptions = {
+    label: `Quit ${app.name}`,
+    accelerator: 'CmdOrCtrl+Q',
+    click: quit,
+  };
+  const viewMenu: MenuItemConstructorOptions = {
+    role: 'viewMenu',
+    submenu: [
+      ...(app.isPackaged
+        ? []
+        : ([
+            { role: 'reload' },
+            { role: 'toggleDevTools' },
+          ] satisfies MenuItemConstructorOptions[])),
+      { role: 'resetZoom' },
+      { role: 'zoomIn' },
+      { role: 'zoomOut' },
+      { type: 'separator' },
+      { role: 'togglefullscreen' },
+    ],
+  };
+  const template: MenuItemConstructorOptions[] = mac
+    ? [
         {
-          label: `Quit ${app.name}`,
-          accelerator: 'CmdOrCtrl+Q',
-          click: quit,
+          label: app.name,
+          submenu: [
+            { role: 'about' },
+            { type: 'separator' },
+            { role: 'services' },
+            { type: 'separator' },
+            { role: 'hide' },
+            { role: 'hideOthers' },
+            { type: 'separator' },
+            quitItem,
+          ],
         },
-      ],
-    },
-    { role: 'fileMenu', visible: mac, submenu: [{ role: 'close' }] },
-    { role: 'editMenu' },
-    {
-      role: 'viewMenu',
-      submenu: [
-        ...(app.isPackaged
-          ? []
-          : ([
-              { role: 'reload' },
-              { role: 'toggleDevTools' },
-            ] satisfies MenuItemConstructorOptions[])),
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
-        { type: 'separator' },
-        { role: 'togglefullscreen' },
-      ],
-    },
-    { role: 'windowMenu' },
-  ];
-  Menu.setApplicationMenu(
-    Menu.buildFromTemplate(mac ? template : template.slice(3, 4)),
-  );
+        { role: 'fileMenu', submenu: [{ role: 'close' }] },
+        { role: 'editMenu' },
+        viewMenu,
+        { role: 'windowMenu' },
+      ]
+    : [viewMenu];
+  if (process.platform === 'linux') {
+    template.push({ label: app.name, submenu: [quitItem] });
+  }
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
 /** The items for a right click, or none where the page has nothing to offer. */

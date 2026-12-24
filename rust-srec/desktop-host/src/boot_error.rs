@@ -33,12 +33,9 @@ pub(crate) enum BootFailureKind {
 }
 
 #[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct BootFailure {
     pub(crate) stage: BootStage,
     pub(crate) kind: BootFailureKind,
-    title: String,
-    message: String,
     pub(crate) details: String,
 }
 
@@ -46,13 +43,9 @@ impl BootFailure {
     pub(crate) fn new(stage: BootStage, details: impl Into<String>) -> Self {
         let details = details.into();
         let kind = classify_boot_failure(stage, &details);
-        let (title, message) = boot_failure_copy(kind);
-
         Self {
             stage,
             kind,
-            title: title.to_string(),
-            message: message.to_string(),
             details,
         }
     }
@@ -113,46 +106,5 @@ pub(crate) fn classify_boot_failure(stage: BootStage, details: &str) -> BootFail
         BootStage::Backend | BootStage::Services => BootFailureKind::ServiceFailed,
         BootStage::ApiServer => BootFailureKind::ApiServerFailed,
         BootStage::Database => BootFailureKind::Unknown,
-    }
-}
-
-fn boot_failure_copy(kind: BootFailureKind) -> (&'static str, &'static str) {
-    match kind {
-        BootFailureKind::DatabaseBusy => (
-            "The database is temporarily unavailable",
-            "Another process is using the application database. Close other Rust-Srec windows or database tools, then restart.",
-        ),
-        BootFailureKind::PermissionDenied => (
-            "Rust-Srec cannot access its files",
-            "Check the application data folder permissions and security software, then restart.",
-        ),
-        BootFailureKind::StorageFull => (
-            "There is not enough free disk space",
-            "Free some space on the drive containing the application data, then restart.",
-        ),
-        BootFailureKind::DatabaseCorrupt => (
-            "The database may be damaged",
-            "Do not delete the database. Open the data folder and make a backup before attempting recovery.",
-        ),
-        BootFailureKind::MigrationFailed => (
-            "The database could not be upgraded",
-            "Review the logs before restarting. The existing database has not been reset.",
-        ),
-        BootFailureKind::LoggingFailed => (
-            "Logging could not start",
-            "Check that the log folder is writable and that the drive has free space.",
-        ),
-        BootFailureKind::ServiceFailed => (
-            "A desktop service could not start",
-            "Restart the application. If the problem continues, copy the details and review the logs.",
-        ),
-        BootFailureKind::ApiServerFailed => (
-            "The local API could not start",
-            "Restart the application. If the problem continues, review the logs for the underlying service error.",
-        ),
-        BootFailureKind::Unknown => (
-            "Rust-Srec could not finish starting",
-            "Restart the application. If the problem continues, copy the details and review the logs.",
-        ),
     }
 }

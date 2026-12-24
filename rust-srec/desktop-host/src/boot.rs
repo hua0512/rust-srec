@@ -1,20 +1,35 @@
 //! Starting the backend.
 
+use std::any::Any;
 use std::fs::OpenOptions;
 use std::io;
 use std::net::{Ipv4Addr, TcpListener};
+use std::panic::AssertUnwindSafe;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use futures::FutureExt;
 use rust_srec::backend;
 use tokio::sync::watch;
 
 use crate::activity;
 use crate::boot_error::{BootFailure, BootFailureKind, BootStage, classify_boot_failure};
-use crate::desktop_settings::reconcile_local_desktop_sessions;
-use crate::host::{BootPhase, HostState};
-use crate::protocol::Event;
+use crate::desktop_settings::{reconcile_local_desktop_sessions, record_version};
+use crate::host::{self, BootPhase, HostState};
+use crate::protocol::{BootProgress, Event};
+use crate::storage;
+
+const LEASE_RETRY_INTERVAL: Duration = Duration::from_millis(250);
+
+impl HostState {
+    fn reached(&self, stage: BootStage) {
+        self.emit(&Event::Boot {
+            stage,
+            progress: None,
+        });
+    }
+}
 
 /// Which backend the app uses.
 pub(crate) enum Target {
@@ -62,14 +77,20 @@ pub(crate) async fn run(
             format!("Failed to create the application folders: {error}"),
         )),
         (Ok(()), Target::Remote) => start_remote(&state).await,
-        (Ok(()), Target::Local(listener)) => start_local(&state, listener, &boot_phase).await,
+        (Ok(()), Target::Local(listener)) => {
+            guarded(
+                BootStage::Backend,
+                start_local(&state, listener, &boot_phase),
+            )
+            .await
+        }
     };
-    // A panic above drops the sender instead, which the exit path also treats
-    // as settled.
     boot_phase.send_replace(BootPhase::Settled);
 
     match started {
-        Ok(()) => state.emit(&Event::Ready),
+        Ok(()) => {
+            state.emit(&Event::Ready);
+        }
         Err(BootStop::Cancelled) => {}
         // An exit that has begun ends the process; its recovery page would
         // only flash.
@@ -84,6 +105,33 @@ pub(crate) async fn run(
             state.emit(&Event::BootFailed(failure));
         }
     }
+}
+
+/// Run a part of the boot and turn a panic in it into a failure.
+///
+/// Nothing after a panic uses what it left half done: the app shows why it did
+/// not start, and can only start again or end.
+async fn guarded(
+    stage: BootStage,
+    part: impl Future<Output = Result<(), BootStop>>,
+) -> Result<(), BootStop> {
+    AssertUnwindSafe(part)
+        .catch_unwind()
+        .await
+        .unwrap_or_else(|panic| {
+            Err(BootStop::failed(
+                stage,
+                format!("The backend crashed: {}", panic_message(&*panic)),
+            ))
+        })
+}
+
+fn panic_message(panic: &(dyn Any + Send)) -> &str {
+    panic
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| panic.downcast_ref::<&str>().copied())
+        .unwrap_or("unknown reason")
 }
 
 fn checkpoint(state: &HostState) -> Result<(), BootStop> {
@@ -134,9 +182,7 @@ async fn start_local(
     boot_phase: &watch::Sender<BootPhase>,
 ) -> Result<(), BootStop> {
     let boot_start = Instant::now();
-    state.emit(&Event::Boot {
-        stage: BootStage::Database,
-    });
+    state.reached(BootStage::Database);
 
     let listener = listener.map_err(|error| {
         BootStop::failed(
@@ -146,16 +192,7 @@ async fn start_local(
     })?;
     let database_url = desktop_database_url(&state.data_dir);
 
-    // The lease keeps a second backend off the same database: another copy of
-    // the app that got past the shell's single-instance lock, an older version
-    // of it, or a standalone `rust-srec` server pointed at the same file.
-    let lease = backend::RuntimeLease::acquire_for_database(&database_url).map_err(|error| {
-        BootStop::failed(
-            BootStage::Database,
-            format!("Failed to acquire database lock: {error}"),
-        )
-    })?;
-    state.set_lease(lease);
+    state.set_lease(acquire_lease(state, &state.data_dir, &database_url).await?);
 
     // The local backend always runs with authentication. `JWT_SECRET` in the
     // environment is a development override.
@@ -181,10 +218,17 @@ async fn start_local(
     let opened = boot_start.elapsed();
     checkpoint(state)?;
 
-    state.emit(&Event::Boot {
-        stage: BootStage::Migrations,
-    });
-    let migrated = backend::run_migrations(&migration_pool).await;
+    state.reached(BootStage::Migrations);
+    let migrated = backend::run_migrations_reporting(&migration_pool, |step| {
+        state.emit(&Event::Boot {
+            stage: BootStage::Migrations,
+            progress: Some(BootProgress {
+                step: step.step,
+                steps: step.steps,
+            }),
+        });
+    })
+    .await;
     migration_pool.close().await;
     migrated.map_err(|error| {
         BootStop::failed(
@@ -206,9 +250,7 @@ async fn start_local(
             })?;
     checkpoint(state)?;
 
-    state.emit(&Event::Boot {
-        stage: BootStage::Backend,
-    });
+    state.reached(BootStage::Backend);
     let container = backend::ServiceContainer::with_full_config(
         pool,
         write_pool,
@@ -237,7 +279,7 @@ async fn start_local(
             format!("Backend initialization failed: {error}"),
         )
     })?;
-    replace_docker_output_folder(&container, &state.data_dir).await;
+    replace_docker_output_folder(&container, state).await;
     container.apply_persisted_log_filter(&logging_config).await;
     container.set_logging_config(logging_config);
 
@@ -247,19 +289,20 @@ async fn start_local(
     boot_phase.send_replace(BootPhase::Services);
     checkpoint(state)?;
 
-    state.emit(&Event::Boot {
-        stage: BootStage::Services,
-    });
-    let initialized = container.initialize().await;
+    state.reached(BootStage::Services);
+    let initialized = guarded(BootStage::Services, async {
+        container.initialize().await.map_err(|error| {
+            BootStop::failed(
+                BootStage::Services,
+                format!("Service initialization failed: {error}"),
+            )
+        })
+    })
+    .await;
     // Hand the container to the exit path before inspecting the result: a
     // failed initialize may already have started actors and downloads.
     state.set_container(container.clone());
-    initialized.map_err(|error| {
-        BootStop::failed(
-            BootStage::Services,
-            format!("Service initialization failed: {error}"),
-        )
-    })?;
+    initialized?;
     let services_done = boot_start.elapsed();
     checkpoint(state)?;
 
@@ -275,6 +318,7 @@ async fn start_local(
     // Before `ready`, so the session a page kept from an earlier run is already
     // tracked again (or revoked) when it makes a request.
     reconcile_local_desktop_sessions(state, &container).await;
+    record_version(state).await;
 
     activity::spawn(state, &container);
     tracing::info!(
@@ -285,6 +329,35 @@ async fn start_local(
         "Desktop backend started"
     );
     Ok(())
+}
+
+/// Take the lease that keeps a second backend off the same database: another
+/// copy of the app that got past the shell's single-instance lock, an older
+/// version of it, or a standalone `rust-srec` server pointed at the same file.
+async fn acquire_lease(
+    state: &HostState,
+    data_dir: &Path,
+    database_url: &str,
+) -> Result<backend::RuntimeLease, BootStop> {
+    loop {
+        let failure = match backend::RuntimeLease::acquire_for_database(database_url) {
+            Ok(lease) => {
+                host::clear_stopping(data_dir);
+                return Ok(lease);
+            }
+            Err(error) => BootFailure::new(
+                BootStage::Database,
+                format!("Failed to acquire database lock: {error}"),
+            ),
+        };
+        if failure.kind != BootFailureKind::DatabaseBusy
+            || !host::another_host_is_stopping(data_dir)
+        {
+            return Err(BootStop::Failed(failure));
+        }
+        tokio::time::sleep(LEASE_RETRY_INTERVAL).await;
+        checkpoint(state)?;
+    }
 }
 
 /// Open the pool migrations run on. A database that is briefly locked, for
@@ -308,9 +381,9 @@ async fn open_migration_pool(
     }
 }
 
-/// The seeded output folder is the path inside the Docker image. Point it at
-/// the data folder unless the user has chosen one.
-async fn replace_docker_output_folder(container: &backend::ServiceContainer, data_dir: &Path) {
+/// The seeded output folder is the path inside the Docker image. Point it at a
+/// folder of this computer unless the user has chosen one.
+async fn replace_docker_output_folder(container: &backend::ServiceContainer, state: &HostState) {
     let mut global_config = match container.config_service().get_global_config().await {
         Ok(config) => config,
         Err(error) => {
@@ -318,14 +391,16 @@ async fn replace_docker_output_folder(container: &backend::ServiceContainer, dat
             return;
         }
     };
-    if !global_config.output_folder.trim().is_empty()
-        && global_config.output_folder != "/app/output"
-    {
+    if !storage::is_docker_default(&global_config.output_folder) {
         return;
     }
 
-    let output_dir = data_dir.join("output");
-    if let Err(error) = std::fs::create_dir_all(&output_dir) {
+    let output_dir = storage::default_recordings_folder(state);
+    // The videos folder is only written to once the user has seen the first-run
+    // page, which creates this one.
+    if output_dir.starts_with(&state.data_dir)
+        && let Err(error) = std::fs::create_dir_all(&output_dir)
+    {
         tracing::warn!(%error, "Failed to create desktop output directory");
     }
     global_config.output_folder = output_dir.to_string_lossy().into_owned();
@@ -348,7 +423,7 @@ async fn replace_docker_output_folder(container: &backend::ServiceContainer, dat
 /// scheme is always `sqlite://` because a bare `sqlite:` in front of a path
 /// that starts with `//` would read as that longer scheme and lose the root.
 fn desktop_database_url(data_dir: &Path) -> String {
-    let db_path = data_dir.join("srec.db");
+    let db_path = storage::database_path(data_dir);
     let escaped = db_path
         .to_string_lossy()
         .replace('%', "%25")

@@ -273,11 +273,28 @@ pub async fn init_database_pools(database_url: &str) -> Result<(DbPool, WritePoo
     Ok((pool, write_pool))
 }
 
+/// A pending schema migration, counted while a database is updated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MigrationStep {
+    /// Starts at 1.
+    pub step: usize,
+    pub steps: usize,
+}
+
 /// Apply SQLite schema migrations.
 ///
 /// Startup paths that also run application-level data conversions use
 /// `services::legacy_upgrade::run_migrations`.
 pub async fn run_migrations(pool: &DbPool) -> crate::DbResult<()> {
+    run_migrations_reporting(pool, |_| {}).await
+}
+
+/// [`run_migrations`], calling `on_step` before each migration of a database
+/// that already has some. Creating a new one is not reported.
+pub async fn run_migrations_reporting(
+    pool: &DbPool,
+    mut on_step: impl FnMut(MigrationStep),
+) -> crate::DbResult<()> {
     #[cfg(any(test, feature = "test-support"))]
     let publish_template = match test_migration_template::try_restore_or_check_fresh(pool).await {
         test_migration_template::Lookup::Restored => return Ok(()),
@@ -288,10 +305,21 @@ pub async fn run_migrations(pool: &DbPool) -> crate::DbResult<()> {
     tracing::info!("Running database migrations...");
 
     prepare_fresh_database(pool).await?;
-    sqlx::migrate!("../../migrations")
-        .run(pool)
-        .await
-        .map_err(sqlx::Error::from)?;
+    let migrator = sqlx::migrate!("../../migrations");
+    let pending = pending_updates(pool, &migrator).await?;
+    for (index, version) in pending.iter().enumerate() {
+        on_step(MigrationStep {
+            step: index + 1,
+            steps: pending.len(),
+        });
+        migrator
+            .run_to(*version, pool)
+            .await
+            .map_err(sqlx::Error::from)?;
+    }
+    // Creates a new database. An existing one is up to date by now, and this
+    // checks that its migrations are the known ones.
+    migrator.run(pool).await.map_err(sqlx::Error::from)?;
 
     #[cfg(any(test, feature = "test-support"))]
     if publish_template {
@@ -300,6 +328,56 @@ pub async fn run_migrations(pool: &DbPool) -> crate::DbResult<()> {
 
     tracing::info!("Database migrations completed");
     Ok(())
+}
+
+/// Versions of the migrations an existing database still needs, in order. Empty
+/// for a new database.
+async fn pending_updates(
+    pool: &DbPool,
+    migrator: &sqlx::migrate::Migrator,
+) -> Result<Vec<i64>, sqlx::Error> {
+    let migrated: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM sqlite_schema \
+         WHERE type = 'table' AND name = '_sqlx_migrations')",
+    )
+    .fetch_one(pool)
+    .await?;
+    if !migrated {
+        return Ok(Vec::new());
+    }
+    let applied: Vec<i64> = sqlx::query_scalar("SELECT version FROM _sqlx_migrations")
+        .fetch_all(pool)
+        .await?;
+    if applied.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(migrator
+        .iter()
+        .map(|migration| migration.version)
+        .filter(|version| !applied.contains(version))
+        .collect())
+}
+
+/// The recordings folder stored in the database file at `path`, for when the
+/// backend cannot open it.
+pub async fn stored_output_folder(path: &std::path::Path) -> Result<Option<String>, sqlx::Error> {
+    let options = SqliteConnectOptions::new().filename(path).read_only(true);
+    match read_output_folder(&options).await {
+        // Reading the write-ahead log needs a new file next to it, which a full
+        // disk has no room for. The database file alone needs nothing, and at
+        // worst holds an older value.
+        Err(_) => read_output_folder(&options.immutable(true)).await,
+        folder => folder,
+    }
+}
+
+async fn read_output_folder(options: &SqliteConnectOptions) -> Result<Option<String>, sqlx::Error> {
+    let mut connection = sqlx::SqliteConnection::connect_with(options).await?;
+    let folder = sqlx::query_scalar("SELECT output_folder FROM global_config LIMIT 1")
+        .fetch_optional(&mut connection)
+        .await;
+    connection.close().await?;
+    folder
 }
 
 /// Caches a serialized image of a freshly migrated in-memory SQLite database on

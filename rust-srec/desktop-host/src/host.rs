@@ -1,6 +1,6 @@
 //! State of the running host, and how it starts and stops.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -24,7 +24,7 @@ use crate::protocol::{self, Event, Listening, Outbox};
 use crate::signals;
 use crate::stdio::ProtocolStdio;
 use crate::tray::TrayState;
-use crate::updates;
+use crate::updates::{self, UpdateCheck};
 
 /// Cooperative drain budget handed to `ServiceContainer::shutdown_with_hard_cap`.
 const SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_secs(30);
@@ -45,6 +45,9 @@ const SHUTDOWN_HARD_CAP: Duration = Duration::from_secs(60);
 /// task to return. Past this cap the exit path proceeds anyway: a boot wedged
 /// that long is already beyond cooperative cleanup.
 const BOOT_SETTLE_CAP: Duration = Duration::from_secs(60);
+
+/// The longest a host holds the database after it began to stop.
+const LONGEST_STOP: Duration = BOOT_SETTLE_CAP.saturating_add(SHUTDOWN_HARD_CAP);
 
 /// How often the shell hears which recordings are not finished yet.
 const DRAIN_REPORT_INTERVAL: Duration = Duration::from_millis(250);
@@ -119,6 +122,8 @@ pub(crate) struct HostState {
     pub(crate) log_dir: PathBuf,
     /// Program that sign-in to the computer starts, when the shell named one.
     pub(crate) app_path: Option<PathBuf>,
+    /// The user's videos folder, when the shell named it.
+    pub(crate) videos_dir: Option<PathBuf>,
     pub(crate) desktop_notifications: Mutex<DesktopNotificationConfig>,
     pub(crate) desktop_settings: Mutex<DesktopSettings>,
     active_locale: AtomicU8,
@@ -129,6 +134,7 @@ pub(crate) struct HostState {
     pub(crate) settings_notify: tokio::sync::Notify,
     pub(crate) tray: Mutex<TrayState>,
     pending_license_token: Mutex<Option<String>>,
+    update_check: Mutex<Option<UpdateCheck>>,
 }
 
 /// What [`HostState::new`] cannot work out itself.
@@ -138,6 +144,7 @@ pub(crate) struct HostSetup {
     pub(crate) data_dir: PathBuf,
     pub(crate) log_dir: PathBuf,
     pub(crate) app_path: Option<PathBuf>,
+    pub(crate) videos_dir: Option<PathBuf>,
     pub(crate) desktop_notifications: DesktopNotificationConfig,
     pub(crate) desktop_settings: DesktopSettings,
     pub(crate) initial_locale: DesktopLocale,
@@ -159,6 +166,7 @@ impl HostState {
             data_dir: setup.data_dir,
             log_dir: setup.log_dir,
             app_path: setup.app_path,
+            videos_dir: setup.videos_dir,
             desktop_notifications: Mutex::new(setup.desktop_notifications),
             desktop_settings: Mutex::new(setup.desktop_settings),
             active_locale: AtomicU8::new(setup.initial_locale as u8),
@@ -173,11 +181,21 @@ impl HostState {
             settings_notify: tokio::sync::Notify::new(),
             tray: Mutex::new(TrayState::new(remote_host, setup.initial_locale)),
             pending_license_token: Mutex::new(None),
+            update_check: Mutex::new(None),
         }
     }
 
-    pub(crate) fn emit(&self, event: &Event) {
-        self.outbox.emit(event);
+    pub(crate) fn last_update_check(&self) -> Option<UpdateCheck> {
+        lock(&self.update_check).clone()
+    }
+
+    pub(crate) fn set_last_update_check(&self, check: UpdateCheck) {
+        *lock(&self.update_check) = Some(check);
+    }
+
+    /// Send `event` to the shell. Returns whether it was sent.
+    pub(crate) fn emit(&self, event: &Event) -> bool {
+        self.outbox.emit(event)
     }
 
     pub(crate) fn set_pending_license_token(&self, token: String) {
@@ -333,6 +351,7 @@ pub(crate) async fn serve(args: Args, stdio: ProtocolStdio) -> ExitCode {
         data_dir: args.data_dir,
         log_dir: args.log_dir,
         app_path: args.app_path,
+        videos_dir: args.videos_dir,
         desktop_notifications: desktop_notifications.clone(),
         desktop_settings: desktop_settings.clone(),
         initial_locale,
@@ -343,6 +362,10 @@ pub(crate) async fn serve(args: Args, stdio: ProtocolStdio) -> ExitCode {
         mode: state.active_backend_mode,
         remote_url: state.active_remote_url.clone(),
         app_version: env!("CARGO_PKG_VERSION"),
+        previous_version: desktop_settings
+            .last_version
+            .clone()
+            .filter(|version| version != env!("CARGO_PKG_VERSION")),
         saved_locale: saved_locale.map(DesktopLocale::as_str),
         locale: initial_locale.as_str(),
         settings: desktop_settings,
@@ -379,6 +402,11 @@ pub(crate) async fn serve(args: Args, stdio: ProtocolStdio) -> ExitCode {
 /// Finalize the recordings and stop the backend, so no recording child
 /// outlives the process.
 async fn drain(state: &Arc<HostState>) {
+    if lock(&state.lease).is_some()
+        && let Err(error) = std::fs::write(stopping_file(&state.data_dir), "")
+    {
+        tracing::warn!(%error, "Could not leave a note that this process is stopping");
+    }
     let mut recordings = state.active_recordings();
     state.update_tray(|tray| tray.set_shutting_down(recordings.clone()));
     state.emit(&Event::Drain((&recordings).into()));
@@ -392,7 +420,13 @@ async fn drain(state: &Arc<HostState>) {
             () = tokio::time::sleep(DRAIN_REPORT_INTERVAL) => {}
         }
         let left = state.active_recordings();
-        if (left.count, &left.streamers) != (recordings.count, &recordings.streamers) {
+        if left.count != recordings.count
+            || !left
+                .streamers
+                .iter()
+                .map(|streamer| &streamer.id)
+                .eq(recordings.streamers.iter().map(|streamer| &streamer.id))
+        {
             state.emit(&Event::Drain((&left).into()));
         }
         recordings = left;
@@ -421,6 +455,29 @@ async fn contain_backend(state: Arc<HostState>) {
         .await
     {
         tracing::error!(%error, "Failed to shut the backend down cleanly");
+    }
+}
+
+/// Written by a host that begins to stop and removed by the next one.
+fn stopping_file(data_dir: &Path) -> PathBuf {
+    data_dir.join("stopping")
+}
+
+/// Whether another host is finishing its recordings, so the database is free
+/// soon. The user may open the app again while the process of a crashed one
+/// still does that.
+pub(crate) fn another_host_is_stopping(data_dir: &Path) -> bool {
+    std::fs::metadata(stopping_file(data_dir))
+        .and_then(|metadata| metadata.modified())
+        .is_ok_and(|began| began.elapsed().is_ok_and(|elapsed| elapsed < LONGEST_STOP))
+}
+
+/// Forget the host that stopped. Call it with the database's lease.
+pub(crate) fn clear_stopping(data_dir: &Path) {
+    if let Err(error) = std::fs::remove_file(stopping_file(data_dir))
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(%error, "Could not remove the note of the stopped process");
     }
 }
 

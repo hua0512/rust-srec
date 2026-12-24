@@ -6,7 +6,7 @@ Applies to the program that runs the backend for the desktop app. Electron start
 - `src/main.rs` is a binary shim; keep its `windows_subsystem` attribute.
 
 ## CONVENTIONS
-- **Protocol**: one JSON object per line. Requests arrive on stdin, replies and events leave on stdout (`src/protocol.rs`); the TypeScript side must match. stdout belongs to the protocol alone: `stdio::claim` sends everything else written to it, logs included, to stderr. Call it before anything can print.
+- **Protocol**: one JSON object per line. Requests arrive on stdin, replies and events leave on stdout (`src/protocol.rs`); the TypeScript side must match. stdout belongs to the protocol alone: `stdio::claim` sends everything else written to it, logs included, to stderr without ever blocking or failing the writer. Call it before anything can print.
 - **Lifetime**: the host drains recordings and exits on `shutdown`, on a termination signal and when stdin closes, so a crashed shell never leaves a recorder running unseen.
 - **Paths from the backend**: commands named `open_*` check the path and return it; the shell does the opening. They refuse to run in remote mode.
 - **Ports**: bind the API to `127.0.0.1` on `--port`, `0` by default, and report the address in the `listening` event. The shell passes the previous port after a restart so an open page keeps its address and session; a port taken by someone else falls back to a free one. Never hardcode a port.
