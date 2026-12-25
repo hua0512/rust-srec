@@ -1,6 +1,6 @@
 [package]
 name = "platforms-parser"
-version = "0.5.1"
+version = "0.6.0"
 edition.workspace = true
 rust-version.workspace = true
 description = "A library for extracting streaming data from various online platforms."
