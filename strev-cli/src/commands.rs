@@ -10,7 +10,7 @@ use indicatif::{ProgressBar, ProgressStyle};
 use platforms_parser::{
     extractor::{
         ProxyConfig,
-        factory::{ExtractorFactory, ExtractorSelection},
+        factory::{ExtractorFactory, ExtractorSelection, builtin_platforms},
         factory_with_proxy,
         platform_extractor::PlatformExtractor,
     },
@@ -341,28 +341,10 @@ impl CommandExecutor {
     }
 
     pub async fn list_platforms(&self, output_format: &OutputFormat) -> Result<()> {
-        let platforms = vec![
-            ("Acfun", "acfun.cn/live/{room_id}"),
-            ("Bilibili", "live.bilibili.com/{room_id}"),
-            ("Douyin", "live.douyin.com/{room_id}"),
-            ("Douyu", "douyu.com/{room_id}"),
-            ("Huya", "huya.com/{room_id}"),
-            ("Twitch", "twitch.tv/{channel_name}"),
-            ("TikTok", "tiktok.com/@{username}/live"),
-            ("Twitcasting", "twitcasting.tv/{username}"),
-            ("Picarto", "picarto.tv/{channel_name}"),
-            ("SOOP", "play.sooplive.co.kr/{user_id}"),
-            ("Bigo", "bigo.tv/{room_id}"),
-            ("PandaTV", "pandalive.co.kr/play/{user_id}"),
-            (
-                "Weibo",
-                "weibo.com/u/{user_id}, m.weibo.cn/u/{user_id}, weibo.com/l/wblive/p/show/{live_id}",
-            ),
-            (
-                "Redbook",
-                "xhslink.com/{m,o,a,n}/{share_id}, xhslink.cn/{m,o,a,n}/{share_id}, xiaohongshu.com/livestream/{room_id}, rednote.com/livestream/{room_id}",
-            ),
-        ];
+        let mut platforms: Vec<(&str, String)> = builtin_platforms()
+            .map(|platform| (platform.name, platform.url_patterns.join(", ")))
+            .collect();
+        platforms.sort_by_key(|(name, _)| name.to_ascii_lowercase());
 
         match output_format {
             OutputFormat::Json | OutputFormat::JsonCompact => {

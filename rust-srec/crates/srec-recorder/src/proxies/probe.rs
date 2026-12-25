@@ -37,25 +37,11 @@ pub struct ProbeOutcome {
     pub error: Option<ProbeErrorKind>,
 }
 
-/// The home page a platform check requests.
+/// The home page a platform check requests, by the platform's name in any case.
 pub fn platform_homepage(platform: &str) -> Option<&'static str> {
-    Some(match platform.to_ascii_lowercase().as_str() {
-        "acfun" => "https://live.acfun.cn",
-        "bigo" => "https://www.bigo.tv",
-        "bilibili" => "https://live.bilibili.com",
-        "douyin" => "https://live.douyin.com",
-        "douyu" => "https://www.douyu.com",
-        "huya" => "https://www.huya.com",
-        "pandatv" => "https://www.pandalive.co.kr",
-        "picarto" => "https://picarto.tv",
-        "redbook" => "https://www.xiaohongshu.com",
-        "soop" => "https://www.sooplive.co.kr",
-        "tiktok" => "https://www.tiktok.com",
-        "twitcasting" => "https://twitcasting.tv",
-        "twitch" => "https://www.twitch.tv",
-        "weibo" => "https://weibo.com",
-        _ => return None,
-    })
+    platforms_parser::extractor::factory::builtin_platforms()
+        .find(|info| info.name.eq_ignore_ascii_case(platform))
+        .map(|info| info.homepage)
 }
 
 /// Requests `target` through `endpoint` once, without following redirects.

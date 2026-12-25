@@ -71,26 +71,45 @@ static REDBOOK_PROFILE_URL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
 pub type ExtractorConstructor =
     fn(String, Client, Option<String>, Option<serde_json::Value>) -> Box<dyn PlatformExtractor>;
 
-struct PlatformEntry {
+/// What a built-in platform is called and where it is found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlatformInfo {
     /// The name [`platform_name_for_url`] reports, matched case-insensitively against stored
     /// platform configuration names.
-    name: &'static str,
+    pub name: &'static str,
+    /// The home page of the platform's site.
+    pub homepage: &'static str,
+    /// The common stream URLs, to show to people: without a scheme, and with placeholders in
+    /// braces. The extractor can accept more hosts and paths than these.
+    pub url_patterns: &'static [&'static str],
+}
+
+struct PlatformEntry {
+    info: PlatformInfo,
     regex: &'static LazyLock<Regex>,
     constructor: ExtractorConstructor,
     /// What [`batch_probe_for_url`] returns for the platform's URLs.
     batch_probe: Option<&'static dyn BatchStatusProbe>,
 }
 
-/// One `name: REGEX => constructor` entry per platform, with `; batch: PROBE` for a platform
-/// that has a batch status probe.
+/// One `name: REGEX => constructor; home: URL, urls: [PATTERN, ...]` entry per platform, with
+/// `; batch: PROBE` for a platform that has a batch status probe.
 macro_rules! platform_registry {
     (@batch_probe) => { None };
     (@batch_probe $probe:path) => { Some(&$probe as &'static dyn BatchStatusProbe) };
-    ( $( $name:literal: $regex:path => $builder:path $(; batch: $probe:path)? ),+ $(,)? ) => {
+    ( $(
+        $name:literal: $regex:path => $builder:path;
+        home: $homepage:literal, urls: [$($url:literal),+ $(,)?]
+        $(; batch: $probe:path)?
+    ),+ $(,)? ) => {
         &[
             $(
                 PlatformEntry {
-                    name: $name,
+                    info: PlatformInfo {
+                        name: $name,
+                        homepage: $homepage,
+                        url_patterns: &[$($url),+],
+                    },
                     regex: &$regex,
                     constructor: |url, client, cookies, extras| {
                         Box::new($builder(url, client, cookies, extras))
@@ -107,22 +126,45 @@ macro_rules! platform_registry {
 // another platform's URL that embeds a link of theirs (in a query string, say); the platforms whose
 // URLs can carry one are listed before them so such a URL keeps its own platform and extractor.
 static PLATFORMS: &[PlatformEntry] = platform_registry![
-    "Huya": platforms::huya::URL_REGEX => Huya::new,
-    "Douyin": platforms::douyin::URL_REGEX => Douyin::new,
-    "Douyu": platforms::douyu::URL_REGEX => Douyu::new,
-    "PandaTV": platforms::pandatv::URL_REGEX => PandaTV::new,
-    "Weibo": platforms::weibo::URL_REGEX => Weibo::new,
+    "Huya": platforms::huya::URL_REGEX => Huya::new;
+        home: "https://www.huya.com", urls: ["huya.com/{room_id}"],
+    "Douyin": platforms::douyin::URL_REGEX => Douyin::new;
+        home: "https://live.douyin.com", urls: ["live.douyin.com/{room_id}"],
+    "Douyu": platforms::douyu::URL_REGEX => Douyu::new;
+        home: "https://www.douyu.com", urls: ["douyu.com/{room_id}"],
+    "PandaTV": platforms::pandatv::URL_REGEX => PandaTV::new;
+        home: "https://www.pandalive.co.kr", urls: ["pandalive.co.kr/play/{user_id}"],
+    "Weibo": platforms::weibo::URL_REGEX => Weibo::new;
+        home: "https://weibo.com", urls: [
+            "weibo.com/u/{user_id}",
+            "m.weibo.cn/u/{user_id}",
+            "weibo.com/l/wblive/p/show/{live_id}",
+        ],
     "Twitch": platforms::twitch::URL_REGEX => Twitch::new;
+        home: "https://www.twitch.tv", urls: ["twitch.tv/{channel_name}"];
         batch: platforms::twitch::BATCH_PROBE,
-    "RedBook": platforms::redbook::URL_REGEX => RedBook::new,
+    "RedBook": platforms::redbook::URL_REGEX => RedBook::new;
+        home: "https://www.xiaohongshu.com", urls: [
+            "xhslink.com/{m,o,a,n}/{share_id}",
+            "xhslink.cn/{m,o,a,n}/{share_id}",
+            "xiaohongshu.com/livestream/{room_id}",
+            "rednote.com/livestream/{room_id}",
+        ],
     "Bilibili": platforms::bilibili::URL_REGEX => Bilibili::new;
+        home: "https://live.bilibili.com", urls: ["live.bilibili.com/{room_id}"];
         batch: platforms::bilibili::BATCH_PROBE,
-    "Picarto": platforms::picarto::URL_REGEX => Picarto::new,
-    "TikTok": platforms::tiktok::URL_REGEX => TikTok::new,
-    "Twitcasting": platforms::twitcasting::URL_REGEX => Twitcasting::new,
-    "Acfun": platforms::acfun::URL_REGEX => Acfun::new,
-    "SOOP": platforms::soop::URL_REGEX => Soop::new,
+    "Picarto": platforms::picarto::URL_REGEX => Picarto::new;
+        home: "https://picarto.tv", urls: ["picarto.tv/{channel_name}"],
+    "TikTok": platforms::tiktok::URL_REGEX => TikTok::new;
+        home: "https://www.tiktok.com", urls: ["tiktok.com/@{username}/live"],
+    "Twitcasting": platforms::twitcasting::URL_REGEX => Twitcasting::new;
+        home: "https://twitcasting.tv", urls: ["twitcasting.tv/{username}"],
+    "Acfun": platforms::acfun::URL_REGEX => Acfun::new;
+        home: "https://live.acfun.cn", urls: ["acfun.cn/live/{room_id}"],
+    "SOOP": platforms::soop::URL_REGEX => Soop::new;
+        home: "https://www.sooplive.co.kr", urls: ["play.sooplive.co.kr/{user_id}"],
     "Bigo": platforms::bigo::URL_REGEX => Bigo::new;
+        home: "https://www.bigo.tv", urls: ["bigo.tv/{room_id}"];
         batch: platforms::bigo::BATCH_PROBE,
 ];
 
@@ -156,7 +198,7 @@ pub fn register_platform(
     let mut registered = REGISTERED.write();
     let taken = PLATFORMS
         .iter()
-        .map(|platform| platform.name)
+        .map(|platform| platform.info.name)
         .chain(registered.iter().map(|platform| platform.name))
         .any(|existing| existing.eq_ignore_ascii_case(name));
     if taken {
@@ -185,7 +227,7 @@ fn find_platform(url: &str) -> Option<PlatformMatch> {
         .find(|platform| platform.regex.is_match(url))
     {
         return Some(PlatformMatch {
-            name: platform.name,
+            name: platform.info.name,
             constructor: platform.constructor,
             batch_probe: platform.batch_probe,
         });
@@ -199,6 +241,11 @@ fn find_platform(url: &str) -> Option<PlatformMatch> {
             constructor: platform.constructor,
             batch_probe: platform.batch_probe,
         })
+}
+
+/// Every built-in platform, in the order their URLs are matched.
+pub fn builtin_platforms() -> impl Iterator<Item = &'static PlatformInfo> {
+    PLATFORMS.iter().map(|platform| &platform.info)
 }
 
 /// The name of the platform [`ExtractorFactory::create_extractor`] dispatches `url` to under
@@ -396,6 +443,24 @@ mod tests {
             .expect("streamlink is available");
 
         assert_eq!(extractor.get_extractor().platform_name, "Streamlink");
+    }
+
+    #[test]
+    fn builtin_platforms_accept_the_url_patterns_they_advertise() {
+        let placeholder = Regex::new(r"\{\w+\}").unwrap();
+        for platform in builtin_platforms() {
+            for pattern in platform.url_patterns {
+                let url = pattern
+                    .replace("{m,o,a,n}", "m")
+                    .replace("{live_id}", "1022:123456");
+                let url = placeholder.replace_all(&url, "123456");
+                assert_eq!(
+                    platform_name_for_url(&format!("https://{url}")),
+                    Some(platform.name),
+                    "{pattern}"
+                );
+            }
+        }
     }
 
     #[test]
