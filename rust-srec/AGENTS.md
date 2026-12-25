@@ -1,11 +1,11 @@
 # Backend AGENTS.md
 
-These rules apply to `src/`, `crates/srec-*`, `tests/`, `migrations/`, `proto/` and backend build/deployment files in this package. The frontend, docs and desktop wrapper have their own guides.
+These rules apply to `src/`, `crates/srec-*`, `tests/`, `migrations/`, `proto/` and backend build/deployment files in this package. The frontend, docs and desktop app have their own guides.
 
 The backend is split into layered `crates/srec-*` crates, composed by the thin root crate `rust-srec`. Each crate depends only on crates in lower layers; `tests/integration/domain_boundaries.rs` lists the layers and enforces the exact allowed dependencies. The [architecture page](docs/en/development/architecture.md) describes the crates.
 
 ## CONVENTIONS
-- **Wiring**: production services are wired through `ServiceContainer` (`src/services/container.rs`); focused tests may construct a service directly. `src/backend.rs` is the facade shared by the server binary and `src-tauri`.
+- **Wiring**: production services are wired through `ServiceContainer` (`src/services/container.rs`); focused tests may construct a service directly. `src/backend.rs` is the facade shared by the server binary and `desktop-host`.
 - **Errors**: Each crate's error type holds the failures that originate in that crate, `Core(CoreError)` for the shared kinds (not found, validation, conflict, ...) and one wrapper per lower crate error it propagates, such as `Db(DbError)`. Add a variant to the crate that raises the failure. The `From` impls move a wrapped `CoreError` up to `Core` and a wrapped `DbError` up to `Db`, so match a shared kind as `Error::Core(CoreError::NotFound { .. })` at any layer. Root `rust-srec`'s `crate::error::Error` is `srec_api::ServerError`. Map errors to HTTP statuses and codes in `crates/srec-api/src/api/error.rs`.
 - **Path-related I/O**: use the raising crate's `io_path(op, path, source)` to retain the operation and path.
 - **Migrations**: New schema changes go in new files in `migrations/`. Never edit a shipped migration. SQLx checksums applied migrations, so correct it with another new file.

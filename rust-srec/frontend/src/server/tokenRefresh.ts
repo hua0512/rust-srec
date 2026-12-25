@@ -163,8 +163,8 @@ async function applyOutcomeToSession({
     roles: outcome.roles ?? currentSessionData.roles,
     mustChangePassword:
       outcome.mustChangePassword ?? currentSessionData.mustChangePassword,
-    // Enabling "Require password sign-in" only signs out sessions issued by
-    // desktop auto-login, so the flag must survive token refreshes.
+    // When the desktop app starts to ask for a password, it signs out only the
+    // sessions of its auto-login, so the flag must survive token refreshes.
     autoLogin: currentSessionData.autoLogin,
   };
 

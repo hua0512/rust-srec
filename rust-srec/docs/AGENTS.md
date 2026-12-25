@@ -18,7 +18,7 @@ Writing style, punctuation, examples and glossaries live beside each locale: [en
 
 - **Write for today's behavior**: Describe how the app works now. Keep historical "previously / no longer" narration in `release-notes/` and upgrade/migration guides.
 - **Translate meaning, not syntax**: Keep facts, interfaces, links, and navigation structure aligned across locales, but write each locale natively rather than mirroring another language's grammar. A pure wording polish in one locale does not require mechanical edits to others.
-- **UI labels**: Check new or changed references against the relevant locale's `messages.po` or the [desktop tray translations](../src-tauri/locales/). Reuse verified labels until the source changes. Bold UI elements consistently. Use inline code for technical literals such as env vars, JSON keys, CLI flags, URL patterns and file paths.
+- **UI labels**: Check new or changed references against the relevant locale's `messages.po` or the [desktop tray translations](../desktop-host/locales/). Reuse verified labels until the source changes. Bold UI elements consistently. Use inline code for technical literals such as env vars, JSON keys, CLI flags, URL patterns and file paths.
 
 ## Site Structure and Navigation
 

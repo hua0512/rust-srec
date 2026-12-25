@@ -1,7 +1,7 @@
 # Rust-Srec frontend
 
 React frontend for Rust-Srec, built with TanStack Router, TanStack Start,
-Tailwind CSS, and Zustand. The web build uses SSR; the Tauri desktop build
+Tailwind CSS, and Zustand. The web build uses SSR; the Electron desktop build
 uses a separate client-only entry point.
 
 Use the Node version in [`.nvmrc`](../../.nvmrc) and the pnpm version in
