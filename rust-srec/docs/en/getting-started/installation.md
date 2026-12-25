@@ -18,7 +18,28 @@ Docker packages the backend, frontend, and required runtime dependencies. Follow
 
 ## Desktop App
 
-The desktop app runs the backend and web interface together in one window on Windows, Linux, or macOS. Download its installer from the [GitHub Releases](https://github.com/hua0512/rust-srec/releases) page of a release that includes desktop builds. It needs no `.env` file: it generates its own `JWT_SECRET`, listens only on the local machine, and saves recordings to an `output` folder in its application data directory until you choose another **Output Folder**. Files you save from the app, such as configuration backups and log archives, go to your **Downloads** folder and never replace a file already there. Only one copy can run at a time, and it cannot share a database with a standalone backend. It signs you in automatically; if other people use the computer, turn on **Require password sign-in** under **Desktop → Backend & Security** and set your own password when asked.
+The desktop app runs the recorder and the web interface together on Windows, macOS or Linux. Download the file for your system from [GitHub Releases](https://github.com/hua0512/rust-srec/releases):
+
+| System | File | Notes |
+|---|---|---|
+| Windows 10 or later | `…-setup.exe` | Installs the app for your user account |
+| | `….msi` | Installs the app for all users of the computer |
+| | `rust-srec-desktop-portable-….zip` | Runs from any folder without being installed |
+| macOS 13 or later | `rust-srec-desktop-aarch64-….dmg` | For Apple silicon |
+| | `rust-srec-desktop-x86_64-….dmg` | For Intel processors |
+| Debian 12, Ubuntu 22.04 or later | `….deb` | Install it with `sudo apt install ./<file>` |
+| Fedora, openSUSE | `….rpm` | Install it with `sudo dnf install ./<file>` or `sudo zypper install ./<file>` |
+| Other Linux distributions | `….AppImage` | Make it executable and start it. Prefer the packages where they fit: some distributions, such as Ubuntu 24.04, do not let an AppImage use the browser engine's sandbox |
+
+On Linux, choose the `x86_64` or `aarch64` (ARM) file.
+
+At the first start, the app asks for the first streamer and shows where recordings will be saved: a `Rust-Srec` folder in your videos folder, unless you choose another one. You can change it later under **Settings → Desktop**. The app needs no `.env` file: it generates its own `JWT_SECRET` and listens only on the local machine. Files you save from the app, such as configuration backups and log archives, go to your **Downloads** folder and never replace a file already there.
+
+- **Closing the window:** the app goes on recording from its tray icon, or from the menu bar on macOS. It asks once whether you want this, and **When I close the window** changes it. Quitting waits until running recordings are saved.
+- **Password:** the app signs you in automatically. If other people use the computer, turn on **Ask for the password** under **Settings → Desktop** and set your own password when asked.
+- **FFmpeg:** the Linux packages bring a copy along. The app uses it to play HEVC video, and for everything else when no FFmpeg is installed. On Windows and macOS, [install FFmpeg](#external-tools) for post-processing and to play HEVC where the system cannot.
+- **Updating:** install the new version over the old one. The Windows setup has the app finish its recordings and quit first; elsewhere, quit it yourself. Your settings and recordings stay.
+- **One at a time:** only one copy can run, and it cannot share a database with a standalone backend. To use the app as a window to a rust-srec server instead, choose **Use a server** under **Settings → Desktop**.
 
 ## Pre-built Binaries
 

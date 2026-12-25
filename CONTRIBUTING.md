@@ -3,7 +3,7 @@
 Thanks for taking the time to contribute!
 
 This repository is a Rust workspace containing the recorder backend, three CLIs, and multiple library crates.
-The web UI and desktop wrapper live under `rust-srec/frontend` and `rust-srec/src-tauri`.
+The web UI lives under `rust-srec/frontend`, and the desktop app under `rust-srec/desktop` and `rust-srec/desktop-host`.
 
 ## Ways to contribute
 
@@ -23,11 +23,11 @@ For a larger external contribution (new platform support, pipeline changes, DB m
 See [Development Environment](https://docs.srec.rs/en/development/setup) for the per-OS prerequisites (Linux, Windows, macOS), external tools for tool-gated tests, and optional build speed-ups. In short:
 
 - Git and Rust via rustup; the toolchain is pinned in [rust-toolchain.toml](rust-toolchain.toml) and the minimum supported version is recorded separately in [Cargo.toml](Cargo.toml)
-- For the web UI, desktop wrapper, or docs site: Node.js from [.nvmrc](.nvmrc) and pnpm from the relevant `package.json` `packageManager` field
+- For the web UI, desktop app, or docs site: Node.js from [.nvmrc](.nvmrc) and pnpm from the relevant `package.json` `packageManager` field
 
 ## Common commands (repo root)
 
-Choose the scope using [Validation by task](AGENTS.md#validation-by-task). The workspace examples below cover broader integration work; replace `--workspace --exclude rust-srec-desktop` with `-p <package>` for a local package change. Prose-only changes do not require Rust builds or tests.
+Choose the scope using [Validation by task](AGENTS.md#validation-by-task). The workspace examples below cover broader integration work; replace `--workspace` with `-p <package>` for a local package change. Prose-only changes do not require Rust builds or tests.
 
 Check formatting (use `cargo fmt -p <package> -- --check` for one package):
 
@@ -44,19 +44,19 @@ cargo build --locked
 Lint with default features:
 
 ```bash
-cargo clippy --locked --workspace --exclude rust-srec-desktop --all-targets -- -D warnings
+cargo clippy --locked --workspace --all-targets -- -D warnings
 ```
 
 Tests:
 
 ```bash
-cargo test --locked --workspace --exclude rust-srec-desktop
+cargo test --locked --workspace
 ```
 
 If you have `cargo-nextest` installed, use it for the test suite:
 
 ```bash
-cargo nextest run --locked --workspace --exclude rust-srec-desktop
+cargo nextest run --locked --workspace
 ```
 
 The backend's end-to-end suite starts the real server in-process and drives it over HTTP, without network access: `cargo nextest run --locked -p rust-srec --test e2e`. See the [backend testing rules](rust-srec/AGENTS.md#testing) for which layer a new test belongs in.
@@ -87,17 +87,17 @@ pnpm -C rust-srec/frontend test
 pnpm -C rust-srec/frontend build
 ```
 
-## Desktop wrapper (optional)
+## Desktop app (optional)
 
-The Tauri project is in `rust-srec/src-tauri`. A plain Cargo build compiles the wrapper and embeds whatever is in `rust-srec/frontend/dist-desktop` (an empty directory when the desktop frontend has not been built), so build the frontend first when you need a working app:
+The desktop app has three parts: an Electron shell in `rust-srec/desktop`, the desktop build of the web UI, and `rust-srec-desktop-host`, the Rust process that runs the backend. This starts the app from the sources:
 
 ```bash
 # Requires frontend deps installed (see Frontend section).
-pnpm -C rust-srec/frontend build:desktop
-cargo build --locked -p rust-srec-desktop
+pnpm -C rust-srec/desktop install --frozen-lockfile
+pnpm -C rust-srec/desktop dev
 ```
 
-In [PR CI](.github/workflows/pr.yml), Windows checks formatting and runs Clippy, tests and a Cargo build for the desktop crate. The Linux frontend job runs `build:desktop` when its own path filter matches. For startup or packaging changes, follow the [desktop guide](rust-srec/src-tauri/AGENTS.md#commands) and exercise the app. A Tauri build runs `beforeBuildCommand` to build the frontend.
+`pnpm -C rust-srec/desktop package` builds the packages for your system into `rust-srec/desktop/release`. In [PR CI](.github/workflows/pr.yml), Linux runs the checks and app tests, Windows runs Clippy for the host, and every system builds its packages, installs them and starts the app. The [desktop guide](rust-srec/desktop/AGENTS.md#commands) lists the checks to run yourself.
 
 ## Reporting bugs
 
@@ -112,7 +112,7 @@ When filing an issue, please include:
 If this involves the web UI or desktop app, also include:
 
 - Node/pnpm versions
-- Browser version (web) or desktop OS details (Tauri)
+- Browser version (web), or the package you installed and your desktop environment (desktop app)
 
 ## Pull requests
 

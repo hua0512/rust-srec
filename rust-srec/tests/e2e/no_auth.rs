@@ -12,6 +12,8 @@ use crate::support::{Response, TestApp, WAIT};
 
 /// First entry of the default `API_CORS_ORIGINS`: the frontend's dev server.
 const LISTED: &str = "http://localhost:15275";
+/// The desktop app's page, which `API_CORS_ORIGINS` lists by default as well.
+const DESKTOP: &str = "app://rust-srec";
 const FOREIGN: &str = "https://evil.example";
 /// A name an attacker's DNS points at 127.0.0.1.
 const REBOUND_HOST: &str = "recorder.evil.example";
@@ -88,6 +90,7 @@ async fn a_server_without_auth_allows_mcp_writes_and_refuses_foreign_origins() {
     let ipv6_loopback = format!("[::1]:{port}");
     for (case, pairs, refused) in [
         ("listed origin", vec![(header::ORIGIN, LISTED)], false),
+        ("desktop origin", vec![(header::ORIGIN, DESKTOP)], false),
         (
             "same-site origin",
             vec![(header::ORIGIN, same_site.as_str())],
@@ -140,7 +143,11 @@ async fn a_server_without_auth_allows_mcp_writes_and_refuses_foreign_origins() {
 
     // Preflights are answered before the guard, and allow only listed
     // origins.
-    for (origin, allowed) in [(FOREIGN, None), (LISTED, Some(LISTED))] {
+    for (origin, allowed) in [
+        (FOREIGN, None),
+        (LISTED, Some(LISTED)),
+        (DESKTOP, Some(DESKTOP)),
+    ] {
         let preflight = send(
             &app,
             Method::OPTIONS,

@@ -9,7 +9,6 @@ import { Hash, Radio, CheckCircle2 } from 'lucide-react';
 const LIVE_STATUS = {
   icon: Radio,
   color: 'text-red-500',
-  animate: true,
   gradient: 'from-red-500/20 to-red-500/5',
   borderColor: 'border-red-500/20',
   label: msg`LIVE`,
@@ -18,7 +17,6 @@ const LIVE_STATUS = {
 const ENDED_STATUS: typeof LIVE_STATUS = {
   icon: CheckCircle2,
   color: 'text-muted-foreground',
-  animate: false,
   gradient: 'from-gray-500/20 to-gray-500/5',
   borderColor: 'border-gray-500/20',
   label: msg`OFFLINE`,
@@ -56,13 +54,7 @@ export function SessionHeader({ session }: SessionHeaderProps) {
               statusConfig.gradient,
             )}
           >
-            <StatusIcon
-              className={cn(
-                'h-8 w-8',
-                statusConfig.color,
-                statusConfig.animate && 'animate-pulse',
-              )}
-            />
+            <StatusIcon className={cn('h-8 w-8', statusConfig.color)} />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-3 mb-1.5">

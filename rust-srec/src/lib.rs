@@ -32,10 +32,11 @@ pub use srec_recorder::direct_download;
 #[doc(hidden)]
 pub mod database {
     pub use srec_sqlite::{
-        CommittedWriter, DbError, DbPool, DbResult, ImmediateTransaction, WritePool,
+        CommittedWriter, DbError, DbPool, DbResult, ImmediateTransaction, MigrationStep, WritePool,
         begin_immediate, committed_writer, default_read_pool_size, error, filter_store,
         init_database_pools, init_migration_pool, init_pool, init_pool_with_size, init_write_pool,
-        models, prepare_fresh_database, retry, run_marked_conversion, run_migrations, time,
+        models, prepare_fresh_database, retry, run_marked_conversion, run_migrations,
+        run_migrations_reporting, stored_output_folder, time,
     };
 
     pub mod repositories {

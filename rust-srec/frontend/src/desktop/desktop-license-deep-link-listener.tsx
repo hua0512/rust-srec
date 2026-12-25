@@ -19,20 +19,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { isDesktopRuntime, onDesktopEvent } from '@/desktop/bridge';
 import {
   clearPendingLicenseDeepLink,
-  listenLicenseDeepLinkReceived,
   maskLicenseToken,
   peekPendingLicenseDeepLink,
 } from '@/desktop/desktop-license-deep-link';
 import { errorMessage, isConflictError } from '@/lib/api-error';
 import { getLicenseStatus, updateLicense } from '@/server/functions/license';
-import { isDesktopBuild } from '@/utils/desktop';
 import {
   getDesktopBackendMode,
   getDesktopRemoteUrl,
 } from '@/utils/session-storage';
-import { isTauriRuntime } from '@/utils/tauri';
 
 interface PendingLicensePrompt {
   token: string;
@@ -131,7 +129,7 @@ export function DesktopLicenseDeepLinkListener() {
       setPendingPrompt({ token, currentLicense });
     } catch (error) {
       if (!aliveRef.current || seq !== requestSeqRef.current) return;
-      // Leave the pending token queued in Rust so transient network errors or
+      // Leave the pending token queued in the shell so transient network errors or
       // a 401 redirect to `/login` re-prompt cleanly once authenticated.
       toast.error(
         errorMessage(
@@ -143,31 +141,18 @@ export function DesktopLicenseDeepLinkListener() {
   }, [queryClient]);
 
   useEffect(() => {
-    if (!isDesktopBuild() || !isTauriRuntime()) return;
+    if (!isDesktopRuntime()) return;
 
     aliveRef.current = true;
-    let unlisten: (() => void) | null = null;
-
     void inspectPendingDeepLink();
-
-    void listenLicenseDeepLinkReceived(() => {
-      if (!aliveRef.current) return;
+    // The event carries no token; `inspectPendingDeepLink` asks for it.
+    const unsubscribe = onDesktopEvent('license-link', () => {
       void inspectPendingDeepLink();
-    })
-      .then((cleanup) => {
-        if (aliveRef.current) {
-          unlisten = cleanup;
-        } else {
-          cleanup();
-        }
-      })
-      .catch(() => {
-        // Ignore listener setup errors outside a live Tauri window.
-      });
+    });
 
     return () => {
       aliveRef.current = false;
-      if (unlisten) unlisten();
+      unsubscribe();
     };
   }, [inspectPendingDeepLink]);
 

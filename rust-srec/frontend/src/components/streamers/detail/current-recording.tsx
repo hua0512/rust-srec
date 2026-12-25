@@ -137,13 +137,13 @@ function CurrentDownload({ download }: { download: Download }) {
         <>
           <DownloadIcon
             aria-hidden="true"
-            className="size-4 shrink-0 animate-bounce text-red-500 motion-reduce:animate-none"
+            className="size-4 shrink-0 text-red-500"
           />
           <Trans>Recording now</Trans>
           {/* A narrow panel has no room for it beside the link. */}
           <Badge
             variant="outline"
-            className="hidden animate-pulse border-red-500/30 bg-red-500/10 text-red-600 motion-reduce:animate-none @sm:inline-flex dark:text-red-400"
+            className="hidden border-red-500/30 bg-red-500/10 text-red-600 @sm:inline-flex dark:text-red-400"
           >
             {i18n._(STATUS_LABELS[status] ?? STATUS_LABELS.downloading)}
           </Badge>

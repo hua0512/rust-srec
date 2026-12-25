@@ -6,7 +6,13 @@ import {
   PRIORITY_HIGH,
   PRIORITY_CRITICAL,
 } from '@/lib/priority';
-import { isTauriRuntime } from '@/utils/tauri';
+
+import {
+  desktopInitialState,
+  invokeDesktop,
+  isDesktopRuntime,
+  onDesktopEvent,
+} from './bridge';
 
 // Accepts integer (new) or legacy string ("low"/"normal"/"high"/"critical").
 export const DesktopNotificationMinPrioritySchema = z
@@ -37,50 +43,34 @@ export type DesktopNotificationConfig = z.infer<
   typeof DesktopNotificationConfigSchema
 >;
 
-declare global {
-  interface Window {
-    __RUST_SREC_DESKTOP_NOTIFICATIONS__?: unknown;
-  }
+// Follows the changes, for a component that mounts after one.
+let latest = desktopInitialState()?.notifications;
+onDesktopEvent('notifications-updated', (payload) => {
+  latest = payload;
+});
+
+export function readDesktopNotificationsConfig(): DesktopNotificationConfig | null {
+  const parsed = DesktopNotificationConfigSchema.safeParse(latest);
+  return parsed.success ? parsed.data : null;
 }
 
-export function readInitialDesktopNotificationsConfig(): DesktopNotificationConfig | null {
-  if (typeof window === 'undefined') return null;
-  const raw = window.__RUST_SREC_DESKTOP_NOTIFICATIONS__;
-  const parsed = DesktopNotificationConfigSchema.safeParse(raw);
-  if (!parsed.success) return null;
-  return parsed.data;
-}
-
-export async function initDesktopNotificationsBridge(
+export function onDesktopNotificationsConfig(
   onUpdate: (config: DesktopNotificationConfig) => void,
-): Promise<() => void> {
-  if (!isTauriRuntime()) return () => {};
-
-  const initial = readInitialDesktopNotificationsConfig();
-  if (initial) onUpdate(initial);
-
-  const { listen } = await import('@tauri-apps/api/event');
-  const unlisten = await listen<DesktopNotificationConfig>(
-    'rust-srec://desktop-notifications-updated',
-    (event) => {
-      const parsed = DesktopNotificationConfigSchema.safeParse(event.payload);
-      if (parsed.success) onUpdate(parsed.data);
-    },
-  );
-
-  return unlisten;
+): () => void {
+  return onDesktopEvent('notifications-updated', (payload) => {
+    const parsed = DesktopNotificationConfigSchema.safeParse(payload);
+    if (parsed.success) onUpdate(parsed.data);
+  });
 }
 
 export async function setDesktopNotificationsConfig(
   config: DesktopNotificationConfig,
 ): Promise<void> {
-  if (!isTauriRuntime()) return;
-  const { emit } = await import('@tauri-apps/api/event');
-  await emit('rust-srec://desktop-notifications-set', config);
+  if (!isDesktopRuntime()) return;
+  await invokeDesktop('set_desktop_notifications', { config });
 }
 
 export async function testDesktopNotifications(): Promise<void> {
-  if (!isTauriRuntime()) return;
-  const { invoke } = await import('@tauri-apps/api/core');
-  await invoke('test_desktop_notifications');
+  if (!isDesktopRuntime()) return;
+  await invokeDesktop('test_desktop_notifications');
 }

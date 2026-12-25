@@ -8,7 +8,8 @@ This file and the nested `AGENTS.md` files hold what the code does not show: com
 | CLIs | `strev-cli/` (package `strev`), `mesio-cli/` (package `mesio`), `danmaku-cli/` (package `danmaku-cli`, binary `danmaku`) | |
 | Protocols, containers, platform extractors, download engine | `crates/*` | [library crate rules](crates/AGENTS.md) |
 | Web UI and desktop frontend | `rust-srec/frontend/` | [frontend rules](rust-srec/frontend/AGENTS.md) |
-| Desktop wrapper | `rust-srec/src-tauri/` | [desktop rules](rust-srec/src-tauri/AGENTS.md) |
+| Desktop app: window, tray, packages (Electron) | `rust-srec/desktop/` | [desktop rules](rust-srec/desktop/AGENTS.md) |
+| Desktop app: the process that runs the backend | `rust-srec/desktop-host/` | [desktop host rules](rust-srec/desktop-host/AGENTS.md) |
 | Documentation site | `rust-srec/docs/` | [docs rules](rust-srec/docs/AGENTS.md) |
 | Application release or version bump | | [release skill](.claude/skills/release-rust-srec/SKILL.md), for the requested stage only |
 | Reviewing, auditing or pruning tests | | [test review skill](.claude/skills/review-tests/SKILL.md) |
@@ -28,11 +29,11 @@ cargo test --locked -p <package> --doc       # nextest skips doctests
 RUSTDOCFLAGS="-D warnings" cargo doc --locked -p <package> --no-deps --document-private-items
 ```
 
-- For broad runs, replace `-p <package>` with `--workspace --exclude rust-srec-desktop`. The desktop crate needs its own prerequisites.
+- For broad runs, replace `-p <package>` with `--workspace`.
 - Use default features on Windows with the current OpenSSL prerequisites. On Linux, match the features in [pr.yml](.github/workflows/pr.yml), which is also the reference for CI targets and platform prerequisites.
 - Node comes from [.nvmrc](.nvmrc) and pnpm from each `package.json`. Install with `pnpm install --frozen-lockfile`.
 - After changing a Protobuf schema, [regenerate and check its consumers](CONTRIBUTING.md#common-commands-repo-root).
-- Dependency holds: keep `parking_lot` on 0.12 while consumers still require it, and `notify-rust` on 4.18 while the Tauri plugins use zbus 5. Manual and transitive updates must respect these and the [frontend constraints](rust-srec/frontend/AGENTS.md#pitfalls) too, because [Dependabot's filters](.github/dependabot.yml) cover only its own proposals.
+- Dependency hold: keep `parking_lot` on 0.12 while consumers still require it. Manual and transitive updates must respect this and the [frontend constraints](rust-srec/frontend/AGENTS.md#pitfalls) too, because [Dependabot's filters](.github/dependabot.yml) cover only its own proposals.
 
 ## Validation by task
 
@@ -45,7 +46,7 @@ Run the checks the change calls for and leave the full matrix to CI.
 | Rust behavior | Formatting and Clippy on the affected packages, plus focused tests; [backend testing rules](rust-srec/AGENTS.md#testing) for test placement |
 | Rust documentation or renamed items | Rustdoc on the affected packages; doctests when examples or their APIs change |
 | Frontend | [Frontend validation](rust-srec/frontend/AGENTS.md#validation) |
-| Desktop wrapper | [Desktop checks](rust-srec/src-tauri/AGENTS.md#commands) |
+| Desktop app | [App checks](rust-srec/desktop/AGENTS.md#commands), [host checks](rust-srec/desktop-host/AGENTS.md#commands) |
 | Shared interfaces, dependencies, features | Affected consumers and platforms. Check production features separately, since test features can mask problems. |
 | SQLite migrations | Upgrade and integrity checks; [table rebuilds](CONTRIBUTING.md#sqlite-table-rebuilds) have their own procedure |
 | Version bump or release preparation | [Preparation checks](.claude/skills/release-rust-srec/references/prepare.md#validate-and-finish-preparation) |

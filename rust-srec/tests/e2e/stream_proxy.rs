@@ -100,6 +100,7 @@ fn upstream_reply(address: SocketAddr, request: &ReceivedRequest) -> UpstreamRes
             )],
         )
             .into_response(),
+        "/overloaded" => StatusCode::SERVICE_UNAVAILABLE.into_response(),
         _ => StatusCode::NOT_FOUND.into_response(),
     }
 }
@@ -400,9 +401,23 @@ async fn allowing_private_targets_applies_to_the_next_request_and_manifests_stay
     );
     assert_eq!(paths(&upstream)[2..], ["/to-manifest", "/live/index.m3u8"]);
 
+    // Only media is converted. The player sees no more than the status: one
+    // that says the link expired is kept, and 503 would mean that this server
+    // is converting too much.
+    for (target, conversion, status) in [
+        ("/gone", "h264", StatusCode::NOT_FOUND),
+        ("/overloaded", "h264", StatusCode::BAD_GATEWAY),
+        ("/gone", "av1", StatusCode::BAD_REQUEST),
+    ] {
+        let target = upstream.url(target);
+        let pairs = [("url", target.as_str()), ("convert", conversion)];
+        let path = format!("{}&token={token}", proxy_path(&pairs));
+        assert_eq!(fetch(&app, &path).await.status, status, "{path}");
+    }
+
     allow_private_targets(&app, &token, false).await;
     assert_refused(&app, &manifest, BAD_REQUEST, "Target host is not allowed").await;
-    assert_eq!(paths(&upstream).len(), 4, "refused again without a restart");
+    assert_eq!(paths(&upstream).len(), 6, "refused again without a restart");
 
     app.shutdown().await;
 }

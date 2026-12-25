@@ -36,6 +36,7 @@ fn test_state(allow_private_targets: bool) -> StreamProxyState {
         cors: CorsPolicy::AnyOrigin,
         cookies: UpstreamCookies::default(),
         cancel_token: CancellationToken::new(),
+        hevc_converter: HevcConverter::from_env(CancellationToken::new()),
     }
 }
 

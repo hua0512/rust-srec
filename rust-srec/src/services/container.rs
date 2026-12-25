@@ -3,6 +3,7 @@
 //! The ServiceContainer holds references to all application services
 //! and manages their lifecycle.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -86,11 +87,27 @@ pub struct ServiceContainerConfig {
     pub state_dir: Option<PathBuf>,
 }
 
-/// Snapshot of currently active recordings for desktop status and exit guards.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ActiveRecordingSummary {
-    pub active_count: usize,
+/// What is being recorded now, for desktop status and exit guards.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ActiveRecordings {
+    /// Recordings and direct downloads that stopping the backend would end.
+    pub count: usize,
     pub total_speed_bytes_per_sec: u64,
+    /// The streamers being recorded, by name. Direct downloads have none.
+    pub streamers: Vec<RecordedStreamer>,
+}
+
+/// A streamer that is being recorded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecordedStreamer {
+    pub id: String,
+    pub name: String,
+    pub avatar_url: Option<String>,
+    /// Since when, in milliseconds. A recording that lost its connection starts
+    /// again.
+    pub started_at_ms: i64,
+    /// Recorded since then.
+    pub size_bytes: u64,
 }
 
 impl ServiceContainerConfig {
@@ -565,17 +582,45 @@ impl ServiceContainer {
             .await?)
     }
 
-    /// Snapshot the number of active recordings and their aggregate throughput.
-    pub fn active_recording_summary(&self) -> ActiveRecordingSummary {
+    /// Snapshot the active recordings and their aggregate throughput.
+    pub fn active_recordings(&self) -> ActiveRecordings {
         let downloads = self.download_manager.get_active_downloads();
         let total_speed_bytes_per_sec = downloads
             .iter()
             .map(|download| download.progress.speed_bytes_per_sec)
             .fold(0_u64, u64::saturating_add)
             .saturating_add(self.direct_downloads.total_speed_bytes_per_sec());
-        ActiveRecordingSummary {
-            active_count: downloads.len() + self.direct_downloads.downloading_count(),
+        let mut by_id: BTreeMap<&str, RecordedStreamer> = BTreeMap::new();
+        for download in &downloads {
+            let started_at_ms = download.started_at.as_millisecond();
+            let size_bytes = download.progress.bytes_downloaded;
+            by_id
+                .entry(&download.streamer_id)
+                // Two attempts of one streamer can overlap for a moment.
+                .and_modify(|streamer| {
+                    streamer.started_at_ms = streamer.started_at_ms.min(started_at_ms);
+                    streamer.size_bytes = streamer.size_bytes.saturating_add(size_bytes);
+                })
+                .or_insert_with(|| {
+                    let known = self.streamer_manager.get_streamer(&download.streamer_id);
+                    let (name, avatar_url) = known
+                        .map(|streamer| (streamer.name, streamer.avatar_url))
+                        .unwrap_or_else(|| (download.streamer_id.clone(), None));
+                    RecordedStreamer {
+                        id: download.streamer_id.clone(),
+                        name,
+                        avatar_url,
+                        started_at_ms,
+                        size_bytes,
+                    }
+                });
+        }
+        let mut streamers: Vec<RecordedStreamer> = by_id.into_values().collect();
+        streamers.sort_by_cached_key(|streamer| streamer.name.to_lowercase());
+        ActiveRecordings {
+            count: downloads.len() + self.direct_downloads.downloading_count(),
             total_speed_bytes_per_sec,
+            streamers,
         }
     }
 

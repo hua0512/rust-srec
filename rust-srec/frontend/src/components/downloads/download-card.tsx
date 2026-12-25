@@ -231,7 +231,7 @@ export const DownloadCard = memo(function DownloadCard({
           >
             {download.status === 'DOWNLOADING' && download.is_live === true && (
               <span
-                className="h-1.5 w-1.5 rounded-full bg-current animate-pulse"
+                className="h-1.5 w-1.5 rounded-full bg-current"
                 aria-hidden="true"
               />
             )}
@@ -333,13 +333,14 @@ export const DownloadCard = memo(function DownloadCard({
           )}
         </div>
 
-        {/* Hairline live transfer indicator while actively downloading */}
+        {/* Marks a running transfer. Its total size is unknown, so the bar is
+            symmetrical and cannot be read as a percentage. */}
         {download.status === 'DOWNLOADING' && (
           <div
-            className="relative h-1 w-full overflow-hidden rounded-full bg-muted"
+            className="h-1 w-full overflow-hidden rounded-full bg-muted"
             aria-hidden="true"
           >
-            <div className="rs-download-flow absolute inset-y-0 left-0 w-2/5 rounded-full bg-gradient-to-r from-transparent via-primary to-transparent" />
+            <div className="h-full bg-gradient-to-r from-transparent via-primary to-transparent" />
           </div>
         )}
 

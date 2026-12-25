@@ -396,6 +396,10 @@ async fn disabling_a_recording_streamer_ends_its_session_and_runs_the_session_co
         (!files_under(app.output_dir()).is_empty()).then_some(())
     })
     .await;
+    let active = app.active_recordings();
+    assert_eq!(active.count, 1, "{active:?}");
+    let streamer = &active.streamers[0];
+    assert_eq!((&*streamer.id, &*streamer.name), (&*id, "Dave"));
     assert_eq!(disable(&app, &token, &id).await["state"], "DISABLED");
 
     // The room is still live, so the backend has to hang up by itself.
@@ -406,6 +410,7 @@ async fn disabling_a_recording_streamer_ends_its_session_and_runs_the_session_co
     let session = app.ended_session(&token, &id).await;
     assert_eq!(event_kinds(&session), ["session_started", "session_ended"]);
     assert_eq!(end_payload(&session), &user_stop());
+    assert_eq!(app.active_recordings().count, 0);
     // The workflow starts once the session's parts are stored.
     let dags = finished_dags(&app, &token, session_id(&session), 1).await;
     assert_eq!(dags[0]["name"], "after-disable");

@@ -19,8 +19,6 @@ updates:
     ignore:
       - dependency-name: "parking_lot"
         versions: [">= 0.13.0"]
-      - dependency-name: "notify-rust"
-        versions: [">= 4.19.0"]
 
   # Enable version updates for GitHub Actions
   - package-ecosystem: "github-actions"
@@ -43,6 +41,19 @@ updates:
         patterns:
           - "@tanstack/*"
       frontend-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Desktop shell
+  - package-ecosystem: "npm"
+    directory: "/rust-srec/desktop"
+    schedule:
+      interval: "weekly"
+    groups:
+      desktop-minor-patch:
         patterns:
           - "*"
         update-types:

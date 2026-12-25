@@ -28,6 +28,8 @@ export interface MpegtsPlaybackOptions {
   durationSecs?: number | null;
   fileSizeBytes?: number;
   onLoadingChange: (loading: boolean) => void;
+  /** The codec of the video, as an RFC 6381 string. */
+  onVideoCodec: (codec: string) => void;
   onError: (error: MpegtsPlaybackError) => void;
   onStalled: () => void;
   onWarning: (message: string, error: unknown) => void;
@@ -201,6 +203,14 @@ export class MpegtsPlaybackController {
         this.clearSeekRecovery();
         this.options.onLoadingChange(false);
         this.options.onError({ type, details, data });
+      },
+    );
+    player.on(
+      this.mpegts.Events.MEDIA_INFO,
+      ({ videoCodec }: { videoCodec?: string | null }) => {
+        if (this.destroyed || player !== this.player || !videoCodec) return;
+
+        this.options.onVideoCodec(videoCodec);
       },
     );
     player.attachMediaElement(this.video);

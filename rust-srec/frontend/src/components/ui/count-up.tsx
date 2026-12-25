@@ -17,18 +17,12 @@ interface CountUpProps {
   unitClassName?: string;
 }
 
-// Live figures arrive irregularly: progress is applied in batches, and some
-// recordings report only once per finished chunk of the stream. Each change is
-// tweened linearly over a running average of the gap between changes, stretched
-// slightly so the tween is usually still running when the next value arrives.
-// The bounds keep long gaps (a hidden tab, a stalled stream) from producing a
-// tween that lags far behind.
-const MIN_GAP_SECS = 0.25;
-const MAX_GAP_SECS = 4;
-const SNAP_RESET_GAP_SECS = 8;
-const FIRST_TWEEN_SECS = 0.6;
-const GAP_SMOOTHING = 0.3;
-const TWEEN_STRETCH = 1.25;
+const ROLL_SECS = 0.6;
+// A roll redraws the page at the display's refresh rate. A figure that changes
+// again within this time is live and jumps to each new value, so that the page
+// is not kept drawing. Most recordings report twice a second, but some only
+// once per finished chunk of the stream, which can take several seconds.
+const LIVE_GAP_MS = 8000;
 
 function toFiniteNumber(value: number | bigint): number {
   const num = Number(value);
@@ -47,15 +41,13 @@ export function CountUp({
   const valueNodeRef = useRef<HTMLSpanElement>(null);
   const unitNodeRef = useRef<HTMLSpanElement>(null);
   const prevValueString = useRef(value.toString());
-  // Track the current animated value to support smooth interruptions.
   const currentAnimatedValue = useRef(toFiniteNumber(value));
-  const lastChangeAtMs = useRef<number | undefined>(undefined);
-  const averageGapSecs = useRef<number | undefined>(undefined);
+  const lastChangeAtMs = useRef(-Infinity);
 
   // Freeze mount-time text so React never overwrites the live DOM text node
-  // with the new target value during render before the tween picks up from
+  // with the new target value during render before the roll starts from
   // `currentAnimatedValue` (which would cause a one-frame forward flash and
-  // snap-back on every update).
+  // snap-back).
   const [initialText] = useState(() =>
     formatter ? formatter(value) : value.toString(),
   );
@@ -109,47 +101,20 @@ export function CountUp({
 
     prevValueString.current = valueString;
 
+    const now = performance.now();
+    const isLive = now - lastChangeAtMs.current < LIVE_GAP_MS;
+    lastChangeAtMs.current = now;
+
     // Browsers suspend `requestAnimationFrame` in hidden tabs, and users with
-    // reduced motion prefer direct updates. Snap straight to `target` and
-    // reset gap pacing so restoring the tab does not crawl from stale values.
-    if (
-      (typeof document !== 'undefined' && document.hidden) ||
-      prefersReducedMotion
-    ) {
+    // reduced motion prefer direct updates.
+    if (isLive || document.hidden || prefersReducedMotion) {
       currentAnimatedValue.current = target;
-      lastChangeAtMs.current = undefined;
-      averageGapSecs.current = undefined;
       writeText(target);
       return;
     }
 
-    const start = currentAnimatedValue.current;
-    const now = performance.now();
-    const previous = lastChangeAtMs.current;
-    lastChangeAtMs.current = now;
-
-    let duration = FIRST_TWEEN_SECS;
-    if (previous !== undefined) {
-      const rawGapSecs = (now - previous) / 1000;
-      if (rawGapSecs >= SNAP_RESET_GAP_SECS) {
-        // After a long pause (e.g. background tab), catch up crisply and reset
-        // the gap estimate rather than stretching the stale gap.
-        averageGapSecs.current = undefined;
-        duration = FIRST_TWEEN_SECS;
-      } else {
-        const gap = Math.min(MAX_GAP_SECS, Math.max(MIN_GAP_SECS, rawGapSecs));
-        const average =
-          averageGapSecs.current === undefined
-            ? gap
-            : averageGapSecs.current +
-              GAP_SMOOTHING * (gap - averageGapSecs.current);
-        averageGapSecs.current = average;
-        duration = average * TWEEN_STRETCH;
-      }
-    }
-
-    const controls = animate(start, target, {
-      duration,
+    const controls = animate(currentAnimatedValue.current, target, {
+      duration: ROLL_SECS,
       ease: 'linear',
       onUpdate: (latest) => {
         currentAnimatedValue.current = latest;

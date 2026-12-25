@@ -32,8 +32,7 @@ import {
   startAliyunPanLogin,
 } from '@/server/functions/aliyunpan';
 import { openDesktopExternalUrl } from '@/desktop/desktop-settings';
-import { isDesktopBuild } from '@/utils/desktop';
-import { isTauriRuntime } from '@/utils/tauri';
+import { isDesktopRuntime } from '@/desktop/bridge';
 
 interface AliyunPanLoginDialogProps {
   open: boolean;
@@ -337,7 +336,7 @@ export function AliyunPanLoginDialog({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => {
-                    if (isDesktopBuild() && isTauriRuntime()) {
+                    if (isDesktopRuntime()) {
                       e.preventDefault();
                       void openDesktopExternalUrl(phase.session.auth_url).catch(
                         () => {

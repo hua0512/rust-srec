@@ -212,7 +212,6 @@ export function useStreamerStatus(
         color:
           'bg-muted/50 text-muted-foreground border-border/50 hover:bg-muted/80',
         iconColor: 'bg-muted-foreground/40',
-        pulsing: false,
         tooltip: lastActivityTooltip(<Trans>Disabled</Trans>, streamer),
       };
     }
@@ -223,7 +222,7 @@ export function useStreamerStatus(
         color:
           'bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-400/30',
         iconColor: 'bg-emerald-500',
-        pulsing: true,
+        glowing: true,
         tooltip: (
           <StatusInfoTooltip
             theme="blue"
@@ -261,7 +260,6 @@ export function useStreamerStatus(
         color:
           'bg-amber-500/10 text-amber-600 border-amber-500/20 hover:bg-amber-500/20 dark:text-amber-400 dark:border-amber-400/30',
         iconColor: 'bg-amber-500',
-        pulsing: false,
         tooltip: (
           <StatusInfoTooltip
             theme="amber"
@@ -317,7 +315,6 @@ export function useStreamerStatus(
         color:
           'bg-orange-500/10 text-orange-600 border-orange-500/20 hover:bg-orange-500/20 dark:text-orange-400 dark:border-orange-400/30',
         iconColor: 'bg-orange-500',
-        pulsing: false,
         tooltip: (
           <StatusInfoTooltip
             theme="orange"
@@ -354,7 +351,6 @@ export function useStreamerStatus(
         color:
           'bg-red-500/10 text-red-600 border-red-500/20 hover:bg-red-500/20 dark:text-red-400 dark:border-red-400/30',
         iconColor: 'bg-red-500',
-        pulsing: false,
         tooltip: (
           <StatusInfoTooltip
             theme="red"
@@ -407,7 +403,6 @@ export function useStreamerStatus(
         color:
           'bg-amber-500/10 text-amber-600 border-amber-500/20 hover:bg-amber-500/20 dark:text-amber-400 dark:border-amber-400/30',
         iconColor: 'bg-amber-500',
-        pulsing: false,
         tooltip: (
           <CredentialBlockTooltip
             block={credentialBlock}
@@ -432,7 +427,7 @@ export function useStreamerStatus(
           ? 'bg-rose-500/10 text-rose-600 border-rose-500/20 hover:bg-rose-500/20 dark:text-rose-400 dark:border-rose-400/30'
           : 'bg-amber-500/10 text-amber-600 border-amber-500/20 hover:bg-amber-500/20 dark:text-amber-400 dark:border-amber-400/30',
         iconColor: isHigh ? 'bg-rose-500' : 'bg-amber-500',
-        pulsing: true,
+        glowing: true,
         tooltip: (
           <StatusInfoTooltip
             theme={isHigh ? 'red' : 'amber'}
@@ -489,10 +484,8 @@ export function useStreamerStatus(
           <Trans>Live</Trans>
         ),
         color:
-          'bg-red-500/10 text-red-500 hover:bg-red-500/20 border-red-500/20 animate-pulse',
+          'bg-red-500/10 text-red-500 hover:bg-red-500/20 border-red-500/20',
         iconColor: 'bg-red-500',
-        pingColor: 'bg-red-400',
-        pulsing: true,
         variant: 'live',
         tooltip: null,
       };
@@ -504,7 +497,7 @@ export function useStreamerStatus(
         color:
           'bg-blue-500/10 text-blue-600 border-blue-500/20 hover:bg-blue-500/20 dark:text-blue-400 dark:border-blue-400/30',
         iconColor: 'bg-blue-500',
-        pulsing: true,
+        glowing: true,
         tooltip: (
           <StatusInfoTooltip
             theme="blue"
@@ -525,7 +518,6 @@ export function useStreamerStatus(
         color:
           'bg-violet-500/10 text-violet-600 border-violet-500/20 hover:bg-violet-500/20 dark:text-violet-400 dark:border-violet-400/30',
         iconColor: 'bg-violet-500',
-        pulsing: false,
         tooltip: (
           <StatusInfoTooltip
             theme="violet"
@@ -560,7 +552,6 @@ export function useStreamerStatus(
           color:
             'bg-amber-500/10 text-amber-600 border-amber-500/20 hover:bg-amber-500/20 dark:text-amber-400 dark:border-amber-400/30',
           iconColor: 'bg-amber-500',
-          pulsing: false,
           tooltip: (
             <StatusInfoTooltip
               theme="amber"
@@ -601,7 +592,6 @@ export function useStreamerStatus(
         color:
           'bg-muted/50 text-muted-foreground border-border/50 hover:bg-muted/80',
         iconColor: 'bg-muted-foreground/40',
-        pulsing: false,
         tooltip: lastActivityTooltip(<Trans>Offline</Trans>, streamer),
       };
     }
@@ -611,7 +601,6 @@ export function useStreamerStatus(
       label: <Trans>Temporarily Paused</Trans>,
       color: 'bg-muted text-muted-foreground border-transparent',
       iconColor: 'bg-muted-foreground',
-      pulsing: false,
       tooltip: null,
     };
   }, [

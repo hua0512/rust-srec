@@ -19,6 +19,7 @@ it('relays managed handles with their media URL and rejects client headers', asy
     url: 'https://cdn.example/segment.ts?sig=visible',
     playback_handle: 'opaque',
     stream: '1',
+    convert: 'h264',
   });
   const response = await handleStreamProxyRequest(
     new Request(`https://app.example/stream-proxy?${managed}`),
@@ -27,6 +28,7 @@ it('relays managed handles with their media URL and rejects client headers', asy
   const backend = new URL(fetchMock.mock.calls[0][0] as string);
   expect(backend.searchParams.get('playback_handle')).toBe('opaque');
   expect(backend.searchParams.get('stream')).toBe('1');
+  expect(backend.searchParams.get('convert')).toBe('h264');
   expect(backend.searchParams.get('url')).toBe(managed.get('url'));
   expect(backend.searchParams.has('headers')).toBe(false);
   expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
@@ -80,6 +82,7 @@ it('forwards identity, source headers and ranges only to the backend, with serve
     url: 'https://cdn.example/video.ts?signature=abc',
     source_url: 'https://source.example/channel',
     headers: '{"Cookie":"source-session"}',
+    convert: 'h264',
     token: 'untrusted-token',
     web: 'false',
   });
@@ -100,6 +103,7 @@ it('forwards identity, source headers and ranges only to the backend, with serve
   );
   expect(backend.searchParams.get('url')).toBe(query.get('url'));
   expect(backend.searchParams.get('headers')).toBe(query.get('headers'));
+  expect(backend.searchParams.get('convert')).toBe('h264');
   expect(backend.searchParams.get('web')).toBe('true');
   expect(backend.searchParams.has('token')).toBe(false);
   const headers = new Headers(init!.headers);

@@ -55,7 +55,7 @@ Without a **Notification Account**, Bigo streamers are checked at every check in
 
 ## Recording {#recording}
 
-By default, rust-srec records the broadcaster's original stream: the one the BIGO app plays, from BIGO's app servers. It needs no account and keeps the quality the broadcaster sends, often 720p or 1080p in HEVC (H.265) and sometimes H.264, where the website offers a smaller H.264 stream of about 540p. These recordings are FLV files made by the Mesio engine: a configured Mesio engine is used with its settings, and any other engine is replaced by the default Mesio engine for them. If the connection drops, rust-srec reconnects up to three times and the recording continues, in the same file unless BIGO's servers switch the stream to another resolution or codec. If only the sound stops arriving, rust-srec reconnects the sound on its own and the video keeps recording. A recording ends when the room ends, or when the stream stops sending anything after it ran for a while; the next check then tells whether the streamer is still live. Not every browser can play HEVC, so the web interface's player may not play these recordings.
+By default, rust-srec records the broadcaster's original stream: the one the BIGO app plays, from BIGO's app servers. It needs no account and keeps the quality the broadcaster sends, often 720p or 1080p in HEVC (H.265) and sometimes H.264, where the website offers a smaller H.264 stream of about 540p. These recordings are FLV files made by the Mesio engine: a configured Mesio engine is used with its settings, and any other engine is replaced by the default Mesio engine for them. If the connection drops, rust-srec reconnects up to three times and the recording continues, in the same file unless BIGO's servers switch the stream to another resolution or codec. If only the sound stops arriving, rust-srec reconnects the sound on its own and the video keeps recording. A recording ends when the room ends, or when the stream stops sending anything after it ran for a while; the next check then tells whether the streamer is still live. Not every browser can play HEVC; for the others, the server converts the video to H.264 while you watch, which needs FFmpeg.
 
 The website's HLS stream is recorded instead:
 
@@ -68,7 +68,7 @@ The website's HLS stream is recorded instead:
 
 <Callout type="warning" title="FFmpeg version for HEVC recordings">
 
-Remuxing, converting or otherwise post-processing HEVC FLV files needs FFmpeg 6.1 or newer. The Docker image ships a current build; for a binary or desktop installation, make sure the `ffmpeg` it uses is recent enough.
+Post-processing HEVC FLV files, and playing them in a browser without HEVC, needs FFmpeg 6.1 or newer. The Docker image and the desktop app for Linux bring a current build along; for other installations, make sure the `ffmpeg` they use is recent enough.
 
 </Callout>
 

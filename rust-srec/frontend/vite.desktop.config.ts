@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,13 +26,45 @@ const themeCacheId = computeThemeCacheId();
 /**
  * The desktop build has no SSR document (the web app injects the blocking
  * theme script via the root route's head()), so inject the same script plus
- * the critical background CSS into both HTML entries here. It runs during
- * parse, before first paint, covering index.desktop.html and the splash.
+ * the critical background CSS here. It runs during parse, before first paint.
+ *
+ * The content security policy goes in with them, because it has to name the
+ * script by its hash. The backend's address is only known when the app runs and
+ * may be any server, which is why requests, images and media may go anywhere.
+ * hls.js runs its worker from a blob.
  */
 function themePrePaint(): PluginOption {
+  const script = buildThemeScriptHTML(themeCacheId);
+  const scriptHash = createHash('sha256').update(script).digest('base64');
+  const policy = [
+    "default-src 'self'",
+    `script-src 'self' 'sha256-${scriptHash}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    "connect-src 'self' data: blob: http: https: ws: wss:",
+    "img-src 'self' data: blob: http: https:",
+    "media-src 'self' data: blob: http: https:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ');
   return {
     name: 'rust-srec:theme-pre-paint',
-    transformIndexHtml: () => [
+    transformIndexHtml: (_html, { server }) => [
+      // The development server injects scripts of its own.
+      ...(server
+        ? []
+        : [
+            {
+              tag: 'meta',
+              attrs: {
+                'http-equiv': 'Content-Security-Policy',
+                content: policy,
+              },
+              injectTo: 'head-prepend' as const,
+            },
+          ]),
       {
         tag: 'style',
         children: CRITICAL_THEME_CSS,
@@ -39,7 +72,7 @@ function themePrePaint(): PluginOption {
       },
       {
         tag: 'script',
-        children: buildThemeScriptHTML(themeCacheId),
+        children: script,
         injectTo: 'head-prepend',
       },
     ],
@@ -121,11 +154,10 @@ export default defineConfig({
   build: {
     outDir: 'dist-desktop',
     emptyOutDir: true,
-    chunkSizeWarningLimit: 600,
+    chunkSizeWarningLimit: 1200,
     rollupOptions: {
       input: {
         desktop: path.resolve(__dirname, 'index.desktop.html'),
-        loading: path.resolve(__dirname, 'desktop-loading.html'),
       },
       output: {
         codeSplitting: {
@@ -135,6 +167,13 @@ export default defineConfig({
             {
               name: 'vendor-player-mpegts',
               test: /node_modules[\\/]mpegts\.js/,
+            },
+            // The app opens on the dashboard, whose routes would otherwise load
+            // about 150 small chunks of code that other pages use as well. This
+            // one holds them and everything they import.
+            {
+              name: 'first-screen',
+              test: /src[\\/]routes[\\/](__root|_authed([\\/]_dashboard([\\/]dashboard(\.lazy)?)?)?)\.tsx/,
             },
           ],
         },

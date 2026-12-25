@@ -71,7 +71,7 @@ jobs:
           # `git diff --quiet` exits 1 when the paths changed, above 1 on error.
           status=0
           git diff --quiet "$BASE_TAG...HEAD" -- \
-            rust-srec/src-tauri rust-srec/frontend rust-srec/src rust-srec/crates crates \
+            rust-srec/desktop rust-srec/desktop-host rust-srec/frontend rust-srec/src rust-srec/crates crates \
             rust-srec/migrations rust-srec/proto rust-srec/Cargo.toml \
             Cargo.toml Cargo.lock || status=$?
           case "$status" in
@@ -101,7 +101,8 @@ jobs:
 
           # cargo metadata always reports the effective package version.
           BACKEND_VERSION=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "rust-srec") | .version')
-          DESKTOP_VERSION=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "rust-srec-desktop") | .version')
+          DESKTOP_VERSION=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "rust-srec-desktop-host") | .version')
+          PACKAGE_VERSION=$(jq -r .version rust-srec/desktop/package.json)
 
           if [ "$BACKEND_VERSION" != "$EXPECTED" ]; then
             echo "rust-srec Cargo version mismatch: expected $EXPECTED, got $BACKEND_VERSION" >&2
@@ -109,7 +110,12 @@ jobs:
           fi
 
           if [ "$DESKTOP_VERSION" != "$EXPECTED" ]; then
-            echo "rust-srec-desktop Cargo version mismatch: expected $EXPECTED, got $DESKTOP_VERSION" >&2
+            echo "rust-srec-desktop-host Cargo version mismatch: expected $EXPECTED, got $DESKTOP_VERSION" >&2
+            exit 1
+          fi
+
+          if [ "$PACKAGE_VERSION" != "$EXPECTED" ]; then
+            echo "rust-srec/desktop/package.json version mismatch: expected $EXPECTED, got $PACKAGE_VERSION" >&2
             exit 1
           fi
       - uses: taiki-e/install-action@nextest
@@ -148,168 +154,7 @@ jobs:
     name: Desktop
     needs: [check-and-test, changes]
     if: github.repository == 'hua0512/rust-srec' && needs.changes.outputs.desktop_changed == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            args: ''
-          - os: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            args: ''
-          - os: ubuntu-22.04-arm
-            target: aarch64-unknown-linux-gnu
-            args: ''
-          # Cross-compile Intel macOS on Apple Silicon (faster and avoids Intel runner queues).
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            args: '--target x86_64-apple-darwin'
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            args: '--target aarch64-apple-darwin'
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        working-directory: rust-srec/src-tauri
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/setup-rust
-        with:
-          target: ${{ contains(matrix.args, '--target') && matrix.target || '' }}
-
-      - uses: ./.github/actions/setup-linux-deps
-        if: runner.os == 'Linux'
-        with:
-          packages: libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-
-      - name: Limit bundles (Linux ARM64)
-        if: runner.os == 'Linux' && runner.arch == 'ARM64'
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          jq '.bundle.targets = ["deb"]' tauri.conf.json > tauri.conf.json.tmp
-          mv tauri.conf.json.tmp tauri.conf.json
-
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 12.4.1
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26'
-
-      - name: Install frontend dependencies
-        run: pnpm -C ../frontend install --frozen-lockfile
-
-      - uses: ./.github/actions/setup-tauri
-
-      - name: Build desktop bundles
-        env:
-          VITE_UI_BUILD: ${{ github.ref_name }}@${{ github.sha }}
-        run: tauri build --ci ${{ matrix.args }}
-
-      - name: Collect desktop artifacts (macOS/Linux)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          mkdir -p "$GITHUB_WORKSPACE/release-assets"
-
-          find "$GITHUB_WORKSPACE/target" \
-            -type f \
-            -path '*/release/bundle/*' \
-            \( \
-              -name '*.dmg' -o \
-              -name '*.msi' -o \
-              -name '*-setup.exe' -o \
-              -name '*.deb' -o \
-              -name '*.rpm' -o \
-              -name '*.AppImage' \
-            \) \
-            -print \
-            -exec cp -v '{}' "$GITHUB_WORKSPACE/release-assets/" ';'
-
-          test -n "$(ls -A "$GITHUB_WORKSPACE/release-assets")"
-
-      - name: Collect desktop artifacts (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-
-          $root = $env:GITHUB_WORKSPACE
-          $outDir = Join-Path $root 'release-assets'
-          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-
-          $candidateReleaseDirs = @(
-            (Join-Path $root 'target/release'),
-            (Join-Path $root 'rust-srec/src-tauri/target/release')
-          )
-
-          $exe = $null
-          foreach ($dir in $candidateReleaseDirs) {
-            $candidate = Join-Path $dir 'rust-srec.exe'
-            if (Test-Path $candidate) {
-              $exe = $candidate
-              break
-            }
-          }
-          if (-not $exe) {
-            foreach ($dir in $candidateReleaseDirs) {
-              if (-not (Test-Path $dir)) { continue }
-              $exe = Get-ChildItem $dir -Filter '*.exe' -File |
-                Where-Object { $_.Name -notlike '*setup*' } |
-                Select-Object -First 1 -ExpandProperty FullName
-              if ($exe) { break }
-            }
-          }
-          if (-not $exe) {
-            throw "No desktop .exe found under known target dirs"
-          }
-
-          $staging = Join-Path $root 'portable/rust-srec'
-          New-Item -ItemType Directory -Force -Path $staging | Out-Null
-          Copy-Item $exe -Destination $staging -Force
-
-          foreach ($dir in $candidateReleaseDirs) {
-            $candidate = Join-Path $dir 'resources'
-            if (Test-Path $candidate) {
-              Copy-Item $candidate -Destination $staging -Recurse -Force
-              break
-            }
-          }
-
-          $zipName = "rust-srec-desktop-portable-${{ matrix.target }}.zip"
-          $zipPath = Join-Path $outDir $zipName
-          Compress-Archive -Path (Join-Path $root 'portable/*') -DestinationPath $zipPath -Force
-
-          Get-ChildItem (Join-Path $root 'target') -Recurse -File |
-            Where-Object {
-              $_.FullName -match '\\release\\bundle\\' -and (
-                $_.Name -like '*.msi' -or
-                $_.Name -like '*-setup.exe' -or
-                $_.Name -like '*.dmg' -or
-                $_.Name -like '*.deb' -or
-                $_.Name -like '*.rpm' -or
-                $_.Name -like '*.AppImage'
-              )
-            } |
-            ForEach-Object { Copy-Item $_.FullName -Destination $outDir -Force }
-
-          if (-not (Get-ChildItem $outDir -File | Select-Object -First 1)) {
-            throw "No desktop artifacts collected in $outDir"
-          }
-
-      - name: Upload desktop artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: rust-srec-desktop-${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}-${{ matrix.target }}
-          path: release-assets/*
-          if-no-files-found: error
+    uses: ./.github/workflows/build-desktop.yml
 
   docker-build:
     name: Build Docker
@@ -507,94 +352,7 @@ jobs:
           set -euo pipefail
 
           mkdir -p publish
-
-          normalize_asset_name() {
-            local base="$1"
-
-            # CLI binaries with target triples pass through unchanged.
-            if [[ "$base" =~ ^(rust-srec|rust-srec-vapid)-(x86_64|aarch64)-(unknown-linux|apple-darwin|pc-windows) ]]; then
-              printf '%s' "$base"
-              return 0
-            fi
-
-            # Portable zip (already named with target triple).
-            if [[ "$base" =~ ^rust-srec-desktop-portable-(x86_64|aarch64)-.+\.zip$ ]]; then
-              printf '%s' "$base"
-              return 0
-            fi
-
-            # Linux .deb
-            if [[ "$base" =~ ^rust-srec_[0-9]+\.[0-9]+\.[0-9]+_(amd64|arm64|aarch64)\.deb$ ]]; then
-              local arch="${BASH_REMATCH[1]}"
-              local target=""
-              case "$arch" in
-                amd64) target="x86_64-unknown-linux-gnu" ;;
-                arm64|aarch64) target="aarch64-unknown-linux-gnu" ;;
-              esac
-              printf 'rust-srec-desktop-%s.deb' "$target"
-              return 0
-            fi
-
-            # Linux .AppImage
-            if [[ "$base" =~ ^rust-srec_[0-9]+\.[0-9]+\.[0-9]+_(amd64|arm64|aarch64)\.AppImage$ ]]; then
-              local arch="${BASH_REMATCH[1]}"
-              local target=""
-              case "$arch" in
-                amd64) target="x86_64-unknown-linux-gnu" ;;
-                arm64|aarch64) target="aarch64-unknown-linux-gnu" ;;
-              esac
-              printf 'rust-srec-desktop-%s.AppImage' "$target"
-              return 0
-            fi
-
-            # Linux .rpm
-            if [[ "$base" =~ ^rust-srec-[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\.(x86_64|aarch64)\.rpm$ ]]; then
-              local arch="${BASH_REMATCH[1]}"
-              local target=""
-              case "$arch" in
-                x86_64) target="x86_64-unknown-linux-gnu" ;;
-                aarch64) target="aarch64-unknown-linux-gnu" ;;
-              esac
-              printf 'rust-srec-desktop-%s.rpm' "$target"
-              return 0
-            fi
-
-            # macOS .dmg
-            if [[ "$base" =~ ^rust-srec_[0-9]+\.[0-9]+\.[0-9]+_(x64|aarch64|amd64|arm64)\.dmg$ ]]; then
-              local arch="${BASH_REMATCH[1]}"
-              local target=""
-              case "$arch" in
-                x64|amd64) target="x86_64-apple-darwin" ;;
-                aarch64|arm64) target="aarch64-apple-darwin" ;;
-              esac
-              printf 'rust-srec-desktop-%s.dmg' "$target"
-              return 0
-            fi
-
-            # Windows .msi
-            if [[ "$base" =~ ^rust-srec_[0-9]+\.[0-9]+\.[0-9]+_(x64|amd64)(_.+)?\.msi$ ]]; then
-              printf 'rust-srec-desktop-x86_64-pc-windows-msvc.msi'
-              return 0
-            fi
-
-            # Windows setup .exe
-            if [[ "$base" =~ ^rust-srec_[0-9]+\.[0-9]+\.[0-9]+_(x64|amd64)-setup\.exe$ ]]; then
-              printf 'rust-srec-desktop-x86_64-pc-windows-msvc-setup.exe'
-              return 0
-            fi
-
-            printf '%s' "$base"
-          }
-
-          while IFS= read -r -d '' file; do
-            base="$(basename "$file")"
-            case "$base" in
-              rust-srec-*|*.exe|*.dmg|*.msi|*.deb|*.rpm|*.AppImage|*.zip) ;;
-              *) continue ;;
-            esac
-            out="$(normalize_asset_name "$base")"
-            cp -v "$file" "publish/$out"
-          done < <(find artifacts -maxdepth 2 -type f -print0)
+          find artifacts -maxdepth 2 -type f -name 'rust-srec-*' -exec cp -v '{}' publish/ ';'
 
           test -n "$(ls -A publish)"
       - name: Prune stale release assets

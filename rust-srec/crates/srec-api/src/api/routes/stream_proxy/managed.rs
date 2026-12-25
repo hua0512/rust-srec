@@ -3,6 +3,7 @@
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 
+use super::convert::convert_upstream;
 use super::cookies::PlaybackKey;
 use super::hls::{ManagedRelay, RelayAuth, RelayContext};
 use super::ssrf::stream_proxy_client;
@@ -31,7 +32,11 @@ pub(super) async fn managed_stream_proxy(
     let config = state.source_config.as_ref().ok_or(PlaybackError::Expired)?;
     let data = super::super::parse::validate_playback(config, handle, principal).await?;
     let target = managed_target(&data, stream, url)?;
-    let headers = managed_media_headers(&data, stream, incoming)?;
+    let mut headers = managed_media_headers(&data, stream, incoming)?;
+    if query.convert.is_some() {
+        // A conversion needs the stream from its start.
+        headers.remove(reqwest::header::RANGE);
+    }
     let allow_private = state.allow_private_targets().await;
     // Media leaves through the route its URL was extracted on: platforms may
     // sign stream URLs for that address.
@@ -67,6 +72,9 @@ pub(super) async fn managed_stream_proxy(
             "PLAYBACK_UPSTREAM_UNAVAILABLE",
             "Upstream returned a non-media response",
         ));
+    }
+    if let Some(conversion) = query.convert {
+        return convert_upstream(state, incoming, upstream, conversion).await;
     }
     let token = if state.auth_service.is_some() {
         Some(crate::api::auth_request::request_credential(

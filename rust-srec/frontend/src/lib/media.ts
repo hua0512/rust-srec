@@ -21,7 +21,7 @@ const PLAYABLE_EXTENSIONS = new Set([
   'm3u8',
 ]);
 
-// Matches `PLAYABLE_MEDIA_EXTENSIONS` in `src-tauri/src/desktop_media.rs`.
+// Matches `PLAYABLE_MEDIA_EXTENSIONS` in `desktop-host/src/desktop_media.rs`.
 const EXTERNAL_PLAYABLE_EXTENSIONS = new Set([
   'mp4',
   'mkv',

@@ -45,7 +45,9 @@ use crate::api::routes::direct_downloads::{
     RetryDirectDownloadRequest,
 };
 use crate::api::routes::engines::{CreateEngineRequest, EngineTestResponse, UpdateEngineRequest};
-use crate::api::routes::ffmpeg::FfmpegCapabilitiesResponse;
+use crate::api::routes::ffmpeg::{
+    ConversionUnavailable, FfmpegCapabilitiesResponse, FfmpegPlaybackResponse,
+};
 use crate::api::routes::job::{
     ClonePresetRequest, CreatePresetRequest, JobPresetResponse, PresetListResponse,
     UpdatePresetRequest,
@@ -256,6 +258,8 @@ pub struct MessageResponse {
         crate::api::routes::logging::download_logs_archive,
         // Media endpoints
         crate::api::routes::media::get_media_content,
+        crate::api::routes::media::get_h264_playlist,
+        crate::api::routes::media::get_h264_segment,
         // Engine endpoints
         crate::api::routes::engines::list_engines,
         crate::api::routes::engines::get_engine,
@@ -332,6 +336,7 @@ pub struct MessageResponse {
         crate::api::routes::openlist::openlist_disconnect,
         // FFmpeg tool endpoints
         crate::api::routes::ffmpeg::ffmpeg_capabilities,
+        crate::api::routes::ffmpeg::ffmpeg_playback,
     ),
     components(
         schemas(
@@ -557,6 +562,8 @@ pub struct MessageResponse {
             OpenListState,
             // FFmpeg tool schemas
             FfmpegCapabilitiesResponse,
+            FfmpegPlaybackResponse,
+            ConversionUnavailable,
             // Pipeline DAG schemas
             CreatePipelineRequest,
             CreatePipelineResponse,

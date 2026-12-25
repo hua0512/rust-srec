@@ -22,6 +22,7 @@ mod literal_database_search;
 mod merge_recipe_migration;
 mod mesio_buffer_size_migration;
 mod mesio_cache_settings_migration;
+mod migration_progress;
 mod outbox_migration_and_drainer;
 mod platform_metadata;
 mod preset_template_timestamps;

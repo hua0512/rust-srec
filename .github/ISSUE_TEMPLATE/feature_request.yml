@@ -27,7 +27,7 @@ body:
       options:
         - Backend (rust-srec)
         - Web UI (rust-srec/frontend)
-        - Desktop (rust-srec/src-tauri)
+        - Desktop (rust-srec/desktop, rust-srec/desktop-host)
         - CLI (strev)
         - CLI (mesio)
         - CLI (danmaku)

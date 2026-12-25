@@ -103,7 +103,14 @@ const hlsMock = vi.hoisted(() => {
   const support = { value: true };
   class MockHls {
     static isSupported = () => support.value;
-    static Events = { ERROR: 'error' };
+    static Events = {
+      ERROR: 'error',
+      BUFFER_CODECS: 'codecs',
+      MANIFEST_PARSED: 'parsed',
+    };
+    static ErrorDetails = {
+      MANIFEST_INCOMPATIBLE_CODECS_ERROR: 'incompatible',
+    };
     readonly loadSource = vi.fn();
     readonly attachMedia = vi.fn();
     readonly on = vi.fn();
@@ -146,13 +153,23 @@ const mpegtsMock = vi.hoisted(() => {
     module: {
       isSupported: () => true,
       createPlayer,
-      Events: { ERROR: 'error' },
+      Events: { ERROR: 'error', MEDIA_INFO: 'media_info' },
     },
     players,
     createPlayer,
   };
 });
 vi.mock('mpegts.js', () => ({ default: mpegtsMock.module }));
+
+const hevcSupport = vi.hoisted(() => ({ value: false }));
+vi.mock('../hevc-support', async (original) => ({
+  ...(await original<typeof import('../hevc-support')>()),
+  isHevcSupported: () => hevcSupport.value,
+}));
+const converterMock = vi.hoisted(() => vi.fn());
+vi.mock('@/server/functions/ffmpeg', () => ({
+  getFfmpegPlayback: converterMock,
+}));
 
 const resolveUrlMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
@@ -177,20 +194,36 @@ const defaultOptions: UsePlayerPlaybackOptions = {
   isLive: false,
 };
 
+/** Artplayer clears the error of the element before it reports it. */
+function failMedia(
+  player: InstanceType<typeof artplayerMock.MockArtplayer>,
+  code: number,
+  message = 'failed',
+) {
+  act(() => {
+    player.video.error = { code };
+    player.emit('video:error');
+    player.video.error = null;
+    player.emit('error', new Error(message));
+  });
+}
+
 function PlaybackHarness(options: UsePlayerPlaybackOptions) {
   const playback = usePlayerPlayback(options);
   return (
-    <div
-      ref={playback.containerRef}
-      data-error={playback.error ?? ''}
-      data-loading={String(playback.loading)}
-      data-status={playback.status}
-      data-connection={playback.connection}
-      data-buffer={playback.statistics?.bufferSeconds ?? ''}
-      data-presets={String(playback.supportsLivePresets)}
-    >
+    <>
+      <div
+        ref={playback.containerRef}
+        data-error={playback.error ?? ''}
+        data-loading={String(playback.loading)}
+        data-status={playback.status}
+        data-connection={playback.connection}
+        data-buffer={playback.statistics?.bufferSeconds ?? ''}
+        data-presets={String(playback.supportsLivePresets)}
+        data-ffmpeg={playback.requiredFfmpeg ?? ''}
+      />
       <button onClick={playback.reload}>Retry</button>
-    </div>
+    </>
   );
 }
 
@@ -445,10 +478,7 @@ describe('playback feedback and recovery', () => {
     const view = render(<PlaybackHarness {...defaultOptions} />);
     await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
     const player = artplayerMock.instances[0]!;
-    player.video.error = { code: 3 };
-    act(() =>
-      player.emit('error', new Error('https://media.example/?token=secret')),
-    );
+    failMedia(player, 3, 'https://media.example/?token=secret');
     expect(view.container.firstElementChild).toHaveAttribute(
       'data-error',
       'media',
@@ -484,11 +514,8 @@ describe('playback feedback and recovery', () => {
 
     // The failing element is reset before the error is reported.
     player.video.currentTime = 0;
-    player.video.error = { code: 2 };
-    act(() => {
-      player.emit('video:timeupdate');
-      player.emit('error', new Error('refused'));
-    });
+    act(() => player.emit('video:timeupdate'));
+    failMedia(player, 2);
     await waitFor(() => expect(artplayerMock.instances).toHaveLength(2));
     const resumed = artplayerMock.instances[1]!;
     expect(resumed.options.url).toBe('/api/media/1/content?token=new');
@@ -496,8 +523,7 @@ describe('playback feedback and recovery', () => {
     expect(resumed.seekCalls).toEqual([300]);
 
     // The current token failing too is a real error.
-    resumed.video.error = { code: 2 };
-    act(() => resumed.emit('error', new Error('refused')));
+    failMedia(resumed, 2);
     expect(view.container.firstElementChild).toHaveAttribute(
       'data-error',
       'network',
@@ -515,8 +541,7 @@ describe('playback feedback and recovery', () => {
     const view = render(recording('old'));
     await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
     const player = artplayerMock.instances[0]!;
-    player.video.error = { code: 3 };
-    act(() => player.emit('error', new Error('decode')));
+    failMedia(player, 3);
 
     view.rerender(recording('new'));
     await act(async () => {});
@@ -1039,5 +1064,282 @@ describe('seekRequest', () => {
     );
     expect(player.seekCalls).toEqual([]);
     view.unmount();
+  });
+});
+
+describe('HEVC in a browser that cannot play it', () => {
+  const HEVC = 'hvc1.1.6.L123.B0';
+  const recording: UsePlayerPlaybackOptions = {
+    ...defaultOptions,
+    url: '/api/media/1/content?token=old',
+    h264PlaylistUrl: '/api/media/1/h264/playlist.m3u8?token=old',
+  };
+  const liveFlv: UsePlayerPlaybackOptions = {
+    ...defaultOptions,
+    url: 'https://cdn.example/live.flv',
+    sourceUrl: 'https://source.example/room',
+    mediaType: 'flv',
+    isLive: true,
+  };
+
+  /** Runs what the player listens with, as the engine would. */
+  function engineEvent(
+    engine: { on: ReturnType<typeof vi.fn> } | undefined,
+    name: string,
+    ...args: unknown[]
+  ) {
+    act(() => {
+      for (const [event, listener] of engine!.on.mock.calls)
+        if (event === name) (listener as (...args: unknown[]) => void)(...args);
+    });
+  }
+  const players = (count: number) =>
+    waitFor(() => expect(artplayerMock.instances).toHaveLength(count));
+  const playedUrl = () => {
+    const { options } = artplayerMock.instances.at(-1)!;
+    return new URL(options.url as string, 'https://app.example');
+  };
+
+  beforeEach(() => {
+    hevcSupport.value = false;
+    artplayerMock.instances.length = 0;
+    hlsMock.instances.length = 0;
+    hlsMock.support.value = true;
+    mpegtsMock.players.length = 0;
+    converterMock.mockReset();
+  });
+
+  it('continues a recording with sound but no picture as converted video', async () => {
+    const view = render(<PlaybackHarness {...recording} />);
+    await players(1);
+    const original = artplayerMock.instances[0]!;
+    original.video.videoWidth = 0;
+    original.video.currentTime = 300;
+    act(() => original.emit('video:playing'));
+
+    await players(2);
+    expect(original.destroy).toHaveBeenCalledOnce();
+    expect(playedUrl().pathname).toBe('/api/media/1/h264/playlist.m3u8');
+    const converted = artplayerMock.instances[1]!;
+    act(() => converted.emit('video:loadedmetadata'));
+    expect(converted.seekCalls).toEqual([300]);
+
+    // Its segments carry the token of the playlist, which expires as well.
+    converted.video.currentTime = 400;
+    act(() => converted.emit('video:timeupdate'));
+    view.rerender(
+      <PlaybackHarness
+        {...recording}
+        url="/api/media/1/content?token=new"
+        h264PlaylistUrl="/api/media/1/h264/playlist.m3u8?token=new"
+      />,
+    );
+    engineEvent(hlsMock.instances[0], 'error', 'error', {
+      fatal: true,
+      type: 'networkError',
+      response: { code: 401 },
+    });
+    await players(3);
+    expect(playedUrl().href).toContain('/h264/playlist.m3u8?token=new');
+    act(() => artplayerMock.instances[2]!.emit('video:loadedmetadata'));
+    expect(artplayerMock.instances[2]!.seekCalls).toEqual([400]);
+  });
+
+  it('converts a recording that the browser refuses, and reports it when that fails', async () => {
+    const view = render(<PlaybackHarness {...recording} />);
+    await players(1);
+    failMedia(artplayerMock.instances[0]!, 4);
+
+    await players(2);
+    expect(playedUrl().pathname).toBe('/api/media/1/h264/playlist.m3u8');
+    engineEvent(hlsMock.instances[0], 'parsed', 'parsed');
+    engineEvent(hlsMock.instances[0], 'error', 'error', {
+      fatal: true,
+      type: 'networkError',
+      response: { code: 500 },
+    });
+    await waitFor(() =>
+      expect(view.container.firstElementChild).toHaveAttribute(
+        'data-error',
+        'conversionFailed',
+      ),
+    );
+  });
+
+  it.each([422, 500])(
+    'stays with the original when the server has no playlist for it (%i)',
+    async (code) => {
+      const view = render(<PlaybackHarness {...recording} />);
+      await players(1);
+      const original = artplayerMock.instances[0]!;
+      original.video.videoWidth = 0;
+      act(() => original.emit('video:playing'));
+      await players(2);
+      engineEvent(hlsMock.instances[0], 'error', 'error', {
+        fatal: true,
+        type: 'networkError',
+        response: { code },
+      });
+
+      await players(3);
+      expect(playedUrl().pathname).toBe('/api/media/1/content');
+      const again = artplayerMock.instances[2]!;
+      again.video.videoWidth = 0;
+      act(() => again.emit('video:playing'));
+      expect(artplayerMock.instances).toHaveLength(3);
+      expect(view.container.firstElementChild).toHaveAttribute(
+        'data-status',
+        'playing',
+      );
+      failMedia(again, 3);
+      expect(view.container.firstElementChild).toHaveAttribute(
+        'data-error',
+        'media',
+      );
+    },
+  );
+
+  it('goes on with the sound of a file that nothing can convert', async () => {
+    const view = render(<PlaybackHarness {...defaultOptions} />);
+    await players(1);
+    const player = artplayerMock.instances[0]!;
+    player.video.videoWidth = 0;
+    act(() => player.emit('video:playing'));
+    expect(view.container.firstElementChild).toHaveAttribute(
+      'data-status',
+      'playing',
+    );
+    expect(player.destroy).not.toHaveBeenCalled();
+  });
+
+  it('names the FFmpeg that a recording needs, as its playlist answered', async () => {
+    const view = render(
+      <PlaybackHarness {...recording} mediaType="flv" title="recording.flv" />,
+    );
+    await players(1);
+    engineEvent(mpegtsMock.players[0], 'media_info', { videoCodec: HEVC });
+    await players(2);
+
+    const request = new XMLHttpRequest();
+    vi.spyOn(request, 'responseText', 'get').mockReturnValue(
+      JSON.stringify({
+        code: 'HEVC_CONVERSION_UNAVAILABLE',
+        message: 'Reading this FLV video needs FFmpeg 8.0 or newer',
+        details: { reason: 'ffmpeg_too_old', required_version: '8.0' },
+      }),
+    );
+    engineEvent(hlsMock.instances[0], 'error', 'error', {
+      fatal: true,
+      type: 'networkError',
+      response: { code: 501 },
+      networkDetails: request,
+    });
+    await waitFor(() =>
+      expect(view.container.firstElementChild).toHaveAttribute(
+        'data-error',
+        'hevcFfmpegTooOld',
+      ),
+    );
+    expect(view.container.firstElementChild).toHaveAttribute(
+      'data-ffmpeg',
+      '8.0',
+    );
+    expect(converterMock).not.toHaveBeenCalled();
+  });
+
+  it('has the proxy convert live FLV, even with a direct connection', async () => {
+    const view = render(
+      <PlaybackHarness {...liveFlv} connectionMode="direct" />,
+    );
+    await players(1);
+    expect(playedUrl().href).toBe(liveFlv.url);
+    engineEvent(mpegtsMock.players[0], 'error', 'MediaError', 'MediaMSEError', {
+      code: 9,
+      msg: `The type 'video/mp4;codecs=${HEVC}' is unsupported.`,
+    });
+    // The refused source buffer comes first and must not show as an error.
+    expect(view.container.firstElementChild).toHaveAttribute('data-error', '');
+    engineEvent(mpegtsMock.players[0], 'media_info', { videoCodec: HEVC });
+
+    await players(2);
+    expect(playedUrl().pathname).toBe('/stream-proxy');
+    expect(playedUrl().searchParams.get('url')).toBe(liveFlv.url);
+    expect(playedUrl().searchParams.get('convert')).toBe('h264');
+    expect(view.container.firstElementChild).toHaveAttribute(
+      'data-connection',
+      'proxy',
+    );
+  });
+
+  it.each([
+    [503, null, 'conversionBusy'],
+    [500, null, 'conversionFailed'],
+    [501, 'hevc_decoder_missing', 'hevcDecoderMissing'],
+    // About the source, not the conversion.
+    [502, null, 'upstream'],
+  ])(
+    'explains why live FLV was not converted (%i, %s)',
+    async (code, reason, error) => {
+      converterMock.mockResolvedValue({
+        flv_unavailable: reason && { reason, required_version: null },
+      });
+      const view = render(<PlaybackHarness {...liveFlv} codec="hevc,aac" />);
+      await players(1);
+      expect(playedUrl().searchParams.get('convert')).toBe('h264');
+      engineEvent(
+        mpegtsMock.players[0],
+        'error',
+        'NetworkError',
+        'HttpStatusCodeInvalid',
+        { code },
+      );
+      await waitFor(() =>
+        expect(view.container.firstElementChild).toHaveAttribute(
+          'data-error',
+          error,
+        ),
+      );
+    },
+  );
+
+  it('stops live HLS with a message that its sound does not clear', async () => {
+    const view = render(
+      <PlaybackHarness {...liveFlv} mediaType="hls" codec="hevc" />,
+    );
+    await players(1);
+    const player = artplayerMock.instances[0]!;
+    engineEvent(hlsMock.instances[0], 'codecs', 'codecs', {
+      audio: { codec: 'mp4a.40.2' },
+      video: { codec: HEVC },
+    });
+    act(() => player.emit('video:playing'));
+    expect(view.container.firstElementChild).toHaveAttribute(
+      'data-error',
+      'hevc',
+    );
+    expect(player.destroy).toHaveBeenCalledOnce();
+
+    fireEvent.click(view.getByText('Retry'));
+    await players(2);
+    engineEvent(hlsMock.instances[1], 'error', 'error', {
+      fatal: true,
+      type: 'mediaError',
+      details: 'incompatible',
+      reason: `one or more CODECS in variant not supported: ["${HEVC}"]`,
+    });
+    expect(view.container.firstElementChild).toHaveAttribute(
+      'data-error',
+      'hevc',
+    );
+  });
+
+  it('leaves HEVC alone in a browser that plays it', async () => {
+    hevcSupport.value = true;
+    render(<PlaybackHarness {...liveFlv} codec="hevc" />);
+    await players(1);
+    engineEvent(mpegtsMock.players[0], 'media_info', { videoCodec: HEVC });
+    await act(async () => {});
+    expect(artplayerMock.instances).toHaveLength(1);
+    expect(playedUrl().href).toBe(liveFlv.url);
   });
 });

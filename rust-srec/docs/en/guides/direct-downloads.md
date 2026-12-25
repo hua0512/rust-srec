@@ -43,8 +43,8 @@ Live download speed, transferred size, duration, and completed file counts strea
 
 - **Stop**: Cleanly stops an active live or VOD download and finalises any media already written to disk.
 - **Retry**: Restarts a **Failed** or **Cancelled** download. You can replace an expired **Stream URL**, change the format, **Proxy**, or engine, and choose whether to **Keep saved headers**, **Replace all saved headers**, or **Clear saved headers**.
-- **Play**: Plays completed recordings directly in the built-in player (on the local desktop backend, you can also open the file in an external player).
-- **Save** / **Show**: Downloads the file in your browser, or opens its folder on disk when using the local desktop backend. A desktop app connected to a remote server saves the file to your **Downloads** folder.
+- **Play**: Plays completed recordings directly in the built-in player (in a desktop app that records on your computer, you can also open the file in an external player).
+- **Save** / **Show**: Downloads the file in your browser, or opens its folder on disk in a desktop app that records on your computer. A desktop app connected to a remote server saves the file to your **Downloads** folder.
 - **Delete**: Removes a finished, failed, or cancelled entry from history. Turn on **Also delete files on disk** to permanently delete its saved output files at the same time.
 
 If rust-srec restarts while a direct download is still running, that entry is marked **Failed** on startup so you can retry it with a fresh URL if needed.

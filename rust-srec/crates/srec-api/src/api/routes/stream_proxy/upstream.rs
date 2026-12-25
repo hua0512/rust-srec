@@ -204,6 +204,29 @@ pub(super) fn is_page_or_api_content_type(value: &HeaderValue) -> bool {
     })
 }
 
+/// Allow the origins the API allows to read a relayed response.
+pub(super) fn insert_cors_headers(
+    state: &StreamProxyState,
+    headers_in: &HeaderMap,
+    out_headers: &mut HeaderMap,
+) {
+    state
+        .cors
+        .apply_allow_origin(headers_in.get(axum::http::header::ORIGIN), out_headers);
+    out_headers.insert(
+        axum::http::header::ACCESS_CONTROL_ALLOW_METHODS,
+        HeaderValue::from_static("GET, HEAD, OPTIONS"),
+    );
+    out_headers.insert(
+        axum::http::header::ACCESS_CONTROL_ALLOW_HEADERS,
+        HeaderValue::from_static("Range, Authorization"),
+    );
+    out_headers.insert(
+        axum::http::header::ACCESS_CONTROL_EXPOSE_HEADERS,
+        HeaderValue::from_static("Content-Length, Content-Range, Accept-Ranges"),
+    );
+}
+
 pub(super) async fn relay_upstream(
     state: &StreamProxyState,
     headers_in: &HeaderMap,
@@ -256,21 +279,7 @@ pub(super) async fn relay_upstream(
         );
     }
 
-    state
-        .cors
-        .apply_allow_origin(headers_in.get(axum::http::header::ORIGIN), &mut out_headers);
-    out_headers.insert(
-        axum::http::header::ACCESS_CONTROL_ALLOW_METHODS,
-        HeaderValue::from_static("GET, HEAD, OPTIONS"),
-    );
-    out_headers.insert(
-        axum::http::header::ACCESS_CONTROL_ALLOW_HEADERS,
-        HeaderValue::from_static("Range, Authorization"),
-    );
-    out_headers.insert(
-        axum::http::header::ACCESS_CONTROL_EXPOSE_HEADERS,
-        HeaderValue::from_static("Content-Length, Content-Range, Accept-Ranges"),
-    );
+    insert_cors_headers(state, headers_in, &mut out_headers);
 
     let mut upstream_stream = upstream.bytes_stream();
     let mut initial_chunks = Vec::new();

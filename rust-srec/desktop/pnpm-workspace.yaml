@@ -1,0 +1,7 @@
+allowBuilds:
+  electron: true
+  electron-winstaller: false
+
+# Committed lockfiles may reference freshly released packages; disable pnpm's
+# default 24h release-age gate so frozen installs in CI reproduce pnpm-lock.yaml.
+minimumReleaseAge: 0

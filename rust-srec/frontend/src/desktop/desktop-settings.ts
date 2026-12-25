@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 import type { Locale } from '@/integrations/lingui/i18n';
-import { isDesktopBuild } from '@/utils/desktop';
-import type { DesktopBackendMode } from '@/utils/session-storage';
-import { isTauriRuntime } from '@/utils/tauri';
+
+import { invokeDesktop, isDesktopRuntime, onDesktopEvent } from './bridge';
+import type { DesktopBackendMode, DesktopCommand } from './bridge-types';
 
 const DesktopBackendModeSchema = z.enum([
   'local',
@@ -11,7 +11,6 @@ const DesktopBackendModeSchema = z.enum([
 ]) satisfies z.ZodType<DesktopBackendMode>;
 
 export const DesktopSettingsSchema = z.object({
-  startMinimized: z.boolean(),
   closeToTray: z.boolean(),
   minimizeToTray: z.boolean(),
   preventSleepWhileRecording: z.boolean(),
@@ -25,8 +24,26 @@ export const DesktopSettingsSchema = z.object({
 
 export type DesktopSettings = z.infer<typeof DesktopSettingsSchema>;
 
+/** What signing in to the computer does. */
+const LoginStartSchema = z.enum(['nothing', 'tray', 'window']);
+
+export type LoginStart = z.infer<typeof LoginStartSchema>;
+
+const DesktopUpdateInfoSchema = z.object({
+  currentVersion: z.string(),
+  latestVersion: z.string(),
+  updateAvailable: z.boolean(),
+  releaseUrl: z.string(),
+  publishedAt: z.string().nullable(),
+  notesExcerpt: z.string().nullable(),
+  buildDate: z.number().int().nullable().optional(),
+  coveredByLicense: z.boolean().nullable().optional(),
+});
+
+export type DesktopUpdateInfo = z.infer<typeof DesktopUpdateInfoSchema>;
+
 const DesktopSettingsSnapshotSchema = DesktopSettingsSchema.extend({
-  autostartEnabled: z.boolean(),
+  loginStart: LoginStartSchema,
   dataDir: z.string(),
   logDir: z.string(),
   outputDir: z.string().nullable(),
@@ -36,6 +53,10 @@ const DesktopSettingsSnapshotSchema = DesktopSettingsSchema.extend({
   passwordSetupRequired: z.boolean(),
   /** The account the app signs in as automatically; null in remote mode. */
   localUsername: z.string().nullable(),
+  /** The last successful check since the app started, by whomever. */
+  updateCheck: z
+    .object({ checkedAt: z.number(), info: DesktopUpdateInfoSchema })
+    .nullable(),
 });
 
 export type DesktopSettingsSnapshot = z.infer<
@@ -53,18 +74,41 @@ const DesktopToolStatusSchema = z.object({
 
 export type DesktopToolStatus = z.infer<typeof DesktopToolStatusSchema>;
 
-const DesktopUpdateInfoSchema = z.object({
-  currentVersion: z.string(),
-  latestVersion: z.string(),
-  updateAvailable: z.boolean(),
-  releaseUrl: z.string(),
-  publishedAt: z.string().nullable(),
-  notesExcerpt: z.string().nullable(),
-  buildDate: z.number().int().nullable().optional(),
-  coveredByLicense: z.boolean().nullable().optional(),
+/**
+ * The number in a version such as `n9.1` or `7.1-full_build-www.gyan.dev`.
+ * Versions of builds between releases have none and stay as they are.
+ */
+export function shortToolVersion({
+  version,
+}: DesktopToolStatus): string | null {
+  return version && (/^[nv]?(\d+(?:\.\d+)+)/.exec(version)?.[1] ?? version);
+}
+
+/** The path from the settings at which a tool was not found, if any. */
+export function missingToolPath({
+  id,
+  status,
+  configuredPath,
+}: DesktopToolStatus): string | null {
+  return status === 'missing' && configuredPath !== id ? configuredPath : null;
+}
+
+const FolderUsageSchema = z.object({
+  path: z.string(),
+  /** `null` when counting the files took too long. */
+  bytes: z.number().nullable(),
 });
 
-export type DesktopUpdateInfo = z.infer<typeof DesktopUpdateInfoSchema>;
+const DiskUsageSchema = z.object({
+  totalBytes: z.number(),
+  freeBytes: z.number(),
+  /** `null` when the recordings are on another disk or on a server. */
+  recordings: FolderUsageSchema.nullable(),
+  /** The database and the logs; `null` when they are on another disk. */
+  appData: FolderUsageSchema.nullable(),
+});
+
+export type DiskUsage = z.infer<typeof DiskUsageSchema>;
 
 const RemoteConnectionCheckSchema = z.object({
   normalizedUrl: z.string(),
@@ -77,33 +121,19 @@ export type RemoteConnectionCheck = z.infer<typeof RemoteConnectionCheckSchema>;
 
 type DesktopSystemFolderLocation = 'data' | 'logs';
 
-const DESKTOP_SETTINGS_UPDATED_EVENT = 'rust-srec://desktop-settings-updated';
-const DESKTOP_UPDATE_AVAILABLE_EVENT = 'rust-srec://desktop-update-available';
-
-function assertTauriRuntime(): void {
-  if (!isDesktopBuild() || !isTauriRuntime()) {
-    throw new Error('Desktop settings are only available in the desktop app.');
-  }
-}
-
-/**
- * Invokes a desktop shell command and validates its reply. The Tauri API is
- * imported lazily, after the desktop-build check.
- */
-async function invokeDesktop<T>(
-  command: string,
+/** Runs a command of the desktop shell and checks its reply. */
+async function callDesktop<T>(
+  command: DesktopCommand,
   args: Record<string, unknown> | undefined,
   schema: z.ZodType<T>,
 ): Promise<T> {
-  assertTauriRuntime();
-  const { invoke } = await import('@tauri-apps/api/core');
-  return schema.parse(await invoke<unknown>(command, args));
+  return schema.parse(await invokeDesktop(command, args));
 }
 
 const NoReplySchema = z.unknown().transform((): void => undefined);
 
 export function getDesktopSettings(): Promise<DesktopSettingsSnapshot> {
-  return invokeDesktop(
+  return callDesktop(
     'get_desktop_settings',
     undefined,
     DesktopSettingsSnapshotSchema,
@@ -113,7 +143,7 @@ export function getDesktopSettings(): Promise<DesktopSettingsSnapshot> {
 export async function updateDesktopSettings(
   settings: DesktopSettings,
 ): Promise<DesktopSettings> {
-  return invokeDesktop(
+  return callDesktop(
     'update_desktop_settings',
     { settings: DesktopSettingsSchema.parse(settings) },
     DesktopSettingsSchema,
@@ -126,11 +156,36 @@ export async function updateDesktopSettings(
  * that account, this one included.
  */
 export function setDesktopPassword(password: string): Promise<void> {
-  return invokeDesktop('set_desktop_password', { password }, NoReplySchema);
+  return callDesktop('set_desktop_password', { password }, NoReplySchema);
 }
 
-export function setDesktopAutostartEnabled(enabled: boolean): Promise<boolean> {
-  return invokeDesktop('set_autostart_enabled', { enabled }, z.boolean());
+export function setLoginStart(start: LoginStart): Promise<LoginStart> {
+  return callDesktop('set_login_start', { start }, LoginStartSchema);
+}
+
+/** Creates the recordings folder and ends the first-run page for good. */
+export function finishDesktopSetup(): Promise<void> {
+  return callDesktop('finish_setup', undefined, NoReplySchema);
+}
+
+/** Records into `path` from now on. */
+export function setRecordingsFolder(path: string): Promise<string> {
+  return callDesktop('set_recordings_folder', { path }, z.string());
+}
+
+/**
+ * How full a disk is. Counting the files may take some seconds. `null` when
+ * the system does not know the disk, as with some network folders.
+ */
+export function getDiskUsage(
+  of: 'recordings' | 'app_data',
+): Promise<DiskUsage | null> {
+  return callDesktop('disk_usage', { of }, DiskUsageSchema.nullable());
+}
+
+/** Answers `close-requested`; `null` keeps the window open. */
+export function answerCloseRequest(keep: boolean | null): Promise<void> {
+  return callDesktop('answer_close_request', { keep }, NoReplySchema);
 }
 
 /**
@@ -143,9 +198,9 @@ export async function syncDesktopLocale(
   locale: Locale,
   options?: { persist?: boolean },
 ): Promise<void> {
-  if (!isDesktopBuild() || !isTauriRuntime()) return;
+  if (!isDesktopRuntime()) return;
   try {
-    await invokeDesktop(
+    await callDesktop(
       'set_desktop_locale',
       { locale, persist: options?.persist ?? true },
       NoReplySchema,
@@ -156,13 +211,13 @@ export async function syncDesktopLocale(
 }
 
 export function openDesktopRecordingsFolder(): Promise<void> {
-  return invokeDesktop('open_recordings_folder', undefined, NoReplySchema);
+  return callDesktop('open_recordings_folder', undefined, NoReplySchema);
 }
 
 export function openDesktopSystemFolder(
   location: DesktopSystemFolderLocation,
 ): Promise<void> {
-  return invokeDesktop(
+  return callDesktop(
     'open_desktop_recovery_location',
     { location },
     NoReplySchema,
@@ -170,7 +225,7 @@ export function openDesktopSystemFolder(
 }
 
 export function checkDesktopTools(): Promise<DesktopToolStatus[]> {
-  return invokeDesktop(
+  return callDesktop(
     'check_desktop_tools',
     undefined,
     z.array(DesktopToolStatusSchema),
@@ -178,23 +233,19 @@ export function checkDesktopTools(): Promise<DesktopToolStatus[]> {
 }
 
 export function checkForDesktopUpdates(): Promise<DesktopUpdateInfo> {
-  return invokeDesktop('check_for_updates', undefined, DesktopUpdateInfoSchema);
+  return callDesktop('check_for_updates', undefined, DesktopUpdateInfoSchema);
 }
 
 export function skipDesktopUpdateVersion(
   version: string | null,
 ): Promise<DesktopSettings> {
-  return invokeDesktop(
-    'skip_update_version',
-    { version },
-    DesktopSettingsSchema,
-  );
+  return callDesktop('skip_update_version', { version }, DesktopSettingsSchema);
 }
 
 export function testRemoteBackendConnection(
   url: string,
 ): Promise<RemoteConnectionCheck> {
-  return invokeDesktop(
+  return callDesktop(
     'test_remote_backend_connection',
     { url },
     RemoteConnectionCheckSchema,
@@ -202,39 +253,27 @@ export function testRemoteBackendConnection(
 }
 
 export function restartDesktopApp(): Promise<void> {
-  return invokeDesktop('restart_desktop', undefined, NoReplySchema);
+  return callDesktop('restart_desktop', undefined, NoReplySchema);
 }
 
 export async function openDesktopExternalUrl(url: string): Promise<void> {
-  assertTauriRuntime();
-  const { openUrl } = await import('@tauri-apps/plugin-opener');
-  await openUrl(url);
+  await invokeDesktop('open_external', { url });
 }
 
-export async function listenDesktopSettingsUpdated(
+export function onDesktopSettingsUpdated(
   onUpdate: (settings: DesktopSettings) => void,
-): Promise<() => void> {
-  if (!isDesktopBuild() || !isTauriRuntime()) return () => {};
-
-  const { listen } = await import('@tauri-apps/api/event');
-  return await listen<unknown>(DESKTOP_SETTINGS_UPDATED_EVENT, (event) => {
-    const parsed = DesktopSettingsSchema.safeParse(event.payload);
-    if (parsed.success) {
-      onUpdate(parsed.data);
-    }
+): () => void {
+  return onDesktopEvent('settings-updated', (payload) => {
+    const parsed = DesktopSettingsSchema.safeParse(payload);
+    if (parsed.success) onUpdate(parsed.data);
   });
 }
 
-export async function listenDesktopUpdateAvailable(
+export function onDesktopUpdateAvailable(
   onUpdate: (info: DesktopUpdateInfo) => void,
-): Promise<() => void> {
-  if (!isDesktopBuild() || !isTauriRuntime()) return () => {};
-
-  const { listen } = await import('@tauri-apps/api/event');
-  return await listen<unknown>(DESKTOP_UPDATE_AVAILABLE_EVENT, (event) => {
-    const parsed = DesktopUpdateInfoSchema.safeParse(event.payload);
-    if (parsed.success) {
-      onUpdate(parsed.data);
-    }
+): () => void {
+  return onDesktopEvent('update-available', (payload) => {
+    const parsed = DesktopUpdateInfoSchema.safeParse(payload);
+    if (parsed.success) onUpdate(parsed.data);
   });
 }

@@ -2,12 +2,13 @@
 
 Applies to `rust-srec/frontend/`. The backend service rules in the parent directory do not govern frontend work.
 
-One TanStack Start codebase ships twice: SSR for the web (`src/router.tsx`) and CSR for the Tauri desktop app (`src/router.desktop.tsx`, `src/main.desktop.tsx`). Changes must work in both.
+One TanStack Start codebase ships twice: SSR for the web (`src/router.tsx`) and CSR for the Electron desktop app (`src/router.desktop.tsx`, `src/main.desktop.tsx`). Changes must work in both.
 
 ## CONVENTIONS
 
 - API calls go through server functions in `src/server/functions/`.
-- Save files to disk only through `src/lib/save-file.ts`. A browser never confirms a save, and the desktop window reports each one through its download handler (`../src-tauri/src/file_saves.rs`).
+- Reach the desktop shell only through `src/desktop/bridge.ts`. `src/desktop/bridge-types.ts` is the contract with `../desktop`, which imports it. Guard shell calls with `isDesktopRuntime()`: `isDesktopBuild()` is also true when the desktop build is opened in a browser.
+- Save files to disk only through `src/lib/save-file.ts`. A browser never confirms a save, and the desktop app reports each one through its download handler (`../desktop/src/main/downloads.ts`).
 - Follow the shadcn/ui patterns in `src/components/ui/`, with `cn()` for class merging.
 - Lint and format with **oxlint** and **oxfmt**, not ESLint.
 - Never hand-edit generated files: `src/routeTree.gen.ts`, `src/api/proto/gen/*_pb.ts` (from `../proto` through `buf.gen.yaml`) and the compiled `src/locales/*/messages.ts`.
@@ -29,6 +30,7 @@ Each of these has broken the app before and passes lint, types and unit tests.
 - **Tailwind `group-hover:`** matches any `.group` ancestor. The desktop `Sidebar` wrapper in `components/ui/sidebar.tsx` is a plain `group`, so per-row hover effects inside it use named groups (`group/row`, `group-hover/row:`).
 - **Removing a control's border**: `Input`, `Textarea`, `SelectTrigger`, `Badge` and `TabsList` take their width from `[border-width:var(--control-border-width,1px)]`, which tailwind-merge does not drop for `border-0`. Use `border-none`. An `Input` inside a bordered wrapper also needs `dark:bg-transparent`.
 - **Style recalculation**: inherited changes on `body`/`main` restyle the whole page (Radix modal `pointer-events`, react-remove-scroll's body variable, `inert`), and flipping `data-state` re-matches every `data-state` selector in the subtree. Check a modal primitive or scroll lock for these before using it on a page-level overlay; that is why the mobile nav is `SidebarMobile`, not a Radix `Sheet`. Key an element's own state on a dedicated attribute (`data-drawer`).
+- **Endless animations**: one looping CSS animation, one `requestAnimationFrame` loop or one transition as long as the interval between its updates keeps the whole page drawing at the display's refresh rate. Six recordings cost 1.7 CPU cores that way at 165 Hz. Keep status dots, badges and live figures still between updates; only a loader that ends may loop.
 - **Pre-paint scripts on the web build**: behind Cloudflare Rocket Loader every `<script>` is deferred past first paint unless the SSR markup carries `data-cfasync="false"` (setting it from JS is too late). The theme script spreads `THEME_SCRIPT_ATTRS` (`src/lib/theme-script.ts`); anything else that must run before paint needs the same. For a web-only visual bug, inspect the served HTML first.
 
 ## TESTING

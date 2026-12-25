@@ -11,6 +11,7 @@ use serde::Serialize;
 use srec_core::CoreError;
 use srec_notify::NotifyError;
 use srec_pipeline::PipelineError;
+use srec_processors::hevc_playback::ConversionError;
 use srec_recorder::RecorderError;
 use srec_sqlite::DbError;
 
@@ -153,6 +154,52 @@ impl From<Error> for ApiError {
             Error::Recorder(error) => Self::from(error),
             Error::Notify(error) => Self::from(error),
             Error::ApiError(msg) => ApiError::bad_request(msg),
+        }
+    }
+}
+
+impl From<ConversionError> for ApiError {
+    fn from(error: ConversionError) -> Self {
+        let message = error.to_string();
+        match error {
+            ConversionError::Unavailable(reason) => {
+                let details = crate::api::routes::ffmpeg::ConversionUnavailable::from(reason);
+                ApiError::new(
+                    StatusCode::NOT_IMPLEMENTED,
+                    "HEVC_CONVERSION_UNAVAILABLE",
+                    message,
+                )
+                .with_details(serde_json::json!(details))
+            }
+            ConversionError::Busy => ApiError::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "HEVC_CONVERSION_BUSY",
+                message,
+            ),
+            ConversionError::NotHevc => {
+                ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "MEDIA_NOT_HEVC", message)
+            }
+            ConversionError::SegmentOutOfRange(_) => ApiError::not_found(message),
+            ConversionError::LiveInput(_) => ApiError::new(
+                StatusCode::BAD_GATEWAY,
+                "PLAYBACK_UPSTREAM_UNAVAILABLE",
+                "Upstream did not send a readable FLV stream",
+            ),
+            ConversionError::ShuttingDown => ApiError::service_unavailable(message),
+            ConversionError::UnknownDuration
+            | ConversionError::Process(_)
+            | ConversionError::Probe(_)
+            | ConversionError::Output(_)
+            | ConversionError::NoOutput
+            | ConversionError::Empty
+            | ConversionError::TimedOut => {
+                tracing::error!(%error, "HEVC conversion for playback failed");
+                ApiError::new(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "HEVC_CONVERSION_FAILED",
+                    "The video could not be converted for playback",
+                )
+            }
         }
     }
 }
@@ -609,6 +656,28 @@ mod tests {
             crate::credentials::ProfileError::PerStreamerOnly("per streamer"),
         ));
         assert_eq!(per_streamer.status, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+
+    /// The player chooses its message by these.
+    #[test]
+    fn an_unavailable_conversion_says_what_ffmpeg_lacks() {
+        use srec_processors::hevc_playback::UnavailableReason;
+
+        for (reason, details) in [
+            (
+                UnavailableReason::FfmpegTooOld { required: (8, 0) },
+                serde_json::json!({ "reason": "ffmpeg_too_old", "required_version": "8.0" }),
+            ),
+            (
+                UnavailableReason::FfmpegMissing,
+                serde_json::json!({ "reason": "ffmpeg_missing", "required_version": null }),
+            ),
+        ] {
+            let error = ApiError::from(ConversionError::Unavailable(reason));
+            assert_eq!(error.status, StatusCode::NOT_IMPLEMENTED);
+            assert_eq!(error.code, "HEVC_CONVERSION_UNAVAILABLE");
+            assert_eq!(error.details, Some(details));
+        }
     }
 
     #[test]

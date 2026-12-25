@@ -3,13 +3,11 @@ import { msg } from '@lingui/core/macro';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { isDesktopRuntime, onDesktopEvent } from '@/desktop/bridge';
 import { errorMessage } from '@/lib/api-error';
 import { isDesktopBuild } from '@/utils/desktop';
-import { isTauriRuntime } from '@/utils/tauri';
 
 /** Sent by the desktop shell for every file its window saves. */
-const FILE_SAVE_EVENT = 'rust-srec://file-save';
-
 const FileSaveEventSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('started'), url: z.string() }),
   z.object({
@@ -54,7 +52,7 @@ async function save(
   filename: string,
   expectedSize?: number,
 ): Promise<string | null> {
-  if (!isDesktopBuild() || !isTauriRuntime()) {
+  if (!isDesktopRuntime()) {
     followDownloadLink(href, filename);
     return null;
   }
@@ -78,9 +76,8 @@ async function saveInApp(
   filename: string,
   expectedSize?: number,
 ): Promise<string> {
-  const { listen } = await import('@tauri-apps/api/event');
   let handleEvent: (event: FileSaveEvent) => void = () => {};
-  const unlisten = await listen<unknown>(FILE_SAVE_EVENT, ({ payload }) => {
+  const unsubscribe = onDesktopEvent('file-save', (payload) => {
     const event = FileSaveEventSchema.safeParse(payload);
     if (event.success && event.data.url === url) handleEvent(event.data);
   });
@@ -105,7 +102,7 @@ async function saveInApp(
       followDownloadLink(href, filename);
     });
   } finally {
-    unlisten();
+    unsubscribe();
   }
 }
 

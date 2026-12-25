@@ -124,40 +124,18 @@ function formatCompactNumber(value: number, locale: string): string {
   return formatter.format(value);
 }
 
-function StatusDot({
-  className,
-  pulse = false,
-}: {
-  className: string;
-  pulse?: boolean;
-}) {
-  return (
-    <span className="relative inline-flex size-1.5 shrink-0">
-      {pulse && (
-        <span
-          className={cn(
-            'motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full opacity-75',
-            className,
-          )}
-        />
-      )}
-      <span
-        className={cn('relative inline-flex size-1.5 rounded-full', className)}
-      />
-    </span>
-  );
+function StatusDot({ className }: { className: string }) {
+  return <span className={cn('size-1.5 shrink-0 rounded-full', className)} />;
 }
 
 function KpiStatusPill({
   tone = 'neutral',
   dotClass,
-  pulse = false,
   className,
   children,
 }: {
   tone?: KpiPillTone;
   dotClass?: string;
-  pulse?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -169,7 +147,7 @@ function KpiStatusPill({
         className,
       )}
     >
-      {dotClass && <StatusDot className={dotClass} pulse={pulse} />}
+      {dotClass && <StatusDot className={dotClass} />}
       {children}
     </span>
   );
@@ -650,10 +628,7 @@ function Dashboard() {
             >
               <Link to="/system/health" title={healthButtonTitle}>
                 {health && overallTone && overallMeta && (
-                  <StatusDot
-                    className={overallMeta.dot}
-                    pulse={overallTone.isFailing}
-                  />
+                  <StatusDot className={overallMeta.dot} />
                 )}
                 <Trans>System Health</Trans>
               </Link>
@@ -972,7 +947,7 @@ const LiveBandwidthCard = memo(
         {i18n._(msg`${queuedCount} queued`)}
       </KpiStatusPill>
     ) : activeCount > 0 ? (
-      <KpiStatusPill tone="emerald" dotClass="bg-emerald-500" pulse>
+      <KpiStatusPill tone="emerald" dotClass="bg-emerald-500">
         <Trans context="kpi-status">Active</Trans>
       </KpiStatusPill>
     ) : (
@@ -1093,7 +1068,7 @@ const MonitoredStreamersCard = memo(
 
     const pill =
       summary.live > 0 ? (
-        <KpiStatusPill tone="red" dotClass="bg-red-500" pulse>
+        <KpiStatusPill tone="red" dotClass="bg-red-500">
           <Trans context="kpi-status">LIVE</Trans>
         </KpiStatusPill>
       ) : hasAttention ? (
@@ -1433,7 +1408,7 @@ const PipelineStatusCard = memo(
         <Trans context="kpi-status">Failed</Trans>
       </KpiStatusPill>
     ) : isActive ? (
-      <KpiStatusPill tone="blue" dotClass="bg-blue-500" pulse>
+      <KpiStatusPill tone="blue" dotClass="bg-blue-500">
         <Trans context="kpi-status">Running</Trans>
       </KpiStatusPill>
     ) : isQueuedOnly ? (

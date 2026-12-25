@@ -1677,31 +1677,31 @@ fn extracted_layer3_and_root_manifests_isolate_forbidden_dependencies() {
 }
 
 #[test]
-fn desktop_tauri_accesses_backend_only_through_facade() {
-    let tauri_src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src-tauri/src");
+fn desktop_host_accesses_backend_only_through_facade() {
+    let host_src = Path::new(env!("CARGO_MANIFEST_DIR")).join("desktop-host/src");
     let mut files = Vec::new();
-    rust_files(&tauri_src, &mut files);
+    rust_files(&host_src, &mut files);
     files.sort();
     assert!(
         !files.is_empty(),
         "expected Rust source files under {}",
-        tauri_src.display()
+        host_src.display()
     );
 
     let mut facade_uses = 0usize;
     let mut violations = Vec::new();
 
     for file in &files {
-        // Scan both production and test code in src-tauri so desktop tests stay
+        // Scan both production and test code in desktop-host so desktop tests stay
         // decoupled from internal backend modules as well.
-        let refs = extract_file_refs(&tauri_src, file, false);
-        let rel = file.strip_prefix(&tauri_src).unwrap_or(file);
+        let refs = extract_file_refs(&host_src, file, false);
+        let rel = file.strip_prefix(&host_src).unwrap_or(file);
         for path in &refs.rust_srec_paths {
             if path.get(1).is_some_and(|segment| segment == "backend") {
                 facade_uses += 1;
             } else {
                 violations.push(format!(
-                    "src-tauri/src/{}: direct internal reference `{}` (must go through rust_srec::backend)",
+                    "desktop-host/src/{}: direct internal reference `{}` (must go through rust_srec::backend)",
                     rel.display(),
                     path.join("::")
                 ));
@@ -1719,15 +1719,15 @@ fn desktop_tauri_accesses_backend_only_through_facade() {
         ] {
             if refs.external_roots.contains(internal_crate) {
                 violations.push(format!(
-                    "src-tauri/src/{}: direct reference to `{internal_crate}` (must go through rust_srec::backend)",
+                    "desktop-host/src/{}: direct reference to `{internal_crate}` (must go through rust_srec::backend)",
                     rel.display()
                 ));
             }
         }
     }
 
-    let tauri_deps = manifest_dependency_names(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src-tauri/Cargo.toml"),
+    let host_deps = manifest_dependency_names(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("desktop-host/Cargo.toml"),
     );
     for internal_crate in [
         "srec-core",
@@ -1739,20 +1739,20 @@ fn desktop_tauri_accesses_backend_only_through_facade() {
         "srec-recorder",
         "srec-api",
     ] {
-        if tauri_deps.contains(internal_crate) {
+        if host_deps.contains(internal_crate) {
             violations.push(format!(
-                "src-tauri/Cargo.toml must not depend directly on `{internal_crate}` (must go through rust-srec::backend)"
+                "desktop-host/Cargo.toml must not depend directly on `{internal_crate}` (must go through rust-srec::backend)"
             ));
         }
     }
 
     assert!(
         facade_uses > 0,
-        "expected src-tauri/src to reference rust_srec::backend; path extraction may be broken"
+        "expected desktop-host/src to reference rust_srec::backend; path extraction may be broken"
     );
     assert!(
         violations.is_empty(),
-        "rust-srec-desktop must access rust_srec exclusively through rust_srec::backend:\n{}",
+        "rust-srec-desktop-host must access rust_srec exclusively through rust_srec::backend:\n{}",
         violations.join("\n")
     );
 }

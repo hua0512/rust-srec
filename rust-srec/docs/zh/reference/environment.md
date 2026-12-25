@@ -67,7 +67,7 @@
 |------|------|--------|
 | `JWT_SECRET` | JWT 签名密钥（**必需**，除非使用下述仅限本地的关闭选项） | - |
 | `AUTH_DISABLED` | 仅在绑定到回环地址的本地开发环境中关闭后端认证 | `false` |
-| `API_CORS_ORIGINS` | 关闭认证时，允许跨域调用 API 的浏览器来源列表（逗号分隔的精确 `scheme://host[:port]`） | 本地开发服务器与桌面端 Webview 来源 |
+| `API_CORS_ORIGINS` | 关闭认证时，允许跨域调用 API 的浏览器来源列表（逗号分隔的精确 `scheme://host[:port]`） | 本地开发服务器与桌面应用的来源 |
 | `API_LOGIN_MAX_FAILURES` | 单个账号在窗口内允许的登录失败次数 | `5` |
 | `API_LOGIN_IP_MAX_FAILURES` | 单个来源地址在窗口内允许的登录失败次数 | `100` |
 | `API_LOGIN_WINDOW_SECS` | 登录失败统计窗口长度（秒） | `900`（15 分钟） |
@@ -80,7 +80,7 @@
 
 后端在未配置非空 `JWT_SECRET` 时会拒绝启动。仅在本地开发时，可以同时设置 `AUTH_DISABLED=true` 和 `API_BIND_ADDRESS=127.0.0.1`（或 `::1`）来关闭认证。通配地址、主机名和非回环绑定地址均不能使用此关闭选项。
 
-关闭认证时，只有 `API_CORS_ORIGINS` 中列出的来源可以从浏览器跨域调用 API；默认列表包含 `http://localhost:15275`、`http://127.0.0.1:15275`、`http://[::1]:15275`、`tauri://localhost` 和 `http://tauri.localhost`。设置该变量可覆盖默认值——每一项必须是不带路径的精确来源，格式错误的条目会在启动时记录警告并被忽略。来自其他来源的请求会被拒绝并返回 `403`；`Host` 请求头既不是回环名称也不是所配置绑定地址的请求同样会被拒绝。启用认证时该变量不生效，任何来源都可以发起请求，因为受保护路由仍然需要 Bearer 令牌。
+关闭认证时，只有 `API_CORS_ORIGINS` 中列出的来源可以从浏览器跨域调用 API；默认列表包含 `http://localhost:15275`、`http://127.0.0.1:15275`、`http://[::1]:15275`、`app://rust-srec`（桌面版），以及 `tauri://localhost` 和 `http://tauri.localhost`（0.9 及更早的桌面版）。设置该变量可覆盖默认值——每一项必须是不带路径的精确来源，格式错误的条目会在启动时记录警告并被忽略。来自其他来源的请求会被拒绝并返回 `403`；`Host` 请求头既不是回环名称也不是所配置绑定地址的请求同样会被拒绝。启用认证时该变量不生效，任何来源都可以发起请求，因为受保护路由仍然需要 Bearer 令牌。
 
 网页界面会拒绝来自其他页面的操作请求，并返回 `Request refused: it did not come from this site`。会发送 `Sec-Fetch-Site` 的浏览器（通过 HTTPS 或在 `localhost` 上访问的新版浏览器）只按该请求头判断。否则（例如通过纯 HTTP 访问局域网地址，或使用旧版浏览器），网页界面会将页面地址与浏览器打开的地址比较：主机和端口取自 `Host` 请求头，反向代理改写 `Host` 时取自 `X-Forwarded-Host`；若发送了 `X-Forwarded-Proto`，还会比较协议。转发的主机必须包含浏览器所用的端口（nginx 中应使用 `$http_host`，而不是 `$host`）。此时如果代理改写了 `Host` 却没有发送 `X-Forwarded-Host`，所有操作都会因此失败；请让代理转发带端口的原始 `Host`（或设置 `X-Forwarded-Host`），或将打开网页界面所用的地址加入 `CSRF_TRUSTED_ORIGINS`，例如 `https://srec.example.com`。代理也不能去掉 `Referer` 请求头。格式错误的条目会在启动时记录警告并被忽略。前端容器对每个“来源 + 主机”组合只记录一次拒绝日志，最多记录前 100 个组合。
 
@@ -123,6 +123,7 @@
 ## 外部工具 {#外部工具}
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
+| `PLAYBACK_FFMPEG_PATH` | 为无法播放 HEVC 的浏览器将视频转换为 H.264 时使用的 FFmpeg 程序，不影响其他用途。直播流和 FLV 录播需要 FFmpeg 6.1 或更高版本，部分 FLV 录播需要 8.0。 | `FFMPEG_PATH`，其次 `ffmpeg` |
 | `FFMPEG_PATH` | 后处理使用的 FFmpeg 程序；Streamlink 引擎配置未指定 FFmpeg 路径时，以及 FFmpeg 下载引擎配置未指定程序路径时，也使用它。 | `ffmpeg` |
 | `FFPROBE_PATH` | `audio_extract` 使用的 FFprobe 程序；同时在 `danmaku_factory` 探测非 FLV、MP4/MOV/fMP4、MPEG-TS 容器时作为回退使用 | `ffprobe` |
 | `STREAMLINK_PATH` | 使用 Streamlink 获取直播流，以及添加主播时检查 Streamlink 能否处理该地址所用的 Streamlink 程序，平台设置中的 `streamlink.binary_path` 指定了其他程序时除外。Streamlink 下载引擎使用其自身配置中的程序路径。 | `streamlink` |

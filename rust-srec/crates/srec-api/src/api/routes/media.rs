@@ -1,15 +1,22 @@
 //! Media routes.
 
+mod h264;
+
 use std::fmt::Write as _;
+use std::path::PathBuf;
 
 use axum::Router;
 use axum::extract::{FromRef, Request, State};
-use axum::http::HeaderValue;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, X_CONTENT_TYPE_OPTIONS};
+use axum::http::{HeaderMap, HeaderValue};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
+use srec_processors::hevc_playback::HevcConverter;
 use tower_http::services::ServeFile;
 
+pub use self::h264::{
+    __path_get_h264_playlist, __path_get_h264_segment, get_h264_playlist, get_h264_segment,
+};
 use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiPath, ApiQuery};
 use crate::api::server::AppState;
@@ -18,6 +25,7 @@ use crate::api::server::AppState;
 pub struct MediaRouteState {
     auth_service: Option<std::sync::Arc<crate::api::auth_service::AuthService>>,
     session_repository: std::sync::Arc<dyn crate::database::repositories::SessionRepository>,
+    hevc_converter: HevcConverter,
 }
 
 impl FromRef<AppState> for MediaRouteState {
@@ -25,13 +33,47 @@ impl FromRef<AppState> for MediaRouteState {
         Self {
             auth_service: state.auth_service.clone(),
             session_repository: state.session_repository.clone(),
+            hevc_converter: state.hevc_converter.clone(),
         }
+    }
+}
+
+impl MediaRouteState {
+    /// Check that the caller may read media, and find the file of output `id`.
+    ///
+    /// Returns the path as stored and the one to open.
+    async fn authorized_file(
+        &self,
+        headers: &HeaderMap,
+        token: Option<&str>,
+        id: &str,
+    ) -> ApiResult<(String, PathBuf)> {
+        crate::api::auth_request::authorize_request(
+            self.auth_service.as_ref(),
+            headers,
+            token,
+            crate::api::auth_request::AccessPolicy::Read,
+        )
+        .await?;
+
+        let media = self.session_repository.get_media_output(id).await?;
+        let path = normalize_media_path(&media.file_path);
+        let exists = tokio::fs::try_exists(&path)
+            .await
+            .map_err(|error| ApiError::from(crate::Error::io_path("try_exists", &path, error)))?;
+        if !exists {
+            return Err(ApiError::not_found(format!("Media file not found: {id}")));
+        }
+        Ok((media.file_path, path))
     }
 }
 
 /// Create the media router.
 pub fn router() -> Router<AppState> {
-    Router::new().route("/{id}/content", get(get_media_content))
+    Router::new()
+        .route("/{id}/content", get(get_media_content))
+        .route("/{id}/h264/playlist.m3u8", get(get_h264_playlist))
+        .route("/{id}/h264/segments/{index}", get(get_h264_segment))
 }
 
 #[derive(serde::Deserialize)]
@@ -127,29 +169,9 @@ pub async fn get_media_content(
     ApiQuery(query): ApiQuery<MediaContentQuery>,
     req: Request,
 ) -> ApiResult<Response> {
-    let headers = req.headers();
-    crate::api::auth_request::authorize_request(
-        state.auth_service.as_ref(),
-        headers,
-        query.token.as_deref(),
-        crate::api::auth_request::AccessPolicy::Read,
-    )
-    .await?;
-
-    let session_repo = &state.session_repository;
-
-    // Query media output to get file path
-    let media = session_repo.get_media_output(&id).await?;
-
-    let path = normalize_media_path(&media.file_path);
-
-    let exists = tokio::fs::try_exists(&path)
-        .await
-        .map_err(|error| ApiError::from(crate::Error::io_path("try_exists", &path, error)))?;
-    if !exists {
-        return Err(ApiError::not_found(format!("Media file not found: {}", id)));
-    }
-
+    let (file_path, path) = state
+        .authorized_file(req.headers(), query.token.as_deref(), &id)
+        .await?;
     let wants_attachment = query.wants_attachment();
 
     match ServeFile::new(path).try_call(req).await {
@@ -164,8 +186,7 @@ pub async fn get_media_content(
             headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
             headers.insert(CONTENT_SECURITY_POLICY, HeaderValue::from_static("sandbox"));
             if wants_attachment
-                && let Ok(value) =
-                    HeaderValue::from_str(&attachment_disposition(&media.file_path, &id))
+                && let Ok(value) = HeaderValue::from_str(&attachment_disposition(&file_path, &id))
             {
                 response.headers_mut().insert(CONTENT_DISPOSITION, value);
             }

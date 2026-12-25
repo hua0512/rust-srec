@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { isDesktopBuild } from '@/utils/desktop';
 import { getDesktopBackendMode } from '@/utils/session-storage';
-import { isTauriRuntime } from '@/utils/tauri';
+
+import { invokeDesktop, isDesktopRuntime } from './bridge';
 
 export const DesktopAutoLoginPayloadSchema = z.object({
   username: z.string().min(1),
@@ -36,20 +36,13 @@ export function clearExplicitDesktopLogout(): void {
 }
 
 export function isLocalDesktopBackend(): boolean {
-  return isTauriRuntime() && getDesktopBackendMode() === 'local';
+  return isDesktopRuntime() && getDesktopBackendMode() === 'local';
 }
 
 export async function requestDesktopAutoLogin(): Promise<DesktopAutoLoginPayload | null> {
-  if (
-    !isDesktopBuild() ||
-    !isTauriRuntime() ||
-    getDesktopBackendMode() !== 'local'
-  ) {
-    return null;
-  }
+  if (!isLocalDesktopBackend()) return null;
 
-  const { invoke } = await import('@tauri-apps/api/core');
-  const raw = await invoke<unknown>('desktop_auto_login');
+  const raw = await invokeDesktop('desktop_auto_login');
   if (raw === null || raw === undefined) {
     return null;
   }

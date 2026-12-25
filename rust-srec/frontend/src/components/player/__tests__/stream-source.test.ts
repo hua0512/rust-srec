@@ -8,6 +8,12 @@ import {
 } from '../stream-source';
 import { classifyPlaybackError } from '../playback-state';
 
+const hevcSupport = vi.hoisted(() => ({ value: true }));
+vi.mock('../hevc-support', async (original) => ({
+  ...(await original<typeof import('../hevc-support')>()),
+  isHevcSupported: () => hevcSupport.value,
+}));
+
 it('maps managed streams to their URL and handle without account headers', () => {
   const result = extractStreams({
     handle: 'opaque',
@@ -139,6 +145,29 @@ describe('streams the player must not open on its own', () => {
     expect(selectInitialStream({ streams: [unmarkedDash, flv540] })?.url).toBe(
       flv540.url,
     );
+  });
+
+  it('opens with another codec than HEVC when the browser lacks it', () => {
+    const open = (...codecs: string[]) => {
+      const streams = codecs.map((codec, index) => ({
+        ...flv540,
+        codec,
+        url: `https://media.example/${index}.flv`,
+      }));
+      return selectInitialStream({ streams })?.url;
+    };
+    const [first, second, third] = [0, 1, 2].map(
+      (index) => `https://media.example/${index}.flv`,
+    );
+    hevcSupport.value = false;
+    try {
+      expect(open('hevc,aac', 'hvc1.1.6.L123.B0', 'avc,aac')).toBe(third);
+      expect(open('H.265', '')).toBe(second);
+      expect(open('hevc', 'h265')).toBe(first);
+    } finally {
+      hevcSupport.value = true;
+    }
+    expect(open('hevc', 'avc')).toBe(first);
   });
 
   it('skips opt-in streams in managed playback', () => {

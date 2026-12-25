@@ -26,7 +26,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useHasBackendCapability } from '@/hooks/use-backend-capabilities';
 import { cn } from '@/lib/utils';
-import { isTauriRuntime } from '@/utils/tauri';
+import { isDesktopRuntime } from '@/desktop/bridge';
 
 interface SettingsMenuProps {
   isOpen: boolean;
@@ -58,7 +58,7 @@ function SettingsMenuComponent({
     select: (location) => location.pathname,
   });
   const hasLicenseManagement = useHasBackendCapability('license_management');
-  const isDesktop = isTauriRuntime();
+  const isDesktop = isDesktopRuntime();
 
   const groups = React.useMemo<SettingsNavGroup[]>(
     () => [

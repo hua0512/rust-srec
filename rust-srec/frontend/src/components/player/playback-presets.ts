@@ -36,6 +36,26 @@ export function hlsPlaybackConfig(
       };
 }
 
+/**
+ * For a playlist whose segments the server converts when they are requested.
+ * One arrives only after the server had a free slot and encoded it, and each
+ * further attempt costs it the same again.
+ */
+export const convertedHlsConfig: Partial<HlsConfig> = {
+  fragLoadPolicy: {
+    default: {
+      maxTimeToFirstByteMs: 60_000,
+      maxLoadTimeMs: 120_000,
+      timeoutRetry: { maxNumRetry: 1, retryDelayMs: 0, maxRetryDelayMs: 0 },
+      errorRetry: {
+        maxNumRetry: 3,
+        retryDelayMs: 1_000,
+        maxRetryDelayMs: 8_000,
+      },
+    },
+  },
+};
+
 export function mpegtsPlaybackConfig(
   isLive: boolean,
   preset: PlaybackPreset,

@@ -1,8 +1,9 @@
 import React from 'react';
 
-import { createFrontendFailure, FatalScreen } from './fatal-screen';
+import { CrashScreen } from './crash-screen';
 
 interface DesktopErrorBoundaryProps {
+  locale: string;
   children: React.ReactNode;
 }
 
@@ -37,7 +38,9 @@ export class DesktopErrorBoundary extends React.Component<
 
   override render(): React.ReactNode {
     if (this.state.hasError) {
-      return <FatalScreen failure={createFrontendFailure(this.state.error)} />;
+      return (
+        <CrashScreen error={this.state.error} locale={this.props.locale} />
+      );
     }
 
     return this.props.children;

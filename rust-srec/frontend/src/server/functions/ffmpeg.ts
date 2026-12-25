@@ -5,6 +5,7 @@ import { withQuery } from '../backend-path';
 import {
   FfmpegCapabilitiesRequestSchema,
   FfmpegCapabilitiesSchema,
+  FfmpegPlaybackSchema,
 } from '../../api/schemas/ffmpeg';
 
 /**
@@ -27,3 +28,16 @@ export const getFfmpegCapabilities = createServerFn({ method: 'GET' })
     );
     return FfmpegCapabilitiesSchema.parse(json);
   });
+
+/**
+ * What the player may expect of the server for HEVC video this browser cannot
+ * play (`GET /api/tools/ffmpeg/playback`).
+ */
+export const getFfmpegPlayback = createServerFn({ method: 'GET' }).handler(
+  async () =>
+    FfmpegPlaybackSchema.parse(
+      await fetchBackend('/tools/ffmpeg/playback', {
+        timeoutMs: LONG_BACKEND_TIMEOUT_MS,
+      }),
+    ),
+);

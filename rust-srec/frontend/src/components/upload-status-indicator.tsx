@@ -205,7 +205,7 @@ export function UploadStatusIndicator() {
                 strokeDashoffset={
                   RING_CIRCUMFERENCE * (1 - summary.percent / 100)
                 }
-                className="stroke-sky-500 transition-[stroke-dashoffset] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                className="stroke-sky-500"
               />
             )}
           </svg>

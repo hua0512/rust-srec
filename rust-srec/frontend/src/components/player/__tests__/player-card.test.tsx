@@ -18,6 +18,8 @@ const playback: ReturnType<typeof usePlayerPlayback> = {
   containerRef: { current: null },
   player: null,
   error: null,
+  requiredFfmpeg: null,
+  converting: false,
   loading: false,
   reload,
   status: 'playing',
@@ -66,6 +68,20 @@ it('offers retry, proxy and source selection after a playback error', () => {
   );
   fireEvent.click(screen.getByRole('button', { name: 'Change source' }));
   expect(screen.getByText('Source selector')).toBeInTheDocument();
+});
+
+it('names the FFmpeg that converting needs and offers another player', () => {
+  hook.mockReturnValue({
+    ...playback,
+    error: 'hevcFfmpegTooOld',
+    requiredFfmpeg: '6.1',
+    status: 'error',
+  });
+  const openExternal = vi.fn();
+  renderWithProviders(player({ onOpenExternal: openExternal }));
+  expect(screen.getByRole('alert')).toHaveTextContent('FFmpeg 6.1 or newer');
+  fireEvent.click(screen.getByRole('button', { name: 'Open in player' }));
+  expect(openExternal).toHaveBeenCalledOnce();
 });
 
 it('shows refresh progress and a recoverable error when refreshing fails', async () => {

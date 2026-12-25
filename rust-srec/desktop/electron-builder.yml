@@ -1,0 +1,137 @@
+# Used by scripts/package.mjs, which fills `staging` and sets RUST_TARGET.
+
+appId: com.hua0512.rust-srec
+# Names the folder of the Linux packages, and the app in the MSI and on macOS.
+# This and the names of the packages must stay, or an upgrade leaves two apps
+# behind.
+productName: rust-srec
+executableName: rust-srec-desktop
+artifactName: rust-srec-desktop-${env.RUST_TARGET}.${ext}
+
+directories:
+  output: release
+  buildResources: packaging
+files:
+  - package.json
+  - dist/*.cjs
+  - icons/*.png
+  - from: ../frontend/dist-desktop
+    to: page
+    filter: ['**/*', '!**/*.map']
+extraResources:
+  - from: staging/resources
+    to: .
+npmRebuild: false
+publish: null
+electronLanguages: [en-US, zh-CN]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+protocols:
+  name: Rust-Srec
+  schemes: [rust-srec]
+
+toolsets:
+  # The older one needs libfuse2, which current distributions do not install.
+  appimage: 1.0.3
+linux:
+  target: [deb, rpm, AppImage]
+  # Names the desktop file after `desktopName` in package.json.
+  syncDesktopName: true
+  desktop:
+    entry:
+      Name: Rust-Srec
+  category: AudioVideo
+  icon: icons
+  synopsis: Automatic live stream recorder
+  maintainer: hua0512 <hua0512@users.noreply.github.com>
+deb:
+  packageName: rust-srec
+  # The default list lacks libgbm and libasound, which Electron links to, and
+  # the certificates that the backend needs.
+  depends:
+    - ca-certificates
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libgbm1
+    # In this order: other packages, such as a wrapper for OSS that Electron
+    # cannot use, provide the older name too.
+    - libasound2t64 | libasound2
+  recommends: []
+  fpm: [--deb-compression-level=9]
+rpm:
+  packageName: rust-srec
+  depends:
+    - ca-certificates
+    - gtk3
+    - libnotify
+    - nss
+    - libXScrnSaver
+    - (libXtst or libXtst6)
+    - xdg-utils
+    - at-spi2-core
+    - (libuuid or libuuid1)
+    - (mesa-libgbm or libgbm1)
+    - (alsa-lib or libasound2)
+  # rpm runs the scripts of the old version after those of the new one, so the
+  # default ones would remove the command on every upgrade. Here it is a file
+  # of the package.
+  afterInstall: packaging/rpm-after-change.sh
+  afterRemove: packaging/rpm-after-change.sh
+  fpm:
+    # Or empty folders stay behind when the package is removed.
+    - --rpm-auto-add-directories
+    - --rpm-rpmbuild-define=_build_id_links none
+    - staging/rust-srec-desktop=/usr/bin/rust-srec-desktop
+
+win:
+  target: [nsis, msi]
+  icon: icons/icon.ico
+nsis:
+  artifactName: rust-srec-desktop-${env.RUST_TARGET}-setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  include: packaging/installer.nsh
+  installerLanguages: [en_US, zh_CN]
+  shortcutName: Rust-Srec
+  uninstallDisplayName: Rust-Srec
+  differentialPackage: false
+  packElevateHelper: false
+msi:
+  # Windows Installer finds the versions to replace by these two.
+  upgradeCode: '{BB411D4A-88A4-50A6-A338-4F68D719A276}'
+  perMachine: true
+  oneClick: true
+  shortcutName: Rust-Srec
+  # The link is `rust-srec\Rust-Srec` in the Start menu, where the MSI of
+  # versions up to 0.9 leaves its own behind.
+  menuCategory: rust-srec
+msiProjectCreated: ./packaging/msi-project.mjs
+
+mac:
+  target: [dmg]
+  icon: icons/icon.icns
+  category: public.app-category.video
+  # On macOS this names the app, which a new version replaces only under the
+  # same name. The program in it is the one that the login item starts.
+  executableName: rust-srec
+  extendInfo:
+    CFBundleExecutable: rust-srec-desktop
+  # Apple silicon runs only signed code. This signature names no developer, and
+  # the hardened runtime would then refuse to load Electron's framework.
+  identity: '-'
+  hardenedRuntime: false
+  notarize: false
+dmg:
+  writeUpdateInfo: false

@@ -11,7 +11,7 @@ import {
 } from '../../utils/session';
 import { getAppSession } from '../../utils/session.server';
 import { isDesktopBuild } from '../../utils/desktop';
-import { isTauriRuntime } from '../../utils/tauri';
+import { isDesktopRuntime } from '../../desktop/bridge';
 import {
   clearExplicitDesktopLogout,
   hasExplicitDesktopLogout,
@@ -122,7 +122,7 @@ export const logoutFn = createServerFn({ method: 'POST' }).handler(async () => {
   }
 
   await session.clear();
-  if (isDesktopBuild() && isTauriRuntime()) {
+  if (isDesktopRuntime()) {
     markExplicitDesktopLogout();
   }
   return { success: true };
@@ -142,7 +142,7 @@ export const changePassword = createServerFn({ method: 'POST' })
     // This forces the user to re-login with their new password
     const session = await getAppSession();
     await session.clear();
-    if (isDesktopBuild() && isTauriRuntime()) {
+    if (isDesktopRuntime()) {
       markExplicitDesktopLogout();
     }
   });
@@ -192,7 +192,7 @@ async function performDesktopAutoLogin(options?: {
 function tryDesktopAutoLogin(options?: {
   ignoreExplicitLogout?: boolean;
 }): Promise<ClientSessionData | null> {
-  if (!isDesktopBuild() || !isTauriRuntime()) {
+  if (!isDesktopRuntime()) {
     return Promise.resolve(null);
   }
 
@@ -212,12 +212,7 @@ export const checkAuthFn = createServerFn({ method: 'POST' }).handler(
     // with other concurrent refresh attempts (e.g., from API 401 handling)
     let sessionData = await ensureValidToken();
 
-    if (
-      !sessionData &&
-      isDesktopBuild() &&
-      isTauriRuntime() &&
-      !hasExplicitDesktopLogout()
-    ) {
+    if (!sessionData && isDesktopRuntime() && !hasExplicitDesktopLogout()) {
       sessionData = await tryDesktopAutoLogin();
     }
 
@@ -227,7 +222,7 @@ export const checkAuthFn = createServerFn({ method: 'POST' }).handler(
 
 export const desktopAutoLoginFn = createServerFn({ method: 'POST' }).handler(
   async () => {
-    if (!isDesktopBuild() || !isTauriRuntime()) {
+    if (!isDesktopRuntime()) {
       return null;
     }
 

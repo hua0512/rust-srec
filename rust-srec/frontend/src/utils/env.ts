@@ -1,28 +1,10 @@
-import { isTauriRuntime } from '@/utils/tauri';
+import { desktopInitialState } from '@/desktop/bridge';
 
 export const getBaseUrl = () => {
-  // Tauri desktop: runtime-injected backend URL (set by the native host).
-  // Keep this synchronous because it is used at import time by existing modules.
-  if (typeof globalThis !== 'undefined') {
-    const backendUrl = (
-      globalThis as unknown as { __RUST_SREC_BACKEND_URL__?: unknown }
-    ).__RUST_SREC_BACKEND_URL__;
-    if (typeof backendUrl === 'string' && backendUrl.trim().length > 0) {
-      return `${backendUrl.replace(/\/$/, '')}/api`;
-    }
-
-    // Dev-only hint: without injection, desktop ends up using `window.location` (Vite dev server
-    // in dev, `tauri://` in prod), which breaks WebSocket endpoints.
-    if (
-      import.meta.env.DEV &&
-      typeof window !== 'undefined' &&
-      isTauriRuntime()
-    ) {
-      console.warn(
-        '[desktop] __RUST_SREC_BACKEND_URL__ missing; falling back to VITE_API_BASE_URL/window.location. WebSockets will likely fail.',
-      );
-    }
-  }
+  // The desktop shell knows where its backend listens. Reading it has to stay
+  // synchronous because modules use this while they load.
+  const backendUrl = desktopInitialState()?.backendUrl;
+  if (backendUrl) return `${backendUrl.replace(/\/$/, '')}/api`;
 
   // Check for server-side environment variables first (for SSR)
   if (typeof process !== 'undefined' && process.env) {

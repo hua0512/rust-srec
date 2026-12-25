@@ -1,7 +1,7 @@
 //! Runtime bootstrap API for backend applications.
 //!
 //! This module is the supported integration surface for the server binary and
-//! desktop shell. Application wiring remains internal so changes to routes,
+//! desktop host. Application wiring remains internal so changes to routes,
 //! services, and infrastructure do not expand the crate's public API.
 
 use std::net::SocketAddr;
@@ -24,21 +24,25 @@ use crate::api::playback_context::PlaybackContextService;
 pub use crate::api::server::ApiServerConfig;
 use crate::api::server::ApiServices;
 use crate::config::backup::{ConfigExport, ImportMode, ImportOptions, ImportStats, UserExport};
-pub use crate::database::{init_database_pools, init_migration_pool, init_pool, init_write_pool};
+pub use crate::database::{
+    DbPool, MigrationStep, init_database_pools, init_migration_pool, init_pool, init_write_pool,
+    stored_output_folder,
+};
 pub use crate::domain::engine_config::{EngineType, FfmpegEngineConfig, StreamlinkEngineConfig};
 pub use crate::downloader::{DownloadManagerConfig, DownloadManagerEvent, DownloadProgressEvent};
-pub use crate::logging::init_logging;
+pub use crate::logging::{LoggingConfig, init_logging};
 pub use crate::notification::{NotificationEvent, NotificationPriority};
 pub use crate::panic_hook::install as install_panic_hook;
 pub use crate::runtime::RuntimeLease;
 pub use crate::server::run as run_server;
-pub use crate::services::ActiveRecordingSummary;
 use crate::services::config_export::ConfigurationExportService;
 use crate::services::config_import::{
     AuthImportTxPort, ConfigurationImportError, ConfigurationImportService,
 };
 use crate::services::container::{DEFAULT_CACHE_TTL, DEFAULT_EVENT_CAPACITY};
-pub use crate::services::legacy_upgrade::run_migrations;
+pub use crate::services::disk::{Disk, disk_containing};
+pub use crate::services::legacy_upgrade::{run_migrations, run_migrations_reporting};
+pub use crate::services::{ActiveRecordings, RecordedStreamer};
 pub use crate::utils::http_client::install_rustls_provider;
 
 #[cfg(test)]
@@ -404,11 +408,7 @@ impl ServiceContainer {
     }
 
     /// Initialize and start the API server, returning the resolved bind
-    /// address, using a caller-provided JWT secret.
-    ///
-    /// This is primarily intended for the desktop (Tauri) wrapper, which
-    /// should not depend on `.env` loading or shell environment setup for
-    /// authentication to work.
+    /// address, using a caller-provided JWT secret instead of the environment.
     pub async fn start_api_server_bound_with_jwt_secret(
         &self,
         jwt_secret: String,
@@ -416,6 +416,23 @@ impl ServiceContainer {
         let runtime = build_api_runtime(&self.core, self.config_backup.clone())?;
         self.api
             .start_api_server_bound_with_jwt_secret(runtime, jwt_secret)
+            .await
+    }
+
+    /// Initialize and start the API server on a `listener` that is already
+    /// bound and in non-blocking mode, using a caller-provided JWT secret.
+    ///
+    /// The desktop host binds its port before the backend starts, so its page
+    /// can be given the address right away. The configured bind address and
+    /// port are not used.
+    pub async fn start_api_server_on(
+        &self,
+        listener: std::net::TcpListener,
+        jwt_secret: String,
+    ) -> Result<()> {
+        let runtime = build_api_runtime(&self.core, self.config_backup.clone())?;
+        self.api
+            .start_api_server_on(runtime, listener, jwt_secret)
             .await
     }
 
