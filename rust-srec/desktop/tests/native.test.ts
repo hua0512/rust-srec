@@ -3,8 +3,11 @@ import { expect, it } from 'vitest';
 
 import {
   answerDialogs,
+  clickNotification,
   closeWindow,
+  type Handed,
   Home,
+  keepWhatIsHanded,
   launch,
   launchWithRelay,
   SOON,
@@ -34,26 +37,6 @@ const TRAY = {
   },
 };
 
-/** What the app handed to the desktop, which tests cannot click there. */
-interface Handed {
-  menu?: Electron.Menu;
-  notification?: Electron.Notification;
-}
-
-async function keepWhatIsHanded(electron: ElectronApplication) {
-  await electron.evaluate(({ Menu, Notification }) => {
-    const build = Menu.buildFromTemplate.bind(Menu);
-    Menu.buildFromTemplate = (template) => {
-      const menu = build(template);
-      Object.assign(globalThis, { menu });
-      return menu;
-    };
-    Notification.prototype.show = function show(this: Electron.Notification) {
-      Object.assign(globalThis, { notification: this });
-    };
-  });
-}
-
 /** Clicks an item of the tray menu once it is there. */
 async function clickTray(electron: ElectronApplication, name: string) {
   await expect
@@ -65,20 +48,6 @@ async function clickTray(electron: ElectronApplication, name: string) {
           item?.click();
           return item !== undefined;
         }, name),
-      SOON,
-    )
-    .toBe(true);
-}
-
-/** Waits for a notification and clicks it. */
-async function clickNotification(electron: ElectronApplication, title: string) {
-  await expect
-    .poll(
-      () =>
-        electron.evaluate((_electron, wanted) => {
-          const { notification } = globalThis as unknown as Handed;
-          return notification?.title === wanted && notification.emit('click');
-        }, title),
       SOON,
     )
     .toBe(true);

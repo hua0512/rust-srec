@@ -14,6 +14,11 @@ type FileSave =
 /** Files being written now, which may not exist yet. */
 const taken = new Set<string>();
 
+/** Whether a file of the page is still being written. */
+export function savesRunning(): boolean {
+  return taken.size > 0;
+}
+
 /** A path in `folder` for `name` that no other file has, `name (1).ext` and so on. */
 export function freePath(folder: string, name: string): string {
   const { name: stem, ext } = path.parse(path.basename(name) || 'download');

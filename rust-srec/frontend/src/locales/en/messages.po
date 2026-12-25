@@ -634,7 +634,7 @@ msgstr "{outcome} at {time}"
 msgid "{parallel} workers"
 msgstr "{parallel} workers"
 
-#: src/components/downloads/quick-download-bar.tsx:627
+#: src/components/downloads/quick-download-bar.tsx:638
 msgid "{parsedBatchCount} URL(s) ready"
 msgstr "{parsedBatchCount} URL(s) ready"
 
@@ -801,11 +801,11 @@ msgstr "{usageCount, plural, one {# streamer} other {# streamers}}"
 msgid "{used} of {total} used ({percent}%)"
 msgstr "{used} of {total} used ({percent}%)"
 
-#: src/components/config/desktop/preference-lists.tsx:221
+#: src/components/config/desktop/preference-lists.tsx:242
 msgid "{version}, for engines that record with it"
 msgstr "{version}, for engines that record with it"
 
-#: src/components/config/desktop/preference-lists.tsx:227
+#: src/components/config/desktop/preference-lists.tsx:248
 msgid "{version}, used for conversion and thumbnails"
 msgstr "{version}, used for conversion and thumbnails"
 
@@ -981,7 +981,7 @@ msgstr "90 days"
 msgid "A backward timestamp jump at least this large is checked for a shifted replay."
 msgstr "A backward timestamp jump at least this large is checked for a shifted replay."
 
-#: src/components/downloads/quick-download-bar.tsx:367
+#: src/components/downloads/quick-download-bar.tsx:378
 msgid "A batch can contain at most 50 URLs"
 msgstr "A batch can contain at most 50 URLs"
 
@@ -1911,7 +1911,7 @@ msgstr "API Token"
 msgid "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 msgstr "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 
-#: src/components/config/desktop/preference-lists.tsx:154
+#: src/components/config/desktop/preference-lists.tsx:175
 msgid "App data and logs"
 msgstr "App data and logs"
 
@@ -2081,11 +2081,11 @@ msgstr "Asia"
 msgid "Asia route is not available yet"
 msgstr "Asia route is not available yet"
 
-#: src/components/config/desktop/preference-lists.tsx:65
+#: src/components/config/desktop/preference-lists.tsx:67
 msgid "Ask before quitting"
 msgstr "Ask before quitting"
 
-#: src/components/config/desktop/preference-lists.tsx:76
+#: src/components/config/desktop/preference-lists.tsx:78
 msgid "Ask for the password"
 msgstr "Ask for the password"
 
@@ -2136,7 +2136,7 @@ msgstr "At least one input path is required"
 msgid "At least one step is required"
 msgstr "At least one step is required"
 
-#: src/components/downloads/quick-download-bar.tsx:213
+#: src/components/downloads/quick-download-bar.tsx:224
 #: src/components/downloads/retry-download-dialog.tsx:173
 #: src/components/player/url-input-form.tsx:160
 #: src/components/player/url-input-form.tsx:204
@@ -2279,7 +2279,7 @@ msgctxt "danmaku preview resolution"
 msgid "Auto · {0}×{1}"
 msgstr "Auto · {0}×{1}"
 
-#: src/components/downloads/quick-download-bar.tsx:563
+#: src/components/downloads/quick-download-bar.tsx:574
 msgid "Auto (Best)"
 msgstr "Auto (Best)"
 
@@ -2303,13 +2303,13 @@ msgstr "Auto Thumbnail"
 msgid "Auto tries the signature-free Web API first and falls back to parsing the live page. The live page is more likely to hit bot checks."
 msgstr "Auto tries the signature-free Web API first and falls back to parsing the live page. The live page is more likely to hit bot checks."
 
-#: src/components/downloads/quick-download-bar.tsx:420
+#: src/components/downloads/quick-download-bar.tsx:431
 #: src/components/downloads/retry-download-dialog.tsx:238
 #: src/components/player/url-input-form.tsx:253
 msgid "Auto-detect"
 msgstr "Auto-detect"
 
-#: src/components/downloads/quick-download-bar.tsx:777
+#: src/components/downloads/quick-download-bar.tsx:788
 msgid "Auto-generated if empty"
 msgstr "Auto-generated if empty"
 
@@ -2338,7 +2338,7 @@ msgstr "Automate your stream recordings with ease and reliability."
 msgid "Automatic"
 msgstr "Automatic"
 
-#: src/components/downloads/quick-download-bar.tsx:739
+#: src/components/downloads/quick-download-bar.tsx:750
 msgid "Automatic (match stream)"
 msgstr "Automatic (match stream)"
 
@@ -2936,7 +2936,7 @@ msgstr "Bytes"
 #: src/components/config/global/backup-restore-card.tsx:439
 #: src/components/config/templates/template-card.tsx:284
 #: src/components/credentials/delete-profile-dialog.tsx:146
-#: src/components/downloads/quick-download-bar.tsx:607
+#: src/components/downloads/quick-download-bar.tsx:618
 #: src/components/downloads/retry-download-dialog.tsx:378
 #: src/components/filters/FilterDialog.tsx:282
 #: src/components/layout/themes/import-modal.tsx:127
@@ -3375,7 +3375,7 @@ msgstr "Checking again"
 msgid "Checking inherited steps…"
 msgstr "Checking inherited steps…"
 
-#: src/components/config/desktop/preference-lists.tsx:196
+#: src/components/config/desktop/preference-lists.tsx:217
 msgid "Checking installed tools…"
 msgstr "Checking installed tools…"
 
@@ -3637,7 +3637,7 @@ msgstr "Close"
 msgid "Close playback details"
 msgstr "Close playback details"
 
-#: src/components/downloads/quick-download-bar.tsx:536
+#: src/components/downloads/quick-download-bar.tsx:547
 msgid "Close probe details"
 msgstr "Close probe details"
 
@@ -4155,7 +4155,7 @@ msgstr "Constant duration (legacy)"
 msgid "Container & Cleanup"
 msgstr "Container & Cleanup"
 
-#: src/components/downloads/quick-download-bar.tsx:749
+#: src/components/downloads/quick-download-bar.tsx:760
 msgid "Container override applies to FFmpeg engines. Mesio writes the native stream format."
 msgstr "Container override applies to FFmpeg engines. Mesio writes the native stream format."
 
@@ -5007,7 +5007,7 @@ msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "Dark"
 
-#: src/components/config/desktop/preference-lists.tsx:163
+#: src/components/config/desktop/preference-lists.tsx:184
 msgid "Data"
 msgstr "Data"
 
@@ -5099,7 +5099,7 @@ msgstr "Default ({fallback})"
 msgid "Default (10 mins)"
 msgstr "Default (10 mins)"
 
-#: src/components/downloads/quick-download-bar.tsx:714
+#: src/components/downloads/quick-download-bar.tsx:725
 #: src/components/downloads/retry-download-dialog.tsx:260
 msgid "Default (Mesio)"
 msgstr "Default (Mesio)"
@@ -5534,7 +5534,7 @@ msgstr "Depends On (Ancestors)"
 msgid "Deprecated"
 msgstr "Deprecated"
 
-#: src/components/downloads/quick-download-bar.tsx:690
+#: src/components/downloads/quick-download-bar.tsx:701
 msgid "Derived from URL if empty"
 msgstr "Derived from URL if empty"
 
@@ -5679,11 +5679,11 @@ msgid "Detected"
 msgstr "Detected"
 
 #. placeholder {0}: data.format.toUpperCase()
-#: src/components/downloads/quick-download-bar.tsx:274
+#: src/components/downloads/quick-download-bar.tsx:285
 msgid "Detected {0} stream"
 msgstr "Detected {0} stream"
 
-#: src/components/downloads/quick-download-bar.tsx:545
+#: src/components/downloads/quick-download-bar.tsx:556
 msgid "Detected HLS variants (click to select a specific stream):"
 msgstr "Detected HLS variants (click to select a specific stream):"
 
@@ -6009,7 +6009,7 @@ msgid "Download deleted"
 msgstr "Download deleted"
 
 #: src/components/config/shared/output-settings-card.tsx:152
-#: src/components/downloads/quick-download-bar.tsx:702
+#: src/components/downloads/quick-download-bar.tsx:713
 #: src/components/downloads/retry-download-dialog.tsx:248
 msgid "Download Engine"
 msgstr "Download Engine"
@@ -6023,7 +6023,7 @@ msgid "Download engines (FFmpeg, Streamlink, Mesio)"
 msgstr "Download engines (FFmpeg, Streamlink, Mesio)"
 
 #. placeholder {0}: errorMessage(error, fallback)
-#: src/lib/save-file.ts:192
+#: src/lib/save-file.ts:193
 msgid "Download failed: {0}"
 msgstr "Download failed: {0}"
 
@@ -6041,8 +6041,8 @@ msgid "Download Retry Policy"
 msgstr "Download Retry Policy"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:138
-#: src/components/downloads/quick-download-bar.tsx:301
-#: src/lib/save-file.ts:184
+#: src/components/downloads/quick-download-bar.tsx:312
+#: src/lib/save-file.ts:185
 #: src/routes/_authed/_dashboard/player/index.lazy.tsx:401
 msgid "Download started"
 msgstr "Download started"
@@ -6067,7 +6067,7 @@ msgstr "Downloaded bytes between progress updates. 0 updates on every chunk."
 msgid "Downloading"
 msgstr "Downloading"
 
-#: src/lib/save-file.ts:178
+#: src/lib/save-file.ts:179
 msgid "Downloading..."
 msgstr "Downloading..."
 
@@ -6334,7 +6334,7 @@ msgstr "Each box is one argument, in order. Empty arguments, spaces, quotes and 
 msgid "Each key must be 32-character hex KID:KEY, *:KEY, or KEY"
 msgstr "Each key must be 32-character hex KID:KEY, *:KEY, or KEY"
 
-#: src/components/config/desktop/preference-lists.tsx:77
+#: src/components/config/desktop/preference-lists.tsx:79
 msgid "Each time the app opens"
 msgstr "Each time the app opens"
 
@@ -6581,7 +6581,7 @@ msgstr "Engine updated successfully"
 msgid "Engine used for downloads when not specified by platform/streamer."
 msgstr "Engine used for downloads when not specified by platform/streamer."
 
-#: src/components/downloads/quick-download-bar.tsx:680
+#: src/components/downloads/quick-download-bar.tsx:691
 msgid "Engine, Output & Workflow"
 msgstr "Engine, Output & Workflow"
 
@@ -6670,7 +6670,7 @@ msgstr "Enter at least one replacement header, or choose Clear saved headers"
 msgid "Enter at most {count, plural, one {# character} other {# characters}}"
 msgstr "Enter at most {count, plural, one {# character} other {# characters}}"
 
-#: src/components/downloads/quick-download-bar.tsx:204
+#: src/components/downloads/quick-download-bar.tsx:215
 #: src/components/downloads/retry-download-dialog.tsx:165
 #: src/components/player/url-input-form.tsx:143
 #: src/components/player/url-input-form.tsx:187
@@ -7382,7 +7382,7 @@ msgid "Failed to load workflows"
 msgstr "Failed to load workflows"
 
 #: src/components/config/desktop/folder-card.tsx:49
-#: src/components/config/desktop/preference-lists.tsx:146
+#: src/components/config/desktop/preference-lists.tsx:167
 #: src/components/config/shared/desktop-path-input.tsx:92
 msgid "Failed to open folder"
 msgstr "Failed to open folder"
@@ -7405,7 +7405,7 @@ msgstr "Failed to parse chat file"
 msgid "Failed to parse URL"
 msgstr "Failed to parse URL"
 
-#: src/components/downloads/quick-download-bar.tsx:278
+#: src/components/downloads/quick-download-bar.tsx:289
 msgid "Failed to probe stream URL"
 msgstr "Failed to probe stream URL"
 
@@ -7517,11 +7517,11 @@ msgstr "Failed to skip this update version."
 msgid "Failed to start Aliyun Drive login"
 msgstr "Failed to start Aliyun Drive login"
 
-#: src/components/downloads/quick-download-bar.tsx:346
+#: src/components/downloads/quick-download-bar.tsx:357
 msgid "Failed to start batch downloads"
 msgstr "Failed to start batch downloads"
 
-#: src/components/downloads/quick-download-bar.tsx:306
+#: src/components/downloads/quick-download-bar.tsx:317
 #: src/routes/_authed/_dashboard/player/index.lazy.tsx:409
 msgid "Failed to start download"
 msgstr "Failed to start download"
@@ -7729,7 +7729,7 @@ msgstr "Featured Styles"
 msgid "FFmpeg {version} is installed"
 msgstr "FFmpeg {version} is installed"
 
-#: src/components/config/desktop/preference-lists.tsx:186
+#: src/components/config/desktop/preference-lists.tsx:207
 msgid "FFmpeg and Streamlink"
 msgstr "FFmpeg and Streamlink"
 
@@ -7808,7 +7808,7 @@ msgstr "File removed from the list"
 msgid "File size threshold (--multi-thread-cutoff)."
 msgstr "File size threshold (--multi-thread-cutoff)."
 
-#: src/components/downloads/quick-download-bar.tsx:774
+#: src/components/downloads/quick-download-bar.tsx:785
 msgid "Filename (Optional)"
 msgstr "Filename (Optional)"
 
@@ -8093,7 +8093,7 @@ msgstr "For {list}"
 msgid "For a delete that runs when the stream ends. While off, it keeps videos with chat and the other files that stage made."
 msgstr "For a delete that runs when the stream ends. While off, it keeps videos with chat and the other files that stage made."
 
-#: src/components/config/desktop/preference-lists.tsx:155
+#: src/components/config/desktop/preference-lists.tsx:176
 msgid "For backups and bug reports"
 msgstr "For backups and bug reports"
 
@@ -8646,7 +8646,7 @@ msgstr "Header Value"
 msgid "Headers ({0})"
 msgstr "Headers ({0})"
 
-#: src/components/downloads/quick-download-bar.tsx:654
+#: src/components/downloads/quick-download-bar.tsx:665
 msgid "Headers & Proxy"
 msgstr "Headers & Proxy"
 
@@ -9888,7 +9888,7 @@ msgid "live"
 msgstr "live"
 
 #: src/components/downloads/download-card.tsx:145
-#: src/components/downloads/quick-download-bar.tsx:509
+#: src/components/downloads/quick-download-bar.tsx:520
 #: src/components/notifications/forms/telegram-preview.tsx:146
 #: src/components/streamers/card/use-streamer-status.tsx:484
 #: src/components/streamers/detail/status-check-history.tsx:438
@@ -10159,7 +10159,7 @@ msgstr "Login failed"
 msgid "Login invalid"
 msgstr "Login invalid"
 
-#: src/components/config/desktop/preference-lists.tsx:171
+#: src/components/config/desktop/preference-lists.tsx:192
 #: src/desktop/start-failed.tsx:109
 msgid "Logs"
 msgstr "Logs"
@@ -10172,7 +10172,7 @@ msgstr "Long-lived credentials for programmatic access to the REST API and the b
 msgid "Longest time between progress updates while data arrives. 0 updates on every chunk."
 msgstr "Longest time between progress updates while data arrives. 0 updates on every chunk."
 
-#: src/components/config/desktop/preference-lists.tsx:103
+#: src/components/config/desktop/preference-lists.tsx:124
 msgid "Look for updates"
 msgstr "Look for updates"
 
@@ -10461,11 +10461,11 @@ msgstr "Max Retries"
 msgid "Max Retry Delay (ms)"
 msgstr "Max Retry Delay (ms)"
 
-#: src/components/downloads/quick-download-bar.tsx:790
+#: src/components/downloads/quick-download-bar.tsx:801
 msgid "Max Segment Duration (seconds)"
 msgstr "Max Segment Duration (seconds)"
 
-#: src/components/downloads/quick-download-bar.tsx:804
+#: src/components/downloads/quick-download-bar.tsx:815
 msgid "Max Segment Size (MB)"
 msgstr "Max Segment Size (MB)"
 
@@ -10939,7 +10939,7 @@ msgstr "My Template"
 msgid "Name"
 msgstr "Name"
 
-#: src/components/downloads/quick-download-bar.tsx:686
+#: src/components/downloads/quick-download-bar.tsx:697
 msgid "Name (Optional)"
 msgstr "Name (Optional)"
 
@@ -10986,7 +10986,7 @@ msgstr "Native resolution"
 msgid "Native Resolution Thumbnail"
 msgstr "Native Resolution Thumbnail"
 
-#: src/components/config/desktop/preference-lists.tsx:229
+#: src/components/config/desktop/preference-lists.tsx:250
 #: src/desktop/first-run.tsx:242
 msgid "Needed for conversion and thumbnails"
 msgstr "Needed for conversion and thumbnails"
@@ -11631,7 +11631,7 @@ msgstr "Nobody chatted during this part, so there was nothing to turn into subti
 #: src/components/config/engines/forms/setting-fields.tsx:1077
 #: src/components/config/engines/forms/streamlink-form.tsx:76
 #: src/components/config/engines/forms/streamlink-form.tsx:85
-#: src/components/downloads/quick-download-bar.tsx:833
+#: src/components/downloads/quick-download-bar.tsx:844
 #: src/components/notifications/forms/webhook-form.tsx:184
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:54
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:55
@@ -11753,7 +11753,7 @@ msgstr "Not detected as available on this host. You can still save this configur
 msgid "Not found"
 msgstr "Not found"
 
-#: src/components/config/desktop/preference-lists.tsx:218
+#: src/components/config/desktop/preference-lists.tsx:239
 #: src/desktop/first-run.tsx:244
 msgid "Not found at {missingPath}"
 msgstr "Not found at {missingPath}"
@@ -12145,7 +12145,7 @@ msgstr "Only kicks in for files above the Cutoff size. Default is 4. Set to 0 to
 msgid "Only needed for AList and OpenList, which refuse /d/ links without a signature by default. Connect the server and its links are signed for you."
 msgstr "Only needed for AList and OpenList, which refuse /d/ links without a signature by default. Connect the server and its links are signed for you."
 
-#: src/components/config/desktop/preference-lists.tsx:223
+#: src/components/config/desktop/preference-lists.tsx:244
 msgid "Only needed if you record with it"
 msgstr "Only needed if you record with it"
 
@@ -12166,7 +12166,7 @@ msgstr "Only streams in at least one of these categories are recorded. Enter the
 msgid "Only supported for MP4/MOV/M4V"
 msgstr "Only supported for MP4/MOV/M4V"
 
-#: src/components/config/desktop/preference-lists.tsx:66
+#: src/components/config/desktop/preference-lists.tsx:68
 msgid "Only while something records"
 msgstr "Only while something records"
 
@@ -12262,11 +12262,11 @@ msgstr "Open the authorization link and sign in with the Aliyun Drive app or web
 msgid "Open the Bigo settings"
 msgstr "Open the Bigo settings"
 
-#: src/components/config/desktop/preference-lists.tsx:160
+#: src/components/config/desktop/preference-lists.tsx:181
 msgid "Open the data folder"
 msgstr "Open the data folder"
 
-#: src/components/config/desktop/preference-lists.tsx:168
+#: src/components/config/desktop/preference-lists.tsx:189
 msgid "Open the logs folder"
 msgstr "Open the logs folder"
 
@@ -12309,7 +12309,7 @@ msgstr "Optional HUD summary table and live density chart rendered into the subt
 msgid "Optional."
 msgstr "Optional."
 
-#: src/components/downloads/quick-download-bar.tsx:466
+#: src/components/downloads/quick-download-bar.tsx:477
 #: src/components/pipeline/presets/processors/compression-config-form.tsx:67
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:107
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:104
@@ -12414,7 +12414,7 @@ msgstr "Output Detection"
 msgid "Output Folder"
 msgstr "Output Folder"
 
-#: src/components/downloads/quick-download-bar.tsx:761
+#: src/components/downloads/quick-download-bar.tsx:772
 msgid "Output Folder (Optional)"
 msgstr "Output Folder (Optional)"
 
@@ -12423,7 +12423,7 @@ msgid "Output folder unavailable"
 msgstr "Output folder unavailable"
 
 #: src/components/config/shared/output-settings-card.tsx:115
-#: src/components/downloads/quick-download-bar.tsx:727
+#: src/components/downloads/quick-download-bar.tsx:738
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:74
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:397
 msgid "Output Format"
@@ -12757,7 +12757,7 @@ msgstr "Paste a license token below to activate licensed server features."
 msgid "Paste a streamer’s link"
 msgstr "Paste a streamer’s link"
 
-#: src/components/downloads/quick-download-bar.tsx:399
+#: src/components/downloads/quick-download-bar.tsx:410
 msgid "Paste an FLV or HLS (M3U8) stream URL and press Enter..."
 msgstr "Paste an FLV or HLS (M3U8) stream URL and press Enter..."
 
@@ -13057,7 +13057,7 @@ msgstr "Playlist Gone"
 msgid "Playlist refresh"
 msgstr "Playlist refresh"
 
-#: src/components/downloads/quick-download-bar.tsx:374
+#: src/components/downloads/quick-download-bar.tsx:385
 #: src/components/downloads/retry-download-dialog.tsx:156
 msgid "Please enter a stream URL"
 msgstr "Please enter a stream URL"
@@ -13066,7 +13066,7 @@ msgstr "Please enter a stream URL"
 msgid "Please enter a valid URL"
 msgstr "Please enter a valid URL"
 
-#: src/components/downloads/quick-download-bar.tsx:363
+#: src/components/downloads/quick-download-bar.tsx:374
 msgid "Please enter at least one stream URL"
 msgstr "Please enter at least one stream URL"
 
@@ -13216,7 +13216,7 @@ msgstr "Post-processing when a part's chat is ready is not available here."
 msgid "Post-processing when the stream ends is not available here."
 msgstr "Post-processing when the stream ends is not available here."
 
-#: src/components/downloads/quick-download-bar.tsx:821
+#: src/components/downloads/quick-download-bar.tsx:832
 msgid "Post-processing Workflow (Optional)"
 msgstr "Post-processing Workflow (Optional)"
 
@@ -13281,7 +13281,7 @@ msgstr "Preferred Video Codec"
 msgid "Premium"
 msgstr "Premium"
 
-#: src/lib/save-file.ts:179
+#: src/lib/save-file.ts:180
 msgid "Preparing download..."
 msgstr "Preparing download..."
 
@@ -13447,7 +13447,7 @@ msgstr "Priority low-high"
 msgid "Private Network Access"
 msgstr "Private Network Access"
 
-#: src/components/downloads/quick-download-bar.tsx:451
+#: src/components/downloads/quick-download-bar.tsx:462
 msgid "Probe"
 msgstr "Probe"
 
@@ -13562,7 +13562,7 @@ msgstr "Proxies"
 #: src/components/config/shared/proxy-route-picker.tsx:447
 #: src/components/credentials/account-usage.tsx:442
 #: src/components/credentials/profile-editor-dialog.tsx:379
-#: src/components/downloads/quick-download-bar.tsx:665
+#: src/components/downloads/quick-download-bar.tsx:676
 #: src/components/downloads/retry-download-dialog.tsx:274
 #: src/components/notifications/channel-form.tsx:490
 #: src/components/pipeline/presets/processors/processor-form-layout.tsx:879
@@ -13787,7 +13787,7 @@ msgstr "Read-only recovery"
 msgid "Read-only recovery window"
 msgstr "Read-only recovery window"
 
-#: src/components/config/desktop/preference-lists.tsx:241
+#: src/components/config/desktop/preference-lists.tsx:262
 #: src/components/config/engines/engines-panel.tsx:106
 #: src/hooks/use-web-push-subscription.ts:163
 msgid "Ready"
@@ -15201,6 +15201,14 @@ msgstr "Save chat messages along with the video."
 msgid "Save file"
 msgstr "Save file"
 
+#: src/components/config/desktop/preference-lists.tsx:107
+msgid "Save memory in the menu bar"
+msgstr "Save memory in the menu bar"
+
+#: src/components/config/desktop/preference-lists.tsx:109
+msgid "Save memory in the tray"
+msgstr "Save memory in the tray"
+
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:155
 msgid "Save preset"
 msgstr "Save preset"
@@ -15306,7 +15314,7 @@ msgid "Saved right away, separately from the rest of this page."
 msgstr "Saved right away, separately from the rest of this page."
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:136
-#: src/lib/save-file.ts:184
+#: src/lib/save-file.ts:185
 msgid "Saved to {path}"
 msgstr "Saved to {path}"
 
@@ -15869,7 +15877,7 @@ msgstr "Set the upload step to stream start time too, so the link matches the up
 msgid "Set to 0 to disable automatic output cleanup. Cleanup runs every 30 minutes and only includes ended recordings with no active or recently updated processing jobs."
 msgstr "Set to 0 to disable automatic output cleanup. Cleanup runs every 30 minutes and only includes ended recordings with no active or recently updated processing jobs."
 
-#: src/components/config/desktop/preference-lists.tsx:246
+#: src/components/config/desktop/preference-lists.tsx:267
 msgid "Set up"
 msgstr "Set up"
 
@@ -16447,11 +16455,11 @@ msgstr "Start a new file when the codec, resolution or initialization data chang
 msgid "Start a new recording file when the live stream title changes."
 msgstr "Start a new recording file when the live stream title changes."
 
-#: src/components/downloads/quick-download-bar.tsx:640
+#: src/components/downloads/quick-download-bar.tsx:651
 msgid "Start Batch"
 msgstr "Start Batch"
 
-#: src/components/downloads/quick-download-bar.tsx:492
+#: src/components/downloads/quick-download-bar.tsx:503
 msgid "Start Download"
 msgstr "Start Download"
 
@@ -16511,13 +16519,13 @@ msgid "STARTED"
 msgstr "STARTED"
 
 #. placeholder {0}: res.succeeded
-#: src/components/downloads/quick-download-bar.tsx:339
+#: src/components/downloads/quick-download-bar.tsx:350
 msgid "Started {0} download(s)"
 msgstr "Started {0} download(s)"
 
 #. placeholder {0}: res.succeeded
 #. placeholder {1}: res.failed
-#: src/components/downloads/quick-download-bar.tsx:334
+#: src/components/downloads/quick-download-bar.tsx:345
 msgid "Started {0} download(s), {1} failed"
 msgstr "Started {0} download(s), {1} failed"
 
@@ -16578,7 +16586,7 @@ msgctxt "unsaved-changes"
 msgid "Stay"
 msgstr "Stay"
 
-#: src/components/config/desktop/preference-lists.tsx:54
+#: src/components/config/desktop/preference-lists.tsx:56
 msgid "Stay awake while recording"
 msgstr "Stay awake while recording"
 
@@ -16704,7 +16712,7 @@ msgstr "Stream Details"
 msgid "Stream ended"
 msgstr "Stream ended"
 
-#: src/components/downloads/quick-download-bar.tsx:413
+#: src/components/downloads/quick-download-bar.tsx:424
 #: src/components/downloads/retry-download-dialog.tsx:226
 #: src/components/player/url-input-form.tsx:241
 msgid "Stream Format"
@@ -16764,13 +16772,13 @@ msgstr "Stream topic ID"
 msgid "Stream URL"
 msgstr "Stream URL"
 
-#: src/components/downloads/quick-download-bar.tsx:396
+#: src/components/downloads/quick-download-bar.tsx:407
 #: src/components/downloads/retry-download-dialog.tsx:212
 msgctxt "direct-download"
 msgid "Stream URL"
 msgstr "Stream URL"
 
-#: src/components/downloads/quick-download-bar.tsx:598
+#: src/components/downloads/quick-download-bar.tsx:609
 msgid "Stream URLs (one per line, up to 50)"
 msgstr "Stream URLs (one per line, up to 50)"
 
@@ -17182,7 +17190,7 @@ msgstr "TB"
 msgid "Technical details"
 msgstr "Technical details"
 
-#: src/components/config/desktop/preference-lists.tsx:104
+#: src/components/config/desktop/preference-lists.tsx:125
 msgid "Tells you, but installs nothing by itself"
 msgstr "Tells you, but installs nothing by itself"
 
@@ -17372,7 +17380,7 @@ msgid "The download tools recordings can use. Each one is checked on the server 
 msgstr "The download tools recordings can use. Each one is checked on the server to confirm it is installed."
 
 #: src/components/pipeline/jobs/job-log-viewer.tsx:100
-#: src/lib/save-file.ts:188
+#: src/lib/save-file.ts:189
 msgid "The file could not be saved"
 msgstr "The file could not be saved"
 
@@ -17460,7 +17468,7 @@ msgstr "The proxy rejected the login"
 msgid "The recorder could not start."
 msgstr "The recorder could not start."
 
-#: src/desktop/desktop-app.tsx:57
+#: src/desktop/desktop-app.tsx:58
 msgid "The recorder ended unexpectedly and is starting again."
 msgstr "The recorder ended unexpectedly and is starting again."
 
@@ -17480,7 +17488,7 @@ msgstr "The room is live, but no playable stream is accessible (such as a member
 msgid "The saved login will be removed."
 msgstr "The saved login will be removed."
 
-#: src/components/config/desktop/preference-lists.tsx:55
+#: src/components/config/desktop/preference-lists.tsx:57
 msgid "The screen can still turn off"
 msgstr "The screen can still turn off"
 
@@ -18557,7 +18565,7 @@ msgstr "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 msgid "Unable to communicate with the desktop shell."
 msgstr "Unable to communicate with the desktop shell."
 
-#: src/components/config/desktop/preference-lists.tsx:192
+#: src/components/config/desktop/preference-lists.tsx:213
 msgid "Unable to inspect local tool binaries."
 msgstr "Unable to inspect local tool binaries."
 
@@ -18632,6 +18640,10 @@ msgstr "Unlimited"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1098
 msgid "Unlimited (0)"
 msgstr "Unlimited (0)"
+
+#: src/components/config/desktop/preference-lists.tsx:113
+msgid "Unloads the hidden window after 5 minutes; recording goes on"
+msgstr "Unloads the hidden window after 5 minutes; recording goes on"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:807
 msgid "Unlock cloud backups"
@@ -19102,7 +19114,7 @@ msgstr "Users"
 msgid "Uses extra disk space and I/O. Temporary chunks are kept if file finalization fails."
 msgstr "Uses extra disk space and I/O. Temporary chunks are kept if file finalization fails."
 
-#: src/components/downloads/quick-download-bar.tsx:764
+#: src/components/downloads/quick-download-bar.tsx:775
 msgid "Uses Global Output Folder"
 msgstr "Uses Global Output Folder"
 
@@ -19390,7 +19402,7 @@ msgid "Viewers"
 msgstr "Viewers"
 
 #: src/components/downloads/download-card.tsx:147
-#: src/components/downloads/quick-download-bar.tsx:515
+#: src/components/downloads/quick-download-bar.tsx:526
 msgid "VOD"
 msgstr "VOD"
 

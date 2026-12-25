@@ -6,7 +6,7 @@ import type { DesktopEvent } from '@bridge';
 
 import { logProblem } from './log';
 import { showContextMenus } from './menus';
-import { iconPath, pageUrl } from './paths';
+import { iconPath, pageUrl, routeOf } from './paths';
 import { confineToPage } from './security';
 import { text } from './texts';
 
@@ -25,16 +25,29 @@ export interface WindowOptions {
   /** What the close button does: hide the window, or quit the app. */
   onClose: () => void;
   onMinimize: () => void;
+  /** `away` changed. */
+  onAway: () => void;
   /** The page cannot be shown. `reload` tries again. */
   onBroken: () => void;
 }
 
-/** The app's only window. It is created when it is first opened. */
+/**
+ * The app's only window. It is created when it is first opened, and again when
+ * it is opened after `release`.
+ */
 export class MainWindow {
   readonly #options: WindowOptions;
   #window: BrowserWindow | null = null;
   /** Shown once the page has something to show. */
   #opening = false;
+  /** Put away with `hide`, as opposed to minimized or hidden by the system. */
+  #away = false;
+  /** Where a released page was. Only kept in memory. */
+  #route = '';
+  /** The size the window has, or has again once it is no longer minimized. */
+  #maximized = false;
+  /** Electron saved a released window without that size. */
+  #maximizeNext = false;
   #pageReady = false;
   /** The page is being replaced on purpose, so its unsaved edits go. */
   #replacing = false;
@@ -50,6 +63,11 @@ export class MainWindow {
     return this.#window?.isVisible() ?? false;
   }
 
+  /** Whether there is a window that waits to be opened again. */
+  get away(): boolean {
+    return this.#away && this.#window !== null;
+  }
+
   /** Whether the page has drawn its first content. */
   get ready(): boolean {
     return this.#pageReady;
@@ -62,6 +80,7 @@ export class MainWindow {
 
   /** Brings the window to the user. */
   open(): void {
+    this.#setAway(false);
     this.#window ??= this.#create();
     if (this.#broken) this.reload();
     if (this.#pageReady || this.visible) {
@@ -88,10 +107,14 @@ export class MainWindow {
   hide(): void {
     clearTimeout(this.#showTimer);
     this.#opening = false;
+    this.#setAway(true);
     const window = this.#window;
     if (process.platform === 'darwin' && window?.isFullScreen()) {
       // Hidden in full screen, a window leaves its empty space behind.
-      window.once('leave-full-screen', () => window.hide());
+      window.once('leave-full-screen', () => {
+        // It may have been opened again in the meantime.
+        if (this.#away) window.hide();
+      });
       window.setFullScreen(false);
       return;
     }
@@ -111,6 +134,7 @@ export class MainWindow {
 
   /** Loads the page from the start, for example for another backend. */
   reload(): void {
+    this.forgetRoute();
     if (!this.#window) return;
     this.#replacing = true;
     this.#broken = false;
@@ -118,8 +142,35 @@ export class MainWindow {
     this.#load(this.#window);
   }
 
+  /**
+   * Ends the page and its process. The next `open` starts a new one where this
+   * one was. It asks nothing, so unsaved edits have to be ruled out before.
+   */
+  release(): void {
+    const window = this.#window;
+    if (!window) return;
+    this.#route = routeOf(window.webContents.getURL());
+    this.#maximizeNext = window.isMinimized() && this.#maximized;
+    this.#window = null;
+    this.#pageReady = false;
+    this.#crashes = [];
+    this.#setAway(false);
+    window.destroy();
+  }
+
+  /** Has the next page start from the beginning. */
+  forgetRoute(): void {
+    this.#route = '';
+  }
+
   send(event: DesktopEvent, payload?: unknown): void {
     this.#window?.webContents.send('desktop:event', event, payload);
+  }
+
+  #setAway(away: boolean): void {
+    if (this.#away === away) return;
+    this.#away = away;
+    this.#options.onAway();
   }
 
   #create(): BrowserWindow {
@@ -150,6 +201,13 @@ export class MainWindow {
       this.#options.onClose();
     });
     window.on('minimize', () => this.#options.onMinimize());
+    window.on('show', () => {
+      this.#maximized = window.isMaximized();
+      this.#setAway(false);
+    });
+    window.on('maximize', () => (this.#maximized = true));
+    // Minimizing a maximized window does not emit it.
+    window.on('unmaximize', () => (this.#maximized = false));
 
     const contents = window.webContents;
     confineToPage(contents, this.#options.backendUrl);
@@ -174,7 +232,7 @@ export class MainWindow {
       if (choice === 0) event.preventDefault();
     });
     contents.on('render-process-gone', (_event, { reason }) => {
-      if (reason === 'clean-exit') return;
+      if (reason === 'clean-exit' || window !== this.#window) return;
       logProblem('The page ended by itself:', reason);
       const now = Date.now();
       this.#crashes = this.#crashes.filter((at) => now - at < CRASH_WINDOW_MS);
@@ -183,15 +241,16 @@ export class MainWindow {
       else this.#gaveUp();
     });
 
-    this.#load(window);
+    this.#load(window, this.#route);
+    this.forgetRoute();
     return window;
   }
 
-  #load(window: BrowserWindow): void {
+  #load(window: BrowserWindow, route = ''): void {
     this.#pageReady = false;
-    window.loadURL(pageUrl()).catch((error: NodeJS.ErrnoException) => {
-      // Loading it again ends an earlier try.
-      if (error.code === 'ERR_ABORTED') return;
+    window.loadURL(pageUrl() + route).catch((error: NodeJS.ErrnoException) => {
+      // Loading it again ends an earlier try, and so does releasing it.
+      if (error.code === 'ERR_ABORTED' || window !== this.#window) return;
       logProblem('Could not load the page:', error);
       this.#gaveUp();
     });
@@ -210,6 +269,8 @@ export class MainWindow {
     if (!window) return;
     if (window.isMinimized()) window.restore();
     window.show();
+    if (this.#maximizeNext) window.maximize();
+    this.#maximizeNext = false;
     window.focus();
   }
 }

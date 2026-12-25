@@ -52,6 +52,7 @@ import {
 } from '@/lib/direct-download-headers';
 import { formatBytes } from '@/lib/format';
 import { errorMessage } from '@/lib/api-error';
+import { usePageHold } from '@/lib/page-hold';
 import { cn } from '@/lib/utils';
 import {
   createDirectDownload,
@@ -164,6 +165,16 @@ export function QuickDownloadBar({
     maxSegmentSizeMb,
     pipelinePresetId,
   ]);
+
+  // The fields of a closed section are not in the page, but keep their values.
+  usePageHold(
+    url !== '' ||
+      batchUrls !== '' ||
+      batchFailures.length > 0 ||
+      format !== 'auto' ||
+      headerRows.length > 0 ||
+      activeOptionCount > 0,
+  );
 
   const resetForm = () => {
     setUrl('');

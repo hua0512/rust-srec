@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { BatchResponse } from '@/api/schemas';
+import { usePageHold } from '@/lib/page-hold';
 
 interface UseBatchSelectionOptions {
   /**
@@ -31,6 +32,7 @@ export function useBatchSelection({
 }: UseBatchSelectionOptions) {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  usePageHold(selectedIds.size > 0);
 
   useEffect(() => {
     setSelectedIds(new Set());

@@ -12,7 +12,7 @@ import {
   type ElectronApplication,
   type Page,
 } from 'playwright-core';
-import { onTestFinished } from 'vitest';
+import { expect, onTestFinished } from 'vitest';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -222,4 +222,41 @@ export function questionsAsked(
   return electron.evaluate(
     () => (globalThis as unknown as { questions: string[] }).questions,
   );
+}
+
+/** What the app handed to the desktop, which tests cannot click there. */
+export interface Handed {
+  menu?: Electron.Menu;
+  notification?: Electron.Notification;
+}
+
+export async function keepWhatIsHanded(electron: ElectronApplication) {
+  await electron.evaluate(({ Menu, Notification }) => {
+    const build = Menu.buildFromTemplate.bind(Menu);
+    Menu.buildFromTemplate = (template) => {
+      const menu = build(template);
+      Object.assign(globalThis, { menu });
+      return menu;
+    };
+    Notification.prototype.show = function show(this: Electron.Notification) {
+      Object.assign(globalThis, { notification: this });
+    };
+  });
+}
+
+/** Waits for a notification and clicks it. */
+export async function clickNotification(
+  electron: ElectronApplication,
+  title: string,
+) {
+  await expect
+    .poll(
+      () =>
+        electron.evaluate((_electron, wanted) => {
+          const { notification } = globalThis as unknown as Handed;
+          return notification?.title === wanted && notification.emit('click');
+        }, title),
+      SOON,
+    )
+    .toBe(true);
 }

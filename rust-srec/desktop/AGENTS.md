@@ -8,7 +8,7 @@ Applies to the Electron app: its window, menus, tray icon, notifications and pac
 - **Bridge**: `../frontend/src/desktop/bridge-types.ts` is the contract with the page. Commands are served in `src/main/commands.ts`, which accepts them only from the app's own page.
 - **Page**: sandboxed, without Node, on `app://rust-srec`. Its storage and its place in the API's default CORS list belong to that origin. Links leave it only through `src/main/security.ts`, and only as `http(s)` addresses.
 - **Ending**: always go through `quit()` in `src/main/main.ts`, which waits for the host to finish its recordings. Never end the host's process instead.
-- **Window**: it may not exist, for example after a start in the tray. Only `MainWindow` touches the `BrowserWindow`.
+- **Window**: it may not exist, for example after a start in the tray or once `Hibernation` has released it. State that has to outlive it belongs to the shell or the host. Only `MainWindow` touches the `BrowserWindow`.
 - **Environment of the host**: an AppImage's own variables are removed, because the user's FFmpeg and Streamlink would load its libraries.
 
 ## NAMES THAT UPGRADES DEPEND ON

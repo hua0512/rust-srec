@@ -139,6 +139,8 @@ export type ShellCommand =
   | 'quit_desktop'
   /** `{ keep: boolean | null }`, the answer to `close-requested`. */
   | 'answer_close_request'
+  /** `{ id: number, idle: boolean }`, the answer to `release-requested`. */
+  | 'answer_release_request'
   | 'switch_to_local_backend'
   | 'test_desktop_notifications'
   /** Returns the waiting `OpenTarget`, if any, and forgets it. */
@@ -167,12 +169,19 @@ export type DesktopEvent =
   /** An `OpenTarget` is waiting. */
   | 'open-target'
   /** `CloseRequest`: ask what the close button does from now on. */
-  | 'close-requested';
+  | 'close-requested'
+  /** `ReleaseRequest`: whether the hidden page can be ended to free memory. */
+  | 'release-requested';
 
 export interface CloseRequest {
   activeRecordings: number;
   /** Without a tray, an app that is kept open minimizes its window. */
   tray: boolean;
+}
+
+export interface ReleaseRequest {
+  /** Names the question in its answer. */
+  id: number;
 }
 
 /** `window.rustSrecDesktop` */

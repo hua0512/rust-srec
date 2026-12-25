@@ -1,3 +1,4 @@
+import { holdPageWhile } from '@/lib/page-hold';
 import { isDesktopBuild } from '@/utils/desktop';
 
 import type {
@@ -40,7 +41,7 @@ export async function invokeDesktop(
 ): Promise<unknown> {
   const bridge = desktopBridge();
   if (!bridge) throw new Error('Only available in the desktop app.');
-  return await bridge.invoke(command, args);
+  return await holdPageWhile(bridge.invoke(command, args));
 }
 
 /** Subscribes to the desktop shell. Does nothing outside the desktop app. */
