@@ -81,7 +81,7 @@ export function StreamerHeader({
                 <DanmuOutageBadge downSince={streamer.danmu_down_since} />
               )}
               <span className="flex items-center gap-1">
-                <PlatformBadge url={streamer.url} className="h-6" />
+                <PlatformBadge streamer={streamer} className="h-6" />
                 <ChannelLink url={streamer.url} />
               </span>
             </div>

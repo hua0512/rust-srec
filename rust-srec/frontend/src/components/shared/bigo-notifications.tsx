@@ -15,8 +15,8 @@ import type {
 } from '@/api/schemas/platform-configs';
 import { Callout } from '@/components/shared/callout';
 import { Button } from '@/components/ui/button';
+import { usePlatformDetection } from '@/hooks/use-platform-detection';
 import { cn } from '@/lib/utils';
-import { getPlatformFromUrl } from '@/lib/platform';
 import { reconnectBigoNotifications } from '@/server/functions';
 
 const RESTART_COOLDOWN_MS = 5_000;
@@ -214,7 +214,8 @@ export function BigoPollingNotice({
   url: string | undefined;
   streamerId?: string;
 }) {
-  const isBigo = !!url && getPlatformFromUrl(url) === 'bigo';
+  const { platform } = usePlatformDetection(url);
+  const isBigo = platform === 'Bigo';
   const { data: status } = useQuery({
     ...bigoNotificationStatusQueryOptions,
     enabled: isBigo,

@@ -7,6 +7,7 @@ import {
   reconnectBigoNotifications,
 } from '@/server/functions';
 import { bigoNotificationStatusQueryOptions } from '@/api/platform-configs';
+import { platformDetectionQueryOptions } from '@/hooks/use-platform-detection';
 import { newQueryClient, renderWithProviders } from '@/test/render';
 import {
   BigoNotificationsAlert,
@@ -24,6 +25,16 @@ vi.mock('@/server/functions', async (importOriginal) => ({
 }));
 
 const BIGO_URL = 'https://www.bigo.tv/100000001';
+
+/** A client that already knows which platform the backend detects for `url`. */
+function clientDetecting(url: string, platform: string) {
+  const client = newQueryClient();
+  client.setQueryData(platformDetectionQueryOptions(url).queryKey, {
+    platform,
+    valid_platform_configs: [],
+  });
+  return client;
+}
 
 const REASONS = {
   connected: null,
@@ -51,7 +62,7 @@ function listener(
 }
 
 function renderNotice(status: BigoNotificationStatus, streamerId?: string) {
-  const client = newQueryClient();
+  const client = clientDetecting(BIGO_URL, 'Bigo');
   client.setQueryData(bigoNotificationStatusQueryOptions.queryKey, status);
   return renderWithProviders(
     <BigoPollingNotice url={BIGO_URL} streamerId={streamerId} />,
@@ -66,7 +77,9 @@ describe('BigoPollingNotice', () => {
 
   it('warns about a Bigo URL while notifications are not connected', async () => {
     vi.mocked(getBigoNotificationStatus).mockResolvedValue(listener('error'));
-    renderWithProviders(<BigoPollingNotice url={BIGO_URL} />);
+    renderWithProviders(<BigoPollingNotice url={BIGO_URL} />, {
+      client: clientDetecting(BIGO_URL, 'Bigo'),
+    });
 
     expect(await screen.findByText(warning)).toBeInTheDocument();
     expect(
@@ -97,9 +110,10 @@ describe('BigoPollingNotice', () => {
   });
 
   it('ignores other platforms without asking for the status', () => {
-    const { container } = renderWithProviders(
-      <BigoPollingNotice url="https://www.twitch.tv/someone" />,
-    );
+    const url = 'https://www.twitch.tv/someone';
+    const { container } = renderWithProviders(<BigoPollingNotice url={url} />, {
+      client: clientDetecting(url, 'Twitch'),
+    });
 
     expect(container).toBeEmptyDOMElement();
     expect(getBigoNotificationStatus).not.toHaveBeenCalled();

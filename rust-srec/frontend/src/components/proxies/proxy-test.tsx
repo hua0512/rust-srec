@@ -1,10 +1,11 @@
 import { useId, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import type { MessageDescriptor } from '@lingui/core';
 import { CheckCircle2, Gauge, Loader2, XCircle } from 'lucide-react';
+import { platformConfigsQueryOptions } from '@/api/platform-configs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,11 +20,10 @@ import {
 import { formatPlatformName } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { testProxy } from '@/server/functions/proxies';
-import {
-  PROBE_PLATFORMS,
-  type ProbeErrorKind,
-  type ProbeOutcome,
-  type TestProxy,
+import type {
+  ProbeErrorKind,
+  ProbeOutcome,
+  TestProxy,
 } from '@/api/schemas/proxies';
 
 /** What a check connects through; the target is chosen in the panel. */
@@ -90,6 +90,7 @@ export function ProxyTestPanel({
   const targetId = useId();
   const [target, setTarget] = useState<string>('bilibili');
   const [customUrl, setCustomUrl] = useState('');
+  const { data: platforms = [] } = useQuery(platformConfigsQueryOptions);
   const run = useMutation({
     mutationFn: (request: TestProxy) => testProxy({ data: request }),
   });
@@ -121,14 +122,23 @@ export function ProxyTestPanel({
             className="h-9 w-44 rounded-lg border-border/50 bg-background/50"
             autoFocus={autoFocus}
           >
-            <SelectValue />
+            <SelectValue>
+              {custom ? (
+                <Trans>Another address…</Trans>
+              ) : (
+                formatPlatformName(target)
+              )}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent className="rounded-xl">
-            {PROBE_PLATFORMS.map((platform) => (
-              <SelectItem key={platform} value={platform}>
-                {formatPlatformName(platform)}
-              </SelectItem>
-            ))}
+            {/* Streamlink stands for any other site, so it has no home page. */}
+            {platforms
+              .filter(({ name }) => name !== 'streamlink')
+              .map(({ name }) => (
+                <SelectItem key={name} value={name}>
+                  {formatPlatformName(name)}
+                </SelectItem>
+              ))}
             <SelectSeparator />
             <SelectItem value={CUSTOM}>
               <Trans>Another address…</Trans>

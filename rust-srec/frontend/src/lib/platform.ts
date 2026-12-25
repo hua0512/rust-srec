@@ -1,35 +1,21 @@
-/** The platform a streamer or media URL belongs to, or `other`. */
-export function getPlatformFromUrl(url: string) {
-  const lower = url.toLowerCase();
-  if (lower.includes('twitch.tv')) return 'twitch';
-  if (lower.includes('youtube.com') || lower.includes('youtu.be'))
-    return 'youtube';
-  if (lower.includes('douyin')) return 'douyin';
-  if (lower.includes('huya')) return 'huya';
-  if (lower.includes('douyu')) return 'douyu';
-  if (lower.includes('bilibili') || lower.includes('hdslb.com'))
-    return 'bilibili';
-  if (lower.includes('acfun')) return 'acfun';
-  if (lower.includes('tiktok.com')) return 'tiktok';
-  if (lower.includes('pandalive.co.kr')) return 'pandatv';
-  if (lower.includes('picarto.tv')) return 'picarto';
-  if (
-    lower.includes('xhslink.com') ||
-    lower.includes('xhslink.cn') ||
-    lower.includes('xiaohongshu.com') ||
-    lower.includes('rednote.com')
-  )
-    return 'redbook';
-  if (lower.includes('twitcasting.tv')) return 'twitcasting';
-  if (lower.includes('weibo.com') || lower.includes('weibo.cn')) return 'weibo';
-  if (
-    lower.includes('sooplive.co.kr') ||
-    lower.includes('sooplive.com') ||
-    lower.includes('afreecatv.com')
-  )
-    return 'soop';
-  if (lower.includes('bigo.tv')) return 'bigo';
-  return 'other';
+import type { Streamer } from '@/api/schemas/streamer';
+
+const YOUTUBE_URL =
+  /^https?:\/\/(?:[\w-]+\.)*(?:youtube\.com|youtu\.be)(?:[/?#]|$)/i;
+
+/**
+ * The lowercase name of the platform a saved streamer is on, or `other`.
+ *
+ * The backend resolves it from the URL. It files every site without a built-in
+ * extractor under Streamlink, so YouTube is told apart here.
+ */
+export function streamerPlatform({
+  url,
+  platform_config_id,
+}: Pick<Streamer, 'url' | 'platform_config_id'>): string {
+  const name = platform_config_id.replace(/^platform-/, '');
+  if (name !== 'streamlink') return name;
+  return YOUTUBE_URL.test(url) ? 'youtube' : 'other';
 }
 
 /**

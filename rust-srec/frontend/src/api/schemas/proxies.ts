@@ -174,21 +174,3 @@ export const ProbeOutcomeSchema = z.object({
   error: ProbeErrorKindSchema.nullable().optional(),
 });
 export type ProbeOutcome = z.infer<typeof ProbeOutcomeSchema>;
-
-/** Platforms the Test check knows a home page for. */
-export const PROBE_PLATFORMS = [
-  'bilibili',
-  'douyin',
-  'douyu',
-  'huya',
-  'twitch',
-  'tiktok',
-  'soop',
-  'twitcasting',
-  'acfun',
-  'bigo',
-  'pandatv',
-  'picarto',
-  'redbook',
-  'weibo',
-] as const;

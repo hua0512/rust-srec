@@ -62,8 +62,18 @@ describe('Bigo monitoring method', () => {
 
   it('is absent for other platforms and disabled streamers', () => {
     for (const streamer of [
-      { id: 'other', url: 'https://live.bilibili.com/1', enabled: true },
-      { id: 'bigo-1', url: BIGO_URL, enabled: false },
+      {
+        id: 'other',
+        url: 'https://live.bilibili.com/1',
+        platform_config_id: 'platform-bilibili',
+        enabled: true,
+      },
+      {
+        id: 'bigo-1',
+        url: BIGO_URL,
+        platform_config_id: 'platform-bigo',
+        enabled: false,
+      },
     ]) {
       const { container } = renderWithProviders(
         <MonitoringMethodBadge streamer={streamer} />,

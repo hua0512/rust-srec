@@ -17,7 +17,7 @@ import { getStreamer } from '@/server/functions';
 import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import { danmuStatisticsFormValue } from '@/components/config/shared/danmu-statistics-value';
 import { platformOptionsFormValue } from '@/components/config/platforms/platform-options-value';
-import { getPlatformFromUrl } from '@/lib/platform';
+import { streamerPlatform } from '@/lib/platform';
 import { useFormRecordSync } from '@/hooks/use-form-record-sync';
 import { streamerNameQueryOptions } from '@/hooks/use-streamer-name-autofill';
 
@@ -47,7 +47,7 @@ export function toStreamerFormValues(streamer?: Streamer): StreamerFormValues {
       ...config,
       danmu_statistics: danmuStatisticsFormValue(config.danmu_statistics),
       platform_extras: platformOptionsFormValue(
-        streamer?.url ? getPlatformFromUrl(streamer.url) : undefined,
+        streamer ? streamerPlatform(streamer) : undefined,
         config.platform_extras,
       ),
       // The response leaves out a route that inherits; seeding it keeps the

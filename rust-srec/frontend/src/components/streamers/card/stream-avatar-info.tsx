@@ -42,7 +42,7 @@ export const StreamAvatarInfo = ({
         </CardTitle>
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1.5">
-          <PlatformBadge url={streamer.url} />
+          <PlatformBadge streamer={streamer} />
 
           {/* Consecutive errors */}
           {streamer.consecutive_error_count > 0 && showErrorCount && (

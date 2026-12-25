@@ -22,6 +22,10 @@ vi.mock('@tanstack/react-router', async () => ({
   Link: (await import('@/test/router')).MockLink,
 }));
 vi.mock('@/server/functions/proxies');
+vi.mock('@/server/functions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/server/functions')>()),
+  listPlatformConfigs: vi.fn(async () => []),
+}));
 
 const office = savedProxy();
 

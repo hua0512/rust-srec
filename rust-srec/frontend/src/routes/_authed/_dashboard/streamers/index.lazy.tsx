@@ -37,7 +37,7 @@ import { StreamerCard } from '@/components/streamers/streamer-card';
 import { StreamerSectionHeading } from '@/components/streamers/streamer-section-heading';
 import { SearchInput } from '@/components/shared/search-input';
 import { BigoNotificationsAlert } from '@/components/shared/bigo-notifications';
-import { getPlatformFromUrl } from '@/lib/platform';
+import { streamerPlatform } from '@/lib/platform';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import { useListPagination } from '@/hooks/use-list-pagination';
 import {
@@ -589,7 +589,7 @@ function StreamersPage() {
       <div className="pb-20">
         <BigoNotificationsAlert
           hasBigoStreamers={streamers.some(
-            (streamer) => getPlatformFromUrl(streamer.url) === 'bigo',
+            (streamer) => streamerPlatform(streamer) === 'bigo',
           )}
           className="mb-6"
         />

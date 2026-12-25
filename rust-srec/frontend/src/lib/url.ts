@@ -1,4 +1,3 @@
-import { getPlatformFromUrl } from '@/lib/platform';
 import { isDesktopBuild } from '@/utils/desktop';
 import { BASE_URL, getBaseUrl } from '@/utils/env';
 import { getDesktopAccessToken } from '@/utils/session';
@@ -34,15 +33,17 @@ export function streamProxyUrl(
 
 /**
  * Image hosts of these platforms refuse requests that do not name the
- * platform's site as the referer, so their images load through the proxy.
+ * platform's site as the referer, so their images load through the proxy. An
+ * image belongs to the first entry whose text appears anywhere in its URL.
  */
-const IMAGE_REFERERS: Partial<Record<string, string>> = {
-  acfun: 'https://live.acfun.cn/',
-  bilibili: 'https://live.bilibili.com/',
-  douyin: 'https://live.douyin.com/',
-  douyu: 'https://www.douyu.com/',
-  huya: 'https://www.huya.com/',
-};
+const IMAGE_REFERERS: readonly (readonly [text: string, referer: string])[] = [
+  ['douyin', 'https://live.douyin.com/'],
+  ['huya', 'https://www.huya.com/'],
+  ['douyu', 'https://www.douyu.com/'],
+  ['bilibili', 'https://live.bilibili.com/'],
+  ['hdslb.com', 'https://live.bilibili.com/'],
+  ['acfun', 'https://live.acfun.cn/'],
+];
 
 /**
  * An image URL the browser can load: proxied with the referer its platform
@@ -51,7 +52,8 @@ const IMAGE_REFERERS: Partial<Record<string, string>> = {
  */
 export function getProxiedUrl(url: string | null | undefined) {
   if (!url) return undefined;
-  const referer = IMAGE_REFERERS[getPlatformFromUrl(url)];
+  const lower = url.toLowerCase();
+  const referer = IMAGE_REFERERS.find(([text]) => lower.includes(text))?.[1];
   if (!referer) return url;
 
   const desktopBuild = isDesktopBuild();

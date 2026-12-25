@@ -1,16 +1,17 @@
 import { getPlatformIcon } from '@/components/pipeline/constants';
-import { formatPlatformName, getPlatformFromUrl } from '@/lib/platform';
+import type { Streamer } from '@/api/schemas/streamer';
+import { formatPlatformName, streamerPlatform } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 
 /** The platform a channel is on. */
 export function PlatformBadge({
-  url,
+  streamer,
   className,
 }: {
-  url: string;
+  streamer: Pick<Streamer, 'url' | 'platform_config_id'>;
   className?: string;
 }) {
-  const platform = getPlatformFromUrl(url);
+  const platform = streamerPlatform(streamer);
   const PlatformIcon = getPlatformIcon(platform);
   return (
     <span

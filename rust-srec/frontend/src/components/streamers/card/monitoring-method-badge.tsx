@@ -11,7 +11,7 @@ import type {
 import type { Streamer } from '@/api/schemas/streamer';
 import { bigoReasonLabel } from '@/components/shared/bigo-notifications';
 import { StatusInfoTooltip } from '@/components/shared/status-info-tooltip';
-import { getPlatformFromUrl } from '@/lib/platform';
+import { streamerPlatform } from '@/lib/platform';
 import { StatusPill } from './stream-status-badge';
 
 /** How a Bigo streamer is monitored, and why when it is polled. */
@@ -63,9 +63,9 @@ export function useMonitoringMethod(
 export function MonitoringMethodBadge({
   streamer,
 }: {
-  streamer: Pick<Streamer, 'id' | 'url' | 'enabled'>;
+  streamer: Pick<Streamer, 'id' | 'url' | 'platform_config_id' | 'enabled'>;
 }) {
-  if (!streamer.enabled || getPlatformFromUrl(streamer.url) !== 'bigo') {
+  if (!streamer.enabled || streamerPlatform(streamer) !== 'bigo') {
     return null;
   }
   return <BigoMethodBadge streamerId={streamer.id} />;
