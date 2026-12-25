@@ -18,7 +18,7 @@ Prerequisites for building and testing rust-srec from a clone on Linux, Windows 
 ```bash
 npm install -g corepack && corepack enable   # pnpm then follows packageManager
 # or
-npm install -g pnpm@12.4.1                   # the current packageManager version
+npm install -g pnpm@12.30.1                  # the current packageManager version
 ```
 
 **No `protoc`.** The Rust code generated from the `.proto` schemas is committed, so no Protobuf compiler is needed. To regenerate it after a schema change, follow [CONTRIBUTING.md](https://github.com/hua0512/rust-srec/blob/main/CONTRIBUTING.md#common-commands-repo-root).

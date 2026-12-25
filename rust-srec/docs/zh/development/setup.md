@@ -18,7 +18,7 @@
 ```bash
 npm install -g corepack && corepack enable   # 之后 pnpm 版本跟随 packageManager
 # 或
-npm install -g pnpm@12.4.1                   # 当前 packageManager 中的版本
+npm install -g pnpm@12.30.1                  # 当前 packageManager 中的版本
 ```
 
 **无需 `protoc`**：由 `.proto` 定义文件生成的 Rust 代码已提交到仓库，因此不需要安装 Protobuf 编译器。修改 `.proto` 定义后如需重新生成，请按照 [CONTRIBUTING.md](https://github.com/hua0512/rust-srec/blob/main/CONTRIBUTING.md#common-commands-repo-root) 中的步骤操作。

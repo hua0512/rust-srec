@@ -9,7 +9,7 @@ WORKDIR /app
 # node:26-alpine ships no corepack, so pnpm is installed directly; keep this
 # version matching "packageManager" in package.json.
 RUN --mount=type=cache,id=npm-cache,target=/root/.npm,sharing=locked \
-    npm install -g pnpm@12.4.1
+    npm install -g pnpm@12.30.1
 
 # Copy dependency manifests only so source edits reuse the installed node_modules layer.
 COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
