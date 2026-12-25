@@ -98,7 +98,7 @@ function autostart() {
   return stdout.split('REG_SZ')[1]?.trim();
 }
 
-/** Makes the autostart entry as version 0.9.2 does. */
+/** Makes an autostart entry without quotes, as version 0.9.2 does. */
 function startWithWindows(program) {
   const entry = `${program} --minimized`;
   run('reg', 'add', RUN_KEY, '/v', 'rust-srec', '/d', entry, '/f');
@@ -192,7 +192,8 @@ console.log('# The setup replaces the MSI');
 run(setup, '/S');
 assert.deepEqual(installedFor(), ['HKCU']);
 assert.ok(!fs.existsSync(msiFolder));
-assert.equal(autostart(), `"${shell}" --minimized`);
+// The app has run since, and its settings do not say to start in the tray.
+assert.equal(autostart(), `"${shell}"`);
 assertLinks(...userLinks);
 await uninstall();
 
