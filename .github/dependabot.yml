@@ -49,6 +49,19 @@ updates:
           - "minor"
           - "patch"
 
+  # Desktop shell
+  - package-ecosystem: "npm"
+    directory: "/rust-srec/desktop"
+    schedule:
+      interval: "weekly"
+    groups:
+      desktop-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   # Docs site (npm)
   - package-ecosystem: "npm"
     directory: "/rust-srec/docs"

@@ -34,7 +34,7 @@ jobs:
           shared-key: pr-clippy
           save-if: false
       - name: Clippy check
-        run: cargo clippy --locked --workspace --exclude rust-srec-desktop --all-targets --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback -- -D warnings
 
   test:
     name: Test Suite
@@ -62,20 +62,20 @@ jobs:
           save-if: false
       - name: Run tests (backend only)
         if: matrix.os == 'ubuntu-latest'
-        run: cargo nextest run --locked --workspace --exclude rust-srec-desktop --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback
+        run: cargo nextest run --locked --workspace --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback
       # Hosted Apple Silicon macOS runners have 7 GB RAM; build integration tests
       # (`--test '*'`, which compiles the library without the unit-test harness)
       # before running the full suite to avoid memory thrashing. Intel macOS
       # runners have 14 GB RAM and stay faster in a single pass.
       - name: Build integration tests (macOS ARM64)
         if: runner.os == 'macOS' && runner.arch == 'ARM64'
-        run: cargo nextest run --no-run --locked --workspace --exclude rust-srec-desktop --test '*'
+        run: cargo nextest run --no-run --locked --workspace --test '*'
       - name: Run tests
         if: matrix.os != 'ubuntu-latest'
-        run: cargo nextest run --locked --workspace --exclude rust-srec-desktop
+        run: cargo nextest run --locked --workspace
       - name: Run doctests (backend only)
         if: matrix.os == 'ubuntu-latest'
-        run: cargo test --locked --workspace --exclude rust-srec-desktop --doc --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback
+        run: cargo test --locked --workspace --doc --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback
 
   build:
     needs: clippy

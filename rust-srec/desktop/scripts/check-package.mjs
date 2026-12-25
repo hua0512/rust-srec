@@ -1,4 +1,4 @@
-// Starts an installed or unpacked app, goes through its first start, and quits:
+// Starts an installed or unpacked app, waits until it shows its data, and quits:
 //
 //   node scripts/check-package.mjs <program> [arguments for the app]
 //
@@ -14,7 +14,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { chromium } from 'playwright-core';
 
-const LIMIT_MS = 60_000;
+// The first start of a new program is slow where a virus scanner reads it.
+const LIMIT_MS = 120_000;
 
 const [program, ...extraArgs] = process.argv.slice(2);
 if (!program) throw new Error('Which program?');
@@ -64,13 +65,21 @@ const [port] = fs.readFileSync(portFile, 'utf8').split('\n');
 const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
 const [context] = browser.contexts();
 const page = context.pages()[0] ?? (await context.waitForEvent('page'));
-await page.getByRole('heading', { name: 'Never miss a stream.' }).waitFor();
-// Signs in to the backend, which so has started and made its database.
-await page.getByRole('button', { name: 'Skip for now' }).click();
-await page.getByText('System Overview').waitFor();
+page.setDefaultTimeout(LIMIT_MS);
+const overview = page.getByText('System Overview');
+const skip = page.getByRole('button', { name: 'Skip for now' });
+await overview.or(skip).waitFor();
+if (await skip.isVisible()) await skip.click();
+// It is signed in to the backend, which so has started and made its database.
+await overview.waitFor();
 console.log('The app has started.');
 
-execFileSync(program, [...args, '--quit'], { env, stdio: 'inherit' });
+// The limit above cannot end the script while this runs.
+execFileSync(program, [...args, '--quit'], {
+  env,
+  stdio: 'inherit',
+  timeout: LIMIT_MS,
+});
 const [code] = await exited;
 clearTimeout(limit);
 if (code !== 0) throw new Error(`It ended with ${code}.`);

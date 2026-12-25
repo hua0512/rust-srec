@@ -41,7 +41,7 @@ jobs:
           # PR merge-ref caches cannot be reused by other PRs.
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Clippy check
-        run: cargo clippy --locked --workspace --exclude rust-srec-desktop --all-targets --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback -- -D warnings
       # Test targets turn on the srec crates' `test-support` feature, so the
       # check above never sees the release build. This is the release
       # workflow's Clippy step.
@@ -70,7 +70,7 @@ jobs:
       - name: Check private-item rustdoc
         env:
           RUSTDOCFLAGS: "-D warnings"
-        run: cargo doc --locked --workspace --exclude rust-srec-desktop --all-features --no-deps --document-private-items
+        run: cargo doc --locked --workspace --all-features --no-deps --document-private-items
 
   test:
     name: Test Suite
@@ -115,12 +115,12 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Run tests (backend only)
         if: matrix.os == 'ubuntu-latest'
-        run: cargo nextest run --locked --workspace --exclude rust-srec-desktop --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback
+        run: cargo nextest run --locked --workspace --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback
       # Keep the workspace and features identical to reuse the normal test build.
       # Every ignored backend test runs except the SQLite stress test and open bugs.
       - name: Run ffmpeg, rclone, and Streamlink gated tests
         if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
-        run: cargo nextest run --locked --workspace --exclude rust-srec-desktop --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback --run-ignored ignored-only -E 'package(/^(rust-srec|srec-.+)$/) and not test(/^sqlite_claim_stress::/) and not test(/known_bug_/)'
+        run: cargo nextest run --locked --workspace --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback --run-ignored ignored-only -E 'package(/^(rust-srec|srec-.+)$/) and not test(/^sqlite_claim_stress::/) and not test(/known_bug_/)'
       # Hosted Apple Silicon macOS runners have 7 GB RAM; compiling rust-srec's
       # library and unit-test harness concurrently exhausts RAM and thrashes
       # compressed memory. Build integration tests (`--test '*'`, which compiles
@@ -129,16 +129,16 @@ jobs:
       # RAM and stay faster in a single parallel pass.
       - name: Build integration tests (macOS ARM64)
         if: runner.os == 'macOS' && runner.arch == 'ARM64'
-        run: cargo nextest run --no-run --locked --workspace --exclude rust-srec-desktop --test '*' --timings
+        run: cargo nextest run --no-run --locked --workspace --test '*' --timings
       - name: Run tests (macOS)
         if: runner.os == 'macOS'
-        run: cargo nextest run --locked --workspace --exclude rust-srec-desktop --timings
+        run: cargo nextest run --locked --workspace --timings
       - name: Run tests
         if: matrix.os != 'ubuntu-latest' && runner.os != 'macOS'
-        run: cargo nextest run --locked --workspace --exclude rust-srec-desktop
+        run: cargo nextest run --locked --workspace
       - name: Run doctests (backend only)
         if: matrix.os == 'ubuntu-latest'
-        run: cargo test --locked --workspace --exclude rust-srec-desktop --doc --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback
+        run: cargo test --locked --workspace --doc --features rust-srec/tls-native-fallback,platforms-parser/tls-native-fallback,mesio-engine/tls-native-fallback,strev/tls-native-fallback,mesio/tls-native-fallback
       - name: Upload macOS build timings
         if: ${{ !cancelled() && runner.os == 'macOS' }}
         uses: actions/upload-artifact@v7
@@ -155,6 +155,7 @@ jobs:
       rust: ${{ steps.filter.outputs.rust }}
       frontend: ${{ steps.filter.outputs.frontend }}
       desktop: ${{ steps.filter.outputs.desktop }}
+      packages: ${{ steps.filter.outputs.packages }}
       systemd: ${{ steps.filter.outputs.systemd }}
     steps:
       - uses: actions/checkout@v7
@@ -175,6 +176,7 @@ jobs:
               - '.cargo/**'
               - 'rust-srec/Cargo.toml'
               - 'rust-srec/crates/**'
+              - 'rust-srec/desktop-host/**'
               - 'rust-srec/proto/**'
               - 'rust-srec/migrations/**'
               - 'rust-srec/src/**'
@@ -189,7 +191,9 @@ jobs:
               - 'rust-srec/crates/srec-notify/src/events/catalog.rs'
               - '.github/workflows/pr.yml'
             desktop:
-              - 'rust-srec/src-tauri/**'
+              - 'rust-srec/desktop/**'
+              - 'rust-srec/desktop-host/**'
+              - 'rust-srec/frontend/**'
               - 'rust-srec/Cargo.toml'
               - 'rust-srec/crates/**'
               - 'rust-srec/proto/**'
@@ -202,7 +206,16 @@ jobs:
               - '.cargo/**'
               - '.github/actions/setup-rust/**'
               - '.github/workflows/pr.yml'
-              - '.github/workflows/release-rust-srec.yml'
+            # Tests of the backend and the app cover other changes.
+            packages:
+              - 'rust-srec/desktop/**'
+              - 'rust-srec/desktop-host/**'
+              - 'rust-toolchain.toml'
+              - '.cargo/**'
+              - '.github/actions/setup-rust/**'
+              - '.github/actions/setup-linux-deps/**'
+              - '.github/workflows/build-desktop.yml'
+              - '.github/workflows/pr.yml'
             systemd:
               - 'rust-srec/rust-srec.service'
               - '.github/workflows/pr.yml'
@@ -268,26 +281,80 @@ jobs:
           pnpm run compile --strict --verbose
           git diff --exit-code -I '^#' -- src/locales
 
-  desktop-build:
-    name: Desktop Debug Build (no bundle)
+  desktop-app:
+    name: Desktop App
     needs: check-changes
     if: needs.check-changes.outputs.desktop == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust-srec/desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/setup-linux-deps
+        with:
+          packages: pkg-config libssl-dev xvfb xauth dbus
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pr-desktop-app
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.4.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: pnpm
+          cache-dependency-path: |
+            rust-srec/desktop/pnpm-lock.yaml
+            rust-srec/frontend/pnpm-lock.yaml
+      # The shell compiles the bridge types of the frontend.
+      - name: Install dependencies
+        run: |
+          pnpm -C ../frontend install --frozen-lockfile
+          pnpm install --frozen-lockfile
+      - name: Check formatting
+        run: pnpm fmt:check
+      - name: Run lint
+        run: pnpm lint
+      - name: Check types
+        run: pnpm typecheck
+      - name: Run unit tests
+        run: pnpm test
+      - name: Build the app
+        run: |
+          cargo build --locked -p rust-srec-desktop-host
+          pnpm -C ../frontend build:desktop
+          pnpm build
+      # Ubuntu allows Chromium's sandbox only to programs it has a profile for.
+      - name: Allow user namespaces
+        run: sudo sysctl --ignore --write kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Run app tests
+        run: dbus-run-session -- xvfb-run --auto-servernum pnpm test:app
+
+  # Clippy runs on Linux only, and this crate has code for Windows of its own.
+  desktop-windows:
+    name: Desktop Clippy (Windows)
+    needs: check-changes
+    if: needs.check-changes.outputs.packages == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
-      - name: Check formatting
-        run: cargo fmt --all -- --check
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: pr-desktop-debug
+          shared-key: pr-desktop-clippy
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # `src-tauri/build.rs` creates `../frontend/dist-desktop` when absent, so
-      # compiling the Tauri wrapper does not require building the frontend here
-      # (frontend-lint already verifies `pnpm run build:desktop` on Linux).
-      - name: Clippy desktop crate
-        run: cargo clippy --locked -p rust-srec-desktop --all-targets -- -D warnings
-      - name: Test desktop crate
-        run: cargo test --locked -p rust-srec-desktop
-      - name: Build desktop crate
-        run: cargo build --locked -p rust-srec-desktop
+      - run: cargo clippy --locked -p rust-srec-desktop-host --all-targets -- -D warnings
+
+  desktop-packages:
+    name: Desktop
+    needs: check-changes
+    if: needs.check-changes.outputs.packages == 'true'
+    uses: ./.github/workflows/build-desktop.yml
+    with:
+      profile: release-dev
+      cache: true
+      # One macOS job for each pull request, as in the test suite.
+      targets: ${{ github.event_name == 'pull_request' && '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "aarch64-apple-darwin"]' || '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "x86_64-apple-darwin", "aarch64-apple-darwin"]' }}

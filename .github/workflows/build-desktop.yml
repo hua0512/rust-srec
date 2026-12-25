@@ -1,0 +1,160 @@
+name: Build Desktop Packages
+
+on:
+  workflow_call:
+    inputs:
+      targets:
+        description: 'JSON array of the Rust targets to build for'
+        required: false
+        type: string
+        default: '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "x86_64-apple-darwin", "aarch64-apple-darwin"]'
+      profile:
+        description: 'Cargo profile of the backend process'
+        required: false
+        type: string
+        default: 'release'
+      cache:
+        description: 'Reuse compiled dependencies. Fat LTO gains nothing from it.'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  package:
+    name: Package
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.targets) }}
+    # Cross-compile Intel macOS on Apple Silicon (faster and avoids Intel runner queues).
+    runs-on: >-
+      ${{ fromJSON('{
+        "x86_64-unknown-linux-gnu": "ubuntu-latest",
+        "aarch64-unknown-linux-gnu": "ubuntu-24.04-arm",
+        "x86_64-pc-windows-msvc": "windows-latest",
+        "x86_64-apple-darwin": "macos-latest",
+        "aarch64-apple-darwin": "macos-latest"
+      }')[matrix.target] }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: rust-srec/desktop
+    env:
+      TARGET: ${{ matrix.target }}
+      PROFILE: ${{ inputs.profile }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        if: inputs.cache
+        with:
+          shared-key: desktop-${{ matrix.target }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: ./.github/actions/setup-linux-deps
+        if: runner.os == 'Linux'
+        with:
+          packages: rpm xvfb xauth dbus
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.4.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: pnpm
+          cache-dependency-path: |
+            rust-srec/desktop/pnpm-lock.yaml
+            rust-srec/frontend/pnpm-lock.yaml
+      - name: Install dependencies
+        run: |
+          pnpm -C ../frontend install --frozen-lockfile
+          pnpm install --frozen-lockfile
+
+      # A program needs the glibc it was linked with or a newer one. This one is
+      # from Ubuntu 22.04, the oldest system that the packages support.
+      - name: Build the backend process (Linux)
+        if: runner.os == 'Linux'
+        working-directory: .
+        run: |
+          docker build --tag host-builder - <<'DOCKERFILE'
+          FROM ubuntu:22.04
+          RUN apt-get update && apt-get install -y --no-install-recommends \
+            build-essential ca-certificates cmake curl git pkg-config
+          DOCKERFILE
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --volume "$HOME:$HOME" --workdir "$PWD" \
+            --env HOME --env PATH --env CARGO_TERM_COLOR --env CARGO_INCREMENTAL \
+            host-builder \
+            cargo build --locked --profile="$PROFILE" --target="$TARGET" \
+              --package=rust-srec-desktop-host
+          echo "HOST=$PWD/target/$TARGET/$PROFILE/rust-srec-desktop-host" >> "$GITHUB_ENV"
+
+      - name: Build the packages
+        env:
+          VITE_UI_BUILD: ${{ github.ref_name }}@${{ github.sha }}
+          # Without it, electron-builder signs nothing in a pull request, and
+          # Apple silicon runs only signed code. The signature needs no secret.
+          CSC_FOR_PULL_REQUEST: true
+        run: pnpm package --target="$TARGET" --profile="$PROFILE" ${HOST:+--host="$HOST"}
+
+      - name: Install and start the deb
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y "./release/rust-srec-desktop-$TARGET.deb"
+          dbus-run-session -- xvfb-run --auto-servernum \
+            node scripts/check-package.mjs /usr/bin/rust-srec-desktop
+          ffmpeg=/opt/rust-srec/resources/ffmpeg/bin/ffmpeg
+          "$ffmpeg" -v error -f lavfi -i testsrc2=duration=1 -c:v libx265 "$RUNNER_TEMP/hevc.mp4"
+          "$ffmpeg" -v error -i "$RUNNER_TEMP/hevc.mp4" -c:v libx264 "$RUNNER_TEMP/h264.mp4"
+      - name: Start the AppImage
+        if: runner.os == 'Linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          dbus-run-session -- xvfb-run --auto-servernum \
+            node scripts/check-package.mjs "$PWD/release/rust-srec-desktop-$TARGET.AppImage"
+      - name: Install the rpm
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm --volume "$PWD/release:/release:ro" fedora:latest bash -euo pipefail -c '
+            dnf install -y /release/*.rpm
+            cd /opt/rust-srec
+            missing=$(ldd rust-srec-desktop resources/rust-srec-desktop-host resources/ffmpeg/bin/* | grep "not found" || true)
+            if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
+            dnf remove -y rust-srec
+            test ! -e /opt/rust-srec'
+      - name: Install, upgrade and remove (Windows)
+        if: runner.os == 'Windows'
+        run: node scripts/check-windows-setup.mjs
+      - name: Open the dmg and start the app (macOS)
+        if: matrix.target == 'aarch64-apple-darwin'
+        run: |
+          set -euo pipefail
+          volume="$RUNNER_TEMP/dmg"
+          mkdir -p "$volume"
+          hdiutil attach -nobrowse -readonly -mountpoint "$volume" "release/rust-srec-desktop-$TARGET.dmg"
+          cp -R "$volume/rust-srec.app" /Applications/
+          hdiutil detach "$volume"
+          codesign --verify --deep --strict /Applications/rust-srec.app
+          node scripts/check-package.mjs /Applications/rust-srec.app/Contents/MacOS/rust-srec-desktop
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rust-srec-desktop-${{ matrix.target }}
+          path: |
+            rust-srec/desktop/release/rust-srec-desktop-*.deb
+            rust-srec/desktop/release/rust-srec-desktop-*.rpm
+            rust-srec/desktop/release/rust-srec-desktop-*.AppImage
+            rust-srec/desktop/release/rust-srec-desktop-*.exe
+            rust-srec/desktop/release/rust-srec-desktop-*.msi
+            rust-srec/desktop/release/rust-srec-desktop-*.zip
+            rust-srec/desktop/release/rust-srec-desktop-*.dmg
+          if-no-files-found: error
+          compression-level: 0
