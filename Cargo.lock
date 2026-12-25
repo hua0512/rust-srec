@@ -4583,7 +4583,7 @@ dependencies = [
 
 [[package]]
 name = "rust-srec"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4636,7 +4636,7 @@ dependencies = [
 
 [[package]]
 name = "rust-srec-desktop-host"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "anyhow",
  "auto-launch",
@@ -5366,7 +5366,7 @@ dependencies = [
 
 [[package]]
 name = "srec-api"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "arc-swap",
  "argon2",
@@ -5422,7 +5422,7 @@ dependencies = [
 
 [[package]]
 name = "srec-core"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "async-trait",
  "bytes",
@@ -5450,7 +5450,7 @@ dependencies = [
 
 [[package]]
 name = "srec-engines"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "async-trait",
  "bytes",
@@ -5478,7 +5478,7 @@ dependencies = [
 
 [[package]]
 name = "srec-notify"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "aes-gcm",
  "async-trait",
@@ -5510,7 +5510,7 @@ dependencies = [
 
 [[package]]
 name = "srec-pipeline"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "async-trait",
  "bytes",
@@ -5535,7 +5535,7 @@ dependencies = [
 
 [[package]]
 name = "srec-processors"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -5578,7 +5578,7 @@ dependencies = [
 
 [[package]]
 name = "srec-recorder"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "async-trait",
  "bytes",
@@ -5610,7 +5610,7 @@ dependencies = [
 
 [[package]]
 name = "srec-sqlite"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "async-trait",
  "futures",

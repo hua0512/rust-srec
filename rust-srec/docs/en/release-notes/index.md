@@ -8,9 +8,11 @@ Track version updates, behavior changes, compatibility notes, and upgrade guidan
 
 ## Latest release
 
-- [`v0.9.2`](./v0.9.2.md) <Badge type="tip" text="Latest" /> — fixes for missing footage in high-bitrate HLS and DASH recordings, FLV files without a picture after a split, missed HLS splits and FLV seeking, lower recording memory when disk writes fall behind and rship v0.1.3 in the Docker image
+- [`v0.9.3`](./v0.9.3.md) <Badge type="tip" text="Latest" /> — new desktop app, HEVC playback in every browser, simpler menu and a page for every streamer, chat highlights, gifts and prices on more platforms, Redbook chat, automatic CDN failover, category filters and STRM files, plus many recording, post-processing and settings fixes
 
 ## Archive
+
+- [`v0.9.2`](./v0.9.2.md) — fixes for missing footage in high-bitrate HLS and DASH recordings, FLV files without a picture after a split, missed HLS splits and FLV seeking, lower recording memory when disk writes fall behind and rship v0.1.3 in the Docker image
 
 - [`v0.9.1`](./v0.9.1.md) — CloudDrive2 uploads, Douyin radio and audio livestreams, light-and-dark theme gallery, redesigned session cards and consistent list pagination, orientation-aware chat subtitles, plus Bigo, Douyin, Redbook and FLV recording fixes
 

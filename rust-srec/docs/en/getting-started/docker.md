@@ -41,7 +41,7 @@ Installer settings:
 For a reviewed release, set an explicit version. Example for Linux/macOS:
 
 ```bash
-curl -fsSL https://docs.srec.rs/install.sh | RUST_SREC_DIR=/opt/rust-srec VERSION=v0.9.2 bash
+curl -fsSL https://docs.srec.rs/install.sh | RUST_SREC_DIR=/opt/rust-srec VERSION=v0.9.3 bash
 ```
 
 <Callout type="warning" title="Path Collision with the systemd Service">

@@ -1,6 +1,6 @@
 {
   "name": "rust-srec-desktop",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "private": true,
   "description": "Watches streamers on many platforms and records them when they go live",
   "homepage": "https://github.com/hua0512/rust-srec",
