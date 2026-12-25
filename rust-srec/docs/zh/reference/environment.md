@@ -67,7 +67,7 @@
 |------|------|--------|
 | `JWT_SECRET` | JWT 签名密钥（**必需**，除非使用下述仅限本地的关闭选项） | - |
 | `AUTH_DISABLED` | 仅在绑定到回环地址的本地开发环境中关闭后端认证 | `false` |
-| `API_CORS_ORIGINS` | 关闭认证时，允许跨域调用 API 的浏览器来源列表（逗号分隔的精确 `scheme://host[:port]`） | 本地开发服务器与桌面端 Webview 来源 |
+| `API_CORS_ORIGINS` | 关闭认证时，允许跨域调用 API 的浏览器来源列表（逗号分隔的精确 `scheme://host[:port]`） | 本地开发服务器与桌面应用的来源 |
 | `API_LOGIN_MAX_FAILURES` | 单个账号在窗口内允许的登录失败次数 | `5` |
 | `API_LOGIN_IP_MAX_FAILURES` | 单个来源地址在窗口内允许的登录失败次数 | `100` |
 | `API_LOGIN_WINDOW_SECS` | 登录失败统计窗口长度（秒） | `900`（15 分钟） |
@@ -123,6 +123,7 @@
 ## 外部工具 {#外部工具}
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
+| `PLAYBACK_FFMPEG_PATH` | 为无法播放 HEVC 的浏览器将视频转换为 H.264 时使用的 FFmpeg 程序，不影响其他用途。直播流和 FLV 录播需要 FFmpeg 6.1 或更高版本，部分 FLV 录播需要 8.0。 | `FFMPEG_PATH`，其次 `ffmpeg` |
 | `FFMPEG_PATH` | 后处理使用的 FFmpeg 程序；Streamlink 引擎配置未指定 FFmpeg 路径时，以及 FFmpeg 下载引擎配置未指定程序路径时，也使用它。 | `ffmpeg` |
 | `FFPROBE_PATH` | `audio_extract` 使用的 FFprobe 程序；同时在 `danmaku_factory` 探测非 FLV、MP4/MOV/fMP4、MPEG-TS 容器时作为回退使用 | `ffprobe` |
 | `STREAMLINK_PATH` | 使用 Streamlink 获取直播流，以及添加主播时检查 Streamlink 能否处理该地址所用的 Streamlink 程序，平台设置中的 `streamlink.binary_path` 指定了其他程序时除外。Streamlink 下载引擎使用其自身配置中的程序路径。 | `streamlink` |

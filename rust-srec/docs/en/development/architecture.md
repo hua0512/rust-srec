@@ -41,7 +41,7 @@ Inside the runtime, the workspace is split into a unidirectional crate DAG compo
 - **Layer 1 (`srec-engines`, `srec-processors`, `srec-notify`)**: download engines (`ffmpeg`, `streamlink`, `mesio`); post-processing operators and BaiduPCS-Go; notification channels, Web Push, backend locales, and `NotificationOutboxDrainer`.
 - **Layer 2 (`srec-pipeline`, `srec-recorder`)**: post-processing `PipelineManager` / `DagScheduler` / worker pools; recording control plane (`ActorRegistry`, `StreamerActor`, `StreamerFsm`, `RecorderProber`, `RecorderStore`), `DownloadManager`, `DanmuService` and its danmu runner, `ConfigService`, `StreamerManager`, credentials, and proxies.
 - **Layer 3 (`srec-api`)**: Axum REST/WebSocket routes, Protobuf, OpenAPI, MCP server, auth store, CQRS queries, dynamic logging, and health metrics.
-- **Layer 4 (`rust-srec`)**: `ServiceContainer` wiring, `ConfigBackupPort` export/import, `MaintenanceScheduler`, startup migrations, process supervision, and the `backend` facade used by the standalone binary and `src-tauri`.
+- **Layer 4 (`rust-srec`)**: `ServiceContainer` wiring, `ConfigBackupPort` export/import, `MaintenanceScheduler`, startup migrations, process supervision, and the `backend` facade used by the standalone binary and `desktop-host`, the backend process of the Electron desktop app.
 
 Each crate depends only on crates in lower layers, except `srec-sqlite`, which depends on `srec-core` in the same layer.
 

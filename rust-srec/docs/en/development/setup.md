@@ -8,7 +8,7 @@ Prerequisites for building and testing rust-srec from a clone on Linux, Windows 
 |---|---|
 | Backend and CLIs (`rust-srec`, `strev`, `mesio`, `danmaku`, `crates/*`) | Git, [rustup](https://rustup.rs/), a C/C++ compiler |
 | Web UI (`rust-srec/frontend`) and docs site (`rust-srec/docs`) | Node.js and pnpm |
-| Desktop app (`rust-srec/src-tauri`) | All of the above, plus the Tauri system libraries for your OS |
+| Desktop app (`rust-srec/desktop`, `rust-srec/desktop-host`) | All of the above |
 | Tool-gated tests and local recording features | FFmpeg/FFprobe, optionally Streamlink and rclone ([below](#external-tools)) |
 
 **Rust.** The toolchain is pinned in [`rust-toolchain.toml`](https://github.com/hua0512/rust-srec/blob/main/rust-toolchain.toml), with `clippy` and `rustfmt`. After installing rustup, run `rustup toolchain install` in the repository root to install it; rustup also selects it automatically for every `cargo` command in the repository. The minimum supported Rust version is the `rust-version` in the workspace [`Cargo.toml`](https://github.com/hua0512/rust-srec/blob/main/Cargo.toml).
@@ -38,20 +38,12 @@ The default build does not use OpenSSL. `pkg-config` and `libssl-dev` are needed
 cargo build --locked -p rust-srec --features tls-native-fallback
 ```
 
-For the desktop app, install the Tauri system libraries from the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/#linux) for your distribution. On Debian and Ubuntu:
-
-```bash
-sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
-  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-```
-
-The release workflow builds the Linux desktop packages on Ubuntu 22.04 with `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`. The same page lists the Arch and Fedora packages.
+The desktop app needs no libraries to build. To start it, Electron needs those that a desktop system with GTK 3 already has. Building the rpm package also needs `rpmbuild` (`sudo apt-get install -y rpm`). The release workflow builds the backend of the Linux packages in an Ubuntu 22.04 container, because a program built on a newer system does not start on that one.
 
 ## Windows
 
 1. Install the [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and select the **Desktop development with C++** workload. Rust's MSVC toolchain links with it.
 2. Install Rust with [`rustup-init.exe`](https://rustup.rs/) and keep the default MSVC host (`x86_64-pc-windows-msvc` on x64).
-3. For the desktop app, WebView2 is already part of Windows 10 (version 1803 and later) and Windows 11. On older systems, install the Evergreen Bootstrapper from the [WebView2 download page](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section).
 
 Use the default features on Windows, as CI does. `--all-features` enables `static-ssl`, which compiles a vendored OpenSSL from source, and a standard Windows setup lacks its build prerequisites.
 
@@ -94,15 +86,15 @@ pnpm -C rust-srec/frontend install --frozen-lockfile
 pnpm -C rust-srec/frontend dev
 ```
 
-Desktop app, with the Tauri CLI version CI uses (run `pnpm setup` first if pnpm has no global bin directory yet):
+Desktop app, which builds its backend and starts the desktop frontend's dev server itself:
 
 ```bash
-pnpm add --global @tauri-apps/cli@2.11.4
-cd rust-srec
-tauri dev
+pnpm -C rust-srec/frontend install --frozen-lockfile
+pnpm -C rust-srec/desktop install --frozen-lockfile
+pnpm -C rust-srec/desktop dev
 ```
 
-Alternatively, `cargo install --locked tauri-cli --version "^2"` provides the same commands as `cargo tauri dev`. Either starts the desktop frontend dev server itself. [CONTRIBUTING.md](https://github.com/hua0512/rust-srec/blob/main/CONTRIBUTING.md) has the full command reference: formatting, Clippy, workspace tests, doctests, frontend checks and desktop builds.
+`pnpm -C rust-srec/desktop package` builds the packages for your system. [CONTRIBUTING.md](https://github.com/hua0512/rust-srec/blob/main/CONTRIBUTING.md) has the full command reference: formatting, Clippy, workspace tests, doctests, frontend checks and desktop builds.
 
 ## Faster Local Builds (Optional) {#faster-local-builds}
 

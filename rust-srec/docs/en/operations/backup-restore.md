@@ -60,7 +60,7 @@ import. Rejected imports do not revoke tokens.
 On the desktop app, restoring a backup made before a password was set with
 **Restore user accounts** enabled (`include_users: true`) removes the password:
 the app then opens without asking for one until you set a new password by
-turning on **Require password sign-in**. Leaving **Restore user accounts** off
+turning on **Ask for the password**. Leaving **Restore user accounts** off
 keeps your existing desktop password.
 
 On standalone servers (such as Docker or systemd deployments), importing user

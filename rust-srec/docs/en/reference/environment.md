@@ -67,7 +67,7 @@ The proxy variables, in upper or lower case, take effect only where a global, pl
 |----------|-------------|---------|
 | `JWT_SECRET` | Secret key for JWT signing (**Required** unless using the local-only opt-out below) | - |
 | `AUTH_DISABLED` | Disable backend authentication for loopback-only local development | `false` |
-| `API_CORS_ORIGINS` | Comma-separated exact browser origins (`scheme://host[:port]`) allowed to call the API cross-origin while authentication is disabled | Local dev server and desktop webview origins |
+| `API_CORS_ORIGINS` | Comma-separated exact browser origins (`scheme://host[:port]`) allowed to call the API cross-origin while authentication is disabled | Local dev server and desktop app origins |
 | `API_LOGIN_MAX_FAILURES` | Failed logins tolerated per account inside the window | `5` |
 | `API_LOGIN_IP_MAX_FAILURES` | Failed logins tolerated per source address inside the window | `100` |
 | `API_LOGIN_WINDOW_SECS` | Length of the failed-login window, in seconds | `900` (15m) |
@@ -123,6 +123,7 @@ The heuristic groups deep paths under broader keys: `/var/lib/rust-srec/output` 
 ## External tools {#external-tools}
 | Variable | Description | Default |
 |----------|-------------|---------|
+| `PLAYBACK_FFMPEG_PATH` | FFmpeg binary that converts HEVC video to H.264 for browsers that cannot play it. Nothing else uses it. Live streams and FLV recordings need FFmpeg 6.1 or newer, some FLV recordings 8.0. | `FFMPEG_PATH`, then `ffmpeg` |
 | `FFMPEG_PATH` | FFmpeg binary used by pipeline processors, by the Streamlink engine when its configuration names no FFmpeg path, and by the FFmpeg download engine when its configuration names no binary path. | `ffmpeg` |
 | `FFPROBE_PATH` | FFprobe binary used by `audio_extract`, and as a fallback by `danmaku_factory` when probing containers other than FLV, MP4/MOV/fMP4 and MPEG-TS | `ffprobe` |
 | `STREAMLINK_PATH` | Streamlink binary used to look up streams with Streamlink, and to check whether Streamlink can handle a URL when adding a streamer, unless `streamlink.binary_path` in the platform's settings names another. The Streamlink download engine uses the binary path in its own configuration. | `streamlink` |

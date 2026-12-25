@@ -8,7 +8,7 @@
 |---|---|
 | 后端和命令行工具（`rust-srec`、`strev`、`mesio`、`danmaku`、`crates/*`） | Git、[rustup](https://rustup.rs/)、C/C++ 编译器 |
 | Web UI（`rust-srec/frontend`）和文档站（`rust-srec/docs`） | Node.js 和 pnpm |
-| 桌面应用（`rust-srec/src-tauri`） | 以上全部，外加所用操作系统的 Tauri 系统库 |
+| 桌面应用（`rust-srec/desktop`、`rust-srec/desktop-host`） | 以上全部 |
 | 依赖外部工具的测试和本地录制功能 | FFmpeg/FFprobe，可选 Streamlink 和 rclone（见[下文](#外部工具)） |
 
 **Rust**：工具链固定在 [`rust-toolchain.toml`](https://github.com/hua0512/rust-srec/blob/main/rust-toolchain.toml) 中，包含 `clippy` 和 `rustfmt`。安装 rustup 后，在仓库根目录运行 `rustup toolchain install` 即可安装该工具链；之后在仓库内执行的每条 `cargo` 命令也会由 rustup 自动切换至该版本。最低支持的 Rust 版本见工作区 [`Cargo.toml`](https://github.com/hua0512/rust-srec/blob/main/Cargo.toml) 中的 `rust-version`。
@@ -38,20 +38,12 @@ sudo apt-get install -y build-essential pkg-config libssl-dev
 cargo build --locked -p rust-srec --features tls-native-fallback
 ```
 
-构建桌面应用时，请按照 [Tauri 前置要求](https://v2.tauri.app/start/prerequisites/#linux) 为所用发行版安装 Tauri 系统库。Debian 和 Ubuntu：
-
-```bash
-sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
-  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-```
-
-发布工作流在 Ubuntu 22.04 上构建 Linux 桌面安装包时安装的是 `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`。Arch 和 Fedora 所需的软件包见同一页面。
+构建桌面应用不需要额外的系统库；运行它时，Electron 需要的库在带有 GTK 3 的桌面系统上通常都已安装。构建 rpm 包还需要 `rpmbuild`（`sudo apt-get install -y rpm`）。发布流程在 Ubuntu 22.04 容器中构建 Linux 安装包里的后端，因为在更新的系统上构建的程序无法在 Ubuntu 22.04 上启动。
 
 ## Windows {#windows}
 
 1. 安装 [Microsoft C++ 生成工具](https://visualstudio.microsoft.com/visual-cpp-build-tools/)，并勾选 **使用 C++ 的桌面开发** 工作负载。Rust 的 MSVC 工具链依靠它完成链接。
 2. 使用 [`rustup-init.exe`](https://rustup.rs/) 安装 Rust，保留默认的 MSVC 主机工具链（x64 上为 `x86_64-pc-windows-msvc`）。
-3. 桌面应用所需的 WebView2 已内置于 Windows 10（1803 及以后版本）和 Windows 11。更早的系统请从 [WebView2 下载页面](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section) 安装 Evergreen Bootstrapper。
 
 在 Windows 上请与 CI 保持一致，使用默认特性。`--all-features` 会启用 `static-ssl` 并从源码编译内置 OpenSSL，而标准 Windows 环境缺少其构建依赖。
 
@@ -94,15 +86,15 @@ pnpm -C rust-srec/frontend install --frozen-lockfile
 pnpm -C rust-srec/frontend dev
 ```
 
-桌面应用使用与 CI 相同版本的 Tauri CLI（如果 pnpm 尚未配置全局 bin 目录，请先运行 `pnpm setup`）：
+桌面应用，以下命令会自动构建后端并启动桌面前端开发服务器：
 
 ```bash
-pnpm add --global @tauri-apps/cli@2.11.4
-cd rust-srec
-tauri dev
+pnpm -C rust-srec/frontend install --frozen-lockfile
+pnpm -C rust-srec/desktop install --frozen-lockfile
+pnpm -C rust-srec/desktop dev
 ```
 
-也可以用 `cargo install --locked tauri-cli --version "^2"` 安装，随后运行 `cargo tauri dev`。两种方式都会自动启动桌面前端开发服务器。完整命令参考（格式化、Clippy、工作区测试、文档测试、前端检查和桌面构建）见 [CONTRIBUTING.md](https://github.com/hua0512/rust-srec/blob/main/CONTRIBUTING.md)。
+`pnpm -C rust-srec/desktop package` 会为当前系统构建安装包。完整命令参考（格式化、Clippy、工作区测试、文档测试、前端检查和桌面构建）见 [CONTRIBUTING.md](https://github.com/hua0512/rust-srec/blob/main/CONTRIBUTING.md)。
 
 ## 更快的本地构建（可选） {#更快的本地构建}
 
