@@ -27,6 +27,7 @@ const DEFAULT_SETTINGS: HostSettings = {
   closeToTray: true,
   closeChoiceMade: false,
   minimizeToTray: false,
+  hibernateInTray: true,
   setupDone: true,
 };
 

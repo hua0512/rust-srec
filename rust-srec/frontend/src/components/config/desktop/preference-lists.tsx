@@ -10,6 +10,7 @@ import {
   FileText,
   Link2,
   Lock,
+  MemoryStick,
   Moon,
   ShieldQuestionMark,
   type LucideIcon,
@@ -26,6 +27,7 @@ import {
   type DesktopSettingsSnapshot,
   type DesktopToolStatus,
 } from '@/desktop/desktop-settings';
+import { isMac } from '@/desktop/platform';
 import type { DesktopSettingsActions } from '@/hooks/use-desktop-settings';
 import { errorMessage } from '@/lib/api-error';
 
@@ -97,6 +99,25 @@ export function BehaviorList({ snapshot, actions }: PreferenceProps) {
       ) : (
         <VersionRow snapshot={snapshot} check={actions.updateCheck} />
       )}
+      <SwitchRow
+        icon={MemoryStick}
+        tone="primary"
+        title={
+          isMac() ? (
+            <Trans>Save memory in the menu bar</Trans>
+          ) : (
+            <Trans>Save memory in the tray</Trans>
+          )
+        }
+        description={
+          <Trans>
+            Unloads the hidden window after 5 minutes; recording goes on
+          </Trans>
+        }
+        checked={snapshot.hibernateInTray}
+        disabled={isChanging('hibernateInTray')}
+        onChange={(hibernateInTray) => change({ hibernateInTray })}
+      />
       <SwitchRow
         icon={BellRing}
         tone="green"

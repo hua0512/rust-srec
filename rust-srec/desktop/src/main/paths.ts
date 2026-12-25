@@ -22,6 +22,19 @@ export function originOf(url: string): string | null {
   return parsed ? `${parsed.protocol}//${parsed.host}` : null;
 }
 
+/**
+ * Where in the app `url` is, as the fragment that opens it again, or an empty
+ * string when it is not an address of the app's page.
+ */
+export function routeOf(url: string): string {
+  const parsed = URL.parse(url);
+  const page = URL.parse(pageUrl());
+  if (!parsed || !page) return '';
+  const { hash } = parsed;
+  parsed.hash = '';
+  return parsed.href === page.href && /^#\/(?!\/)/.test(hash) ? hash : '';
+}
+
 /** Folder of the built page. */
 export function pageRoot(): string {
   return app.isPackaged

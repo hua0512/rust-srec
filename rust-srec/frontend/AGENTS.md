@@ -9,6 +9,7 @@ One TanStack Start codebase ships twice: SSR for the web (`src/router.tsx`) and 
 - API calls go through server functions in `src/server/functions/`.
 - Reach the desktop shell only through `src/desktop/bridge.ts`. `src/desktop/bridge-types.ts` is the contract with `../desktop`, which imports it. Guard shell calls with `isDesktopRuntime()`: `isDesktopBuild()` is also true when the desktop build is opened in a browser.
 - Save files to disk only through `src/lib/save-file.ts`. A browser never confirms a save, and the desktop app reports each one through its download handler (`../desktop/src/main/downloads.ts`).
+- The desktop app ends a page that waits in the tray, without `beforeunload`, once `src/desktop/page-release.ts` agrees. A page is kept until its route is listed there; list it only when its address restores it, and hold drafts that are neither in a dialog nor in a text field with `usePageHold` (`src/lib/page-hold.ts`).
 - Follow the shadcn/ui patterns in `src/components/ui/`, with `cn()` for class merging.
 - Lint and format with **oxlint** and **oxfmt**, not ESLint.
 - Never hand-edit generated files: `src/routeTree.gen.ts`, `src/api/proto/gen/*_pb.ts` (from `../proto` through `buf.gen.yaml`) and the compiled `src/locales/*/messages.ts`.

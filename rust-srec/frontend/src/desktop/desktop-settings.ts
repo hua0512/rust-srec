@@ -13,6 +13,7 @@ const DesktopBackendModeSchema = z.enum([
 export const DesktopSettingsSchema = z.object({
   closeToTray: z.boolean(),
   minimizeToTray: z.boolean(),
+  hibernateInTray: z.boolean(),
   preventSleepWhileRecording: z.boolean(),
   confirmExitWhileRecording: z.boolean(),
   requireLogin: z.boolean(),

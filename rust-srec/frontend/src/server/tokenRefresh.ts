@@ -69,6 +69,14 @@ const recentRotationByOldRefreshToken = new Map<
 >();
 
 /**
+ * Whether the backend may be revoking the stored refresh token right now. The
+ * session is lost if the page ends before it has stored the new one.
+ */
+export function isRefreshingToken(): boolean {
+  return inFlightRefreshByRefreshToken.size > 0;
+}
+
+/**
  * Periodically clean up the rotation map to prevent memory leaks on long-running servers.
  */
 function cleanupRotationMap() {

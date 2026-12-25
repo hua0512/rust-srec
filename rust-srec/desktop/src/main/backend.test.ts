@@ -18,6 +18,7 @@ const LISTENING: Listening = {
     closeToTray: true,
     closeChoiceMade: true,
     minimizeToTray: false,
+    hibernateInTray: true,
     setupDone: true,
   },
   notifications: null,

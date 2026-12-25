@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { isDesktopRuntime, onDesktopEvent } from '@/desktop/bridge';
 import { errorMessage } from '@/lib/api-error';
+import { holdPageWhile } from '@/lib/page-hold';
 import { isDesktopBuild } from '@/utils/desktop';
 
 /** Sent by the desktop shell for every file its window saves. */
@@ -179,7 +180,7 @@ export async function toastSave(
       : i18n._(msg`Preparing download...`),
   );
   try {
-    const path = await saving;
+    const path = await holdPageWhile(saving);
     toast.success(
       path ? i18n._(msg`Saved to ${path}`) : i18n._(msg`Download started`),
       { id },

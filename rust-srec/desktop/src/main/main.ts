@@ -13,11 +13,12 @@ import {
   type MessageBoxOptions,
 } from 'electron';
 
-import type { CloseRequest, OpenTarget } from '@bridge';
+import type { CloseRequest, OpenTarget, ReleaseRequest } from '@bridge';
 
 import { Backend } from './backend';
 import { openFromHost, openPath, serveCommands } from './commands';
-import { saveDownloads } from './downloads';
+import { saveDownloads, savesRunning } from './downloads';
+import { Hibernation } from './hibernation';
 import { appImage, hostLaunch } from './host-launch';
 import { HostProcess } from './host-process';
 import type {
@@ -55,7 +56,23 @@ const window = new MainWindow({
   onMinimize: () => {
     if (backend.settings.minimizeToTray && tray && !needsUser()) window.hide();
   },
+  onAway: () => hibernation.update(),
   onBroken: () => void explainBrokenPage(),
+});
+const hibernation = new Hibernation({
+  waiting: () =>
+    window.away &&
+    tray !== null &&
+    backend.settings.hibernateInTray &&
+    !quitting,
+  free: () =>
+    window.ready &&
+    backend.state.phase === 'ready' &&
+    !asking &&
+    !savesRunning(),
+  ask: (id) =>
+    window.send('release-requested', { id } satisfies ReleaseRequest),
+  release: () => window.release(),
 });
 /** `null` where the desktop shows no tray icons. */
 let tray: AppTray | null = null;
@@ -201,6 +218,7 @@ async function confirmed(action: 'quit' | 'restart'): Promise<boolean> {
 async function quit(): Promise<void> {
   if (quitting) return;
   quitting = true;
+  hibernation.update();
   await backend.close();
   session.defaultSession.flushStorageData();
   tray?.destroy();
@@ -212,7 +230,10 @@ async function confirmAndQuit(): Promise<void> {
 }
 
 function openAt(target: OpenTarget): void {
-  if (target.streamerId || target.sessionId) openTarget = target;
+  if (target.streamerId || target.sessionId) {
+    openTarget = target;
+    window.forgetRoute();
+  }
   window.open();
   window.send('open-target');
 }
@@ -229,6 +250,7 @@ function onHostEvent(event: HostEvent): void {
   switch (event.event) {
     case 'listening':
       setTextLocale(event.payload.locale);
+      hibernation.update();
       break;
     case 'tray':
       traySnapshot = event.payload;
@@ -243,6 +265,9 @@ function onHostEvent(event: HostEvent): void {
       notify(event.payload);
       break;
     case 'settings-updated':
+      hibernation.update();
+      window.send(event.event, event.payload);
+      break;
     case 'notifications-updated':
       window.send(event.event, event.payload);
       break;
@@ -295,6 +320,7 @@ function placeTray(): void {
   const olderIcons =
     !WAYLAND_DISPLAY && !XDG_CURRENT_DESKTOP?.split(':').includes('GNOME');
   tray = trayArea || olderIcons ? createTray() : null;
+  hibernation.update();
 }
 
 function createTray(): AppTray {
@@ -407,6 +433,7 @@ async function run(): Promise<void> {
     },
     quit: confirmAndQuit,
     answerCloseRequest,
+    answerReleaseRequest: (id, idle) => hibernation.answer(id, idle),
     testNotification: async () =>
       notify(
         (await backend.call('test_desktop_notifications')) as HostNotification,

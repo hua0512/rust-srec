@@ -54,6 +54,9 @@ pub(crate) struct DesktopSettings {
     /// closing to the tray asks.
     pub close_choice_made: bool,
     pub minimize_to_tray: bool,
+    /// Whether the shell ends the page of a window that stays in the tray, to
+    /// free its memory.
+    pub hibernate_in_tray: bool,
     pub prevent_sleep_while_recording: bool,
     pub confirm_exit_while_recording: bool,
     pub require_login: bool,
@@ -97,6 +100,7 @@ impl Default for DesktopSettings {
             close_to_tray: true,
             close_choice_made: false,
             minimize_to_tray: true,
+            hibernate_in_tray: true,
             prevent_sleep_while_recording: true,
             confirm_exit_while_recording: true,
             require_login: false,
@@ -844,7 +848,7 @@ mod tests {
     }
 
     #[test]
-    fn settings_file_without_locale_loads_with_none_and_keeps_existing_values() {
+    fn settings_file_of_an_older_version_keeps_its_values_and_gets_new_defaults() {
         let data_dir = tempfile::tempdir().expect("create temp dir");
         let legacy_json = r#"{
             "startMinimized": true,
@@ -866,6 +870,7 @@ mod tests {
         assert!(!loaded.require_login);
         assert_eq!(loaded.locale, None);
         assert!(loaded.setup_done);
+        assert!(loaded.hibernate_in_tray);
     }
 
     #[test]

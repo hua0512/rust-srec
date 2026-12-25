@@ -14,6 +14,8 @@ export interface HostSettings {
   /** Whether the user has said what the close button does. */
   closeChoiceMade: boolean;
   minimizeToTray: boolean;
+  /** Whether a window that stays in the tray gives its memory back. */
+  hibernateInTray: boolean;
   setupDone: boolean;
 }
 

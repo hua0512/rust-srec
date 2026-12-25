@@ -46,6 +46,7 @@ export interface CommandActions {
   quit(): Promise<void>;
   /** `null` when the user wants to keep the window. */
   answerCloseRequest(keep: boolean | null): Promise<void>;
+  answerReleaseRequest(id: number, idle: boolean): void;
   testNotification(): Promise<void>;
   takeOpenTarget(): OpenTarget | null;
   localeChanged(locale: string): void;
@@ -110,6 +111,10 @@ export function serveCommands(backend: Backend, actions: CommandActions): void {
     quit_desktop: () => actions.quit(),
     answer_close_request: ({ keep }) =>
       actions.answerCloseRequest(typeof keep === 'boolean' ? keep : null),
+    answer_release_request: ({ id, idle }) => {
+      if (typeof id === 'number')
+        actions.answerReleaseRequest(id, idle === true);
+    },
     switch_to_local_backend: () => actions.switchToLocal(),
     take_open_target: () => actions.takeOpenTarget(),
     test_desktop_notifications: () => actions.testNotification(),

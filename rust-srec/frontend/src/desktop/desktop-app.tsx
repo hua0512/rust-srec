@@ -14,7 +14,7 @@ import {
   isDesktopRuntime,
   onDesktopEvent,
 } from './bridge';
-import type { OpenTarget } from './bridge-types';
+import type { OpenTarget, ReleaseRequest } from './bridge-types';
 import { CloseChoiceDialog } from './close-choice-dialog';
 import { ClosingOverlay } from './closing-overlay';
 import { DesktopErrorBoundary } from './desktop-error-boundary';
@@ -22,6 +22,7 @@ import { DesktopUpdateListener } from './desktop-update-listener';
 import { FindBar } from './find-bar';
 import { FirstContent, reportFirstContent } from './first-content';
 import { FirstRun } from './first-run';
+import { canReleasePage } from './page-release';
 import { RecorderStoppedPage } from './recorder-stopped';
 import { StartFailedPage } from './start-failed';
 import { StartingScreen } from './starting-screen';
@@ -116,6 +117,19 @@ function Pages({
     follow();
     return onDesktopEvent('open-target', follow);
   }, [router]);
+  useEffect(
+    () =>
+      onDesktopEvent('release-requested', (payload) => {
+        const { id } = payload as ReleaseRequest;
+        invokeDesktop('answer_release_request', {
+          id,
+          idle: canReleasePage(router),
+        }).catch((error: unknown) =>
+          console.warn('[desktop] could not answer the shell:', error),
+        );
+      }),
+    [router],
+  );
   useEffect(() => {
     if (firstStreamer === null) return;
     void openPage(router, { streamerId: firstStreamer, sessionId: null });
