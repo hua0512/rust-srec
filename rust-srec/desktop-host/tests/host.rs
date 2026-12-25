@@ -323,6 +323,21 @@ async fn a_second_host_on_the_same_database_says_so_and_leaves_the_first_running
         .expect("the first host still works");
 }
 
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn a_crash_during_the_start_is_reported() {
+    let data_dir = tempfile::tempdir().expect("create data dir");
+    // A system without any certificates.
+    let mut host = Host::start_with(data_dir.path(), |command| {
+        command
+            .env("SSL_CERT_FILE", data_dir.path().join("none.pem"))
+            .env("SSL_CERT_DIR", data_dir.path().join("none"));
+    });
+    let failure = host.event("boot-failed").await;
+    assert_eq!(failure["kind"], "service_failed", "{failure}");
+    assert_eq!(host.shut_down().await.code(), Some(0));
+}
+
 #[tokio::test]
 async fn remote_mode_opens_no_database_and_refuses_paths_of_the_other_machine() {
     let data_dir = tempfile::tempdir().expect("create data dir");

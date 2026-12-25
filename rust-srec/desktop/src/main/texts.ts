@@ -18,6 +18,10 @@ const en = {
   brokenTitle: 'The window cannot be shown',
   brokenMessage:
     'Recordings go on in the background. If loading it again does not help, install Rust-Srec again.',
+  sandboxTitle: 'Install the .deb or .rpm package instead',
+  sandboxMessage:
+    "This system does not let an AppImage use the browser engine's sandbox, which keeps web content away from your files. The installed app has it, and keeps your settings and recordings.",
+  ok: 'OK',
   loadAgain: 'Load Again',
   openLogs: 'Open Logs',
   quit: 'Quit',
@@ -38,6 +42,10 @@ const zhCN: typeof en = {
   stoppedBody: 'Rust-Srec 无法让录制程序保持运行。请打开应用查看原因。',
   brokenTitle: '无法显示窗口',
   brokenMessage: '录制会在后台继续。如果重新加载无效，请重新安装 Rust-Srec。',
+  sandboxTitle: '请改为安装 .deb 或 .rpm 软件包',
+  sandboxMessage:
+    '此系统不允许 AppImage 使用浏览器引擎的沙盒，而沙盒能防止网页内容接触您的文件。安装版带有沙盒，并会保留您的设置和录像。',
+  ok: '好',
   loadAgain: '重新加载',
   openLogs: '打开日志',
   quit: '退出',

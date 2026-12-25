@@ -1,4 +1,6 @@
 import { once } from 'node:events';
+import fs from 'node:fs';
+import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import {
@@ -16,7 +18,7 @@ import type { CloseRequest, OpenTarget } from '@bridge';
 import { Backend } from './backend';
 import { openFromHost, openPath, serveCommands } from './commands';
 import { saveDownloads } from './downloads';
-import { hostLaunch } from './host-launch';
+import { appImage, hostLaunch } from './host-launch';
 import { HostProcess } from './host-process';
 import type {
   ExitPrompt,
@@ -29,11 +31,14 @@ import { linksIn, registerLinks } from './links';
 import { logProblem, startLog } from './log';
 import { installAppMenu } from './menus';
 import { showNotification } from './notifications';
-import { dataDir, logDir, pageRoot, shellDir } from './paths';
+import { dataDir, IDENTIFIER, logDir, pageRoot, shellDir } from './paths';
 import { restrictPermissions } from './security';
 import { setTextLocale, text } from './texts';
 import { AppTray } from './tray';
 import { MainWindow } from './window';
+
+/** Ends the running app without questions. The Windows installer uses it. */
+const QUIT = '--quit';
 
 /** A panel that starts with the session is there by then. */
 const TRAY_WAIT_MS = 10_000;
@@ -141,6 +146,25 @@ async function explainBrokenPage(): Promise<void> {
   else window.reload();
 }
 
+/**
+ * Some systems, such as Ubuntu since 24.04, let only installed packages use
+ * Chromium's sandbox. The launcher of the AppImage then switches it off.
+ */
+async function explainMissingSandbox(): Promise<void> {
+  if (!appImage() || !process.argv.includes('--no-sandbox')) return;
+  const shown = path.join(shellDir(), 'sandbox-notice-shown');
+  if (fs.existsSync(shown)) return;
+  fs.writeFileSync(shown, '');
+  logProblem("Running without Chromium's sandbox.");
+  await ask({
+    type: 'info',
+    message: text('sandboxTitle'),
+    detail: text('sandboxMessage'),
+    buttons: [text('ok')],
+    noLink: true,
+  });
+}
+
 /** Asks before running recordings are stopped, if the user wants to be asked. */
 async function confirmed(action: 'quit' | 'restart'): Promise<boolean> {
   if (asking || quitting) return false;
@@ -194,7 +218,11 @@ function openAt(target: OpenTarget): void {
 }
 
 function notify(notification: HostNotification): void {
-  showNotification(notification, openAt);
+  showNotification(notification, openAt, () => {
+    if (process.platform === 'linux' || !backend.running) return;
+    const { title, body } = notification;
+    backend.call('show_system_notification', { title, body }).catch(report);
+  });
 }
 
 function onHostEvent(event: HostEvent): void {
@@ -317,6 +345,10 @@ async function run(): Promise<void> {
   });
 
   app.on('second-instance', (_event, args) => {
+    if (args.includes(QUIT)) {
+      void quit();
+      return;
+    }
     window.open();
     openLinks(args);
   });
@@ -363,6 +395,7 @@ async function run(): Promise<void> {
     frontendReady: () => {
       closeAsked = false;
       window.pageReady();
+      explainMissingSandbox().catch(report);
     },
     restart: async () => {
       if (await confirmed('restart')) await backend.restart();
@@ -417,10 +450,12 @@ protocol.registerSchemesAsPrivileged([
 ]);
 app.enableSandbox();
 app.setPath('userData', shellDir());
+// The same as in the shortcuts, or Windows does not show the notifications.
+if (process.platform === 'win32') app.setAppUserModelId(IDENTIFIER);
 
-if (app.requestSingleInstanceLock()) {
+// Otherwise the running app gets the arguments: a link, or that it should end.
+if (app.requestSingleInstanceLock() && !process.argv.includes(QUIT)) {
   void run();
 } else {
-  // The running app opens its window and gets the link, if there is one.
   app.exit(0);
 }

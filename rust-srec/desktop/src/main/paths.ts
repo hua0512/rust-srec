@@ -2,7 +2,7 @@ import path from 'node:path';
 
 import { app } from 'electron';
 
-const IDENTIFIER = 'com.hua0512.rust-srec';
+export const IDENTIFIER = 'com.hua0512.rust-srec';
 
 /** The page's address; its storage and sessions belong to this origin. */
 const PAGE_URL = 'app://rust-srec/index.desktop.html';
@@ -44,6 +44,11 @@ export function hostProgram(): string {
       ? path.join(process.resourcesPath, file)
       : path.join(app.getAppPath(), '../../target/debug', file))
   );
+}
+
+/** The programs of the FFmpeg that some packages bring along. */
+export function ffmpegDir(): string {
+  return path.join(process.resourcesPath, 'ffmpeg/bin');
 }
 
 /** The XDG rules have a relative path ignored. */

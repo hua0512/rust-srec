@@ -6,6 +6,9 @@
 // - rust-srec/Cargo.toml (version.workspace = true)
 // - rust-srec/desktop-host/Cargo.toml (version.workspace = true)
 //
+// The desktop packages take their version from rust-srec/desktop/package.json,
+// which this script changes as well.
+//
 // After bumping, runs `cargo update --workspace` so Cargo.lock carries the new
 // workspace-member versions; release builds use `--locked` and fail otherwise.
 //
@@ -112,6 +115,17 @@ function setWorkspacePackageVersion(cargoTomlText, version) {
     cargoTomlText.slice(0, afterHeaderIdx) +
     newSection +
     cargoTomlText.slice(sectionEndIdx)
+  );
+}
+
+function setPackageVersion(packageJsonText, version) {
+  const versionLineRe = /^(  "version": ")[^"]+(",?)$/m;
+  if (!versionLineRe.test(packageJsonText)) {
+    die('Missing "version" in rust-srec/desktop/package.json');
+  }
+  return packageJsonText.replace(
+    versionLineRe,
+    (_line, before, after) => `${before}${version}${after}`,
   );
 }
 
@@ -499,13 +513,20 @@ function main() {
     writeMaybe(rootCargoTomlPath, after, dryRun);
   }
 
+  const desktopPackagePath = path.join(repoRoot, 'rust-srec', 'desktop', 'package.json');
+  const desktopPackage = readText(desktopPackagePath);
+  const desktopPackageAfter = setPackageVersion(desktopPackage, version);
+  if (desktopPackageAfter !== desktopPackage) {
+    writeMaybe(desktopPackagePath, desktopPackageAfter, dryRun);
+  }
+
   syncCargoLock(repoRoot, dryRun);
 
   if (updateDocs) {
     updateDocsForVersion(repoRoot, version, dryRun, fromLatest);
   }
 
-  process.stdout.write(`${dryRun ? '[dry-run] ' : ''}Updated Cargo workspace version to ${version}.\n`);
+  process.stdout.write(`${dryRun ? '[dry-run] ' : ''}Updated the Cargo workspace and desktop package to ${version}.\n`);
   if (updateDocs) {
     process.stdout.write(`${dryRun ? '[dry-run] ' : ''}Updated docs release-note scaffolding for v${version}.\n`);
     if (fromLatest) {

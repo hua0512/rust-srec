@@ -117,6 +117,18 @@ it('asks for what it needs on the first start only', async () => {
   expect(fs.existsSync(path.join(home.path, 'Videos/Rust-Srec'))).toBe(true);
 });
 
+it('ends without a question when an installer asks for it', async () => {
+  const home = new Home();
+  const { electron, page, exited, answer } = await launchWithRelay(home);
+  await page.getByText('System Overview').waitFor();
+  await answer('exit_prompt', RECORDING);
+  await answerDialogs(electron, 1);
+  expect(await launchAgain(home, '--quit')).toBe(0);
+  expect(await exited).toEqual([0, null]);
+  // With nothing to end, it does not start the app either.
+  expect(await launchAgain(home, '--quit')).toBe(0);
+});
+
 it('asks before closing the window ends a recording', async () => {
   const home = new Home({ closeToTray: false, closeChoiceMade: true });
   const { electron, page, exited, answer } = await launchWithRelay(home);

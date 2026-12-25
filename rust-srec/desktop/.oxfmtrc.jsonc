@@ -9,5 +9,5 @@
   "bracketSpacing": true,
   "bracketSameLine": false,
   "arrowParens": "always",
-  "ignorePatterns": ["dist/**", "node_modules/**", "release/**"],
+  "ignorePatterns": ["dist/**", "node_modules/**", "release/**", "staging/**"],
 }
