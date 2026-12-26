@@ -51,6 +51,12 @@ Run the checks the change calls for and leave the full matrix to CI.
 | SQLite migrations | Upgrade and integrity checks; [table rebuilds](CONTRIBUTING.md#sqlite-table-rebuilds) have their own procedure |
 | Version bump or release preparation | [Preparation checks](.agents/skills/release-rust-srec/references/prepare.md#validate-and-finish-preparation) |
 
+For Rust changes, when to run them matters as much as which:
+
+1. **While editing**, run only the focused tests for the code being changed. Skip `cargo check` when Clippy or a test run on the same code comes next; they report the same compile errors.
+2. **When the change is complete**, run the checks from the table once, just before committing. If a crate change alters a value the backend stores or returns (durations, sizes, paths, events), include `cargo nextest run --locked -p rust-srec --test e2e`: the crate's own tests don't cover the backend's expectations.
+3. **After a fix at that stage**, rerun the check that failed, plus formatting, Clippy and focused tests on the packages the fix touched. Don't repeat the whole set.
+
 Add tests for realistic regressions in observable contracts, not for defaults, derives, third-party behavior or something another layer already asserts. Tests must be deterministic and offline. Before opening a PR that adds or substantially changes tests, [review the test diff](.agents/skills/review-tests/SKILL.md).
 
 ## Rust engineering conventions
