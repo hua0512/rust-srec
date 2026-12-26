@@ -101,11 +101,7 @@ if (platform === 'linux') {
 
 // The Linux packages do not follow the general setting.
 const compression = options.fast
-  ? [
-      '-c.compression=store',
-      '-c.deb.compression=gz',
-      '-c.rpm.compression=gzip',
-    ]
+  ? ['-c.compression=store', '-c.deb.compression=gz', '-c.rpm.compression=gzip']
   : [];
 run(
   'pnpm',
