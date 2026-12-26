@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: 'release'
+      fast:
+        description: 'Compress the packages less, when they are only tested'
+        required: false
+        type: boolean
+        default: false
       cache:
         description: 'Reuse compiled dependencies. Fat LTO gains nothing from it.'
         required: false
@@ -47,6 +52,7 @@ jobs:
     env:
       TARGET: ${{ matrix.target }}
       PROFILE: ${{ inputs.profile }}
+      FAST: ${{ inputs.fast && '1' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
@@ -55,7 +61,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         if: inputs.cache
         with:
-          shared-key: desktop-${{ matrix.target }}
+          # A cache restored for another profile would be saved again with the
+          # files of both.
+          shared-key: desktop-${{ matrix.target }}-${{ inputs.profile }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: ./.github/actions/setup-linux-deps
         if: runner.os == 'Linux'
@@ -101,7 +109,7 @@ jobs:
           # Without it, electron-builder signs nothing in a pull request, and
           # Apple silicon runs only signed code. The signature needs no secret.
           CSC_FOR_PULL_REQUEST: true
-        run: pnpm package --target="$TARGET" --profile="$PROFILE" ${HOST:+--host="$HOST"}
+        run: pnpm package --target="$TARGET" --profile="$PROFILE" ${HOST:+--host="$HOST"} ${FAST:+--fast}
 
       - name: Install and start the deb
         if: runner.os == 'Linux'

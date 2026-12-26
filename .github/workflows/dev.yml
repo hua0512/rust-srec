@@ -56,6 +56,12 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         with:
           packages: pkg-config libssl-dev
+      # Links the test binaries faster than link.exe. The cache key covers this
+      # variable, so it has to be set before the cache is restored.
+      - name: Use the linker of the Rust toolchain (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=rust-lld" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: pr-test

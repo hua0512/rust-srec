@@ -1,10 +1,11 @@
 // Builds the packages of the desktop app for the system it runs on:
 //
 //   pnpm package [--target <Rust target>] [--profile <Cargo profile>]
-//                [--host <file>] [-- <arguments for electron-builder>]
+//                [--host <file>] [--fast] [-- <arguments for electron-builder>]
 //
 // `--host` takes a backend process that was built before, for example in a
-// container with an older glibc.
+// container with an older glibc. `--fast` compresses less, for packages that are
+// only tested.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,6 +34,7 @@ const { values: options, positionals } = parseArgs({
     target: { type: 'string' },
     profile: { type: 'string', default: 'release' },
     host: { type: 'string' },
+    fast: { type: 'boolean', default: false },
   },
 });
 const target =
@@ -97,9 +99,16 @@ if (platform === 'linux') {
   );
 }
 
-run('pnpm', ['exec', 'electron-builder', `--${arch}`, ...positionals], root, {
-  RUST_TARGET: target,
-});
+// The Linux packages do not follow the general setting.
+const compression = options.fast
+  ? ['-c.compression=store', '-c.deb.compression=gz', '-c.rpm.compression=gzip']
+  : [];
+run(
+  'pnpm',
+  ['exec', 'electron-builder', `--${arch}`, ...compression, ...positionals],
+  root,
+  { RUST_TARGET: target },
+);
 
 if (platform === 'win32') {
   // The portable version, in one folder.
