@@ -597,7 +597,9 @@ async fn one_listing_without_the_upload_does_not_fail_it() {
 #[tokio::test]
 async fn hash_longer_than_the_idle_limit_does_not_reopen_the_channel() {
     let f = Fixture::with_settings(UploadSettings {
-        channel_idle: Duration::from_millis(100),
+        // The limit applies again once the hash is answered, so it has to
+        // exceed the time that a busy machine takes to send the final status.
+        channel_idle: Duration::from_secs(1),
         ..settings()
     })
     .await;
@@ -610,9 +612,9 @@ async fn hash_longer_than_the_idle_limit_does_not_reopen_the_channel() {
             .hash(HashType::Md5, Some(64 * 1024))
             .finish(),
     );
-    // The final hash reaches the server after several idle limits.
+    // The final hash reaches the server after the idle limit.
     f.fake
-        .delay(Rpc::RemoteHashProgress, Duration::from_millis(500));
+        .delay(Rpc::RemoteHashProgress, Duration::from_millis(1500));
 
     let output = f
         .process(

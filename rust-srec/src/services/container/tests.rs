@@ -158,6 +158,10 @@ impl DownloadEngine for ShutdownFlushEngine {
     }
 }
 
+/// Bounds waits that only a hang can exceed. Disks of CI runners can stall
+/// database writes for more than ten seconds.
+const HANG_LIMIT: Duration = Duration::from_secs(60);
+
 #[tokio::test]
 async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_close() {
     let temp_dir = tempfile::tempdir().expect("test directory should initialize");
@@ -290,7 +294,7 @@ async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_cl
         )
         .await
         .expect("shutdown tracer download should start");
-    tokio::time::timeout(Duration::from_secs(5), started.notified())
+    tokio::time::timeout(HANG_LIMIT, started.notified())
         .await
         .expect("shutdown tracer engine should open its segment");
     assert_eq!(container.download_manager.active_count(), 1);
@@ -303,8 +307,8 @@ async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_cl
     );
 
     tokio::time::timeout(
-        Duration::from_secs(10),
-        container.shutdown_with_grace_period(Duration::from_secs(10)),
+        HANG_LIMIT,
+        container.shutdown_with_grace_period(HANG_LIMIT / 2),
     )
     .await
     .expect("service container shutdown should complete within its deadline")

@@ -437,7 +437,7 @@ async fn real_ffmpeg_manual_cut_preserves_video_frames_and_audio_packets() {
             "-i",
             "sine=frequency=440:sample_rate=48000",
             "-t",
-            "12",
+            "14",
             "-c:v",
             "libx264",
             "-g",
@@ -497,7 +497,11 @@ async fn real_ffmpeg_manual_cut_preserves_video_frames_and_audio_packets() {
             } else {
                 mode
             };
-            let expected_segments = if mode == "automatic" { 3 } else { 2 };
+            // Cuts fall between chunks of two seconds. The manual one follows the
+            // first or the second chunk, depending on when the request arrives.
+            // With a limit of four seconds, the 14 seconds of the source make
+            // four segments in both cases.
+            let expected_segments = if mode == "automatic" { 4 } else { 2 };
             tokio::fs::create_dir(&output).await.unwrap();
             let unrelated_partial = output.join(format!("recording.partial.{format}"));
             tokio::fs::write(&unrelated_partial, b"existing file")
@@ -520,7 +524,13 @@ async fn real_ffmpeg_manual_cut_preserves_video_frames_and_audio_packets() {
                 binary_path: binary.clone(),
                 input_args: vec![
                     "-readrate".into(),
-                    if mode == "mkv" { "1" } else { "8" }.into(),
+                    match mode {
+                        "mkv" => "1",
+                        // Time to request the cut before the limit makes one.
+                        "automatic" => "2",
+                        _ => "8",
+                    }
+                    .into(),
                 ],
                 ..Default::default()
             })

@@ -716,7 +716,9 @@ impl TestApp {
         );
         body["enabled"] = json!(true);
         let created = self.post("/api/streamers", token, &body).await.created();
-        assert_eq!(created["state"], "NOT_LIVE", "{created}");
+        // The first check can finish before the response is made, so the state
+        // may already be that of the room.
+        assert_ne!(created["state"], "DISABLED", "{created}");
         created
     }
 
