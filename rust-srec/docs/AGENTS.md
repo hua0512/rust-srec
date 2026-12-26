@@ -12,7 +12,7 @@ Writing style, punctuation, examples and glossaries live beside each locale: [en
 - **Reference and API** (`reference/`, `api/`): State defaults, precedence, limits, and error codes exactly, without repeating tutorials.
 - **Operations** (`operations/`): Write like a runbook, with concrete topologies, failure modes, checklists, and recovery steps.
 - **Development** (`development/`): Use exact crate, type, table, and contract names.
-- **Release notes** (`release-notes/`): Use the [writing guide](../../.claude/skills/release-rust-srec/references/style.md) for the affected entries. Reserve the full audit for release preparation or a requested audit.
+- **Release notes** (`release-notes/`): Use the [writing guide](../../.agents/skills/release-rust-srec/references/style.md) for the affected entries. Reserve the full audit for release preparation or a requested audit.
 
 ### Prose Craft and Localization
 

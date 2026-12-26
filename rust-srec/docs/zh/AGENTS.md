@@ -54,4 +54,4 @@ Aim for the natural, direct, human register of `src/i18n/zh.ts` and `zh/release-
 
 ## Release Notes
 
-For `zh/release-notes/`, follow the [Chinese release-note conventions](../../../.claude/skills/release-rust-srec/references/style.md#locale-specific-release-note-rules).
+For `zh/release-notes/`, follow the [Chinese release-note conventions](../../../.agents/skills/release-rust-srec/references/style.md#locale-specific-release-note-rules).
