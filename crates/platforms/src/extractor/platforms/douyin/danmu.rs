@@ -2,6 +2,8 @@
 //!
 //! Implements danmu collection for the Douyin streaming platform using the generic
 //! WebSocket provider with Protobuf protocol for message encoding/decoding.
+//!
+//! Gifts arrive only on signed-in connections.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

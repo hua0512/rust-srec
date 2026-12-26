@@ -6,7 +6,7 @@ This file and the nested `AGENTS.md` files hold what the code does not show: com
 | --- | --- | --- |
 | Backend: REST API, recorder, pipeline, SQLite | `rust-srec/`, including the `srec-*` crates in `rust-srec/crates/` | [backend rules](rust-srec/AGENTS.md) |
 | CLIs | `strev-cli/` (package `strev`), `mesio-cli/` (package `mesio`), `danmaku-cli/` (package `danmaku-cli`, binary `danmaku`) | |
-| Protocols, containers, platform extractors, download engine | `crates/*` | [library crate rules](crates/AGENTS.md) |
+| Protocols, containers, platform extractors, download engine | `crates/*` | [library crate rules](crates/AGENTS.md), which link the guides of single crates |
 | Web UI and desktop frontend | `rust-srec/frontend/` | [frontend rules](rust-srec/frontend/AGENTS.md) |
 | Desktop app: window, tray, packages (Electron) | `rust-srec/desktop/` | [desktop rules](rust-srec/desktop/AGENTS.md) |
 | Desktop app: the process that runs the backend | `rust-srec/desktop-host/` | [desktop host rules](rust-srec/desktop-host/AGENTS.md) |

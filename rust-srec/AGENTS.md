@@ -10,13 +10,15 @@ The backend is split into layered `crates/srec-*` crates, composed by the thin r
 - **Path-related I/O**: use the raising crate's `io_path(op, path, source)` to retain the operation and path.
 - **Migrations**: New schema changes go in new files in `migrations/`. Never edit a shipped migration. SQLx checksums applied migrations, so correct it with another new file.
 - **Table rebuilds**: Follow the [table rebuild procedure](../CONTRIBUTING.md#sqlite-table-rebuilds) for any migration that rebuilds a table. Rebuilding `streamers`, `template_config`, `platform_config` or `credential_profiles` always needs its `-- no-transaction` / `PRAGMA foreign_keys=OFF` form; inside SQLx's default transaction the rebuild deletes or fails on the account selections that reference those tables.
-- **Pipeline step inputs**: the DAG gives each step the merged *outputs* of the steps it `depends_on` (`ready_steps` in `crates/srec-pipeline/src/repositories/dag.rs`). Transform steps output only their new file (remux returns no passthrough), rclone copy/sync pass their inputs through, and rclone move outputs nothing. So a `delete` step after a transform deletes the converted result, not the recording. To delete the source after converting, use the transform's own flag (`remove_input_on_success`, `delete_source_xml_on_success`, `delete_source_videos_on_success`); the workflow editor warns about the other pattern (`components/pipeline/workflows/delete-warning.ts`).
+- **Pipeline step inputs**: the DAG gives each step the merged *outputs* of the steps it `depends_on` (`ready_steps` in `crates/srec-pipeline/src/repositories/dag/transitions.rs`). Transform steps such as remux output only their new file (`ass_burnin` also passes its inputs on, unless `passthrough_inputs` is off), rclone copy/sync pass their inputs through, and rclone move outputs nothing. So a `delete` step after remux deletes the converted result, not the recording, and after a burn-in that passes its inputs on it deletes both. To delete the source after converting, use the transform's own flag (`remove_input_on_success`, `delete_source_xml_on_success`, `delete_source_videos_on_success`); the workflow editor warns about the other pattern (`components/pipeline/workflows/delete-warning.ts`).
 
 ## TESTING
 Pin each behavior at the highest layer that can reach it without the public network:
 1. **End-to-end, `tests/e2e/`**: the default for anything observable through the REST API or WebSockets: status codes, API error `code`s, JSON the frontend reads, persisted effects read back through the API, and auth/security outcomes. `support::TestApp` starts the real backend in-process (fresh SQLite, `ServiceContainer`, JWT-authenticated server on an ephemeral loopback port); tests talk to it only over HTTP. Write one scenario per test, asserting the precise contract.
 2. **Database integration, `tests/integration/`**: repository and migration contracts on real SQLite, one module per suite in a single test binary.
 3. **Unit tests beside the module**: only for logic the E2E suite cannot reach offline: engine and extractor behavior, external-tool argument building and output parsing, state machines, time math, concurrency, cancellation and fault injection. Keep one focused test per behavior.
+
+The [test guide](tests/AGENTS.md) has the reliability rules for E2E tests.
 
 Before adding a test:
 - Extend an existing test when it already sets up the scenario: a table row or a few assertions cost milliseconds, while a new E2E test starts its own app (about 0.3 s) and a new unit test adds to its crate's test-build compile time.
@@ -27,12 +29,6 @@ Before adding a test:
 
 Rules:
 - Before removing a test, verify that each project contract is asserted by a retained E2E, integration or unit test. The same endpoint or flow alone is insufficient. If coverage is partial, extend the retained test first or keep the original. Never weaken or delete E2E tests to make a change pass.
-- E2E reliability:
-  - Never reach the public network: create streamers with `enabled: false`; use `LocalHttpServer` or `ClosedPort` for outbound targets; use IP literals, not DNS names.
-  - Monitoring and recording scenarios enable streamers only in an app started with `TestApp::start_with(Seed::live())`, which routes every platform but the offline `support::FakePlatform` to a proxy that refuses everything. They use `#[tokio::test(flavor = "multi_thread", worker_threads = 2)]` and shut the app down before the fake platform drops.
-  - Never sleep for a fixed time: use `eventually` with `WAIT`.
-  - Each test starts its own `TestApp` and ends with `shutdown()`.
-  - Don't mutate the process environment. The suite relies on nextest's process-per-test model. A scenario that relies on an environment variable's default adds it to `DEFAULT_ONLY_ENV` in `tests/e2e/support.rs`, so an exported value fails the run with a clear message instead of a confusing assertion.
 - For a confirmed bug outside the agreed fix scope, use a `known_bug_*` test with `#[ignore = "bug: …"]` that asserts the correct behavior. CI's tool-gated tests exclude `known_bug_` tests. The fix removes the ignore and renames the test.
 - Commands: `cargo nextest run --locked -p rust-srec --test e2e`; one area: `-E 'test(/^auth::/)'`.
 

@@ -193,7 +193,8 @@ pub struct DouyuGiftMessage {
 pub struct DouyuGiftRecipient {
     /// Recipient's user ID
     pub uid: u64,
-    /// Gifts received since the combo began, including this batch
+    /// Gifts received since the combo began, including this batch: `hits`, or
+    /// `bcnt` × `gfcnt` in a `bdgb`
     pub combo_total: u32,
 }
 
@@ -239,7 +240,9 @@ impl DouyuGiftMessage {
     }
 
     /// Identifies the kind of combo a recipient is getting. Douyu gives combos
-    /// no ID, and starts a new one when the sender changes any of these.
+    /// no ID, and starts a new one when the sender changes any of these. The
+    /// recipient counts because everyone on the seats of a voice room can get
+    /// gifts.
     pub fn combo_kind(&self, recipient: &DouyuGiftRecipient) -> i64 {
         let mut hasher = FxHasher::default();
         // The gift ID of a backpack item depends on the message type.
