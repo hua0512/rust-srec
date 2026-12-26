@@ -206,3 +206,11 @@ panic = "abort"
 inherits = "release"
 lto = "thin"
 codegen-units = 16
+
+# For packages that pull request CI builds only to install and start them. About
+# half of a `release-dev` build with cached dependencies is optimization, which
+# such a check does not need.
+[profile.ci-package]
+inherits = "release-dev"
+lto = "off"
+opt-level = 1

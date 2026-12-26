@@ -360,7 +360,8 @@ jobs:
     if: needs.check-changes.outputs.packages == 'true'
     uses: ./.github/workflows/build-desktop.yml
     with:
-      profile: release-dev
+      profile: ci-package
+      fast: true
       cache: true
       # One macOS job for each pull request, as in the test suite.
       targets: ${{ github.event_name == 'pull_request' && '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "aarch64-apple-darwin"]' || '["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "x86_64-apple-darwin", "aarch64-apple-darwin"]' }}
