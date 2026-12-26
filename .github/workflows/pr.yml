@@ -81,12 +81,17 @@ jobs:
       # cancel the others, some of which are required to merge.
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-22.04-arm, windows-latest, macos-15-intel, macos-latest]
-        exclude:
-          # Intel macOS runs after merge only. The account runs at most five
-          # macOS jobs at once, and an Intel job on every pull request kept
-          # macos-latest, the slowest platform a merge waits for, queued for a runner.
-          - os: ${{ github.event_name == 'pull_request' && 'macos-15-intel' || 'none' }}
+        # Intel macOS runs after merge only. The account runs at most five
+        # macOS jobs at once, and an Intel job on every pull request kept
+        # macos-latest, the slowest platform a merge waits for, queued for a runner.
+        # It is also the only platform left to test when the merged pull
+        # request's own run already passed on the same files.
+        os: >-
+          ${{ fromJSON(
+            github.event_name == 'pull_request' && '["ubuntu-latest", "ubuntu-22.04-arm", "windows-latest", "macos-latest"]'
+            || needs.check-changes.outputs.tested == 'true' && '["macos-15-intel"]'
+            || '["ubuntu-latest", "ubuntu-22.04-arm", "windows-latest", "macos-latest", "macos-15-intel"]'
+          ) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -157,7 +162,12 @@ jobs:
   check-changes:
     name: Check Changed Files
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     outputs:
+      tested: ${{ steps.tested.outputs.tested }}
       rust: ${{ steps.filter.outputs.rust }}
       frontend: ${{ steps.filter.outputs.frontend }}
       desktop: ${{ steps.filter.outputs.desktop }}
@@ -225,6 +235,39 @@ jobs:
             systemd:
               - 'rust-srec/rust-srec.service'
               - '.github/workflows/pr.yml'
+            # Inputs of the `pr-test` cache key, and the definition of the tests.
+            # Only main saves that cache, so it has to run the tests when these
+            # change.
+            test-setup:
+              - '**/Cargo.toml'
+              - 'Cargo.lock'
+              - 'rust-toolchain.toml'
+              - '.cargo/**'
+              - '.github/actions/setup-rust/**'
+              - '.github/actions/setup-linux-deps/**'
+              - '.github/workflows/pr.yml'
+      # Merging an up-to-date pull request pushes exactly the files its own run
+      # tested. Without a finished, passing run of those files, or when a request
+      # below fails, `tested` stays unset and every platform runs.
+      - name: Check whether the merged pull request passed on the same files
+        id: tested
+        if: github.event_name == 'push' && steps.filter.outputs.rust == 'true' && steps.filter.outputs.test-setup == 'false'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          head=$(gh api "$api/commits/$GITHUB_SHA/pulls" --jq 'map(select(.merge_commit_sha == env.GITHUB_SHA))[0].head.sha // empty')
+          [ -n "$head" ] || { echo "Not the merge of a pull request."; exit 0; }
+          tree=$(gh api "$api/git/commits/$head" --jq .tree.sha)
+          [ "$tree" = "$(git rev-parse "$GITHUB_SHA^{tree}")" ] || { echo "main has changes the pull request did not."; exit 0; }
+          run=$(gh api "$api/actions/workflows/pr.yml/runs?event=pull_request&head_sha=$head" --jq '.workflow_runs[0].id // empty')
+          [ -n "$run" ] || { echo "The pull request has no run."; exit 0; }
+          passed=$(gh api "$api/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.name | startswith("Test Suite (")) | .conclusion] | length > 0 and all(. == "success")')
+          [ "$passed" = true ] || { echo "The tests of run $run did not all pass, or have not finished."; exit 0; }
+          echo "tested=true" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Tests already passed::$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run tested the same files, so only Intel macOS runs."
 
   systemd-unit:
     name: systemd Unit
