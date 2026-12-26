@@ -55,6 +55,7 @@ jobs:
           - os: macos-latest
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       # No compiler caches: fat LTO with one codegen unit re-optimises the

@@ -31,6 +31,7 @@ jobs:
     needs: check-changes
     if: needs.check-changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
@@ -61,6 +62,7 @@ jobs:
     needs: check-changes
     if: needs.check-changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
@@ -92,6 +94,7 @@ jobs:
           # macos-latest, the slowest platform a merge waits for, queued for a runner.
           - os: ${{ github.event_name == 'pull_request' && 'macos-15-intel' || 'none' }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       # macOS runners vary in CPU and memory, and test time varies with them.
@@ -161,6 +164,7 @@ jobs:
   check-changes:
     name: Check Changed Files
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       rust: ${{ steps.filter.outputs.rust }}
       frontend: ${{ steps.filter.outputs.frontend }}
@@ -235,6 +239,7 @@ jobs:
     needs: check-changes
     if: needs.check-changes.outputs.systemd == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       # systemd-analyze verify resolves ExecStart= on the local file system, so
@@ -255,6 +260,7 @@ jobs:
     needs: check-changes
     if: needs.check-changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: rust-srec/frontend
@@ -296,6 +302,7 @@ jobs:
     needs: check-changes
     if: needs.check-changes.outputs.desktop == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: rust-srec/desktop
@@ -349,6 +356,7 @@ jobs:
     needs: check-changes
     if: needs.check-changes.outputs.packages == 'true'
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust

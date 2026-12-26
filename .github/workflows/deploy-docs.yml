@@ -21,6 +21,7 @@ jobs:
   build:
     if: github.repository == 'hua0512/rust-srec'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -61,6 +62,7 @@ jobs:
     needs: build
     if: github.repository == 'hua0512/rust-srec'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     name: Deploy
     steps:
       - name: Deploy to GitHub Pages
