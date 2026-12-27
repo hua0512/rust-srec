@@ -41,7 +41,6 @@ fn failure_kind_label(kind: DownloadFailureKind) -> &'static str {
         DownloadFailureKind::Io => "io",
         DownloadFailureKind::OutputRootUnavailable { .. } => "output_root_unavailable",
         DownloadFailureKind::SourceUnavailable => "source_unavailable",
-        DownloadFailureKind::SlowSource => "slow_source",
         DownloadFailureKind::Configuration => "configuration",
         DownloadFailureKind::UnsupportedStream => "unsupported_stream",
         DownloadFailureKind::ProcessExit { .. } => "process_exit",

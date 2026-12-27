@@ -26,9 +26,8 @@ use crate::danmu::{CollectionSpec, DanmuService};
 use crate::downloader::bilibili_drm::BiliDrmKeyProvider;
 use crate::downloader::engine::{EngineType, UrlRefresh};
 use crate::downloader::{
-    AcquireRequest, AlternateCdnAvailability, DownloadConfig, DownloadManager, DownloadProtocol,
-    DownloadRejectedKind, DownloadSource, PreflightFailure, PreflightRequest,
-    Priority as QueuePriority,
+    AcquireRequest, DownloadConfig, DownloadManager, DownloadProtocol, DownloadRejectedKind,
+    DownloadSource, PreflightFailure, PreflightRequest, Priority as QueuePriority,
 };
 use crate::recorder::actor::ActorMessage;
 use crate::recorder::actor::url_refresh::RecordingUrlRefresher;
@@ -1199,17 +1198,15 @@ async fn run_startup_task(
         }
     }
 
-    let effective_alternate_cdn = fresh_alternate_cdn
-        .or(initial_alternate_cdn)
-        .unwrap_or_default();
-    config = config.with_alternate_cdn(effective_alternate_cdn != AlternateCdnAvailability::None);
-
     let fallback_count = config.fallback_sources.len();
     let fallback_cdns: Vec<&str> = config
         .fallback_sources
         .iter()
         .filter_map(|source| source.cdn_key.as_deref())
         .collect();
+    let effective_alternate_cdn = fresh_alternate_cdn
+        .or(initial_alternate_cdn)
+        .unwrap_or_default();
 
     info!(
         %streamer_id,

@@ -334,10 +334,6 @@ pub struct DownloadConfig {
     /// Replaces signed URLs before they expire. Only the Mesio engine's HLS
     /// downloads use it; others run until the server refuses the URL.
     pub url_refresh: Option<UrlRefresh>,
-
-    /// Whether the platform offers the stream from another CDN, so the
-    /// recorder may end this download when its source is too slow.
-    pub has_alternate_cdn: bool,
 }
 
 impl DownloadConfig {
@@ -374,7 +370,6 @@ impl DownloadConfig {
             engines_override: None,
             drm_key_provider: None,
             url_refresh: None,
-            has_alternate_cdn: false,
         }
     }
 
@@ -547,12 +542,6 @@ impl DownloadConfig {
     /// Attach a per-download dynamic DRM key provider.
     pub fn with_drm_key_provider(mut self, provider: Arc<dyn DrmKeyProvider>) -> Self {
         self.drm_key_provider = Some(provider);
-        self
-    }
-
-    /// State whether another CDN offers the stream.
-    pub fn with_alternate_cdn(mut self, available: bool) -> Self {
-        self.has_alternate_cdn = available;
         self
     }
 
@@ -915,9 +904,6 @@ pub enum DownloadFailureKind {
     OutputRootUnavailable { io_kind: IoErrorKindSer },
     /// Stream source unavailable (all sources failed, playlist empty, stream ended).
     SourceUnavailable,
-    /// The recorder ended the download because its source delivered media
-    /// slower than real time while another CDN offers the stream.
-    SlowSource,
     /// Configuration/protocol error (invalid URL, unsupported protocol).
     Configuration,
     /// The engine refused to start because the stream uses a feature it does
@@ -955,8 +941,7 @@ impl DownloadFailureKind {
     /// malfunctioning. Output-root
     /// failures are also excluded because they are infrastructure-level and
     /// already gated by the output-root gate; routing them
-    /// into the engine circuit breaker would double-block recovery. A slow
-    /// source is a CDN's fault, which the CDN cooldown handles.
+    /// into the engine circuit breaker would double-block recovery.
     pub fn affects_circuit_breaker(&self) -> bool {
         !matches!(
             self,
@@ -966,7 +951,6 @@ impl DownloadFailureKind {
                 | Self::Cancelled
                 | Self::OutputRootUnavailable { .. }
                 | Self::CredentialUnavailable
-                | Self::SlowSource
         )
     }
 
@@ -982,7 +966,6 @@ impl DownloadFailureKind {
                 | Self::Io
                 | Self::OutputRootUnavailable { .. }
                 | Self::SourceUnavailable
-                | Self::SlowSource
                 | Self::ProcessExit { .. }
                 | Self::Other
         )

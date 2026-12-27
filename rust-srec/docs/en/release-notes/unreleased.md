@@ -13,7 +13,6 @@
 ## Recording and recovery
 
 - Fixed HLS recordings of Bilibili with the mesio engine breaking off about an hour in, when the stream address from Bilibili expires. The recording now switches to a fresh address beforehand and continues in the same file.
-- Recordings that receive a stream clearly slower than real time for 3 minutes now move to another CDN when the platform offers one, instead of falling further behind until the broadcast ends. This starts a new file in the same recording.
 - Fixed **Blacklisted CDNs** and **Preferred CDNs** matching random characters elsewhere in a stream address, so that an entry such as `26` could exclude a healthy server. Entries now match only the CDN name or the server's host name. See [Stream selection](https://docs.srec.rs/en/reference/configuration-overrides#stream-selection-merged-by-streamselectionconfig-merge).
 
 ## Workflows and file processing
