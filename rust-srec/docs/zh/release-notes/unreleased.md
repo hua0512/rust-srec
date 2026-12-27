@@ -16,6 +16,7 @@
 - 修复了 **CDN黑名单** 和 **首选 CDN** 会匹配到直播流地址中其他位置的随机字符，导致填写 `26` 这类条目时误排除正常服务器的问题。现在只匹配 CDN 名称或服务器主机名。参见[流选择](https://docs.srec.rs/zh/reference/configuration-overrides#流选择-由-streamselectionconfig-merge-合并)。
 - 服务器出错后重试时，只要还有其他服务器的 CDN 可用，就不会再以另一个 CDN 名称连回同一台服务器。此前斗鱼可能出现这种情况。
 - 与 CDN 无关的问题不再导致 CDN 被暂时避开。例如，未登录时哔哩哔哩会在所有 CDN 上拒绝提供原画；又如，录制中断时连平台本身也无法访问。这两种情况都不再归咎于 CDN。
+- 使用 mesio 引擎录制 FLV 直播流时，如果视频接收过慢，现在会自动查找原因：短暂对比当前 CDN 与另一个 CDN 的速度，并在日志中说明问题是否出在 CDN，方便你判断是否需要将其加入 **CDN黑名单**。参见[找出过慢的 CDN](https://docs.srec.rs/zh/concepts/engines#slow-cdn)。
 
 ## 工作流与文件处理
 

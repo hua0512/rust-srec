@@ -6,6 +6,7 @@
 //! the per-actor input trace.
 
 pub mod actor;
+mod cdn_comparison;
 pub mod fsm;
 pub mod ports;
 pub mod prober;

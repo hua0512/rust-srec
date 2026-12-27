@@ -11,6 +11,7 @@ use platforms_parser::media::StreamInfo;
 use super::startup_task::normalized_hostname;
 use crate::credentials::CredentialBinding;
 use crate::downloader::engine::{RefreshedUrl, StreamUrlRefresher, UrlRefreshError};
+use crate::monitor::ServerChoice;
 use crate::recorder::prober::RecorderProber;
 
 /// Resolves the streams of one download attempt again, with the account the
@@ -59,9 +60,15 @@ impl StreamUrlRefresher for RecordingUrlRefresher {
                 .ok_or(UrlRefreshError::UnknownSource)?;
             let resolved = self
                 .prober
-                .resolve_stream_again(&self.streamer_id, self.binding.as_ref(), &stream)
+                .resolve_stream_again(
+                    &self.streamer_id,
+                    self.binding.as_ref(),
+                    &stream,
+                    ServerChoice::Any,
+                )
                 .await
-                .map_err(|error| UrlRefreshError::Lookup(Box::new(error)))?;
+                .map_err(|error| UrlRefreshError::Lookup(Box::new(error)))?
+                .ok_or(UrlRefreshError::ServerGone)?;
             let url = same_server_url(&resolved, current).ok_or(UrlRefreshError::ServerGone)?;
             self.sources.lock().replace(current, &url, stream);
             Ok(RefreshedUrl {

@@ -68,6 +68,20 @@ Mesio 引擎的设置分为 **FLV**、**HLS** 和 **DASH** 三个标签页，每
 
 上述字节上限由 `flv_fix.duplicate_tag_filter_config.window_capacity_bytes` 控制（默认 `16777216`，设为 `0` 表示不保留历史），位于 **FLV** 标签页的 **高级 → 循环保护** 中。它限制的是历史记录覆盖的流数据量，调低该值并不会节省内存。
 
+## 找出过慢的 CDN（Mesio 独占） {#slow-cdn}
+
+服务器发送视频的速度跟不上直播时，并不会报错，只是录制进度越落越远，还可能丢失部分内容。主播上传卡顿或你的网络较慢时，现象完全一样，所以只看速度无法判断原因。
+
+如果 FLV 录制在 30 秒内平均每秒收到的视频不足 0.8 秒，Mesio 会从另一个 CDN 打开相同画质的直播流，用约 18 秒对比两者的速度。原有录制不受影响，对比结果只会写入日志：
+
+| 日志内容 | 含义 |
+| --- | --- |
+| `CDN sends video slower than it is broadcast, while another CDN keeps up` | 当前 CDN 过慢。如果经常出现，可将 `cdn` 后面的名称添加到 **CDN黑名单**。 |
+| `Video arrives slowly from two CDNs, so the broadcaster or this computer's connection is slow` | 问题出在主播或你的网络，换 CDN 没有帮助。 |
+| `Video arrived slowly for a while, but the CDN keeps up again` | 速度已经恢复正常。 |
+
+对比期间会额外下载一份直播流。同一时间只进行一次对比，每个主播最多每 10 分钟对比一次。如果平台没有提供其他 CDN，或速度慢是因为写入磁盘跟不上，则不会对比。HLS 和 MPEG-DASH 录制不参与对比。
+
 ## 原始数据模式 {#_3-原始数据模式-raw-data-mode}
 
 在原始数据模式下，**Mesio** 引擎会将从网络接收到的流数据直接写入磁盘，不解析或处理媒体包（包括头信息、帧和元数据）。
