@@ -81,16 +81,52 @@ impl Default for Timing {
 }
 
 /// How much video has arrived over one connection.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(super) struct Meter {
+    timing: Timing,
     last_timestamp: Option<u32>,
     received: Duration,
     /// Time spent waiting for the server.
     waited: Duration,
     waiting_since: Option<Instant>,
+    /// Readings of the last [`Timing::suspect_after`], oldest first.
+    history: VecDeque<Reading>,
 }
 
 impl Meter {
+    fn new(timing: Timing) -> Self {
+        let mut meter = Self {
+            timing,
+            last_timestamp: None,
+            received: Duration::ZERO,
+            waited: Duration::ZERO,
+            waiting_since: None,
+            history: VecDeque::new(),
+        };
+        meter.keep_reading();
+        meter
+    }
+
+    /// Whether the server has been slow for [`Timing::suspect_after`]. It
+    /// cannot be told without any video in that time: the stream may have none,
+    /// or the broadcast is over and the server just has not hung up yet.
+    fn has_been_slow(&mut self) -> bool {
+        let now = self.read();
+        // Keep one reading from at least `suspect_after` ago.
+        while self
+            .history
+            .get(1)
+            .is_some_and(|reading| now.elapsed_since(reading) >= self.timing.suspect_after)
+        {
+            self.history.pop_front();
+        }
+        self.history.front().is_some_and(|earliest| {
+            now.elapsed_since(earliest) >= self.timing.suspect_after
+                && now.received > earliest.received
+                && now.server_was_slow_since(earliest)
+        })
+    }
+
     /// Only video counts. A server that drops video to catch up often keeps
     /// sending all of the audio.
     fn record(&mut self, item: &FlvData) {
@@ -103,6 +139,18 @@ impl Meter {
             if step <= MAX_FRAME_STEP_MS {
                 self.received += Duration::from_millis(step.into());
             }
+        }
+    }
+
+    /// Keeps a reading for [`Self::has_been_slow`] now and then.
+    fn keep_reading(&mut self) {
+        let now = self.read();
+        if self
+            .history
+            .back()
+            .is_none_or(|last| now.elapsed_since(last) >= self.timing.check_every)
+        {
+            self.history.push_back(now);
         }
     }
 
@@ -154,16 +202,19 @@ impl Reading {
 pub(super) type SharedMeter = Arc<Mutex<Meter>>;
 
 /// Measures the video that passes through an FLV stream.
+///
+/// A clean end counts as a failure when the server had been slow: some servers
+/// hang up on a client that falls behind, in the middle of the broadcast.
 pub(super) struct Metered<S> {
     inner: S,
     meter: SharedMeter,
 }
 
 impl<S> Metered<S> {
-    pub(super) fn new(inner: S) -> Self {
+    pub(super) fn new(inner: S, timing: Timing) -> Self {
         Self {
             inner,
-            meter: SharedMeter::default(),
+            meter: Arc::new(Mutex::new(Meter::new(timing))),
         }
     }
 
@@ -188,9 +239,18 @@ where
         if let Some(since) = meter.waiting_since.take() {
             meter.waited += since.elapsed();
         }
-        if let Some(Ok(item)) = &item {
-            meter.record(item);
-        }
+        let item = match item {
+            Some(Ok(item)) => {
+                meter.record(&item);
+                meter.keep_reading();
+                Some(Ok(item))
+            }
+            None if meter.has_been_slow() => Some(Err(DownloadError::StreamNetwork {
+                reason: "the server closed the connection after video arrived too slowly"
+                    .to_owned(),
+            })),
+            end => end,
+        };
         drop(meter);
         Poll::Ready(item)
     }
@@ -276,33 +336,13 @@ where
         recording: SharedMeter,
         mut report: impl FnMut(Comparison),
     ) -> Infallible {
-        let read = || recording.lock().read();
-        let mut readings = VecDeque::from([read()]);
         loop {
             sleep(self.timing.check_every).await;
-            let now = read();
-            readings.push_back(now);
-            // Keep one reading from at least `suspect_after` ago.
-            while readings
-                .get(1)
-                .is_some_and(|reading| now.elapsed_since(reading) >= self.timing.suspect_after)
-            {
-                readings.pop_front();
-            }
-            let Some(earliest) = readings.front() else {
-                continue;
-            };
-            // Streams without video cannot be measured, and a server that
-            // sends nothing at all runs into the read timeout.
-            if now.elapsed_since(earliest) < self.timing.suspect_after
-                || now.received == earliest.received
-                || !now.server_was_slow_since(earliest)
-            {
+            if !recording.lock().has_been_slow() {
                 continue;
             }
             if let Some(comparison) = self.compare(&recording).await {
                 report(comparison);
-                readings = VecDeque::from([read()]);
             }
         }
     }
@@ -315,7 +355,7 @@ where
         let _cancel_on_drop = cancel.clone().drop_guard();
         let opening = (self.open)(other.source.url, cancel);
         let mut other_stream = match timeout(self.timing.open_within, opening).await {
-            Ok(Ok(stream)) => Metered::new(stream),
+            Ok(Ok(stream)) => Metered::new(stream, self.timing),
             Ok(Err(error)) => {
                 let error =
                     sanitize_engine_message(&error.to_string(), self.config.managed_credentials);
@@ -406,6 +446,10 @@ mod tests {
     /// What a server sends, by the time since it was opened.
     type Behaviour = Box<dyn Fn(Duration) -> Sending + Send>;
 
+    fn secs(secs: u64) -> Duration {
+        Duration::from_secs(secs)
+    }
+
     fn steady(speed: f64) -> Behaviour {
         Box::new(move |_| Sending { speed, video: true })
     }
@@ -474,7 +518,7 @@ mod tests {
             "session",
         );
         let sources = Sources::default();
-        let mut recording = Metered::new(open(recording));
+        let mut recording = Metered::new(open(recording), Timing::default());
         let meter = recording.meter();
         let write = async {
             while recording.next().await.is_some() {
@@ -547,11 +591,45 @@ mod tests {
             ("keeps up", steady(0.95), Duration::ZERO),
             ("no video", Box::new(audio_only), Duration::ZERO),
             // The server always has video ready, so the disk is the slow part.
-            ("slow disk", steady(20.0), Duration::from_secs(1)),
+            ("slow disk", steady(20.0), secs(1)),
         ];
         for (cause, recording, writing) in cases {
             let (comparison, asked) = record(recording, writing, Some(1.0)).await;
             assert_eq!((comparison, asked), (None, 0), "{cause}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn only_an_end_after_slow_video_is_a_failure() {
+        let stalls = |opened: Duration| Sending {
+            speed: if opened.as_secs() < 5 { 1.0 } else { 0.0 },
+            video: true,
+        };
+        let cases: [(&str, Behaviour, Duration, Duration, bool); 5] = [
+            ("fell behind", steady(0.5), secs(40), Duration::ZERO, true),
+            ("kept up", steady(1.0), secs(40), Duration::ZERO, false),
+            (
+                "too short to tell",
+                steady(0.5),
+                secs(20),
+                Duration::ZERO,
+                false,
+            ),
+            // The broadcast was over before the server hung up.
+            ("silence", Box::new(stalls), secs(60), Duration::ZERO, false),
+            ("slow disk", steady(20.0), secs(40), secs(1), false),
+        ];
+        for (cause, behaviour, duration, writing, failure) in cases {
+            let hangs_up = open(behaviour).take_until(Box::pin(sleep(duration)));
+            let mut recording = Metered::new(hangs_up, Timing::default());
+            let end = loop {
+                match recording.next().await {
+                    Some(Ok(_)) => sleep(writing).await,
+                    end => break end,
+                }
+            };
+            let failed = matches!(end, Some(Err(DownloadError::StreamNetwork { .. })));
+            assert_eq!(failed, failure, "{cause}: {end:?}");
         }
     }
 

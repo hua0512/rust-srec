@@ -126,7 +126,8 @@ impl FlvDownloader {
         // reports continuous byte and duration progress.
         drop(session.events);
 
-        let items = Metered::new(session.items);
+        let timing = Timing::default();
+        let items = Metered::new(session.items, timing);
         let meter = items.meter();
         let watch_speed = async {
             match config.comparison_sources.as_deref() {
@@ -136,7 +137,7 @@ impl FlvDownloader {
                         sources,
                         url: &source_url,
                         open: |url, cancel| self.open_for_comparison(url, cancel),
-                        timing: Timing::default(),
+                        timing,
                     };
                     let log = |comparison: Comparison| comparison.log(&config.streamer_id);
                     watch.run(meter, log).await

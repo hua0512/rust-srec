@@ -82,6 +82,8 @@ When an FLV recording has received less than 0.8 seconds of video per second for
 
 A comparison downloads the stream a second time while it runs. Only one runs at a time, and each streamer is compared at most once every 10 minutes. Nothing is compared when the platform offers no other CDN, or when saving the recording to disk is the slow part. HLS and MPEG-DASH recordings are not compared.
 
+Some servers close the connection when a recording falls behind. Mesio treats this as a failed connection, not as the end of the stream: the recording continues at once in a new file, from another CDN if the platform offers one.
+
 ## Raw Data Mode {#_3-raw-data-mode}
 
 In Raw Data Mode, the **Mesio** engine writes stream data directly to disk as it arrives from the network, without parsing or processing media packets (headers, frames, metadata).
