@@ -2,7 +2,7 @@
 //!
 //! This module handles checking the live status of individual streamers.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use jiff::Timestamp;
 use platforms_parser::extractor::error::ExtractorError;
@@ -13,7 +13,7 @@ use tracing::{debug, trace, warn};
 
 use crate::downloader::{
     AlternateCdnAvailability, CdnPenalties, StreamSelectionConfig, StreamSelector,
-    canonical_cdn_key, classify_alternate_cdns,
+    canonical_cdn_key, classify_alternate_cdns, is_same_quality,
 };
 use crate::proxies::ProxyTarget;
 use crate::streamer::StreamerMetadata;
@@ -648,11 +648,10 @@ impl StreamDetector {
 
             // The selector drops only hard exclusions, so an empty list means no
             // stream may be recorded; other preferences fall back inside it.
-            let empty_penalties = CdnPenalties::default();
-            let candidates = selector.sort_candidates_with_penalties(
-                &media_info.streams,
-                penalized_cdns.unwrap_or(&empty_penalties),
-            );
+            let no_penalties = CdnPenalties::default();
+            let penalized_cdns = penalized_cdns.unwrap_or(&no_penalties);
+            let candidates =
+                selector.sort_candidates_with_penalties(&media_info.streams, penalized_cdns);
             if let Some(stream) = candidates.first() {
                 debug!(quality = %stream.quality, "selected stream candidate");
             } else if media_info.streams.iter().any(|s| selector.admits(s)) {
@@ -697,7 +696,7 @@ impl StreamDetector {
             // Some platforms (Huya, Douyu, Bilibili) require get_url() to get the real stream URL.
             // We iterate through candidates until we successfully resolve one, then attach any
             // compatible, already-ready sibling streams for single-attempt multi-source failover.
-            let resolved = match resolve_candidates(extractor, &candidates).await {
+            let resolved = match resolve_candidates(extractor, &candidates, penalized_cdns).await {
                 Ok(resolved) => resolved,
                 Err(error) => {
                     return terminal_status(&error)
@@ -707,7 +706,8 @@ impl StreamDetector {
 
             let streams = selector
                 .assemble_attempt_streams(resolved.stream, &candidates[resolved.winner_idx + 1..]);
-            let alternate_cdn = classify_alternate_cdns(&streams, &candidates);
+            let alternate_cdn =
+                classify_alternate_cdns(&streams, &candidates, &resolved.substituted_cdns);
 
             // Take ownership of the full candidate list before `media_info`
             // is consumed by the constructor below. The check-history strip
@@ -890,39 +890,75 @@ struct ResolvedCandidate {
     winner_idx: usize,
     stream: StreamInfo,
     failed_cdns: Vec<String>,
+    /// Requested CDN keys that the platform answered with another CDN.
+    substituted_cdns: HashSet<String>,
 }
 
+/// Resolves `candidates`, best first, and returns the first one that has a URL.
+///
+/// A platform may answer a request for one CDN with the server of another one,
+/// which shows only in the resolved stream. When that server is cooling down,
+/// the remaining CDNs of the same quality are asked before it is used.
 async fn resolve_candidates(
     extractor: &dyn PlatformExtractor,
     candidates: &[&StreamInfo],
+    penalized_cdns: &CdnPenalties,
 ) -> std::result::Result<ResolvedCandidate, ExtractorError> {
     let mut last_error = None;
     let mut failed_cdns = Vec::new();
+    let mut substituted_cdns = HashSet::new();
+    let mut best: Option<(usize, StreamInfo, u32)> = None;
     for (idx, candidate) in candidates.iter().enumerate() {
+        let requested_cdn = canonical_cdn_key(candidate);
+        let requested_penalty = penalized_cdns.penalty_for_stream(candidate);
+        if let Some((best_idx, _, best_penalty)) = &best {
+            if !is_same_quality(candidates[*best_idx], candidate)
+                || requested_penalty >= *best_penalty
+            {
+                break;
+            }
+            if requested_cdn
+                .as_ref()
+                .is_some_and(|cdn| substituted_cdns.contains(cdn))
+            {
+                continue;
+            }
+        }
         let mut stream = (*candidate).clone();
         match extractor.get_url(&mut stream).await {
             Ok(()) => {
-                if let Some(winner_cdn) = canonical_cdn_key(&stream) {
-                    failed_cdns.retain(|cdn| cdn != &winner_cdn);
+                if let Some(cdn) = requested_cdn
+                    && canonical_cdn_key(&stream).is_some_and(|served| served != cdn)
+                {
+                    substituted_cdns.insert(cdn);
                 }
-                return Ok(ResolvedCandidate {
-                    winner_idx: idx,
-                    stream,
-                    failed_cdns,
-                });
+                let penalty = penalized_cdns.penalty_for_stream(&stream);
+                if best.as_ref().is_none_or(|(.., held)| penalty < *held) {
+                    best = Some((idx, stream, penalty));
+                }
+                if penalty <= requested_penalty {
+                    break;
+                }
             }
             Err(error) => {
                 // Authentication and shared throttling must reach the operation
                 // owner before another candidate can hide the provider evidence.
+                // A stream already at hand is still recorded.
                 if matches!(
                     error,
                     ExtractorError::Authentication { .. } | ExtractorError::RateLimited { .. }
                 ) || terminal_status(&error).is_some()
                 {
+                    if best.is_some() {
+                        warn!(
+                            category = error.category(),
+                            "stopped looking for a CDN that is not cooling down"
+                        );
+                        break;
+                    }
                     return Err(error);
                 }
-                let cdn = canonical_cdn_key(candidate);
-                if let Some(ref cdn_key) = cdn
+                if let Some(ref cdn_key) = requested_cdn
                     && !failed_cdns.contains(cdn_key)
                 {
                     failed_cdns.push(cdn_key.clone());
@@ -930,7 +966,7 @@ async fn resolve_candidates(
                 warn!(
                     quality = %candidate.quality,
                     stream_format = ?candidate.stream_format,
-                    cdn = cdn.as_deref(),
+                    cdn = requested_cdn.as_deref(),
                     category = error.category(),
                     "stream URL candidate failed"
                 );
@@ -938,8 +974,19 @@ async fn resolve_candidates(
             }
         }
     }
-    Err(last_error
-        .unwrap_or_else(|| ExtractorError::Other("No URL resolution candidates".to_owned())))
+    let Some((winner_idx, stream, _)) = best else {
+        return Err(last_error
+            .unwrap_or_else(|| ExtractorError::Other("No URL resolution candidates".to_owned())));
+    };
+    if let Some(winner_cdn) = canonical_cdn_key(&stream) {
+        failed_cdns.retain(|cdn| cdn != &winner_cdn);
+    }
+    Ok(ResolvedCandidate {
+        winner_idx,
+        stream,
+        failed_cdns,
+        substituted_cdns,
+    })
 }
 
 #[cfg(test)]
@@ -954,6 +1001,8 @@ mod tests {
             Option<std::result::Result<platforms_parser::media::MediaInfo, ExtractorError>>,
         >,
         urls: std::sync::Mutex<std::collections::VecDeque<std::result::Result<(), ExtractorError>>>,
+        /// The CDN that answers a request for another one.
+        substitutes: HashMap<&'static str, &'static str>,
     }
 
     impl FakeExtractor {
@@ -970,6 +1019,7 @@ mod tests {
                 ),
                 media: std::sync::Mutex::new(Some(media)),
                 urls: std::sync::Mutex::new(urls.into()),
+                substitutes: HashMap::new(),
             }
         }
     }
@@ -986,7 +1036,14 @@ mod tests {
             self.media.lock().unwrap().take().unwrap()
         }
 
-        async fn get_url(&self, _: &mut StreamInfo) -> std::result::Result<(), ExtractorError> {
+        async fn get_url(
+            &self,
+            stream: &mut StreamInfo,
+        ) -> std::result::Result<(), ExtractorError> {
+            let requested = canonical_cdn_key(stream).unwrap_or_default();
+            if let Some(served) = self.substitutes.get(requested.as_str()) {
+                stream.extras = Some(serde_json::json!({ "cdn": served }));
+            }
             self.urls.lock().unwrap().pop_front().unwrap()
         }
     }
@@ -1067,9 +1124,10 @@ mod tests {
                 Ok(platforms_parser::media::MediaInfo::empty()),
                 vec![Err(error), Ok(())],
             );
-            let result = resolve_candidates(&extractor, &[&stream, &stream])
-                .await
-                .unwrap_err();
+            let result =
+                resolve_candidates(&extractor, &[&stream, &stream], &CdnPenalties::default())
+                    .await
+                    .unwrap_err();
             assert_eq!(result.category(), category);
             assert_eq!(
                 extractor.urls.lock().unwrap().len(),
@@ -1089,7 +1147,7 @@ mod tests {
                 Err(ExtractorError::Other("transport failure".into())),
             ],
         );
-        let error = resolve_candidates(&extractor, &[&stream, &stream])
+        let error = resolve_candidates(&extractor, &[&stream, &stream], &CdnPenalties::default())
             .await
             .unwrap_err();
         assert!(terminal_status(&error).is_none());
@@ -1101,7 +1159,7 @@ mod tests {
             Ok(platforms_parser::media::MediaInfo::empty()),
             vec![Err(ExtractorError::NoStreamsFound), Ok(())],
         );
-        let error = resolve_candidates(&extractor, &[&stream, &stream])
+        let error = resolve_candidates(&extractor, &[&stream, &stream], &CdnPenalties::default())
             .await
             .unwrap_err();
         assert!(matches!(terminal_status(&error), Some(LiveStatus::Offline)));
@@ -1310,6 +1368,60 @@ mod tests {
         )
         .unwrap();
         assert_eq!(merged["cdn"], "hw");
+    }
+
+    /// A cooling server that answers for another CDN is still used when the
+    /// other CDNs of that quality are no better, and it counts as one CDN.
+    #[tokio::test]
+    async fn a_cooling_server_under_another_name_is_kept_over_a_lower_quality() {
+        let stream = |quality: &str, cdn: &str| {
+            StreamInfo::builder("", StreamFormat::Flv, MediaFormat::Flv)
+                .quality(quality)
+                .extras(serde_json::json!({ "cdn": cdn }))
+                .build()
+        };
+        let candidates = [
+            stream("origin", "hw"),
+            stream("origin", "tct"),
+            stream("origin", "ws"),
+            stream("hd", "al"),
+        ];
+        let candidates = candidates.iter().collect::<Vec<_>>();
+        let penalties = CdnPenalties::from_iter([("ws", 1)]);
+        let throttled = ExtractorError::RateLimited {
+            code: None,
+            retry_after: None,
+        };
+        for tct in [Ok(()), Err(ExtractorError::NoStreamsFound), Err(throttled)] {
+            let mut extractor = FakeExtractor::new(
+                Ok(platforms_parser::media::MediaInfo::empty()),
+                vec![Ok(()), tct],
+            );
+            extractor.substitutes = HashMap::from([("hw", "ws"), ("tct", "ws")]);
+            let resolved = resolve_candidates(&extractor, &candidates, &penalties)
+                .await
+                .unwrap();
+            assert_eq!(resolved.stream.quality, "origin");
+            assert_eq!(canonical_cdn_key(&resolved.stream).as_deref(), Some("ws"));
+            assert!(resolved.failed_cdns.is_empty());
+        }
+
+        let mut extractor = FakeExtractor::new(
+            Ok(platforms_parser::media::MediaInfo::empty()),
+            vec![Ok(()), Ok(())],
+        );
+        extractor.substitutes = HashMap::from([("hw", "ws"), ("tct", "ws")]);
+        let resolved = resolve_candidates(&extractor, &candidates, &penalties)
+            .await
+            .unwrap();
+        assert_eq!(
+            classify_alternate_cdns(
+                std::slice::from_ref(&resolved.stream),
+                &candidates,
+                &resolved.substituted_cdns,
+            ),
+            AlternateCdnAvailability::None
+        );
     }
 
     fn create_test_stream() -> StreamInfo {

@@ -44,6 +44,10 @@ use super::{WAIT, eventually};
 pub const FAKE_PLATFORM_NAME: &str = "Fake";
 /// The `platform_config` row [`super::Seed`] adds for the fake platform.
 pub const FAKE_PLATFORM_ID: &str = "platform-fake";
+/// The extra of a stream without a URL that says what it resolves to: a `url`,
+/// and the `cdn` that serves it when that is not the one the stream names.
+/// Without it, the room's `resolve` endpoint answers.
+const RESOLVES_TO: &str = "resolves_to";
 const PATH_PREFIX: &str = "/__srec_fake__/";
 const BATCH_PATH: &str = "/__srec_batch__";
 const URL_PATTERN: &str = r"^http://127\.0\.0\.1:\d{1,5}/__srec_fake__/[A-Za-z0-9_-]+$";
@@ -188,6 +192,15 @@ impl PlatformExtractor for FakeExtractor {
 
     async fn get_url(&self, stream_info: &mut StreamInfo) -> Result<(), ExtractorError> {
         if !stream_info.url.is_empty() {
+            return Ok(());
+        }
+        if let Some(extras) = &mut stream_info.extras
+            && let Some(answer) = extras.get(RESOLVES_TO).cloned()
+        {
+            stream_info.url = text(&answer, "url").unwrap_or_default();
+            if let Some(served) = text(&answer, "cdn") {
+                extras["cdn"] = json!(served);
+            }
             return Ok(());
         }
         let response = self

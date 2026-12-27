@@ -35,6 +35,10 @@ pub enum AlternateCdnAvailability {
 /// Extract the canonical lowercase CDN key for `stream` (`extras["cdn"]` if
 /// present and non-empty, otherwise the URL's lowercase host). Never includes
 /// paths, query parameters, or tokens.
+///
+/// The key identifies the server only once the stream is resolved. Before that
+/// it is the CDN to ask the platform for, and the platform may answer with
+/// another one.
 #[must_use]
 pub fn canonical_cdn_key(stream: &StreamInfo) -> Option<String> {
     if let Some(cdn) = stream
@@ -107,6 +111,12 @@ impl QualityTierKey {
     }
 }
 
+/// Whether both streams carry the same picture at the same quality, so that one
+/// can replace the other without a downgrade.
+pub(crate) fn is_same_quality(a: &StreamInfo, b: &StreamInfo) -> bool {
+    QualityTierKey::from_stream(a) == QualityTierKey::from_stream(b)
+}
+
 /// Strict compatibility key defining which sibling [`StreamInfo`] variants may
 /// safely share one engine session's multi-source pool.
 #[derive(Debug, Clone, PartialEq)]
@@ -173,10 +183,14 @@ fn is_http_url(url: &str) -> bool {
 /// Classify whether admissible `candidates` contain alternate same-quality CDNs
 /// beyond the primary stream in `selected_streams`, and whether any of them
 /// were not already covered by `selected_streams` and their `fallback_urls`.
+///
+/// `substituted_cdns` are the keys the platform answered with another CDN when
+/// it was asked for them, so they offer no server of their own.
 #[must_use]
 pub fn classify_alternate_cdns(
     selected_streams: &[StreamInfo],
     candidates: &[&StreamInfo],
+    substituted_cdns: &HashSet<String>,
 ) -> AlternateCdnAvailability {
     let Some(primary) = selected_streams.first() else {
         return AlternateCdnAvailability::None;
@@ -210,7 +224,7 @@ pub fn classify_alternate_cdns(
         let Some(cdn) = canonical_cdn_key(candidate) else {
             continue;
         };
-        if primary_cdn.as_deref() == Some(cdn.as_str()) {
+        if primary_cdn.as_deref() == Some(cdn.as_str()) || substituted_cdns.contains(&cdn) {
             continue;
         }
         saw_alternate = true;
@@ -1242,7 +1256,7 @@ mod tests {
         let assembled = selector.assemble_attempt_streams(sorted[0].clone(), &sorted[1..]);
         assert_eq!(assembled.len(), 1);
         assert_eq!(
-            classify_alternate_cdns(&assembled, &sorted),
+            classify_alternate_cdns(&assembled, &sorted, &HashSet::new()),
             AlternateCdnAvailability::None
         );
 
@@ -1411,18 +1425,18 @@ mod tests {
         let mut all_candidates = vec![&primary];
         all_candidates.extend_from_slice(&remaining);
         assert_eq!(
-            classify_alternate_cdns(&assembled, &all_candidates),
+            classify_alternate_cdns(&assembled, &all_candidates, &HashSet::new()),
             AlternateCdnAvailability::UntriedAvailable
         );
         // When only primary + ready_sibling exist and both are bundled:
         let two_only = selector.assemble_attempt_streams(primary.clone(), &[&ready_sibling]);
         assert_eq!(
-            classify_alternate_cdns(&two_only, &[&primary, &ready_sibling]),
+            classify_alternate_cdns(&two_only, &[&primary, &ready_sibling], &HashSet::new()),
             AlternateCdnAvailability::BundledOnly
         );
         // Single CDN:
         assert_eq!(
-            classify_alternate_cdns(std::slice::from_ref(&primary), &[&primary]),
+            classify_alternate_cdns(std::slice::from_ref(&primary), &[&primary], &HashSet::new()),
             AlternateCdnAvailability::None
         );
     }
@@ -1477,7 +1491,7 @@ mod tests {
         assert_eq!(assembled.len(), 1);
         assert_eq!(assembled[0].url, cam0_main.url);
         assert_eq!(
-            classify_alternate_cdns(&assembled, &sorted),
+            classify_alternate_cdns(&assembled, &sorted, &HashSet::new()),
             AlternateCdnAvailability::None
         );
 
@@ -1492,7 +1506,7 @@ mod tests {
             vec![cam0_main.url.as_str(), cam0_backup.url.as_str()]
         );
         assert_eq!(
-            classify_alternate_cdns(&bundled, &unpenalized),
+            classify_alternate_cdns(&bundled, &unpenalized, &HashSet::new()),
             AlternateCdnAvailability::BundledOnly
         );
 
@@ -1560,7 +1574,7 @@ mod tests {
         let assembled = selector.assemble_attempt_streams(sorted[0].clone(), &sorted[1..]);
         assert_eq!(assembled.len(), 1);
         assert_eq!(
-            classify_alternate_cdns(&assembled, &sorted),
+            classify_alternate_cdns(&assembled, &sorted, &HashSet::new()),
             AlternateCdnAvailability::None
         );
 
@@ -1581,7 +1595,7 @@ mod tests {
             vec![sdr_explicit.url.as_str(), sdr_omitted.url.as_str()]
         );
         assert_eq!(
-            classify_alternate_cdns(&assembled, &sorted),
+            classify_alternate_cdns(&assembled, &sorted, &HashSet::new()),
             AlternateCdnAvailability::BundledOnly
         );
     }
