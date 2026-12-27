@@ -239,7 +239,12 @@ impl DashOrigin {
         let manifest = dir.path().join("made.mpd");
         let secs = segments.to_string();
         let mut args = test_source(&secs);
-        let manifest_path = manifest.to_string_lossy();
+        let mut manifest_path = manifest.to_string_lossy().into_owned();
+        if cfg!(windows) {
+            // The DASH muxer finds the segments' folder by the last `/`, and
+            // writes them to the working directory without one.
+            manifest_path = manifest_path.replace('\\', "/");
+        }
         args.extend(["-f", "dash", "-seg_duration", "1", &manifest_path]);
         ffmpeg(&args).await;
 

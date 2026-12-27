@@ -4,12 +4,16 @@
 //! The arguments, the segment arithmetic and the end of a process with its
 //! viewer are pinned by unit tests; these scenarios check that ffmpeg accepts
 //! what it is given and that a player gets a continuous video. They need
-//! ffmpeg with `libx265`, ffprobe and pgrep on `PATH`.
+//! ffmpeg with `libx265` and ffprobe on `PATH`.
+
+use std::ffi::OsStr;
+use std::path::Path;
 
 use bytes::Bytes;
 use futures::StreamExt;
 use reqwest::StatusCode;
 use serde_json::json;
+use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
 use crate::support::tools::{codecs, ffmpeg, packet_times, probe};
 use crate::support::{FakePlatform, Seed, TestApp, WAIT, eventually, sql_text, with_query};
@@ -73,15 +77,15 @@ fn assert_continuous(times: &[f64], step: f64, count: usize) {
 }
 
 /// Whether this process, which hosts the backend, has an ffmpeg child.
-async fn ffmpeg_runs() -> bool {
-    let parent = std::process::id().to_string();
-    tokio::process::Command::new("pgrep")
-        .args(["-P", &parent, "-x", "ffmpeg"])
-        .output()
-        .await
-        .expect("run pgrep")
-        .status
-        .success()
+fn ffmpeg_runs() -> bool {
+    let mut system = System::new().expect("read the system's processes");
+    system.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
+    let parent = Pid::from_u32(std::process::id());
+    system.processes().values().any(|process| {
+        // Windows includes `.exe` in the name.
+        process.parent() == Some(parent)
+            && Path::new(process.name()).file_stem() == Some(OsStr::new("ffmpeg"))
+    })
 }
 
 /// MPEG-TS is the hardest container to cut: it has no index of keyframes.
@@ -258,10 +262,10 @@ async fn a_live_hevc_stream_is_converted_until_its_viewer_leaves() {
     let converted = app.write_output_file("converted.flv", converted);
     assert_eq!(codecs(&probe(&converted).await), ["h264", "aac"]);
 
-    assert!(ffmpeg_runs().await, "the broadcast is still going");
+    assert!(ffmpeg_runs(), "the broadcast is still going");
     drop(body);
     eventually(WAIT, "the conversion to stop", || async {
-        (room.media_closed() && !ffmpeg_runs().await).then_some(())
+        (room.media_closed() && !ffmpeg_runs()).then_some(())
     })
     .await;
 
