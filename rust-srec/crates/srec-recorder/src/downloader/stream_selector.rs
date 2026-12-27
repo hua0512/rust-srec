@@ -58,6 +58,12 @@ pub fn canonical_cdn_key_from_url(url: &str) -> Option<String> {
         .filter(|h| !h.is_empty())
 }
 
+/// A configured CDN name in lowercase. An entry pasted as a URL stands for its
+/// host.
+fn normalized_cdn_entry(entry: &str) -> String {
+    canonical_cdn_key_from_url(entry).unwrap_or_else(|| entry.to_lowercase())
+}
+
 fn normalized_camera(stream: &StreamInfo) -> Option<String> {
     stream
         .extras
@@ -345,12 +351,12 @@ impl StreamSelector {
         let normalized_preferred_cdns = config
             .preferred_cdns
             .iter()
-            .map(|c| c.to_lowercase())
+            .map(|cdn| normalized_cdn_entry(cdn))
             .collect();
         let normalized_blacklisted_cdns = config
             .blacklisted_cdns
             .iter()
-            .map(|c| c.to_lowercase())
+            .map(|cdn| normalized_cdn_entry(cdn))
             .collect();
         Self {
             config,
@@ -528,16 +534,19 @@ impl StreamSelector {
         result
     }
 
-    /// Check whether a raw URL matches any configured `blacklisted_cdns` entry.
+    /// Check whether the host of a raw URL matches any configured
+    /// `blacklisted_cdns` entry. Signed query strings and paths can contain any
+    /// short name by chance, so only the host counts.
     #[must_use]
     pub fn is_url_blacklisted(&self, url: &str) -> bool {
         if self.normalized_blacklisted_cdns.is_empty() {
             return false;
         }
-        let lower = url.to_lowercase();
-        self.normalized_blacklisted_cdns
-            .iter()
-            .any(|blacklisted| lower.contains(blacklisted.as_str()))
+        canonical_cdn_key_from_url(url).is_some_and(|host| {
+            self.normalized_blacklisted_cdns
+                .iter()
+                .any(|blacklisted| host.contains(blacklisted.as_str()))
+        })
     }
 
     /// Whether `stream` may be chosen at all. A stream marked
@@ -643,8 +652,8 @@ impl StreamSelector {
             .unwrap_or(usize::MAX)
     }
 
-    /// Extract CDN identifier from stream extras or fall back to URL.
-    /// Returns a reference when possible to avoid allocation.
+    /// Extract the CDN identifier from stream extras or fall back to the URL's
+    /// host. Returns a reference when possible to avoid allocation.
     #[inline]
     fn get_cdn_source<'a>(&self, stream: &'a StreamInfo) -> Cow<'a, str> {
         stream
@@ -653,7 +662,9 @@ impl StreamSelector {
             .and_then(|e| e.get("cdn"))
             .and_then(|v| v.as_str())
             .map(Cow::Borrowed)
-            .unwrap_or_else(|| Cow::Borrowed(&stream.url))
+            .unwrap_or_else(|| {
+                Cow::Owned(canonical_cdn_key_from_url(&stream.url).unwrap_or_default())
+            })
     }
 
     /// Get the CDN preference score (lower is better).
@@ -672,7 +683,7 @@ impl StreamSelector {
 
     /// Check if a stream's CDN is blacklisted.
     /// Uses case-insensitive substring matching.
-    /// Falls back to URL matching if CDN info is not available in extras.
+    /// Falls back to the URL's host if CDN info is not available in extras.
     fn is_cdn_blacklisted(&self, stream: &StreamInfo) -> bool {
         if self.normalized_blacklisted_cdns.is_empty() {
             return false;
@@ -717,6 +728,7 @@ mod tests {
             format_opt_in: false,
             fallback_urls: Vec::new(),
             needs_resolution: false,
+            expires_at: None,
         }
     }
 
@@ -1263,6 +1275,31 @@ mod tests {
         assert_eq!(sorted.len(), 1);
     }
 
+    /// Without a `cdn` extra the host stands in for it, and the path and query
+    /// never do.
+    #[test]
+    fn cdn_lists_match_the_host_of_a_stream_without_a_cdn_extra() {
+        let stream = |url: &str| create_test_stream(url, StreamFormat::Flv, "1080p", 5_000_000, 1);
+        let streams = [
+            stream("https://hw.example.com/live.flv?token=ab"),
+            stream("https://al.example.com/live.flv?token=HW1"),
+        ];
+        let select = |blacklisted: &str, preferred: &str| {
+            StreamSelector::with_config(StreamSelectionConfig {
+                blacklisted_cdns: vec![blacklisted.to_string()],
+                preferred_cdns: vec![preferred.to_string()],
+                ..Default::default()
+            })
+            .select_best(&streams)
+            .map(|stream| stream.url.clone())
+        };
+
+        let al = Some(streams[1].url.clone());
+        assert_eq!(select("HW", "hw"), al);
+        assert_eq!(select("https://hw.example.com/", "live.flv"), al);
+        assert_eq!(select("token", "al."), al);
+    }
+
     #[test]
     fn assemble_attempt_streams_filters_readiness_compatibility_blacklists_and_cap() {
         let selector = StreamSelector::with_config(StreamSelectionConfig {
@@ -1278,7 +1315,7 @@ mod tests {
         .codec("avc")
         .fallback_urls(vec![
             "https://blocked.cdn/live.flv".into(),
-            "https://c1-bak.cdn/live.flv".into(),
+            "https://c1-bak.cdn/live.flv?sign=blocked.cdn".into(),
         ])
         .extras(serde_json::json!({ "cdn": "c1" }))
         .build();
@@ -1365,7 +1402,7 @@ mod tests {
             urls,
             vec![
                 "https://c1.cdn/live.flv",
-                "https://c1-bak.cdn/live.flv",
+                "https://c1-bak.cdn/live.flv?sign=blocked.cdn",
                 "https://c2.cdn/live.flv",
                 "https://c5.cdn/live.flv",
             ]

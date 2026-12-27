@@ -1,4 +1,5 @@
 use crate::media::{StreamFormat, formats::MediaFormat};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -92,6 +93,14 @@ pub struct StreamInfo {
     /// `!url.is_empty()` before treating a candidate as directly downloadable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub needs_resolution: bool,
+    /// When the server stops accepting [`Self::url`], for platforms whose
+    /// signed URLs state it. `None` means unknown, not unlimited.
+    ///
+    /// It describes `url` only: each of [`Self::fallback_urls`] may carry its
+    /// own expiry. The time comes from the platform's clock, so it can already
+    /// have passed on a machine whose clock runs ahead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<Timestamp>,
 }
 
 #[derive(Debug, Clone)]
@@ -110,6 +119,7 @@ pub struct StreamInfoBuilder {
     format_opt_in: bool,
     fallback_urls: Vec<String>,
     needs_resolution: bool,
+    expires_at: Option<Timestamp>,
 }
 
 impl StreamInfo {
@@ -273,6 +283,7 @@ impl StreamInfoBuilder {
             format_opt_in: false,
             fallback_urls: Vec::new(),
             needs_resolution: false,
+            expires_at: None,
         }
     }
 
@@ -344,6 +355,12 @@ impl StreamInfoBuilder {
         self
     }
 
+    /// See [`StreamInfo::expires_at`].
+    pub fn expires_at(mut self, expires_at: Option<Timestamp>) -> Self {
+        self.expires_at = expires_at;
+        self
+    }
+
     pub fn build(self) -> StreamInfo {
         StreamInfo {
             url: self.url,
@@ -360,6 +377,7 @@ impl StreamInfoBuilder {
             format_opt_in: self.format_opt_in,
             fallback_urls: self.fallback_urls,
             needs_resolution: self.needs_resolution,
+            expires_at: self.expires_at,
         }
     }
 }

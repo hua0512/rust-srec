@@ -141,6 +141,41 @@ async fn hls_recordings_end_with_the_playlist_for_ts_and_fmp4_segments() {
     app.shutdown().await;
 }
 
+/// When the server stops accepting a signed HLS URL, the recording asks the
+/// platform for a fresh one and goes on in the same part, without fetching the
+/// segments it already has again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_hls_recording_outlives_its_signed_url() {
+    let fake = FakePlatform::start().await;
+    let cdn = FakeCdn::start().await;
+    let room = fake.room("signed");
+    let signed = cdn.publish_hls("signed", HlsMedia::Fmp4, 1, false);
+    let fresh = cdn.publish_hls("fresh", HlsMedia::Fmp4, 2, true);
+    room.set_fresh_url(&cdn.url(&fresh));
+    let mut stream = segmented_stream(&cdn.url(&signed), "hls", "fmp4");
+    let expires_at = jiff::Timestamp::now() + jiff::SignedDuration::from_hours(1);
+    stream["expires_at"] = json!(expires_at.to_string());
+    room.set_live(room.live("Signed").stream(stream));
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    let id = watch(&app, &token, "Signed", &room).await;
+
+    cdn.wait_for_requests("/signed/segment0.m4s", 1).await;
+    // No check after the fresh playlist ends opens a second session.
+    room.set_offline();
+    cdn.fail(&signed, 100, 403, &[]);
+
+    let session = first_session_ended(&app, &token, &id).await;
+    assert_eq!(app.sessions(&token, &id).await.len(), 1);
+    only_segment(&app, &token, &session, "m4s").await;
+    assert_eq!(fake.requests_to(&room, "resolve").len(), 1);
+    for repeated in ["/fresh/init.mp4", "/fresh/segment0.m4s"] {
+        assert_eq!(cdn.requests_to(repeated).len(), 0, "{repeated}");
+    }
+
+    app.shutdown().await;
+}
+
 /// A static DASH presentation is recorded whole, its video and audio tracks
 /// merged into one fMP4 part, and its end ends the session as completed.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

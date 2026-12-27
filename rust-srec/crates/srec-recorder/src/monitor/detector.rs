@@ -11,13 +11,13 @@ use platforms_parser::extractor::platform_extractor::PlatformExtractor;
 use serde::{Deserialize, Serialize};
 use tracing::{debug, trace, warn};
 
-use crate::Result;
 use crate::downloader::{
     AlternateCdnAvailability, CdnPenalties, StreamSelectionConfig, StreamSelector,
     canonical_cdn_key, classify_alternate_cdns,
 };
 use crate::proxies::ProxyTarget;
 use crate::streamer::StreamerMetadata;
+use crate::{Error, Result};
 use srec_core::domain::filter::{Filter, FilterType};
 use srec_core::domain::streamer::{UnrecordableInfo, UnrecordableReason};
 use srec_core::utils::http_client::ClientCache;
@@ -416,6 +416,57 @@ impl StreamDetector {
                     .map(Into::into);
             }
         }
+        trace!(
+            streamer_name = %streamer.name,
+            streamer_url = %streamer.url,
+            platform_extras = context.platform_extras.is_some(),
+            "detector check"
+        );
+
+        let selection_config = context.selection_config;
+        let penalized_cdns = context.penalized_cdns;
+        let extractor = match self.extractor_for(streamer, context) {
+            Ok(extractor) => extractor,
+            Err(Error::Extractor(ExtractorError::UnsupportedExtractor)) => {
+                warn!("Unsupported platform for URL: {}", streamer.url);
+                return Ok(LiveStatus::UnsupportedPlatform.into());
+            }
+            Err(e) => return Err(e),
+        };
+
+        self.check_status_with_extractor(
+            streamer,
+            selection_config,
+            penalized_cdns,
+            extractor.as_ref(),
+        )
+        .await
+    }
+
+    /// Asks the platform for a fresh URL of `stream`, which an earlier check
+    /// of `streamer` selected.
+    pub(crate) async fn resolve_again(
+        &self,
+        streamer: &StreamerMetadata,
+        stream: &StreamInfo,
+        context: CheckContext<'_>,
+    ) -> Result<StreamInfo> {
+        let extractor = self.extractor_for(streamer, context)?;
+        let mut fresh = stream.clone();
+        // Extractors return a stream that has a URL as it is.
+        fresh.url.clear();
+        fresh.fallback_urls.clear();
+        fresh.expires_at = None;
+        extractor.get_url(&mut fresh).await?;
+        Ok(fresh)
+    }
+
+    /// The platform extractor for `streamer` on the context's route.
+    fn extractor_for(
+        &self,
+        streamer: &StreamerMetadata,
+        context: CheckContext<'_>,
+    ) -> Result<Box<dyn PlatformExtractor>> {
         let CheckContext {
             cookies,
             selection_config,
@@ -425,13 +476,6 @@ impl StreamDetector {
             extractor: selection,
             penalized_cdns,
         } = context;
-
-        trace!(
-            streamer_name = %streamer.name,
-            streamer_url = %streamer.url,
-            platform_extras = platform_extras.is_some(),
-            "detector check"
-        );
 
         // Merge CDN preference from selection_config into platform_extras
         // This allows platforms like Douyu to use the preferred CDN during extraction
@@ -456,30 +500,7 @@ impl StreamDetector {
             extractor_factory = extractor_factory.with_bigo_lookup(lookup.clone());
         }
 
-        // Create platform extractor for this streamer's URL
-        let extractor = match extractor_factory.create_extractor(
-            &streamer.url,
-            cookies,
-            merged_extras,
-            selection,
-        ) {
-            Ok(ext) => ext,
-            Err(ExtractorError::UnsupportedExtractor) => {
-                warn!("Unsupported platform for URL: {}", streamer.url);
-                return Ok(LiveStatus::UnsupportedPlatform.into());
-            }
-            Err(e) => {
-                return Err(e.into());
-            }
-        };
-
-        self.check_status_with_extractor(
-            streamer,
-            selection_config,
-            penalized_cdns,
-            extractor.as_ref(),
-        )
-        .await
+        Ok(extractor_factory.create_extractor(&streamer.url, cookies, merged_extras, selection)?)
     }
 
     async fn check_status_with_extractor(
@@ -1307,6 +1328,7 @@ mod tests {
             format_opt_in: false,
             fallback_urls: Vec::new(),
             needs_resolution: false,
+            expires_at: None,
         }
     }
 }

@@ -35,6 +35,7 @@ use super::descriptor::{
 use super::identity::{
     ByteRangeKey, IdentityPolicy, SegmentIdentityPolicy, SegmentKey, SegmentKind,
 };
+use super::source_refresh::stable_identity;
 use super::watcher::PlaylistSnapshot;
 
 /// Inclusive MSN range.
@@ -295,6 +296,7 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
     }
 
     let base_url = Url::parse(snapshot.base_url.as_ref()).ok();
+    let identity_base = snapshot.identity_base.as_deref();
     let parent_params = query_params(snapshot.parent_query.as_deref());
     // The seed may change between refreshes; each segment uses the one from
     // the snapshot that listed it.
@@ -450,6 +452,7 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
             let final_map_uri = merge_params(&parent_params, &absolute_map_uri);
             if let Some(descriptor) = build_init_descriptor(
                 &final_map_uri,
+                identity_base,
                 map_info,
                 msn,
                 scanned.discontinuity,
@@ -626,7 +629,7 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
         planned.descriptors.push(SegmentDescriptor {
             key: SegmentKey {
                 kind: SegmentKind::Media,
-                uri: ctx.policy.canonical_uri(&parsed_url),
+                uri: identity_uri(&ctx.policy, identity_base, &effective_uri, &parsed_url),
                 byte_range: byte_range_key,
                 scope: finished.then(|| Arc::from(msn.to_string())),
             },
@@ -645,9 +648,25 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
     planned
 }
 
+/// The identity of the resource listed as `raw_uri` and fetched from `url`. A
+/// source whose URL gets replaced has an identity base, against which the
+/// listed URI keeps its identity whatever the current URL is.
+fn identity_uri(
+    policy: &SegmentIdentityPolicy,
+    identity_base: Option<&Url>,
+    raw_uri: &str,
+    url: &Url,
+) -> Arc<str> {
+    match identity_base.and_then(|base| stable_identity(base, raw_uri)) {
+        Some(identity) => Arc::from(identity.as_str()),
+        None => policy.canonical_uri(url),
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build_init_descriptor(
     final_map_uri: &str,
+    identity_base: Option<&Url>,
     map_info: &hls::Map,
     msn: u64,
     discontinuity: bool,
@@ -680,7 +699,7 @@ fn build_init_descriptor(
     Some(SegmentDescriptor {
         key: SegmentKey {
             kind: SegmentKind::Init,
-            uri: policy.canonical_uri(&parsed_url),
+            uri: identity_uri(policy, identity_base, &map_info.uri, &parsed_url),
             byte_range: byte_range_key,
             scope: None,
         },
@@ -932,6 +951,7 @@ mod tests {
             playlist: Arc::new(playlist),
             base_url: Arc::from("https://example.com/path/"),
             parent_query: parent_query.map(Arc::from),
+            identity_base: None,
             terminal: None,
         }
     }

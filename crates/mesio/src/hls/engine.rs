@@ -18,6 +18,7 @@
 mod decrypt;
 pub(crate) mod output;
 pub(crate) mod planner;
+pub(crate) mod source_refresh;
 pub(crate) mod watcher;
 
 pub(crate) use crate::segment_engine::{
@@ -29,7 +30,7 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
-use tracing::{debug, info};
+use tracing::{debug, info, warn};
 use url::Url;
 
 use crate::config::{
@@ -39,7 +40,8 @@ use crate::downloader::ClientPool;
 use crate::drm::cenc_sink::{CencDecryptSink, CencKeyCache};
 use crate::hls::config::HlsConfig;
 use crate::hls::events::HlsStreamEvent;
-use crate::hls::playlist::{InitialPlaylist, PlaylistEngine};
+use crate::hls::playlist::PlaylistEngine;
+use crate::hls::source_refresh::HlsSourceRefresh;
 use crate::hls::twitch_processor::TwitchPlaylistProcessor;
 use crate::segment_engine::config::{FetchConfig, OutputConfig, SegmentCoreConfig};
 use crate::segment_engine::metrics::PerformanceMetrics;
@@ -56,6 +58,7 @@ use output::HlsEventSink;
 use planner::PlannerContext;
 pub(crate) use reactor::Terminal;
 use reactor::{ReactorConfig, run_reactor};
+use source_refresh::SourceRefreshDriver;
 use store::StoreConfig;
 use watcher::PlaylistWatcher;
 
@@ -91,7 +94,7 @@ pub(crate) async fn start_standalone(
 > {
     config.validate()?;
     let clients = Arc::new(ClientPool::new(&config.base)?);
-    start_with_events(initial_url, Arc::new(config), clients, cancel, None).await
+    start_with_events(initial_url, Arc::new(config), clients, cancel, None, None).await
 }
 
 pub(crate) async fn start_with_events(
@@ -100,6 +103,7 @@ pub(crate) async fn start_with_events(
     clients: Arc<ClientPool>,
     cancel: CancellationToken,
     events: Option<EventSink>,
+    mut source_refresh: Option<HlsSourceRefresh>,
 ) -> Result<
     (
         mpsc::Receiver<Result<HlsStreamEvent, DownloadError>>,
@@ -114,32 +118,47 @@ pub(crate) async fn start_with_events(
         .then(|| Arc::new(PerformanceMetrics::new()));
 
     // --- Initial playlist + variant selection (one-shot, before any task) ---
-    let playlist_engine =
-        PlaylistEngine::new(Arc::clone(&clients), Arc::clone(&config)).with_events(events.clone());
-    let initial = playlist_engine.load_initial_playlist(&initial_url).await?;
-    let (initial_media_playlist, base_url, media_playlist_url) = match &initial {
-        InitialPlaylist::Master(_, _) => {
-            let details = playlist_engine
-                .select_media_playlist(&initial, &config.playlist.variant_selection_policy)
-                .await?;
-            let url = Url::parse(&details.url).map_err(|e| DownloadError::Playlist {
-                reason: format!(
-                    "invalid media playlist URL {}: {e}",
-                    crate::redact::redact_url_str(&details.url)
-                ),
-            })?;
-            (details.playlist, details.base_url, url)
+    let playlist_engine = Arc::new(
+        PlaylistEngine::new(Arc::clone(&clients), Arc::clone(&config)).with_events(events.clone()),
+    );
+    let mut source_url = initial_url;
+    let initial = match playlist_engine.load_media_playlist(&source_url).await {
+        Err(refusal) => {
+            // A failover source is started long after its URL was issued.
+            let refreshed = match source_refresh.as_mut() {
+                Some(refresh) => {
+                    refresh_expired_source(refresh, &playlist_engine, &source_url, &refusal).await
+                }
+                None => None,
+            };
+            let Some(refreshed) = refreshed else {
+                return Err(refusal);
+            };
+            source_url = refreshed.source.url.into();
+            refreshed.media
         }
-        InitialPlaylist::Media(playlist, base) => {
-            let url = Url::parse(&initial_url).map_err(|e| DownloadError::Playlist {
-                reason: format!(
-                    "invalid playlist URL {}: {e}",
-                    crate::redact::redact_url_str(&initial_url)
-                ),
-            })?;
-            (playlist.clone(), base.clone(), url)
-        }
+        Ok(initial) => initial,
     };
+    let parse_url = |url: &str| {
+        Url::parse(url).map_err(|e| DownloadError::Playlist {
+            reason: format!(
+                "invalid media playlist URL {}: {e}",
+                crate::redact::redact_url_str(url)
+            ),
+        })
+    };
+    let media_playlist_url = parse_url(&initial.url)?;
+    let source_refresh = match source_refresh {
+        Some(refresh) => Some(SourceRefreshDriver::new(
+            refresh,
+            parse_url(&source_url)?,
+            Arc::clone(&playlist_engine),
+            &config.playlist,
+        )),
+        None => None,
+    };
+    let initial_media_playlist = initial.playlist;
+    let base_url = initial.base_url;
     let is_live = !initial_media_playlist.end_list;
     let initial_media_sequence = initial_media_playlist.media_sequence;
     info!(
@@ -213,7 +232,8 @@ pub(crate) async fn start_with_events(
         Arc::from(base_url.as_str()),
         cancel.clone(),
     )
-    .with_events(events.clone());
+    .with_events(events.clone())
+    .with_source_refresh(source_refresh);
     let (playlist_rx, watcher_handle) = watcher.spawn(initial_media_playlist);
 
     // --- Task C: assembler (spawned before the reactor so its receiver is
@@ -310,6 +330,36 @@ pub(crate) async fn start_with_events(
             performance_metrics,
         },
     ))
+}
+
+/// Replaces a source URL that was refused at startup and is known to have
+/// expired. `None` leaves the refusal as the outcome.
+async fn refresh_expired_source(
+    refresh: &mut HlsSourceRefresh,
+    playlists: &PlaylistEngine,
+    source_url: &str,
+    refusal: &DownloadError,
+) -> Option<source_refresh::RefreshedPlaylistSource> {
+    if !source_refresh::has_expired(refresh.expires_at)
+        || !source_refresh::refuses_source(refusal, true)
+    {
+        return None;
+    }
+    let current = Url::parse(source_url).ok()?;
+    match source_refresh::refresh_source(&*refresh.refresher, playlists, &current).await {
+        Ok(refreshed) => {
+            info!("source URL had expired; starting from a fresh one");
+            refresh.expires_at = refreshed.source.expires_at;
+            Some(refreshed)
+        }
+        Err(e) => {
+            warn!(
+                error = %crate::redact::redact_diagnostic(&e),
+                "could not replace the expired source URL"
+            );
+            None
+        }
+    }
 }
 
 /// The runtime identity policy for a configured one.

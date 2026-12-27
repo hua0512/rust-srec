@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use dashmap::DashMap;
+use jiff::Timestamp;
 use pipeline_common::expand_path_template;
 use platforms_parser::extractor::platforms::bigo::native::stream::NativeRoom;
 use platforms_parser::extractor::platforms::bilibili::drm::BiliDrmStreamInfo;
@@ -23,12 +24,13 @@ use crate::config::ConfigService;
 use crate::credentials::{CredentialBinding, CredentialSnapshot, ProfileError};
 use crate::danmu::{CollectionSpec, DanmuService};
 use crate::downloader::bilibili_drm::BiliDrmKeyProvider;
-use crate::downloader::engine::EngineType;
+use crate::downloader::engine::{EngineType, UrlRefresh};
 use crate::downloader::{
     AcquireRequest, DownloadConfig, DownloadManager, DownloadProtocol, DownloadRejectedKind,
     DownloadSource, PreflightFailure, PreflightRequest, Priority as QueuePriority,
 };
 use crate::recorder::actor::ActorMessage;
+use crate::recorder::actor::url_refresh::RecordingUrlRefresher;
 use crate::recorder::fsm::FsmInput;
 use crate::recorder::fsm::credentials::RECOVERED_MEDIA_TTL;
 use crate::recorder::ports::{
@@ -1140,6 +1142,24 @@ async fn run_startup_task(
         config = config.with_cdn_key(cdn_key.clone());
     }
 
+    let expires_in_secs = best_stream
+        .expires_at
+        .map(|expires_at| expires_at.duration_since(Timestamp::now()).as_secs());
+    if protocol == DownloadProtocol::Hls
+        && let Some(expires_at) = best_stream.expires_at
+    {
+        let refresher = RecordingUrlRefresher::new(
+            deps.prober.clone(),
+            streamer_id.clone(),
+            config.credential_binding.clone(),
+            &streams,
+        );
+        config = config.with_url_refresh(UrlRefresh {
+            refresher: Arc::new(refresher),
+            expires_at,
+        });
+    }
+
     if let Some(ref drm_info) = bili_drm_info {
         let drm_cookies = cookies.clone().or_else(|| {
             config
@@ -1196,6 +1216,7 @@ async fn run_startup_task(
         queue_wait_ms = waited_ms,
         initial_segment_index,
         primary_cdn = primary_cdn_key.as_deref(),
+        expires_in_secs,
         fallback_count,
         fallback_cdns = ?fallback_cdns,
         alternate_cdn = ?effective_alternate_cdn,
@@ -1379,7 +1400,7 @@ async fn run_startup_task(
     }
 }
 
-fn normalized_hostname(url: &str) -> Option<String> {
+pub(super) fn normalized_hostname(url: &str) -> Option<String> {
     url::Url::parse(url)
         .ok()
         .and_then(|parsed| parsed.host_str().map(str::to_ascii_lowercase))

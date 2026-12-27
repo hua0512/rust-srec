@@ -198,6 +198,7 @@ fn dummy_live_payload(title: &str) -> Box<LiveProbePayload> {
             format_opt_in: false,
             fallback_urls: Vec::new(),
             needs_resolution: false,
+            expires_at: None,
         }],
         media_headers: None,
         media_extras: None,

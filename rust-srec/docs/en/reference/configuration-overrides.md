@@ -94,6 +94,8 @@ Stream selection is merged with special semantics:
 - `min_bitrate`, `max_bitrate`: override only if non-zero
 - `blacklisted_cdns`: unioned instead of replaced, so a higher layer can only add exclusions
 
+An entry in `preferred_cdns` or `blacklisted_cdns` matches any part of the CDN name that the platform gives, or of the host name of the stream URL when it gives none. A blacklisted entry is also checked against the host name of every backup URL. The path and query of a URL never match.
+
 This allows a template to specify only the parts it cares about without losing platform defaults.
 
 ### Pipelines: higher layer replaces the whole pipeline {#pipelines-higher-layer-replaces-the-whole-pipeline}

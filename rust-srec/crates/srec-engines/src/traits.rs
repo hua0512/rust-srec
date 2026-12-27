@@ -181,6 +181,56 @@ pub trait DrmKeyProvider: Send + Sync + std::fmt::Debug {
     ) -> futures::future::BoxFuture<'a, std::result::Result<Option<[u8; 16]>, DrmKeyError>>;
 }
 
+/// Why a [`StreamUrlRefresher`] has no fresh URL.
+#[derive(Debug, thiserror::Error)]
+pub enum UrlRefreshError {
+    /// The URL is not one this download was given.
+    #[error("the URL belongs to no source of this download")]
+    UnknownSource,
+    /// The platform no longer offers the stream from the same server.
+    #[error("the platform no longer offers this stream from the same server")]
+    ServerGone,
+    /// Asking the platform failed.
+    #[error("could not ask the platform for a fresh URL: {0}")]
+    Lookup(#[source] Box<dyn std::error::Error + Send + Sync>),
+}
+
+/// A fresh URL for a stream that is being downloaded.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RefreshedUrl {
+    pub url: String,
+    /// When the server stops accepting `url`, if known.
+    pub expires_at: Option<Timestamp>,
+}
+
+impl std::fmt::Debug for RefreshedUrl {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RefreshedUrl")
+            .field("url", &srec_core::utils::url::redact_url_for_log(&self.url))
+            .field("expires_at", &self.expires_at)
+            .finish()
+    }
+}
+
+/// Supplies fresh signed URLs, injected on [`DownloadConfig`] so download
+/// engines remain independent of platform extractors.
+pub trait StreamUrlRefresher: Send + Sync + std::fmt::Debug {
+    /// A fresh URL for the same rendition from the same server as `current`,
+    /// which is one of the download's sources or was returned here before.
+    fn refresh<'a>(
+        &'a self,
+        current: &'a str,
+    ) -> futures::future::BoxFuture<'a, std::result::Result<RefreshedUrl, UrlRefreshError>>;
+}
+
+/// Keeps a download's signed URLs valid.
+#[derive(Debug, Clone)]
+pub struct UrlRefresh {
+    pub refresher: Arc<dyn StreamUrlRefresher>,
+    /// When the server stops accepting the download's URLs.
+    pub expires_at: Timestamp,
+}
+
 /// A candidate stream source URL paired with its canonical lowercase CDN
 /// identifier (from `StreamInfo.extras["cdn"]` or URL host, never paths or
 /// query tokens).
@@ -280,6 +330,10 @@ pub struct DownloadConfig {
 
     /// Optional per-download dynamic DRM key provider (e.g. platform license negotiation).
     pub drm_key_provider: Option<Arc<dyn DrmKeyProvider>>,
+
+    /// Replaces signed URLs before they expire. Only the Mesio engine's HLS
+    /// downloads use it; others run until the server refuses the URL.
+    pub url_refresh: Option<UrlRefresh>,
 }
 
 impl DownloadConfig {
@@ -315,6 +369,7 @@ impl DownloadConfig {
             enable_processing: true,
             engines_override: None,
             drm_key_provider: None,
+            url_refresh: None,
         }
     }
 
@@ -490,6 +545,12 @@ impl DownloadConfig {
         self
     }
 
+    /// Keep the download's signed URLs valid.
+    pub fn with_url_refresh(mut self, refresh: UrlRefresh) -> Self {
+        self.url_refresh = Some(refresh);
+        self
+    }
+
     /// Build the common pipeline configuration from the part limits.
     pub fn build_pipeline_config(&self) -> PipelineConfig {
         let mut builder = PipelineConfig::builder()
@@ -512,6 +573,7 @@ impl std::fmt::Debug for DownloadConfig {
             .field("session_id", &self.session_id)
             .field("managed_credentials", &self.managed_credentials)
             .field("has_drm_key_provider", &self.drm_key_provider.is_some())
+            .field("has_url_refresh", &self.url_refresh.is_some())
             .field("network_material", &"[redacted]")
             .finish_non_exhaustive()
     }

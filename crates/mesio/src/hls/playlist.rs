@@ -135,6 +135,26 @@ impl PlaylistEngine {
         }
     }
 
+    /// Loads the media playlist to record from `url_str`, choosing a variant
+    /// by the configured policy when it serves a master playlist.
+    pub async fn load_media_playlist(
+        &self,
+        url_str: &str,
+    ) -> Result<MediaPlaylistDetails, DownloadError> {
+        let initial = self.load_initial_playlist(url_str).await?;
+        match initial {
+            InitialPlaylist::Master(_, _) => {
+                self.select_media_playlist(&initial, &self.config.playlist.variant_selection_policy)
+                    .await
+            }
+            InitialPlaylist::Media(playlist, base_url) => Ok(MediaPlaylistDetails {
+                playlist,
+                url: url_str.to_owned(),
+                base_url,
+            }),
+        }
+    }
+
     pub async fn select_media_playlist(
         &self,
         initial_playlist_with_base_url: &InitialPlaylist,

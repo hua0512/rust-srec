@@ -49,10 +49,12 @@ impl HlsDownloader {
         });
 
         let mut config = self.config.clone();
-        if let ProtocolSelection::Hls(options) = &request.protocol
-            && let Some(policy) = options.variant_selection_policy.clone()
-        {
-            config.playlist.variant_selection_policy = policy;
+        let mut source_refresh = None;
+        if let ProtocolSelection::Hls(options) = request.protocol {
+            if let Some(policy) = options.variant_selection_policy {
+                config.playlist.variant_selection_policy = policy;
+            }
+            source_refresh = options.source_refresh;
         }
         let config = Arc::new(config);
         let (client_event_rx, handles) = engine::start_with_events(
@@ -61,6 +63,7 @@ impl HlsDownloader {
             Arc::clone(&self.clients),
             engine_token.clone(),
             Some(events.clone()),
+            source_refresh,
         )
         .await?;
 

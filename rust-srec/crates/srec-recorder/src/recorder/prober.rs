@@ -16,6 +16,7 @@ use platforms_parser::extractor::factory::{
     ExtractorFactory, ExtractorSelection, batch_probe_for_url, platform_name_for_url,
 };
 use platforms_parser::extractor::platforms::bigo::native::RoomLookup;
+use platforms_parser::media::StreamInfo;
 use tokio::sync::{OnceCell, watch};
 use tracing::{debug, trace, warn};
 
@@ -54,6 +55,9 @@ const STREAM_CHECK_HARD_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Upper bound for one batch status request.
 const BATCH_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Upper bound for resolving the URL of a stream that is being recorded.
+const URL_RESOLUTION_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// Maximum time a status probe waits to persist newly observed platform metadata.
 const PLATFORM_METADATA_SAVE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -128,6 +132,16 @@ impl PlatformExtractorRunner {
         self.detector
             .check_status_with_filters(streamer, filters, context)
             .await
+    }
+
+    /// Ask the platform for a fresh URL of an already selected stream.
+    async fn resolve_again(
+        &self,
+        streamer: &StreamerMetadata,
+        stream: &StreamInfo,
+        context: CheckContext<'_>,
+    ) -> Result<StreamInfo> {
+        self.detector.resolve_again(streamer, stream, context).await
     }
 
     /// Install or clear a test extraction override on the underlying detector.
@@ -364,6 +378,105 @@ impl RecorderProber {
             }
         }
         Ok(())
+    }
+
+    /// Resolves `stream`, which the streamer is being recorded from, to a fresh
+    /// URL of the same rendition.
+    ///
+    /// Unlike a probe this leaves the live status, filters, check history and
+    /// CDN choice alone. It uses the account in `binding` and never switches to
+    /// another one, because the running session is bound to it.
+    pub(crate) async fn resolve_stream_again(
+        &self,
+        streamer_id: &str,
+        binding: Option<&CredentialBinding>,
+        stream: &StreamInfo,
+    ) -> Result<StreamInfo> {
+        let deadline = OperationDeadline::new(URL_RESOLUTION_TIMEOUT);
+        let streamer = self
+            .streamer_manager
+            .get_streamer_snapshot(streamer_id)
+            .filter(|streamer| streamer.is_active())
+            .ok_or_else(|| Error::Monitor("streamer is no longer monitored".into()))?;
+        let config = self
+            .config_service
+            .get_config_for_streamer(streamer_id)
+            .await?;
+        let platform_metadata = self.fresh_platform_metadata(&streamer);
+        match (&config.credential_policy, binding) {
+            (Some(policy), Some(binding)) => {
+                let resolved = self
+                    .execution_service
+                    .execute(
+                        policy,
+                        Some(binding),
+                        false,
+                        deadline,
+                        &config.proxy_route,
+                        |snapshot| {
+                            let extras = crate::credentials::managed_authentication_extras(
+                                streamer.platform(),
+                                config.platform_extras.clone(),
+                                &snapshot.material,
+                            );
+                            let proxy = snapshot.route.target.clone();
+                            let (streamer, config) = (&streamer, &config);
+                            let platform_metadata = platform_metadata.as_ref();
+                            async move {
+                                let context = CheckContext {
+                                    cookies: Some(snapshot.material.cookies),
+                                    selection_config: Some(&config.stream_selection),
+                                    platform_extras: extras,
+                                    platform_metadata,
+                                    proxy: &proxy,
+                                    extractor: config.extractor,
+                                    penalized_cdns: None,
+                                };
+                                let value = self
+                                    .extractor_runner
+                                    .resolve_again(streamer, stream, context)
+                                    .await?;
+                                Ok(crate::credentials::Extracted {
+                                    value,
+                                    session_cookies: None,
+                                    preserve_health: true,
+                                })
+                            }
+                        },
+                    )
+                    .await?;
+                Ok(resolved.value)
+            }
+            (None, None) => {
+                let platform_id = &streamer.platform_config_id;
+                self.admission
+                    .admit(platform_id, &config.proxy_route.key, deadline)
+                    .await
+                    .map_err(|error| Error::Monitor(error.to_string()))?;
+                let context = CheckContext {
+                    cookies: None,
+                    selection_config: Some(&config.stream_selection),
+                    platform_extras: config.platform_extras.clone(),
+                    platform_metadata: platform_metadata.as_ref(),
+                    proxy: &config.proxy_route.target,
+                    extractor: config.extractor,
+                    penalized_cdns: None,
+                };
+                let resolution = self
+                    .extractor_runner
+                    .resolve_again(&streamer, stream, context);
+                tokio::time::timeout_at(deadline.instant(), resolution)
+                    .await
+                    .map_err(|_| Error::Monitor("stream URL resolution timed out".into()))?
+                    .inspect_err(|error| {
+                        if let Error::Extractor(error) = error {
+                            self.admission
+                                .observe(platform_id, &config.proxy_route, error);
+                        }
+                    })
+            }
+            _ => Err(ProfileError::SourceChanged.into()),
+        }
     }
 
     /// Execute a probe and return both the FSM-level status/failure and any

@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
-use mesio::{DownloadRequest, MesioConfig, MesioDownloader, ProtocolSelection};
+use mesio::{DownloadRequest, HlsRequestOptions, MesioConfig, MesioDownloader, ProtocolSelection};
 
 use super::classify_download_error;
-use super::config::build_hls_config;
+use super::config::{build_hls_config, build_source_refresh};
 use super::helpers::{DownloadStats, MesioFailure};
 use super::segmented::{SegmentedProtocol, SegmentedRecorder, SessionLifecycle};
 use crate::traits::{DownloadHandle, EngineStartError};
@@ -69,7 +69,10 @@ impl HlsDownloader {
                     format!("Invalid HLS download URL: {}", e),
                 ))
             })?
-            .with_protocol(ProtocolSelection::Hls(Default::default()))
+            .with_protocol(ProtocolSelection::Hls(HlsRequestOptions {
+                source_refresh: config.url_refresh.as_ref().map(build_source_refresh),
+                ..Default::default()
+            }))
             .with_cancel(token.clone());
         let request = super::helpers::attach_fallback_sources(request, &config);
 

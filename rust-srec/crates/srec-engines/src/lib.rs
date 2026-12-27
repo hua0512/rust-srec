@@ -34,5 +34,6 @@ pub use traits::{
     DownloadConfig, DownloadEngine, DownloadFailureKind, DownloadHandle, DownloadInfo,
     DownloadProgress, DownloadProtocol, DownloadSource, DownloadStatus, DrmKeyError,
     DrmKeyProvider, DrmKeyRequest, DrmManifestKey, EngineEndSignal, EngineStartError, EngineType,
-    IoErrorKindSer, SegmentEvent, SegmentInfo,
+    IoErrorKindSer, RefreshedUrl, SegmentEvent, SegmentInfo, StreamUrlRefresher, UrlRefresh,
+    UrlRefreshError,
 };

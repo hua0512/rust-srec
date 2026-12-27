@@ -131,6 +131,8 @@ Responsibilities:
   priority, ad filtering — is the planner's job, not the watcher's.
 - Emit `PlaylistSnapshot` values.
 - Preserve raw playlist bytes for unchanged-playlist fast path.
+- Replace the source URL before it expires, or when the server refuses it, if
+  the request carries a source refresher (see Source refresh).
 
 It must not:
 
@@ -193,6 +195,35 @@ snapshot is a superset:
     signalling: pipeline error (`Terminal::PipelineError`), **not** a clean end.
 
   A watcher failure can therefore never masquerade as a clean ENDLIST drain.
+
+#### Source refresh
+
+Some platforms sign an expiry into the stream URL, after which the server
+refuses the playlist and its segments. A caller that can obtain a fresh URL
+passes an `HlsSourceRefresh` in `HlsRequestOptions`, and the session moves to the
+fresh URL without ending:
+
+- **When.** `SourceRefreshDriver` plans a refresh
+  `HlsPlaylistConfig::source_refresh_lead` ahead of the known expiry, or half
+  the remaining lifetime ahead when that is shorter. A 401 or 403 for the
+  playlist triggers one at once, as does any other 4xx after the expiry, at most
+  twice per run of refusals. A source known to have expired is also replaced
+  when it is refused at startup.
+- **Polling goes on meanwhile.** A proactive refresh runs in its own task, so
+  the current URL keeps being polled until the fresh playlist has loaded. A
+  failed refresh keeps the current URL and is tried again after
+  `source_refresh_retry_interval`, with increasing delay.
+- **Only a continuation is accepted.** Segments are ordered by media sequence
+  number across the swap, so `continues()` requires every number that both
+  windows list to name the same segment. Windows without a shared number are
+  accepted only if the stream can have advanced that far in the time since the
+  last playlist. Anything else keeps the current URL, and an expired one then
+  fails the session, so that the caller can start a new one.
+- **Identity survives the swap.** A fresh URL may use another directory and
+  other signatures for the same segments. For a session with a refresher, the
+  snapshot's `identity_base` makes the planner derive identities from the URI in
+  the playlist, resolved against the base URL the session started with and
+  without its query. Fetch URLs always come from the current source.
 
 ### Planner
 
@@ -583,6 +614,9 @@ Rules:
   source that has a configured token-aware policy (`StripQueryIdentity`, selected
   through `SegmentIdentityPolicy`). Stripping arbitrary query params by default
   would risk merging genuinely distinct segments, which is the worse failure.
+- A session whose source URL can be replaced has an `identity_base`, which takes
+  the place of the policy: the caller declares by passing a refresher that the
+  query of a segment URL is only a signature (see Source refresh).
 - Normalization happens once, in the planner, before the key exists.
   Later stages compare keys, never URLs.
 - MSN is not a substitute for URI identity: it resets across discontinuities and

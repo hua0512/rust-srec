@@ -195,8 +195,12 @@ impl PlatformExtractor for FakeExtractor {
             .get(&format!("{}/resolve", self.extractor.url))
             .send()
             .await?;
-        let _ = ExtractorError::check_response(response)?;
-        stream_info.url = format!("{}/live.flv", self.extractor.url);
+        let fresh_url = ExtractorError::check_response(response)?.text().await?;
+        stream_info.url = if fresh_url.is_empty() {
+            format!("{}/live.flv", self.extractor.url)
+        } else {
+            fresh_url
+        };
         Ok(())
     }
 
@@ -278,6 +282,9 @@ fn stream_info(stream: &Value) -> StreamInfo {
     if let Some(extras) = stream.get("extras") {
         builder = builder.extras(extras.clone());
     }
+    if let Some(expires_at) = text(stream, "expires_at") {
+        builder = builder.expires_at(expires_at.parse().ok());
+    }
     builder.build()
 }
 
@@ -340,6 +347,8 @@ impl Shared {
 #[derive(Default)]
 struct Room {
     status: Mutex<Status>,
+    /// What [`FakeRoom::set_fresh_url`] set, or empty.
+    fresh_url: Mutex<String>,
     media: Mutex<Media>,
 }
 
@@ -463,7 +472,12 @@ async fn serve(shared: &Shared, request: axum::extract::Request) -> Response {
         .push(request);
     match resource {
         Some((room, resource)) if resource == "status" => room.status_response(),
-        Some((_, resource)) if resource == "resolve" => StatusCode::OK.into_response(),
+        Some((room, resource)) if resource == "resolve" => room
+            .fresh_url
+            .lock()
+            .expect("room URL lock")
+            .clone()
+            .into_response(),
         Some((room, resource)) if resource == "live.flv" => room.open_media(),
         _ => StatusCode::NOT_FOUND.into_response(),
     }
@@ -563,6 +577,12 @@ impl FakeRoom {
 
     pub fn set_live(&self, live: Live) {
         *self.room.status.lock().expect("room status lock") = Status::Live(Value::Object(live.0));
+    }
+
+    /// Resolve a stream without a URL to `url` instead of the room's FLV
+    /// endpoint.
+    pub fn set_fresh_url(&self, url: &str) {
+        *self.room.fresh_url.lock().expect("room URL lock") = url.to_owned();
     }
 
     pub fn set_offline(&self) {
@@ -716,7 +736,7 @@ impl Live {
     }
 
     /// Add a stream candidate (`url`, `format`, `media`, `quality`, `bitrate`,
-    /// `priority`, `extras`).
+    /// `priority`, `extras`, `expires_at`).
     pub fn stream(mut self, stream: Value) -> Self {
         self.0
             .get_mut("streams")
