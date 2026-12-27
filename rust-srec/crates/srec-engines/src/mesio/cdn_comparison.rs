@@ -89,7 +89,10 @@ pub(super) struct Meter {
     /// Time spent waiting for the server.
     waited: Duration,
     waiting_since: Option<Instant>,
-    /// Readings of the last [`Timing::suspect_after`], oldest first.
+    /// The reading when video last arrived.
+    last_video: Option<Reading>,
+    /// Earlier readings, oldest first. They begin with the opening of the
+    /// connection, or with one [`Timing::suspect_after`] before `last_video`.
     history: VecDeque<Reading>,
 }
 
@@ -101,30 +104,25 @@ impl Meter {
             received: Duration::ZERO,
             waited: Duration::ZERO,
             waiting_since: None,
+            last_video: None,
             history: VecDeque::new(),
         };
         meter.keep_reading();
         meter
     }
 
-    /// Whether the server has been slow for [`Timing::suspect_after`]. It
-    /// cannot be told without any video in that time: the stream may have none,
-    /// or the broadcast is over and the server just has not hung up yet.
-    fn has_been_slow(&mut self) -> bool {
-        let now = self.read();
-        // Keep one reading from at least `suspect_after` ago.
-        while self
-            .history
-            .get(1)
-            .is_some_and(|reading| now.elapsed_since(reading) >= self.timing.suspect_after)
-        {
-            self.history.pop_front();
-        }
-        self.history.front().is_some_and(|earliest| {
-            now.elapsed_since(earliest) >= self.timing.suspect_after
-                && now.received > earliest.received
-                && now.server_was_slow_since(earliest)
-        })
+    /// Whether the server had been slow for [`Timing::suspect_after`] when
+    /// video last arrived. Silence after that does not count: once a broadcast
+    /// is over, a server can wait a while before it hangs up. After too long a
+    /// silence nothing can be told, as the stream may go on without video.
+    fn has_been_slow(&self) -> bool {
+        let (Some(earliest), Some(last)) = (self.history.front(), &self.last_video) else {
+            return false;
+        };
+        last.at.elapsed() < self.timing.suspect_after
+            && last.elapsed_since(earliest) >= self.timing.suspect_after
+            && last.received > earliest.received
+            && last.server_was_slow_since(earliest)
     }
 
     /// Only video counts. A server that drops video to catch up often keeps
@@ -140,11 +138,21 @@ impl Meter {
                 self.received += Duration::from_millis(step.into());
             }
         }
+        self.last_video = Some(self.read());
+        self.keep_reading();
     }
 
-    /// Keeps a reading for [`Self::has_been_slow`] now and then.
+    /// Keeps a reading for [`Self::has_been_slow`] now and then, and drops
+    /// those it no longer needs.
     fn keep_reading(&mut self) {
         let now = self.read();
+        while self
+            .history
+            .get(1)
+            .is_some_and(|reading| now.elapsed_since(reading) >= self.timing.suspect_after)
+        {
+            self.history.pop_front();
+        }
         if self
             .history
             .back()
@@ -242,7 +250,6 @@ where
         let item = match item {
             Some(Ok(item)) => {
                 meter.record(&item);
-                meter.keep_reading();
                 Some(Ok(item))
             }
             None if meter.has_been_slow() => Some(Err(DownloadError::StreamNetwork {
@@ -427,7 +434,7 @@ mod tests {
     /// What a server sends at one moment.
     #[derive(Clone, Copy)]
     struct Sending {
-        /// Seconds of the broadcast per second.
+        /// Seconds of the broadcast per second. At zero it sends nothing.
         speed: f64,
         /// Whether it sends the video next to the audio.
         video: bool,
@@ -454,6 +461,14 @@ mod tests {
         Box::new(move |_| Sending { speed, video: true })
     }
 
+    /// Sends video at `speed`, then nothing after `end`.
+    fn until(end: u64, speed: f64) -> Behaviour {
+        Box::new(move |opened| Sending {
+            speed: if opened < secs(end) { speed } else { 0.0 },
+            video: true,
+        })
+    }
+
     fn frame(position_ms: f64, video: bool) -> Vec<Result<FlvData, DownloadError>> {
         let timestamp_ms = position_ms as u32;
         let video = video.then(|| tag(FlvTagType::Video, timestamp_ms));
@@ -472,7 +487,12 @@ mod tests {
             async move {
                 sleep(Duration::from_millis(100)).await;
                 let position = position + 100.0 * speed;
-                Some((futures::stream::iter(frame(position, video)), position))
+                let sent = if speed > 0.0 {
+                    frame(position, video)
+                } else {
+                    Vec::new()
+                };
+                Some((futures::stream::iter(sent), position))
             }
         });
         Box::pin(futures::stream::iter(burst).chain(live.flatten()))
@@ -587,8 +607,9 @@ mod tests {
             speed: 1.0,
             video: false,
         };
-        let cases: [(&str, Behaviour, Duration); 3] = [
+        let cases: [(&str, Behaviour, Duration); 4] = [
             ("keeps up", steady(0.95), Duration::ZERO),
+            ("broadcast over", until(35, 1.0), Duration::ZERO),
             ("no video", Box::new(audio_only), Duration::ZERO),
             // The server always has video ready, so the disk is the slow part.
             ("slow disk", steady(20.0), secs(1)),
@@ -601,11 +622,7 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn only_an_end_after_slow_video_is_a_failure() {
-        let stalls = |opened: Duration| Sending {
-            speed: if opened.as_secs() < 5 { 1.0 } else { 0.0 },
-            video: true,
-        };
-        let cases: [(&str, Behaviour, Duration, Duration, bool); 5] = [
+        let cases: [(&str, Behaviour, Duration, Duration, bool); 7] = [
             ("fell behind", steady(0.5), secs(40), Duration::ZERO, true),
             ("kept up", steady(1.0), secs(40), Duration::ZERO, false),
             (
@@ -615,8 +632,22 @@ mod tests {
                 Duration::ZERO,
                 false,
             ),
-            // The broadcast was over before the server hung up.
-            ("silence", Box::new(stalls), secs(60), Duration::ZERO, false),
+            // The broadcast was over some time before the server hung up.
+            ("over", until(60, 1.0), secs(74), Duration::ZERO, false),
+            (
+                "fell behind and stalled",
+                until(40, 0.5),
+                secs(54),
+                Duration::ZERO,
+                true,
+            ),
+            (
+                "fell behind long ago",
+                until(40, 0.5),
+                secs(80),
+                Duration::ZERO,
+                false,
+            ),
             ("slow disk", steady(20.0), secs(40), secs(1), false),
         ];
         for (cause, behaviour, duration, writing, failure) in cases {
