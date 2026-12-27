@@ -2,26 +2,23 @@ import type { I18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import type {
   DagStepDefinition,
-  JobPreset,
-  PipelinePreset,
+  FileKind,
+  PipelinePreviewResponse,
+  PreviewFileList,
+  PreviewStep,
   Stage,
 } from '@/api/schemas';
-import {
-  simulateSteps,
-  stepEffects,
-  type Simulation,
-} from '@/components/pipeline/file-simulation';
-import {
-  removesFiles,
-  type PipelineFile,
-} from '@/components/pipeline/processor-file-effects';
 import { kindLabel } from '@/components/pipeline/stage-fit';
 
 /** Reserved React Flow node ID for the synthetic stage-input Start node. */
 export const START_NODE_ID = '__start__';
 
 /** A file kind (with optional concrete format like `MP4` or `JPG`) flowing along a DAG edge. */
-export type FlowToken = Pick<PipelineFile, 'kind' | 'format'>;
+export interface FlowToken {
+  /** `any` stands for files that cannot be told in advance. */
+  kind: FileKind | 'any';
+  format?: string;
+}
 
 export interface VideoFixSource {
   /** Ancestor step ID whose output still carries video/audio media. */
@@ -34,10 +31,10 @@ export interface StepFlowInfo {
   outputs: FlowToken[];
   /** True when this step deletes or moves local files on success. */
   destructive: boolean;
-  /** True when this step hands no files to downstream steps (`delete`, cloud `move`, etc.). */
+  /** True when this step receives files but hands none to the steps after it. */
   consumesAll: boolean;
-  /** True when this step accepts any file and removes/moves them (`delete`, `copy_move` move, cloud move). */
-  consumesInputsDirectly: boolean;
+  /** True when this step takes files away without making new ones (`delete`, any move). */
+  takesFilesAway: boolean;
   /** Nearest ancestor producing video/audio, for one-click "Also send …" fix on derivative-only uploads. */
   videoFixSource?: VideoFixSource;
 }
@@ -50,36 +47,53 @@ export function handsOnVideo(info: StepFlowInfo | undefined): boolean {
   return info?.outputs.some(({ kind }) => kind === 'video') === true;
 }
 
-export interface DagFileFlow {
-  startTokens: FlowToken[];
-  byStepId: Map<string, StepFlowInfo>;
-}
-
 function tokenKey(token: FlowToken): string {
   return `${token.kind}:${token.format ?? ''}`;
 }
 
-function toTokens(files: readonly PipelineFile[]): FlowToken[] {
+function toTokens(
+  lists: readonly PreviewFileList[],
+  { files }: PipelinePreviewResponse,
+): FlowToken[] {
   const tokens = new Map<string, FlowToken>();
-  for (const { kind, format } of files) {
-    const token: FlowToken = { kind, format };
+  for (const position of lists.flatMap((list) => list.files)) {
+    const { kind, format } = files[position];
+    const token: FlowToken = {
+      kind,
+      format: format ? format.toUpperCase() : undefined,
+    };
     tokens.set(tokenKey(token), token);
   }
   return [...tokens.values()];
 }
 
-/** The files that arrive at `stage`, one list for each run of it. */
-function stageArrivals(stage: Stage | undefined): PipelineFile[][] {
-  const video: PipelineFile = { kind: 'video', video: 'original' };
-  switch (stage) {
-    case 'segment':
-      // "Every part" runs once for the video and once for its chat file.
-      return [[video], [{ kind: 'chat' }]];
-    case 'paired':
-      return [[video, { kind: 'chat' }]];
-    default:
-      return [[{ kind: 'any' }]];
-  }
+/** What the simulated steps a submitted step stands for did: itself, or those of a workflow. */
+function flowOf(
+  steps: readonly PreviewStep[],
+  simulation: PipelinePreviewResponse,
+): StepFlowInfo {
+  const followed = new Set(steps.flatMap((step) => step.depends_on));
+  const last = steps.filter((step) => !followed.has(step.id));
+  const outputs = last.some((step) => step.outputs_unknown)
+    ? [{ kind: 'any' as const }]
+    : toTokens(
+        last.map((step) => step.files.handed_on),
+        simulation,
+      );
+  return {
+    outputs,
+    destructive: steps.some((step) => step.removes_local),
+    consumesAll:
+      outputs.length === 0 &&
+      steps.some((step) => step.files.received.total > 0),
+    takesFilesAway: steps.some(
+      (step) =>
+        step.files.removed.total > 0 &&
+        step.files.written.files.every(
+          (position) => simulation.files[position].is_copy,
+        ),
+    ),
+  };
 }
 
 /**
@@ -128,57 +142,30 @@ export function findVideoAncestorForFix(
 }
 
 /**
- * Computes per-step output file kinds, destructive flags, and one-click
- * routing fixes across a stage or standalone workflow DAG.
+ * What each of `steps` does with files when they run at `stage` in `simulation`, by step ID. Steps
+ * the simulation does not cover yet are left out.
  */
-export function computeDagFileFlow({
-  steps,
-  stage,
-  presets,
-  workflows = [],
-}: {
-  steps: readonly DagStepDefinition[];
-  stage?: Stage;
-  presets: readonly JobPreset[];
-  workflows?: readonly PipelinePreset[];
-}): DagFileFlow {
-  const arrivals = stageArrivals(stage);
-  const startTokens = toTokens(arrivals.flat());
-  const runs = arrivals.map((files) => {
-    const simulation: Simulation = {
-      presets,
-      workflows,
-      parts: stage === 'segment' || stage === 'paired' ? 'one' : 'all',
-      files: [...files],
-      runs: [],
-    };
-    return simulateSteps(steps, files, simulation).byStepId;
-  });
-
+export function dagFileFlow(
+  steps: readonly DagStepDefinition[],
+  stage: Stage,
+  simulation: PipelinePreviewResponse | undefined,
+): Map<string, StepFlowInfo> {
   const byStepId = new Map<string, StepFlowInfo>();
-  for (const { id, step } of steps) {
-    const outputs = toTokens(runs.flatMap((byId) => byId.get(id) ?? []));
-    const effects = stepEffects(step, presets, workflows);
-    byStepId.set(id, {
-      outputs,
-      destructive: effects.some(removesFiles),
-      consumesAll:
-        step.type === 'workflow'
-          ? effects.length > 0 && outputs.length === 0
-          : effects.some(({ removes, writes }) => removes === 'all' && !writes),
-      consumesInputsDirectly: effects.some(({ removes }) => removes === 'all'),
-    });
+  const simulated =
+    simulation?.stages.find((candidate) => candidate.stage === stage)?.steps ??
+    [];
+  if (!simulation) return byStepId;
+  for (const { id } of steps) {
+    const own = simulated.filter((step) => step.submitted_id === id);
+    if (own.length > 0) byStepId.set(id, flowOf(own, simulation));
   }
 
   // Attach one-click video ancestor suggestions for steps that receive no video.
   for (const [stepId, info] of byStepId) {
     const videoFixSource = findVideoAncestorForFix(steps, stepId, byStepId);
-    if (videoFixSource) {
-      info.videoFixSource = videoFixSource;
-    }
+    if (videoFixSource) info.videoFixSource = videoFixSource;
   }
-
-  return { startTokens, byStepId };
+  return byStepId;
 }
 
 const TOKEN_PRIORITY: Record<FlowToken['kind'], number> = {
@@ -193,35 +180,28 @@ const TOKEN_PRIORITY: Record<FlowToken['kind'], number> = {
 };
 
 function tokenDisplayLabel(token: FlowToken, i18n: I18n): string {
-  if (token.format) return token.format;
   if (token.kind === 'any') return i18n._(msg`all files`);
-  if (token.kind === 'subtitle') return 'ASS';
+  // Chat files are always XML, which says less than their kind.
+  if (token.kind === 'chat') return kindLabel(i18n, token.kind);
+  if (token.format) return token.format;
   if (token.kind === 'other') return i18n._(msg`file`);
   return kindLabel(i18n, token.kind);
+}
+
+/** Concise localised label of the edge from Start: what arrives at `stage`. */
+export function formatStartLabel(stage: Stage | undefined, i18n: I18n): string {
+  if (stage === 'segment') return i18n._(msg`video / chat`);
+  if (stage === 'paired') return i18n._(msg`video + chat`);
+  return i18n._(msg`all files`);
 }
 
 /** Concise localised label rendered on a graph edge showing what flows along it. */
 export function formatEdgeFlowLabel(
   tokens: readonly FlowToken[],
-  options: {
-    consumesAll?: boolean;
-    fromStart?: boolean;
-    stage?: Stage;
-    i18n: I18n;
-  },
+  i18n: I18n,
 ): string {
-  const { consumesAll, fromStart, stage, i18n } = options;
-  if (consumesAll || tokens.length === 0) {
-    return i18n._(msg`nothing`);
-  }
-  if (fromStart) {
-    if (stage === 'segment') return i18n._(msg`video / chat`);
-    if (stage === 'paired') return i18n._(msg`video + chat`);
-    if (stage === 'session') return i18n._(msg`all files`);
-  }
-  if (tokens.some((t) => t.kind === 'any')) {
-    return i18n._(msg`all files`);
-  }
+  if (tokens.length === 0) return i18n._(msg`nothing`);
+  if (tokens.some((t) => t.kind === 'any')) return i18n._(msg`all files`);
   // Order primary media first (video/MP4 before derivatives/chat) so merged
   // edges never hide the main video behind secondary files.
   const ordered = [...tokens].sort(

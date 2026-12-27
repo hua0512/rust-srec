@@ -30,8 +30,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { computePipelineOutcome } from '@/components/pipeline/pipeline-outcome';
-import { PipelineOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
+import { SimulatedOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
+import { useEditorSimulation } from '@/components/pipeline/simulation/use-simulation';
 import { getPipelineStepDisplayName } from '@/components/pipeline/preset-summary';
 import { STAGE_LABELS } from '@/components/pipeline/stage-fit';
 import {
@@ -146,20 +146,10 @@ export function SetupWizardPanel({
 
   // Reflect the user's explicit chat choice in the wizard preview so selecting
   // "No chat processing" visibly differs from "Keep chat (.xml)".
-  const effectiveDanmuForPreview = danmuUnsupported
-    ? false
-    : answers.chat !== 'ignore';
-
-  const outcome = useMemo(
-    () =>
-      computePipelineOutcome({
-        stages: plan.stages,
-        recordDanmuOn: effectiveDanmuForPreview,
-        danmuUnsupported,
-        presets,
-      }),
-    [danmuUnsupported, effectiveDanmuForPreview, plan.stages, presets],
-  );
+  const simulation = useEditorSimulation(plan.stages, {
+    recordDanmu: answers.chat !== 'ignore',
+    danmuUnsupported,
+  });
 
   const formatOptions: ChoiceOption<WizardFormatChoice>[] = [
     {
@@ -584,7 +574,7 @@ export function SetupWizardPanel({
           </div>
         )}
 
-        <PipelineOutcomeBar outcome={outcome} />
+        <SimulatedOutcomeBar simulation={simulation} isEmpty={plan.isEmpty} />
 
         <div className="flex flex-col gap-2 pt-1">
           <Button

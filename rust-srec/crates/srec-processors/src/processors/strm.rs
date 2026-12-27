@@ -25,8 +25,11 @@ use crate::openlist;
 use srec_core::CoreResult as Result;
 use srec_core::domain::filename::sanitize_filename;
 use srec_core::domain::processor::{
-    FileKind, Needs, ProcessorContract, Produces, SkipReason, SkippedInput,
+    FileKind, Needs, ProcessorContract, Produces, SkipReason, SkippedInput, StepDestination,
 };
+
+/// What `copy_companions` copies beside the link files.
+const COMPANION_KINDS: &[FileKind] = &[FileKind::Image, FileKind::Chat, FileKind::Subtitle];
 
 /// Everything outside RFC 3986's unreserved set, so an inserted value can
 /// never add a path separator, query or fragment to the link.
@@ -212,6 +215,18 @@ impl Processor for StrmProcessor {
         }
     }
 
+    fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
+        let config: StrmConfig = super::utils::step_config(config);
+        Some(StepDestination {
+            companions: if config.copy_companions {
+                COMPANION_KINDS
+            } else {
+                &[]
+            },
+            ..StepDestination::folder(config.destination.as_deref())
+        })
+    }
+
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
         if let Some(error) = super::utils::step_config_error::<StrmConfig>(config) {
             return Some(ConfigProblem::Invalid(error));
@@ -292,8 +307,7 @@ impl Processor for StrmProcessor {
         for path in &input.inputs {
             let kind = FileKind::of_path(path);
             let is_media = matches!(kind, FileKind::Video | FileKind::Audio);
-            let is_companion = config.copy_companions
-                && matches!(kind, FileKind::Image | FileKind::Chat | FileKind::Subtitle);
+            let is_companion = config.copy_companions && COMPANION_KINDS.contains(&kind);
             if !is_media && !is_companion {
                 skipped_inputs.push(SkippedInput::new(
                     path.as_str(),

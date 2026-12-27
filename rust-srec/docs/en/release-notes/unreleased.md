@@ -13,6 +13,7 @@
 
 - **Choose what reaches the next stage:** A post-processing stage passes on only the files of its last steps, so adding a thumbnail after a conversion kept the video from a later merge or upload. Turn on **Also send files to the next stage** on a step to pass its files on too. The editor now warns you when a video would be left behind and can turn the option on for you. See [What the next stage receives](https://docs.srec.rs/en/concepts/pipeline#what-the-next-stage-receives).
 - **Steps that may fail:** Turn on **Continue if this step fails** for a step you can do without, such as a thumbnail, and the rest of the workflow runs even if it fails. See [Steps that may fail](https://docs.srec.rs/en/concepts/pipeline#steps-that-may-fail).
+- **Simulate workflows anywhere:** **Simulate** replaces **Preview with last stream** and is now also available in the workflow editor and in global, platform and template settings. It works without a recording by using a sample stream, shows the files of every step and tells you what you would end up with if a step fails. See [Simulate before you save](https://docs.srec.rs/en/concepts/pipeline#preview-with-last-stream).
 
 ## Recording and recovery
 

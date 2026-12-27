@@ -123,7 +123,7 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
    * editor passes it.
    */
   pipelineStage?: Stage;
-  /** Saved streamer ID; enables dry-run post-processing preview against past recordings. */
+  /** Saved streamer ID, whose recordings a simulation of the post-processing can use. */
   streamerId?: string;
   /** Configuration layer being edited; shows precedence context in the Post-processing tab. */
   pipelineScope?: PipelineScopeKind;

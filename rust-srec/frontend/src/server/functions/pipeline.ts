@@ -521,7 +521,7 @@ export const deletePipelineRecipe = createServerFn({ method: 'POST' })
     });
   });
 
-/** Dry-run effective or draft post-processing stages against a past session. */
+/** Simulate saved or draft post-processing stages over a past session or a sample stream. */
 export const previewPipeline = createServerFn({ method: 'POST' })
   .validator(validateWith(PreviewPipelineRequestSchema))
   .handler(async ({ data }) => {

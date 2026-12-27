@@ -34,11 +34,13 @@ import { toast } from 'sonner';
 
 import { GraphViewport } from '../../graph-shared';
 import type { DagStepDefinition, Stage, ValidationIssue } from '@/api/schemas';
-import { resolveStepDetails } from '@/components/pipeline/file-simulation';
 import {
   getPipelineStepDisplayName,
   summarizePresetConfig,
 } from '@/components/pipeline/preset-summary';
+import { useStepsSimulation } from '@/components/pipeline/simulation/use-simulation';
+import { useProcessorContracts } from '@/components/pipeline/stage-fit';
+import { resolveStepDetails } from '@/components/pipeline/step-details';
 import { Button } from '@/components/ui/button';
 import {
   addStepDependency,
@@ -53,10 +55,12 @@ import {
 import { PresetLookupStatus } from '../preset-lookup-status';
 import { useStageActions } from '../stage-actions-context';
 import {
-  computeDagFileFlow,
+  dagFileFlow,
   formatEdgeFlowLabel,
+  formatStartLabel,
   handsOnVideo,
   START_NODE_ID,
+  type StepFlowInfo,
 } from './file-flow';
 import { getInitialNodePosition, getLayoutedElements } from './layout';
 import { StartNode } from './start-node';
@@ -120,7 +124,8 @@ function makeLabeledEdge({
   id: string;
   source: string;
   target: string;
-  label: string;
+  /** Absent until it is known what flows along the edge. */
+  label: string | undefined;
   redEnd: boolean;
   dashed?: boolean;
   deletable?: boolean;
@@ -154,7 +159,7 @@ function buildFlowEdges({
   i18n,
 }: {
   steps: readonly DagStepDefinition[];
-  fileFlow: ReturnType<typeof computeDagFileFlow>;
+  fileFlow: ReadonlyMap<string, StepFlowInfo>;
   stage?: Stage;
   i18n: ReturnType<typeof useLingui>['i18n'];
 }): Edge[] {
@@ -166,30 +171,23 @@ function buildFlowEdges({
         source: START_NODE_ID,
         target: root.id,
         deletable: false,
-        redEnd: Boolean(fileFlow.byStepId.get(root.id)?.consumesInputsDirectly),
-        label: formatEdgeFlowLabel(fileFlow.startTokens, {
-          fromStart: true,
-          stage,
-          i18n,
-        }),
+        redEnd: Boolean(fileFlow.get(root.id)?.takesFilesAway),
+        label: formatStartLabel(stage, i18n),
       }),
     );
 
   const dependencyEdges = steps.flatMap((s) => {
-    const targetFlow = fileFlow.byStepId.get(s.id);
+    const targetFlow = fileFlow.get(s.id);
     return (s.depends_on ?? []).map((depId) => {
-      const sourceFlow = fileFlow.byStepId.get(depId);
+      const sourceFlow = fileFlow.get(depId);
       const consumesAll = Boolean(sourceFlow?.consumesAll);
       return makeLabeledEdge({
         id: `e-${depId}-${s.id}`,
         source: depId,
         target: s.id,
-        redEnd: consumesAll || Boolean(targetFlow?.consumesInputsDirectly),
+        redEnd: consumesAll || Boolean(targetFlow?.takesFilesAway),
         dashed: consumesAll,
-        label: formatEdgeFlowLabel(sourceFlow?.outputs ?? [], {
-          consumesAll,
-          i18n,
-        }),
+        label: sourceFlow && formatEdgeFlowLabel(sourceFlow.outputs, i18n),
       });
     });
   });
@@ -243,25 +241,22 @@ const WorkflowFlowEditorInner = memo(
       [steps, workflows],
     );
     const lookup = useReferencedPresets(allStepsWithInner);
+    const contracts = useProcessorContracts();
+    const simulation = useStepsSimulation(steps, stage);
 
     const warnedStepIds = useMemo(
       () =>
         getDeleteAfterTransformStepIds(
           steps,
           buildPresetProcessorMap(lookup.presets),
+          contracts,
         ),
-      [steps, lookup.presets],
+      [steps, lookup.presets, contracts],
     );
 
     const fileFlow = useMemo(
-      () =>
-        computeDagFileFlow({
-          steps,
-          stage,
-          presets: lookup.presets,
-          workflows,
-        }),
-      [steps, stage, lookup.presets, workflows],
+      () => dagFileFlow(steps, stage ?? 'session', simulation),
+      [steps, stage, simulation],
     );
 
     const issuesByStepId = useMemo(() => {
@@ -377,7 +372,7 @@ const WorkflowFlowEditorInner = memo(
 
         const nextStepNodes = steps.map((s) => {
           const existing = currentNodeMap.get(s.id);
-          const flowInfo = fileFlow.byStepId.get(s.id);
+          const flowInfo = fileFlow.get(s.id);
           const nodeIssues = issuesByStepId.get(s.id);
           const displayName = getPipelineStepDisplayName(
             s.step,

@@ -95,8 +95,9 @@ const pipeline = {
       feedsLaterStage ?? null,
       steps,
     ] as const,
-  preview: (streamerId: string, sessionId: string | null, draftKey: string) =>
-    [...pipelineAll, 'preview', streamerId, sessionId, draftKey] as const,
+  simulations: () => [...pipelineAll, 'preview'] as const,
+  simulation: (request: object) =>
+    [...pipelineAll, 'preview', request] as const,
   jobs,
   dags,
   outputs,

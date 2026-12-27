@@ -17,7 +17,8 @@ use super::traits::{
 use super::utils::{get_extension, is_media, parse_config_or_default};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, FileKind, JobLogEntry, Needs, ProcessorContract, Produces, SkipReason, Tool,
+    FileFlow, FileKind, JobLogEntry, MadeFrom, Needs, ProcessorContract, Produces, SkipReason,
+    Tool, VideoRole, WrittenFile,
 };
 
 use super::paths::{remux_command_path as make_absolute, remux_comparison_key as comparison_key};
@@ -993,6 +994,15 @@ impl Processor for RemuxProcessor {
         let config: RemuxConfig = super::utils::step_config(config);
         FileFlow::of(&self.contract())
             .removing_sources("remove_input_on_success", config.remove_input_on_success)
+    }
+
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let config: RemuxConfig = super::utils::step_config(config);
+        Some(WrittenFile::version(
+            MadeFrom::Each,
+            VideoRole::Converted,
+            Some(config.format.as_deref().unwrap_or("mp4")),
+        ))
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

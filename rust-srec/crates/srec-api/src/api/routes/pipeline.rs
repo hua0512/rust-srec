@@ -840,6 +840,9 @@ pub struct ProcessorContractResponse {
     /// Kinds a `segment` pipeline delivers that the processor passes over.
     #[schema(value_type = Vec<crate::api::schemas::FileKind>)]
     pub skips_at_segment: Vec<FileKind>,
+    /// Whether the steps after it get files it made or copied, rather than the
+    /// ones it received.
+    pub writes_files: bool,
 }
 
 /// What a processor hands to the steps after it.
@@ -888,6 +891,7 @@ impl From<crate::pipeline::RegisteredProcessor> for ProcessorContractResponse {
             checked: contract.checked,
             stages: contract.stages(),
             skips_at_segment: contract.skips_at_segment(),
+            writes_files: processor.writes_files,
         }
     }
 }

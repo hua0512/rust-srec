@@ -52,14 +52,13 @@ Contracts stay static. `Processor::file_flow(config)` returns the contract with
 the step's config applied (`operation=move`, `remove_source_after_upload`,
 `passthrough_inputs` and so on): what the step produces, whether it passes its
 inputs on, which kind it withholds and whether it removes its inputs. The
-checks below, the dry-run preview and the scheduler all read it, so a processor
-describes its files in one place. The web editor shows files before anything is
-saved and has its own copy in `processor-file-effects.ts`;
-`tests/fixtures/step_file_flow.json` holds one case per processor and mode, and
-tests on both sides run it. `Processor::config_problem(config)` reports settings
-the job could not use. `GET /api/pipeline/processors` returns the contracts with the stages each
-processor fits (`segment`, `paired`, `session`) and the kinds it skips under
-`segment`.
+checks below, the [simulation](#simulation) and the scheduler all read it, so a
+processor describes its files in one place. `tests/fixtures/step_file_flow.json`
+holds one case per processor and mode. `Processor::config_problem(config)`
+reports settings the job could not use. `GET /api/pipeline/processors` returns
+the contracts with the stages each processor fits (`segment`, `paired`,
+`session`), the kinds it skips under `segment`, and `writes_files`: whether the
+steps after it get files it made or copied rather than the ones it received.
 
 Stage fit is computed, never stored. A `video_with_chat` processor does not fit
 `segment`, which delivers one file at a time; every other contract fits every
@@ -107,6 +106,35 @@ otherwise list every built-in workflow that uses it); those warnings stay on the
 validate response. `setting_missing` is left out for workflows, because a
 built-in one may be waiting for a destination. An entry whose analysis fails with a repository error is
 logged and left out. It is computed on request; nothing is stored.
+
+## Simulation {#simulation}
+
+`POST /api/pipeline/preview` runs a setup against a stream without creating jobs
+or touching files. It is the only simulator: the web interface sends it unsaved
+steps and draws the answer, and has no file rules of its own. The simulator
+(`manager/preview/simulator.rs` in `srec-pipeline`) knows no processor by name;
+it works from `Processor::file_flow`, `written_file`, `destination` and
+`skip_reason`, and follows the scheduler's rules for fan-in, stage hand-off and
+failures.
+
+| Field | Meaning |
+| --- | --- |
+| `streamer_id` | Whose recordings and saved settings to use. Required unless `sample` and `draft` are given |
+| `session_id` | A past session of that streamer; the most recent one by default. Ignored with `sample` |
+| `sample` | A made-up stream instead of a session: `parts`, and `chat` for whether each part has a chat file |
+| `draft` | Unsaved steps per stage (`segment_pipeline`, `paired_pipeline`, `session_pipeline`) and `record_danmu`. Without it, the streamer's saved effective settings are used |
+| `fail` | A step, as `stage` and `step_id`, every run of which is assumed to fail |
+
+The response lists files once, in `files`. Stages and steps refer to them by
+position, and each of these lists carries its `total` and at most the first 50
+files. A step inside an embedded workflow gets an ID of its own, with
+`submitted_id` naming the submitted step it came from. `outputs_unknown` marks a
+step whose files cannot be told in advance, such as `execute`.
+
+Recipe responses carry an `outcome`, which the same simulator works out for a
+short sample stream. The setup wizard composes its workflows in the browser, so
+its tests write the plans its choices lead to into
+`tests/fixtures/setup_wizard_plans.json`, and an e2e test simulates each of them.
 
 ## Skip reasons and step outcomes {#skip-reasons}
 

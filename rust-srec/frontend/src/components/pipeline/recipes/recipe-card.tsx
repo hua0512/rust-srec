@@ -15,12 +15,11 @@ import {
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import type { JobPreset, PipelineRecipe, Stage } from '@/api/schemas';
+import type { PipelineRecipe, Stage } from '@/api/schemas';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DecoratedCard } from '@/components/shared/decorated-card';
 import { cn } from '@/lib/utils';
-import { computePipelineOutcome } from '@/components/pipeline/pipeline-outcome';
 import { PipelineOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
 import {
   getRecipeDescription,
@@ -48,7 +47,6 @@ const STAGE_BADGE: Record<Stage, { icon: typeof Layers; cls: string }> = {
 
 export interface RecipeCardProps {
   recipe: PipelineRecipe;
-  presets?: readonly JobPreset[];
   /** Gallery selection state (omit on management page). */
   selected?: boolean;
   onToggleSelect?: () => void;
@@ -72,7 +70,6 @@ export interface RecipeCardProps {
  */
 export function RecipeCard({
   recipe,
-  presets = [],
   selected = false,
   onToggleSelect,
   onUseSingle,
@@ -89,36 +86,6 @@ export function RecipeCard({
   const title = getRecipeName(recipe, i18n);
   const description = getRecipeDescription(recipe, i18n);
   const danmuBlocked = Boolean(recipe.requires_danmu && danmuUnsupported);
-
-  const outcome = useMemo(
-    () =>
-      compact
-        ? null
-        : computePipelineOutcome({
-            stages: {
-              segment: recipe.segment_dag?.steps ?? [],
-              paired: recipe.paired_dag?.steps ?? [],
-              session: recipe.session_dag?.steps ?? [],
-            },
-            // Show the recipe's intended outcome even if Record Danmu is currently off,
-            // unless the platform itself cannot record danmu.
-            recordDanmuOn: recipe.requires_danmu
-              ? !danmuUnsupported
-              : recordDanmuOn,
-            danmuUnsupported,
-            presets,
-          }),
-    [
-      compact,
-      danmuUnsupported,
-      presets,
-      recipe.paired_dag?.steps,
-      recipe.requires_danmu,
-      recipe.segment_dag?.steps,
-      recipe.session_dag?.steps,
-      recordDanmuOn,
-    ],
-  );
 
   const missingSet = useMemo(
     () => new Set(recipe.missing_tools),
@@ -254,10 +221,9 @@ export function RecipeCard({
         )}
       </div>
 
-      {/* Live Outcome Preview */}
-      {outcome && !outcome.isEmpty && (
+      {!compact && recipe.outcome && (
         <div className="mt-auto">
-          <PipelineOutcomeBar outcome={outcome} />
+          <PipelineOutcomeBar outcome={recipe.outcome} />
         </div>
       )}
 

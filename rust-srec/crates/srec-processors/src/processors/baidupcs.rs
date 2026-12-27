@@ -28,7 +28,8 @@ use super::upload_runner::{NetdiskCliDialect, UploadTracker, run_netdisk_with_lo
 use super::utils::CommandOutput;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    BaiduPcsAuthenticator, FileFlow, Needs, ProcessorContract, Produces, ProgressKind, Tool,
+    BaiduPcsAuthenticator, FileFlow, Needs, ProcessorContract, Produces, ProgressKind,
+    StepDestination, Tool,
 };
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyRoute, ProxyRouteResolver, ProxyTarget, upload_target,
@@ -507,6 +508,14 @@ impl Processor for BaiduPcsProcessor {
     fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
         let config: BaiduPcsConfig = super::utils::step_config(config);
         FileFlow::transfer(&self.contract(), config.remove_source_after_upload)
+    }
+
+    fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
+        let config: BaiduPcsConfig = super::utils::step_config(config);
+        Some(StepDestination {
+            skips_present: config.policy != BaiduPcsPolicy::Overwrite,
+            ..StepDestination::remote(config.destination_root.as_deref())
+        })
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

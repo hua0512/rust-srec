@@ -30,7 +30,7 @@ use super::traits::{
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
     FileFlow, JobLogEntry, JobProgressSnapshot, Needs, ProcessorContract, Produces, ProgressKind,
-    ProgressReporter, Removal, SkipReason, SkippedInput, progress_file_name,
+    ProgressReporter, Removal, SkipReason, SkippedInput, StepDestination, progress_file_name,
 };
 use srec_core::utils::text::format_bytes;
 
@@ -339,6 +339,14 @@ impl Processor for CopyMoveProcessor {
             },
             ..FileFlow::of(&self.contract())
         }
+    }
+
+    fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
+        let config: CopyMoveConfig = super::utils::step_config(config);
+        Some(StepDestination {
+            hands_on_copies: true,
+            ..StepDestination::folder(config.destination.as_deref())
+        })
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

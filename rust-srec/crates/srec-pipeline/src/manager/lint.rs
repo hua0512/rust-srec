@@ -10,12 +10,11 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use srec_core::domain::processor::{
-    FileFlow, FileKind, Needs, ProcessorContract, Produces, Removal, Stage, Tool,
-    expand_placeholders_at,
+    FileFlow, FileKind, Needs, ProcessorContract, Produces, Removal, SkipReason, Stage,
+    StepDestination, Tool, WrittenFile, expand_placeholders_at,
 };
 use srec_sqlite::models::job::{DagPipelineDefinition, DagStep, PipelineStep};
 
-use super::preview::destination_template;
 use crate::processors::{ConfigProblem, Processor, ProcessorType};
 
 /// What a validation issue is about. Clients key their localised text on it
@@ -143,6 +142,10 @@ pub(crate) struct StepProcessor {
     /// Whether it uploads to a remote (rclone, Rship, a netdisk).
     pub uploads: bool,
     pub flow: FileFlow,
+    pub written: Option<WrittenFile>,
+    pub destination: Option<StepDestination>,
+    /// Why it passes over a file of a kind it does not work on.
+    skip_reasons: HashMap<FileKind, SkipReason>,
     pub config_problem: Option<ConfigProblem>,
     pub output_name_ending: Option<String>,
 }
@@ -154,14 +157,39 @@ impl StepProcessor {
             contract: processor.contract(),
             uploads: processor.processor_type() == ProcessorType::Upload,
             flow: processor.file_flow(config),
+            written: processor.written_file(config),
+            destination: processor.destination(config),
+            skip_reasons: FileKind::ALL
+                .into_iter()
+                .map(|kind| (kind, processor.skip_reason(kind)))
+                .collect(),
             config_problem: processor.config_problem(config),
             output_name_ending: processor.output_name_ending(config),
         }
     }
 
+    pub(super) fn skip_reason(&self, kind: FileKind) -> SkipReason {
+        self.skip_reasons
+            .get(&kind)
+            .copied()
+            .unwrap_or(SkipReason::WrongKind)
+    }
+
+    /// Whether the steps after it get files it made or copied, rather than the
+    /// ones it received.
+    pub(super) fn writes_files(&self) -> bool {
+        self.written.is_some()
+            || self
+                .destination
+                .as_ref()
+                .is_some_and(|destination| destination.hands_on_copies)
+    }
+
     /// Whether it puts copies of its inputs somewhere else.
     fn copies_away(&self) -> bool {
-        self.uploads || self.name == "copy_move"
+        self.destination
+            .as_ref()
+            .is_some_and(|destination| destination.remote || destination.hands_on_copies)
     }
 }
 
@@ -370,8 +398,11 @@ fn link_date_issues(
                 dated_links.push((&step.id, from_start));
             }
         } else if processor.uploads
-            && destination_template(processor.name, config)
-                .is_some_and(|root| has_time_tokens(&root))
+            && processor
+                .destination
+                .as_ref()
+                .and_then(|destination| destination.template.as_deref())
+                .is_some_and(has_time_tokens)
         {
             let from_start = anchor.is_some_and(|anchor| anchor == "session_start");
             dated_uploads.push((step.id.clone(), from_start));

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import type { DagStepDefinition, PipelinePreset } from '@/api/schemas';
+import { useProcessorContracts } from '@/components/pipeline/stage-fit';
 import { listJobPresets } from '@/server/functions/job';
 import { listPipelinePresets } from '@/server/functions/pipeline';
 import {
@@ -118,13 +119,15 @@ export function useReferencedWorkflows(
 // would delete the converted artifact produced by that step, not the original recording.
 export function useDeleteAfterTransformWarnings(steps: DagStepDefinition[]) {
   const lookup = useReferencedPresets(steps);
+  const contracts = useProcessorContracts();
   const warnedStepIds = useMemo(
     () =>
       getDeleteAfterTransformStepIds(
         steps,
         buildPresetProcessorMap(lookup.presets),
+        contracts,
       ),
-    [steps, lookup.presets],
+    [steps, lookup.presets, contracts],
   );
   return { lookup, warnedStepIds };
 }

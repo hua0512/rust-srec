@@ -20,7 +20,7 @@ use super::traits::{
 use super::utils::CommandOutput;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, Tool,
+    FileFlow, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, StepDestination, Tool,
 };
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyRoute, ProxyRouteResolver, ProxyTarget, set_tool_environment,
@@ -1628,6 +1628,14 @@ impl Processor for RcloneProcessor {
     fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
         let config: RcloneConfig = super::utils::step_config(config);
         FileFlow::transfer(&self.contract(), config.operation == RcloneOperation::Move)
+    }
+
+    fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
+        let config: RcloneConfig = super::utils::step_config(config);
+        Some(StepDestination {
+            may_hold_credentials: true,
+            ..StepDestination::remote(config.destination_root.as_deref())
+        })
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

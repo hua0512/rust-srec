@@ -1,6 +1,6 @@
-import type { DagStepDefinition } from '@/api/schemas';
+import type { DagStepDefinition, ProcessorContract } from '@/api/schemas';
 import { resolveProcessorType } from '@/components/pipeline/constants';
-import { writesNewFiles } from '@/components/pipeline/processor-file-effects';
+import { findContract } from '@/components/pipeline/stage-fit';
 
 // Build a preset-name -> processor lookup from the job preset list.
 export function buildPresetProcessorMap(
@@ -31,11 +31,12 @@ function isDelete(processor: string | null): boolean {
 // For a delete step, the ids of its dependencies that write new files. A step receives what the
 // steps it depends on hand on, so the delete removes those files, not the original recording;
 // options such as `remove_input_on_success` are what delete a source. Empty unless `step` is a
-// delete step with at least one such dependency.
+// delete step with at least one such dependency, and while `contracts` are not known.
 export function getTransformDependencyIds(
   step: DagStepDefinition,
   allSteps: DagStepDefinition[],
   presetProcessorByName: Map<string, string>,
+  contracts: readonly ProcessorContract[] | undefined,
 ): string[] {
   if (!isDelete(resolveStepProcessor(step, presetProcessorByName))) return [];
   return (step.depends_on ?? []).filter((depId) => {
@@ -43,7 +44,10 @@ export function getTransformDependencyIds(
       allSteps.find((s) => s.id === depId),
       presetProcessorByName,
     );
-    return depProc !== null && writesNewFiles(depProc);
+    return (
+      depProc !== null &&
+      findContract(contracts, depProc)?.writes_files === true
+    );
   });
 }
 
@@ -52,11 +56,13 @@ export function getTransformDependencyIds(
 export function getDeleteAfterTransformStepIds(
   steps: DagStepDefinition[],
   presetProcessorByName: Map<string, string>,
+  contracts: readonly ProcessorContract[] | undefined,
 ): Set<string> {
   const ids = new Set<string>();
   for (const step of steps) {
     if (
-      getTransformDependencyIds(step, steps, presetProcessorByName).length > 0
+      getTransformDependencyIds(step, steps, presetProcessorByName, contracts)
+        .length > 0
     ) {
       ids.add(step.id);
     }
@@ -64,16 +70,20 @@ export function getDeleteAfterTransformStepIds(
   return ids;
 }
 
+// Whether `step` may be a delete step that removes files an earlier step made, without the presets
+// or `contracts` known that would tell.
 export function hasUnresolvedDeleteRisk(
   step: DagStepDefinition,
   allSteps: DagStepDefinition[],
   presetProcessorByName: Map<string, string>,
+  contracts: readonly ProcessorContract[] | undefined,
 ): boolean {
   if (!step.depends_on?.length) return false;
   const processor = resolveStepProcessor(step, presetProcessorByName);
   if (step.step.type === 'preset' && processor === null) return true;
+  if (!isDelete(processor)) return false;
   return (
-    isDelete(processor) &&
+    !contracts ||
     step.depends_on.some((id) => {
       const dependency = allSteps.find((candidate) => candidate.id === id);
       return (

@@ -18,7 +18,7 @@ use super::traits::{
 use super::utils::{get_extension, is_image, is_media, parse_config_or_default};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
+    FileKind, MadeFrom, Needs, ProcessorContract, Produces, SkipReason, Tool, WrittenFile,
 };
 
 /// Audio output format options.
@@ -496,6 +496,22 @@ impl Processor for AudioExtractProcessor {
             passes_on_skipped: true,
             tools: &[Tool::Ffmpeg],
             checked: true,
+        }
+    }
+
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let config: AudioExtractConfig = super::utils::step_config(config);
+        // Without a format, the copied stream goes into a container that fits
+        // its codec, which is only known once the recording exists.
+        let ext = config.format.as_ref().map_or("", AudioFormat::extension);
+        Some(WrittenFile::new(MadeFrom::Each, FileKind::Audio, ext))
+    }
+
+    fn skip_reason(&self, kind: FileKind) -> SkipReason {
+        if kind == FileKind::Image {
+            SkipReason::AlreadyImage
+        } else {
+            SkipReason::WrongKind
         }
     }
 

@@ -24,8 +24,8 @@ use super::traits::{
 use super::utils::{get_extension, is_video, parse_config_or_default};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, FileKind, JobLogEntry, Needs, PipelineInputManifest, ProcessorContract, Produces,
-    SkipReason, SkippedInput, Tool,
+    FileFlow, FileKind, JobLogEntry, MadeFrom, Needs, PipelineInputManifest, ProcessorContract,
+    Produces, SkipReason, SkippedInput, Tool, VideoRole, WrittenFile,
 };
 
 fn default_true() -> bool {
@@ -472,6 +472,14 @@ impl Processor for AssBurnInProcessor {
             withholds: config
                 .exclude_ass_from_passthrough
                 .then_some(FileKind::Subtitle),
+            removed_kinds: match (
+                config.delete_source_videos_on_success,
+                config.delete_source_ass_on_success,
+            ) {
+                (true, false) => &[FileKind::Video],
+                (false, true) => &[FileKind::Subtitle],
+                _ => &[FileKind::Video, FileKind::Subtitle],
+            },
             ..FileFlow::of(&self.contract())
         }
         .removing_sources(
@@ -481,6 +489,18 @@ impl Processor for AssBurnInProcessor {
         .removing_sources(
             "delete_source_videos_on_success",
             config.delete_source_videos_on_success,
+        )
+    }
+
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let config: AssBurnInConfig = super::utils::step_config(config);
+        Some(
+            WrittenFile::version(
+                MadeFrom::EachWith(FileKind::Subtitle),
+                VideoRole::Burned,
+                config.output_extension.as_deref(),
+            )
+            .with_suffix("_burnin"),
         )
     }
 

@@ -18,7 +18,8 @@ use super::traits::{
 };
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
+    FileFlow, FileKind, MadeFrom, Needs, ProcessorContract, Produces, SkipReason, Tool, VideoRole,
+    WrittenFile,
 };
 
 /// Configuration for metadata embedding operations.
@@ -422,6 +423,13 @@ impl Processor for MetadataProcessor {
         let config: MetadataConfig = super::utils::step_config(config);
         FileFlow::of(&self.contract())
             .removing_sources("remove_input_on_success", config.remove_input_on_success)
+    }
+
+    fn written_file(&self, _config: &serde_json::Value) -> Option<WrittenFile> {
+        Some(WrittenFile {
+            from_exts: METADATA_EXTENSIONS,
+            ..WrittenFile::version(MadeFrom::Each, VideoRole::Converted, None).with_suffix("_meta")
+        })
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

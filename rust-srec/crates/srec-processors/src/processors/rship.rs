@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
     FileFlow, JobLogEntry, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, SkipReason,
-    SkippedInput, Tool,
+    SkippedInput, StepDestination, Tool,
 };
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyEndpoint, ProxyRoute, ProxyRouteResolver, ProxyTarget,
@@ -2048,6 +2048,11 @@ impl Processor for RshipProcessor {
     fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
         let config: RshipConfig = super::utils::step_config(config);
         FileFlow::transfer(&self.contract(), config.operation == RshipOperation::Move)
+    }
+
+    fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
+        let config: RshipConfig = super::utils::step_config(config);
+        Some(StepDestination::remote(config.destination_root.as_deref()))
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

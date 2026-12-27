@@ -25,8 +25,8 @@ use super::traits::{
 use super::utils::parse_config_or_default;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileKind, JobLogEntry, JobProgressSnapshot, Needs, ProcessorContract, Produces, ProgressKind,
-    ProgressReporter, progress_file_name,
+    FileKind, JobLogEntry, JobProgressSnapshot, MadeFrom, Needs, ProcessorContract, Produces,
+    ProgressKind, ProgressReporter, WrittenFile, progress_file_name,
 };
 
 /// One bounded file entry streamed into a ZIP archive.
@@ -628,6 +628,15 @@ impl Processor for CompressionProcessor {
             tools: &[],
             checked: true,
         }
+    }
+
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let config: CompressionConfig = super::utils::step_config(config);
+        Some(WrittenFile::new(
+            MadeFrom::All,
+            FileKind::Archive,
+            config.format.extension(),
+        ))
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

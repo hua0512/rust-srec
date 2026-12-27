@@ -38,8 +38,8 @@ use resolution::{
 };
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, FileKind, JobLogEntry, JobProgressSnapshot, Needs, PipelineInputManifest,
-    ProcessorContract, Produces, ProgressKind, SkipReason, SkippedInput, Tool,
+    FileFlow, FileKind, JobLogEntry, JobProgressSnapshot, MadeFrom, Needs, PipelineInputManifest,
+    ProcessorContract, Produces, ProgressKind, SkipReason, SkippedInput, Tool, WrittenFile,
 };
 
 fn default_true() -> bool {
@@ -985,6 +985,10 @@ impl Processor for DanmakuFactoryProcessor {
             "delete_source_xml_on_success",
             config.delete_source_xml_on_success,
         )
+    }
+
+    fn written_file(&self, _config: &serde_json::Value) -> Option<WrittenFile> {
+        Some(WrittenFile::new(MadeFrom::Each, FileKind::Subtitle, "ass"))
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

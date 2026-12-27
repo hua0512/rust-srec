@@ -99,6 +99,21 @@ vi.mock('@/server/functions/job', () => ({
     createJobPreset(args),
 }));
 
+vi.mock('@/server/functions/pipeline', () => ({
+  getProcessorContracts: async () => [
+    {
+      processor: 'thumbnail',
+      aliases: [],
+      accepts: ['video'],
+      tools: ['ffmpeg'],
+      checked: true,
+      stages: ['segment'],
+      skips_at_segment: [],
+      writes_files: true,
+    },
+  ],
+}));
+
 function renderDialog(
   step: DagStepDefinition,
   onSave = vi.fn(),

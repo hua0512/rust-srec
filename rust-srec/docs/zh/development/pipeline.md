@@ -14,7 +14,7 @@
 
 ## 处理器契约与阶段检查 {#processor-contracts}
 
-每个处理器都通过 `Processor::contract()` 声明静态契约；该 trait 方法没有默认实现，新处理器若未声明将无法编译。契约会列出处理器接受的文件类型（`video`、`audio`、弹幕 XML 对应的 `chat`、ASS 对应的 `subtitle`、`image`、`archive`、`other`；为空表示接受任意类型）、它是仅需单个文件还是需要视频及其配对弹幕（`video_with_chat`）、输出产物类型（`same_kind`、类型列表、`passthrough`、`nothing` 或 `unknown`）、被跳过的输入是否继续向下游传递、调用的外部工具，以及是否参与静态检查（`execute` 声明 `checked: false`）。文件类型通过与处理器共用的扩展名判断函数分类。契约本身保持静态；`Processor::file_flow(config)` 返回套用步骤配置（`operation=move`、`remove_source_after_upload`、`passthrough_inputs` 等）后的结果：步骤产生什么、是否透传输入、扣留哪种文件，以及是否删除输入。下文的检查、试运行预览和调度器都读取它，因此处理器只需在一处描述自己如何处理文件。Web 编辑器需要在保存前显示文件流向，因此在 `processor-file-effects.ts` 中另有一份实现；`tests/fixtures/step_file_flow.json` 为每个处理器及其模式各提供一个用例，前后端测试都会运行这些用例。`Processor::config_problem(config)` 报告任务无法使用的设置。`GET /api/pipeline/processors` 会返回各处理器契约、适用的阶段（`segment`、`paired`、`session`），以及在 `segment` 阶段下会跳过的文件类型。
+每个处理器都通过 `Processor::contract()` 声明静态契约；该 trait 方法没有默认实现，新处理器若未声明将无法编译。契约会列出处理器接受的文件类型（`video`、`audio`、弹幕 XML 对应的 `chat`、ASS 对应的 `subtitle`、`image`、`archive`、`other`；为空表示接受任意类型）、它是仅需单个文件还是需要视频及其配对弹幕（`video_with_chat`）、输出产物类型（`same_kind`、类型列表、`passthrough`、`nothing` 或 `unknown`）、被跳过的输入是否继续向下游传递、调用的外部工具，以及是否参与静态检查（`execute` 声明 `checked: false`）。文件类型通过与处理器共用的扩展名判断函数分类。契约本身保持静态；`Processor::file_flow(config)` 返回套用步骤配置（`operation=move`、`remove_source_after_upload`、`passthrough_inputs` 等）后的结果：步骤产生什么、是否透传输入、扣留哪种文件，以及是否删除输入。下文的检查、[模拟](#simulation)和调度器都读取它，因此处理器只需在一处描述自己如何处理文件。`tests/fixtures/step_file_flow.json` 为每个处理器及其模式各提供一个用例。`Processor::config_problem(config)` 报告任务无法使用的设置。`GET /api/pipeline/processors` 会返回各处理器契约、适用的阶段（`segment`、`paired`、`session`）、在 `segment` 阶段下会跳过的文件类型，以及 `writes_files`：后续步骤收到的是它生成或复制的文件，而不是它自己收到的文件。
 
 阶段适配结果均按需计算，从不持久化。`video_with_chat` 处理器不适合每次只送入单个文件的 `segment` 阶段；其余契约适合所有阶段。工作流的兼容阶段为其所有已解析且参与检查的步骤兼容阶段的交集，并在工作流响应中通过 `compatible_stages` 字段返回。
 
@@ -40,6 +40,22 @@
 | `handed_on_file_removed` | warning 或 info | 步骤设置了 `pass_to_next_stage`，但后续步骤会删除它传出的文件 |
 
 `GET /api/pipeline/lint-report` 会对每个已保存的阶段配置（全局、平台、模板、主播）按对应阶段运行同样的分析，并对每个工作流在不指定阶段的情况下进行分析，仅返回至少存在一条警告的条目。如果同一份配置中还有 `session` 步骤，则以 `feeds_later_stage: true` 分析；否则不提供该值，因为空的阶段可能继承自其他层级。该接口不执行外部工具查找，因此不会报告 `tool_not_found`（否则缺少某个工具时，所有用到它的内置工作流都会被列出）；此类警告仍由 validate 接口返回。工作流条目也不报告 `setting_missing`，因为内置工作流可能本来就需要用户填写目标位置。若某条目的分析因仓储错误失败，会记录日志并跳过该条目。报告在请求时实时计算，不做存储。
+
+## 模拟 {#simulation}
+
+`POST /api/pipeline/preview` 针对一场直播运行一份配置，不创建任务，也不触碰文件。它是唯一的模拟器：Web 界面把未保存的步骤发给它并绘制结果，自身不包含任何文件规则。模拟器（`srec-pipeline` 中的 `manager/preview/simulator.rs`）不按名称识别任何处理器，只依据 `Processor::file_flow`、`written_file`、`destination` 和 `skip_reason` 工作，并在扇入、阶段间传递和失败处理上遵循与调度器相同的规则。
+
+| 字段 | 含义 |
+| --- | --- |
+| `streamer_id` | 使用哪个主播的录制和已保存设置。除非同时提供 `sample` 和 `draft`，否则必填 |
+| `session_id` | 该主播的某场历史会话，默认为最近一场。提供 `sample` 时忽略 |
+| `sample` | 用虚构的直播代替会话：`parts` 为分段数，`chat` 表示每个分段是否有弹幕文件 |
+| `draft` | 各阶段未保存的步骤（`segment_pipeline`、`paired_pipeline`、`session_pipeline`）以及 `record_danmu`。未提供时使用该主播已保存的生效配置 |
+| `fail` | 假定每次运行都会失败的步骤，由 `stage` 和 `step_id` 指定 |
+
+响应在 `files` 中统一列出文件，各阶段和步骤按位置引用它们；每个引用列表都带有 `total`，并且最多包含前 50 个文件。嵌套工作流中的步骤有自己的 ID，`submitted_id` 指出它来自提交的哪个步骤。`outputs_unknown` 标记无法事先得知输出文件的步骤，例如 `execute`。
+
+配方响应中的 `outcome` 由同一个模拟器针对一场简短的示例直播计算得出。设置向导在浏览器中组合工作流，因此它的测试会把各种选择对应的方案写入 `tests/fixtures/setup_wizard_plans.json`，再由 e2e 测试逐一模拟。
 
 ## 跳过原因与步骤结果 {#skip-reasons}
 

@@ -1091,6 +1091,11 @@ pub struct FileFlow {
     /// Whether received files it does not accept go downstream.
     pub passes_on_skipped: bool,
     pub removes: Removal,
+    /// The kinds of received files `removes` is about; empty means every kind
+    /// the step works on.
+    pub removed_kinds: &'static [FileKind],
+    /// Whether it leaves alone what [`Stage::Paired`] made.
+    pub keeps_paired: bool,
 }
 
 impl FileFlow {
@@ -1106,6 +1111,8 @@ impl FileFlow {
             } else {
                 Removal::Never
             },
+            removed_kinds: &[],
+            keeps_paired: false,
         }
     }
 
@@ -1132,6 +1139,13 @@ impl FileFlow {
         self
     }
 
+    /// Whether the step removes a received file of `kind`, one it works on or
+    /// uses, once its work is done.
+    pub fn removes_kind(&self, kind: FileKind) -> bool {
+        self.removes != Removal::Never
+            && (self.removed_kinds.is_empty() || self.removed_kinds.contains(&kind))
+    }
+
     /// Whether a step that failed, but may fail without stopping the workflow,
     /// hands on the files it received.
     ///
@@ -1141,6 +1155,126 @@ impl FileFlow {
     /// nor delete a file because an upload that failed passed it on.
     pub fn hands_on_inputs_after_failure(&self) -> bool {
         self.passes_inputs || self.produces == Produces::SameKind
+    }
+}
+
+/// How far a video is from the one that was recorded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VideoRole {
+    Original,
+    Converted,
+    Merged,
+    /// With its chat burned in.
+    Burned,
+}
+
+/// What a step makes each of its files from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MadeFrom {
+    /// One file from every file it works on.
+    Each,
+    /// One file from every file it works on, together with a file of this kind
+    /// that belongs to the same recording.
+    EachWith(FileKind),
+    /// One file from the videos of all parts. A single part is handed on as it
+    /// is.
+    Parts,
+    /// One file from everything it works on.
+    All,
+}
+
+/// The files a step writes for the steps after it, with its config applied.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenFile {
+    pub made_from: MadeFrom,
+    /// Its kind; `None` for the kind of the file it is made from.
+    pub kind: Option<FileKind>,
+    /// Its extension in lowercase, empty when it cannot be told in advance;
+    /// `None` for that of the (first) file it is made from.
+    pub ext: Option<String>,
+    /// What its name has after the name of the (first) file it is made from.
+    pub suffix: String,
+    /// The only extensions it can be made from; empty means any.
+    pub from_exts: &'static [&'static str],
+    /// What a video becomes.
+    pub role: VideoRole,
+}
+
+impl WrittenFile {
+    /// A file of `kind` with the extension `ext`, named like its source.
+    pub fn new(made_from: MadeFrom, kind: FileKind, ext: impl Into<String>) -> Self {
+        Self {
+            made_from,
+            kind: Some(kind),
+            ext: Some(ext.into()),
+            suffix: String::new(),
+            from_exts: &[],
+            role: VideoRole::Converted,
+        }
+    }
+
+    /// Another version of its source. Without `ext`, or with a blank one, it
+    /// has the extension of the source.
+    pub fn version(made_from: MadeFrom, role: VideoRole, ext: Option<&str>) -> Self {
+        Self {
+            made_from,
+            kind: None,
+            ext: ext
+                .map(|ext| ext.trim().trim_start_matches('.').to_ascii_lowercase())
+                .filter(|ext| !ext.is_empty()),
+            suffix: String::new(),
+            from_exts: &[],
+            role,
+        }
+    }
+
+    pub fn with_suffix(mut self, suffix: impl Into<String>) -> Self {
+        self.suffix = suffix.into();
+        self
+    }
+}
+
+/// Where a step puts copies of the files it receives, with its config applied.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StepDestination {
+    /// Whether it is on another machine or service, rather than a folder.
+    pub remote: bool,
+    /// The path as configured, with its placeholders; `None` when missing.
+    pub template: Option<String>,
+    /// Whether the steps after it get the copies instead of the files it
+    /// received.
+    pub hands_on_copies: bool,
+    /// Kinds it copies besides the ones it works on.
+    pub companions: &'static [FileKind],
+    /// Whether it passes over a file the destination already holds, and then
+    /// leaves the source where it is.
+    pub skips_present: bool,
+    /// Whether the path can hold the credentials of an rclone connection
+    /// string.
+    pub may_hold_credentials: bool,
+}
+
+impl StepDestination {
+    pub fn remote(template: Option<&str>) -> Self {
+        Self {
+            remote: true,
+            ..Self::folder(template)
+        }
+    }
+
+    pub fn folder(template: Option<&str>) -> Self {
+        Self {
+            remote: false,
+            template: template
+                .map(str::trim)
+                .filter(|template| !template.is_empty())
+                .map(str::to_owned),
+            hands_on_copies: false,
+            companions: &[],
+            skips_present: false,
+            may_hold_credentials: false,
+        }
     }
 }
 

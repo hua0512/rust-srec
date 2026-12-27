@@ -38,7 +38,9 @@ use super::upload_fs::determine_remote_destination;
 use crate::clouddrive2::{ConnectionStore, client_for, connection_store, probe_client};
 use srec_core::CoreError;
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{FileFlow, Needs, ProcessorContract, Produces, ProgressKind};
+use srec_core::domain::processor::{
+    FileFlow, Needs, ProcessorContract, Produces, ProgressKind, StepDestination,
+};
 
 use upload::{FileOutcome, upload_file};
 
@@ -189,6 +191,15 @@ impl Processor for CloudDrive2Processor {
     fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
         let config: CloudDrive2Config = super::utils::step_config(config);
         FileFlow::transfer(&self.contract(), config.remove_source_after_upload)
+    }
+
+    fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
+        let config: CloudDrive2Config = super::utils::step_config(config);
+        Some(StepDestination {
+            // Under every policy, a file of the same name and size stays.
+            skips_present: true,
+            ..StepDestination::remote(config.destination_root.as_deref())
+        })
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

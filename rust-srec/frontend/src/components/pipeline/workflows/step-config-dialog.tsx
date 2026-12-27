@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import type { DagStepDefinition, PipelineStep, Stage } from '@/api/schemas';
 import { summarizePresetConfig } from '@/components/pipeline/preset-summary';
+import { useProcessorContracts } from '@/components/pipeline/stage-fit';
 import {
   SaveAsPresetDialog,
   type SaveAsPresetDraft,
@@ -393,6 +394,7 @@ function StepConfigDialogBody({
     [warningStep, allSteps, currentStepIndex],
   );
   const lookup = useReferencedPresets(lookupSteps, open);
+  const contracts = useProcessorContracts(open);
   const presetProcessorByName = useMemo(
     () => buildPresetProcessorMap(lookup.presets),
     [lookup.presets],
@@ -404,12 +406,18 @@ function StepConfigDialogBody({
             warningStep,
             allSteps,
             presetProcessorByName,
+            contracts,
           )
         : [],
-    [warningStep, allSteps, presetProcessorByName],
+    [warningStep, allSteps, presetProcessorByName, contracts],
   );
   const unresolvedDeleteRisk = warningStep
-    ? hasUnresolvedDeleteRisk(warningStep, allSteps, presetProcessorByName)
+    ? hasUnresolvedDeleteRisk(
+        warningStep,
+        allSteps,
+        presetProcessorByName,
+        contracts,
+      )
     : false;
 
   const transformDepLabel = transformDependencyIds.join(', ');
@@ -968,8 +976,8 @@ function StepConfigDialogBody({
             <AlertDialogDescription>
               {unresolvedDeleteRisk ? (
                 <Trans>
-                  Some referenced presets could not be resolved. This step may
-                  delete a converted result. Save anyway?
+                  Some of these steps could not be checked. This step may delete
+                  a converted result. Save anyway?
                 </Trans>
               ) : (
                 <Trans>

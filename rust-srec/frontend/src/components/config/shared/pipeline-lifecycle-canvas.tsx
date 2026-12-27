@@ -12,9 +12,7 @@ import {
   type ValidationIssue,
 } from '@/api/schemas';
 import { resolveProcessorType } from '@/components/pipeline/constants';
-import { computePipelineOutcome } from '@/components/pipeline/pipeline-outcome';
-import { PipelineOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
-import { PipelinePreviewDialog } from '@/components/pipeline/preview/pipeline-preview-dialog';
+import { SimulatedOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
 import { getRecipeName } from '@/components/pipeline/presets/default-presets-i18n';
 import { ChoosePipelineDialog } from '@/components/pipeline/recipes/choose-pipeline-dialog';
 import {
@@ -26,6 +24,10 @@ import {
 } from '@/components/pipeline/recipes/recipe-plan';
 import { SaveAsRecipeDialog } from '@/components/pipeline/recipes/save-as-recipe-dialog';
 import { usePipelineRecipes } from '@/components/pipeline/recipes/use-recipes';
+import {
+  destructiveStepIds,
+  useEditorSimulation,
+} from '@/components/pipeline/simulation/use-simulation';
 import {
   findContract,
   STAGE_LABELS,
@@ -103,8 +105,6 @@ interface PipelineLifecycleCanvasProps<TFieldValues extends FieldValues> {
   pairedReadinessBanner?: ReactNode;
   stageTooltips: Record<Stage, ReactNode>;
   onOpenStageGraph: (stage: Stage) => void;
-  /** Saved streamer ID; enables dry-run "Preview with last stream". */
-  streamerId?: string;
 }
 
 /**
@@ -127,7 +127,6 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
   pairedReadinessBanner,
   stageTooltips,
   onOpenStageGraph,
-  streamerId,
 }: PipelineLifecycleCanvasProps<TFieldValues>) {
   const { i18n } = useLingui();
   const stageActions = useStageActions();
@@ -144,7 +143,6 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
     tab: 'recipes' | 'wizard';
   }>({ open: false, tab: 'recipes' });
   const [saveRecipeOpen, setSaveRecipeOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [editing, setEditing] = useState<{
     stage: Stage;
     stepId: string;
@@ -209,17 +207,21 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
       segment: getDeleteAfterTransformStepIds(
         effective.segment.steps,
         presetProcessorMap,
+        contracts,
       ),
       paired: getDeleteAfterTransformStepIds(
         effective.paired.steps,
         presetProcessorMap,
+        contracts,
       ),
       session: getDeleteAfterTransformStepIds(
         effective.session.steps,
         presetProcessorMap,
+        contracts,
       ),
     }),
     [
+      contracts,
       effective.paired.steps,
       effective.segment.steps,
       effective.session.steps,
@@ -227,28 +229,21 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
     ],
   );
 
-  const outcome = useMemo(
-    () =>
-      computePipelineOutcome({
-        stages: {
-          segment: effective.segment.steps,
-          paired: effective.paired.steps,
-          session: effective.session.steps,
-        },
-        recordDanmuOn,
-        danmuUnsupported,
-        presets,
-        workflows,
-      }),
-    [
-      danmuUnsupported,
-      effective.paired.steps,
-      effective.segment.steps,
-      effective.session.steps,
-      presets,
-      recordDanmuOn,
-      workflows,
-    ],
+  const simulation = useEditorSimulation(
+    {
+      segment: effective.segment.steps,
+      paired: effective.paired.steps,
+      session: effective.session.steps,
+    },
+    { recordDanmu: recordDanmuOn, danmuUnsupported },
+  );
+  const destructiveByStage = useMemo<Record<Stage, Set<string>>>(
+    () => ({
+      segment: destructiveStepIds(simulation.data, 'segment'),
+      paired: destructiveStepIds(simulation.data, 'paired'),
+      session: destructiveStepIds(simulation.data, 'session'),
+    }),
+    [simulation.data],
   );
 
   const editableStages = useMemo(
@@ -602,7 +597,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
 
   const handleUseQuickRecipe = useCallback(
     (recipe: PipelineRecipe) => {
-      const plan = planRecipeApplication([recipe], presets);
+      const plan = planRecipeApplication([recipe]);
       const enableDanmu =
         !danmuUnsupported &&
         plan.requiresDanmu &&
@@ -622,7 +617,6 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
       applyStagesWithUndo,
       danmuUnsupported,
       i18n,
-      presets,
       recordDanmuField,
       recordDanmuOn,
     ],
@@ -701,17 +695,6 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
   const hasUnknownInherited = STAGES.some(
     (stage) => effective[stage].unknownParent,
   );
-  const effectiveStagesReady = !STAGES.some(
-    (stage) => effective[stage].loading,
-  );
-  const previewStages = useMemo(
-    () => ({
-      segment: effective.segment.steps,
-      paired: effective.paired.steps,
-      session: effective.session.steps,
-    }),
-    [effective.paired.steps, effective.segment.steps, effective.session.steps],
-  );
 
   return (
     <div className="space-y-4">
@@ -732,7 +715,6 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         onUseQuickRecipe={handleUseQuickRecipe}
         onDetachRecipe={handleDetachLinkedRecipe}
         onSaveAsRecipe={() => setSaveRecipeOpen(true)}
-        onOpenPreview={streamerId ? () => setPreviewOpen(true) : undefined}
       />
 
       <MissingToolsBanner issues={allIssues} />
@@ -762,6 +744,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
                 tooltipContent={stageTooltips[stage]}
                 issues={issuesByStage[stage]}
                 warnedDeleteStepIds={warnedDeleteByStage[stage]}
+                destructiveStepIds={destructiveByStage[stage]}
                 presets={presets}
                 workflows={workflows}
                 contracts={contracts}
@@ -807,8 +790,9 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         </div>
       </div>
 
-      <PipelineOutcomeBar
-        outcome={outcome}
+      <SimulatedOutcomeBar
+        simulation={simulation}
+        isEmpty={allTopLevelSteps.length === 0}
         hasUnknownInherited={hasUnknownInherited}
       />
 
@@ -860,7 +844,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         stages={ownStages}
         requiresDanmu={ownStagesRequireDanmu}
         onSaved={(created) => {
-          const linked = planRecipeApplication([created], presets);
+          const linked = planRecipeApplication([created]);
           applyStagesWithUndo(linked.stages, {
             toastTitle: i18n._(msg`Linked recipe “${created.name}”`),
             toastDescription: i18n._(
@@ -869,18 +853,6 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
           });
         }}
       />
-
-      {streamerId && (
-        <PipelinePreviewDialog
-          open={previewOpen}
-          onOpenChange={setPreviewOpen}
-          streamerId={streamerId}
-          stages={previewStages}
-          recordDanmu={recordDanmuOn}
-          draftReady={effectiveStagesReady}
-          useSavedConfig={hasUnknownInherited && !hasOwnSteps}
-        />
-      )}
     </div>
   );
 }

@@ -105,7 +105,6 @@ describe('ChoosePipelineDialog', () => {
       <ChoosePipelineDialog
         open={true}
         onOpenChange={() => {}}
-        presets={PRESETS}
         recordDanmuOn={false}
         danmuUnsupported={true}
         canEnableDanmu={true}
@@ -139,7 +138,6 @@ describe('ChoosePipelineDialog', () => {
         open={true}
         initialTab="wizard"
         onOpenChange={() => {}}
-        presets={PRESETS}
         recordDanmuOn={false}
         danmuUnsupported={true}
         canEnableDanmu={false}

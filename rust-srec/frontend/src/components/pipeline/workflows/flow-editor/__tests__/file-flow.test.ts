@@ -1,274 +1,198 @@
 import { setupI18n } from '@lingui/core';
 import { describe, expect, it } from 'vitest';
-import type {
-  DagStepDefinition,
-  JobPreset,
-  PipelinePreset,
-} from '@/api/schemas';
+import type { DagStepDefinition, ProcessorContract } from '@/api/schemas';
+import {
+  makeSimulation,
+  simulatedFile,
+  type SimulatedStep,
+} from '@/test/simulation';
 import { getDeleteAfterTransformStepIds } from '../../delete-warning';
 import { addStepDependency } from '../../step-operations';
-import { computeDagFileFlow, formatEdgeFlowLabel } from '../file-flow';
+import { dagFileFlow, formatEdgeFlowLabel } from '../file-flow';
 
 const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
 
-const PRESETS: JobPreset[] = [
-  {
-    id: 'p-remux',
-    name: 'remux_clean',
-    processor: 'remux',
-    config: { format: 'mp4', remove_input_on_success: true },
-    created_at: '2026-01-01T00:00:00Z',
-    updated_at: '2026-01-01T00:00:00Z',
-  },
-  {
-    id: 'p-thumb',
-    name: 'thumbnail',
-    processor: 'thumbnail',
-    config: { width: 320 },
-    created_at: '2026-01-01T00:00:00Z',
-    updated_at: '2026-01-01T00:00:00Z',
-  },
-  {
-    id: 'p-upload-copy',
-    name: 'rclone_copy',
-    processor: 'rclone',
-    config: { operation: 'copy', destination_root: 'gdrive:/rec' },
-    created_at: '2026-01-01T00:00:00Z',
-    updated_at: '2026-01-01T00:00:00Z',
-  },
-  {
-    id: 'p-upload-move',
-    name: 'rclone_move',
-    processor: 'rclone',
-    config: { operation: 'move', destination_root: 'gdrive:/rec' },
-    created_at: '2026-01-01T00:00:00Z',
-    updated_at: '2026-01-01T00:00:00Z',
-  },
-];
+const preset = (id: string, ...depends_on: string[]): DagStepDefinition => ({
+  id,
+  step: { type: 'preset', name: id },
+  depends_on,
+});
 
-describe('DAG file-flow analysis', () => {
-  it('traces per-edge file kinds and resolves the nearest video ancestor for derivative-only uploads', () => {
-    const steps: DagStepDefinition[] = [
+const inline = (
+  id: string,
+  processor: string,
+  ...depends_on: string[]
+): DagStepDefinition => ({
+  id,
+  step: { type: 'inline', processor, config: {} },
+  depends_on,
+});
+
+describe('dagFileFlow', () => {
+  it('labels each edge and offers the nearest video to an upload that receives none', () => {
+    const files = [
+      simulatedFile('a.flv', 'video'),
+      simulatedFile('a.xml', 'chat'),
+      simulatedFile('a.mp4', 'video'),
+      simulatedFile('a.jpg', 'image'),
+    ];
+    const steps = [
+      preset('remux'),
+      preset('thumb', 'remux'),
+      preset('upload', 'thumb'),
+    ];
+    const simulated: SimulatedStep[] = [
       {
         id: 'remux',
-        step: { type: 'preset', name: 'remux_clean' },
-        depends_on: [],
+        files: {
+          received: [0, 1],
+          written: [2],
+          removed: [0],
+          handed_on: [1, 2],
+        },
       },
       {
         id: 'thumb',
-        step: { type: 'preset', name: 'thumbnail' },
         depends_on: ['remux'],
+        files: { received: [1, 2], written: [3], handed_on: [1, 3] },
       },
       {
         id: 'upload',
-        step: { type: 'preset', name: 'rclone_copy' },
         depends_on: ['thumb'],
+        files: { received: [1, 3], handed_on: [1, 3] },
       },
     ];
-
-    const flow = computeDagFileFlow({
+    const flow = dagFileFlow(
       steps,
-      stage: 'segment',
-      presets: PRESETS,
-    });
-
-    const remux = flow.byStepId.get('remux');
-    const thumb = flow.byStepId.get('thumb');
-    const upload = flow.byStepId.get('upload');
-
-    expect(remux?.outputs).toEqual([
-      { kind: 'video', format: 'MP4' },
-      { kind: 'chat' },
-    ]);
-    expect(remux?.destructive).toBe(true);
-    expect(remux?.consumesAll).toBe(false);
-    expect(remux?.consumesInputsDirectly).toBe(false);
-
-    expect(thumb?.outputs).toEqual([
-      { kind: 'image', format: 'JPG' },
-      { kind: 'chat' },
-    ]);
-    expect(formatEdgeFlowLabel(thumb?.outputs ?? [], { i18n })).toBe(
-      'JPG + chat',
+      'segment',
+      makeSimulation(files, { segment: simulated }),
     );
 
-    // `upload` only depends on `thumb`, so one-click fix suggests wiring `remux` (MP4).
-    expect(upload?.videoFixSource).toEqual({ stepId: 'remux', format: 'MP4' });
-
-    // Once `remux` is added as a direct dependency, it is no longer offered as a missing ancestor,
-    // and merged edge labels place MP4 first without hiding it behind derivatives.
-    const fixedSteps = addStepDependency(steps, 'upload', 'remux');
-    const fixedFlow = computeDagFileFlow({
-      steps: fixedSteps,
-      stage: 'segment',
-      presets: PRESETS,
+    expect(flow.get('remux')).toMatchObject({
+      outputs: [{ kind: 'chat' }, { kind: 'video', format: 'MP4' }],
+      destructive: true,
+      consumesAll: false,
+      // It replaces the file it deletes.
+      takesFilesAway: false,
     });
-    expect(fixedFlow.byStepId.get('upload')?.videoFixSource).toBeUndefined();
-    expect(
-      formatEdgeFlowLabel(fixedFlow.byStepId.get('upload')?.outputs ?? [], {
-        i18n,
-      }),
-    ).toBe('MP4 + JPG + chat');
+    expect(formatEdgeFlowLabel(flow.get('remux')!.outputs, i18n)).toBe(
+      'MP4 + chat',
+    );
+    expect(formatEdgeFlowLabel(flow.get('thumb')!.outputs, i18n)).toBe(
+      'JPG + chat',
+    );
+    expect(flow.get('upload')?.videoFixSource).toEqual({
+      stepId: 'remux',
+      format: 'MP4',
+    });
+
+    const fixed = dagFileFlow(
+      addStepDependency(steps, 'upload', 'remux'),
+      'segment',
+      makeSimulation(files, { segment: simulated }),
+    );
+    expect(fixed.get('upload')?.videoFixSource).toBeUndefined();
   });
 
-  it('marks consuming steps and workflows as destructive with a "nothing" downstream edge label', () => {
-    const workflows: PipelinePreset[] = [
-      {
-        id: 'wf-archive',
-        name: 'Archive & Move',
-        description: null,
-        created_at: '2026-01-01T00:00:00Z',
-        updated_at: '2026-01-01T00:00:00Z',
-        dag: {
-          name: 'Archive & Move',
-          steps: [
-            {
-              id: 'r',
-              step: { type: 'preset', name: 'remux_clean' },
-              depends_on: [],
-            },
-            {
-              id: 'u',
-              step: { type: 'preset', name: 'rclone_move' },
-              depends_on: ['r'],
-            },
-          ],
-        },
-      },
+  it('sums up an embedded workflow by its last steps and marks what takes files away', () => {
+    const files = [
+      simulatedFile('a.flv', 'video'),
+      simulatedFile('a.mp4', 'video'),
+      simulatedFile('b.mp4', 'video'),
+      simulatedFile('b.mp4', 'video', { is_copy: true, elsewhere: true }),
     ];
-
-    const steps: DagStepDefinition[] = [
-      {
-        id: 'archive',
-        step: { type: 'workflow', name: 'Archive & Move' },
-        depends_on: [],
-      },
-      {
-        id: 'cleanup',
-        step: { type: 'inline', processor: 'delete', config: {} },
-        depends_on: ['archive'],
-      },
-    ];
-
-    const flow = computeDagFileFlow({
-      steps,
-      stage: 'session',
-      presets: PRESETS,
-      workflows,
-    });
-
-    const archive = flow.byStepId.get('archive');
-    const cleanup = flow.byStepId.get('cleanup');
-
-    expect(archive?.destructive).toBe(true);
-    expect(archive?.consumesAll).toBe(true);
-    expect(
-      formatEdgeFlowLabel(archive?.outputs ?? [], {
-        consumesAll: archive?.consumesAll,
-        i18n,
-      }),
-    ).toBe('nothing');
-
-    expect(cleanup?.destructive).toBe(true);
-    expect(cleanup?.consumesInputsDirectly).toBe(true);
-    expect(cleanup?.consumesAll).toBe(true);
-  });
-
-  it('handles copy_move move, danmu XML deletion, ass_burnin stage gating, and cyclic graphs safely', () => {
-    const pairedFlow = computeDagFileFlow({
-      stage: 'paired',
-      presets: PRESETS,
-      steps: [
-        {
-          id: 'danmu',
-          step: {
-            type: 'inline',
-            processor: 'danmaku_factory',
-            config: {
-              passthrough_inputs: true,
-              delete_source_xml_on_success: true,
+    const flow = dagFileFlow(
+      [
+        { ...preset('archive'), step: { type: 'workflow', name: 'Archive' } },
+        inline('move', 'copy_move'),
+        inline('script', 'execute'),
+      ],
+      'session',
+      makeSimulation(files, {
+        session: [
+          {
+            id: 'archive__remux',
+            submitted_id: 'archive',
+            files: {
+              received: [0],
+              written: [1],
+              removed: [0],
+              handed_on: [1],
             },
           },
-          depends_on: [],
-        },
-        {
-          id: 'burn',
-          step: {
-            type: 'inline',
-            processor: 'ass_burnin',
-            config: { delete_source_ass_on_success: true },
+          {
+            id: 'archive__upload',
+            submitted_id: 'archive',
+            depends_on: ['archive__remux'],
+            files: { received: [1], removed: [1] },
           },
-          depends_on: ['danmu'],
-        },
-        {
-          id: 'move',
-          step: {
-            type: 'inline',
-            processor: 'copy_move',
-            config: { operation: 'move', destination: '/archive' },
+          {
+            id: 'move',
+            files: {
+              received: [2],
+              written: [3],
+              removed: [2],
+              handed_on: [3],
+            },
           },
-          depends_on: ['burn'],
-        },
-      ],
-    });
+          { id: 'script', outputs_unknown: true, files: { received: [2] } },
+        ],
+      }),
+    );
 
-    // Deleting source XML removes `chat` from passthrough; `ass_burnin` keeps video and drops deleted ASS.
-    expect(pairedFlow.byStepId.get('danmu')?.outputs).toEqual([
-      { kind: 'subtitle', format: 'ASS' },
-      { kind: 'video' },
-    ]);
-    expect(pairedFlow.byStepId.get('burn')?.outputs).toEqual([
-      { kind: 'video', format: undefined },
-    ]);
-    // `copy_move` move marks destructive + consumesInputsDirectly but still forwards outputs downstream.
-    expect(pairedFlow.byStepId.get('move')?.consumesInputsDirectly).toBe(true);
-    expect(pairedFlow.byStepId.get('move')?.consumesAll).toBe(false);
-
-    // Cyclic DAG terminates without throwing or recursing infinitely.
-    const cyclic = computeDagFileFlow({
-      stage: 'segment',
-      presets: PRESETS,
-      steps: [
-        {
-          id: 'a',
-          step: { type: 'inline', processor: 'remux', config: {} },
-          depends_on: ['b'],
-        },
-        {
-          id: 'b',
-          step: { type: 'inline', processor: 'thumbnail', config: {} },
-          depends_on: ['a'],
-        },
-      ],
+    expect(flow.get('archive')).toMatchObject({
+      outputs: [],
+      destructive: true,
+      consumesAll: true,
+      takesFilesAway: true,
     });
-    expect(cyclic.byStepId.size).toBe(2);
+    expect(formatEdgeFlowLabel([], i18n)).toBe('nothing');
+    expect(flow.get('move')).toMatchObject({
+      consumesAll: false,
+      takesFilesAway: true,
+    });
+    expect(formatEdgeFlowLabel(flow.get('script')!.outputs, i18n)).toBe(
+      'all files',
+    );
   });
 
+  it('leaves out steps the last simulation does not know yet', () => {
+    const steps = [preset('remux'), preset('added', 'remux')];
+    const simulation = makeSimulation([], { segment: [{ id: 'remux' }] });
+    expect([...dagFileFlow(steps, 'segment', simulation).keys()]).toEqual([
+      'remux',
+    ]);
+    expect(dagFileFlow(steps, 'segment', undefined).size).toBe(0);
+  });
+});
+
+describe('getDeleteAfterTransformStepIds', () => {
   it('warns about a delete after a step that writes new files, under any processor name', () => {
-    const steps: DagStepDefinition[] = [
-      {
-        id: 'audio',
-        step: { type: 'inline', processor: 'extract_audio', config: {} },
-        depends_on: [],
-      },
-      {
-        id: 'after-audio',
-        step: { type: 'inline', processor: 'cleanup', config: {} },
-        depends_on: ['audio'],
-      },
-      {
-        id: 'upload',
-        step: { type: 'inline', processor: 'upload', config: {} },
-        depends_on: [],
-      },
-      {
-        id: 'after-upload',
-        step: { type: 'inline', processor: 'delete', config: {} },
-        depends_on: ['upload'],
-      },
+    const contract = (
+      processor: string,
+      aliases: string[],
+      writes_files: boolean,
+    ): ProcessorContract => ({
+      processor,
+      aliases,
+      accepts: ['video'],
+      tools: [],
+      checked: true,
+      stages: ['segment'],
+      skips_at_segment: [],
+      writes_files,
+    });
+    const steps = [
+      inline('audio', 'extract_audio'),
+      inline('after-audio', 'cleanup', 'audio'),
+      inline('upload', 'upload'),
+      inline('after-upload', 'delete', 'upload'),
     ];
-    expect([...getDeleteAfterTransformStepIds(steps, new Map())]).toEqual([
-      'after-audio',
+    const warned = getDeleteAfterTransformStepIds(steps, new Map(), [
+      contract('audio_extract', ['extract_audio'], true),
+      contract('rclone', ['upload'], false),
+      contract('delete', ['cleanup'], false),
     ]);
+    expect([...warned]).toEqual(['after-audio']);
   });
 });

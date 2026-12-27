@@ -384,6 +384,8 @@ export const ProcessorContractSchema = z.object({
   stages: StageListSchema.default([...STAGES]),
   /** Kinds the processor skips when it runs for every part. */
   skips_at_segment: z.array(FileKindSchema).default([]),
+  /** Whether later steps get files it made or copied, rather than the ones it received. */
+  writes_files: z.boolean().default(false),
 });
 export type ProcessorContract = z.infer<typeof ProcessorContractSchema>;
 
@@ -474,7 +476,61 @@ export const PipelinePresetListResponseSchema = z.object({
   offset: z.number(),
 });
 
+// --- What a simulated stream leaves behind ---
+
+/** How far a video is from the one that was recorded. */
+export const VideoRoleSchema = z.enum([
+  'original',
+  'converted',
+  'merged',
+  'burned',
+]);
+
+/** `links` is a folder of link files that point at the recording, which are no copies of it. */
+export const DestinationKindSchema = z.enum(['remote', 'folder', 'links']);
+
+export const FileBucketSchema = z.object({
+  kind: FileKindSchema,
+  /** Lowercase extension; empty when it cannot be told in advance. */
+  format: z.string(),
+  role: VideoRoleSchema.nullish(),
+  /** For removed files, where a copy of them went; absent when they are gone. */
+  copied_to: DestinationKindSchema.nullish(),
+  count: z.number(),
+});
+export type FileBucket = z.infer<typeof FileBucketSchema>;
+
+export const DestinationSummarySchema = z.object({
+  kind: DestinationKindSchema,
+  processor: z.string(),
+  destination: z.string().nullish(),
+  count: z.number(),
+});
+export type DestinationSummary = z.infer<typeof DestinationSummarySchema>;
+
+export const PipelineOutcomeSchema = z.object({
+  kept_local: z.array(FileBucketSchema),
+  uploaded: z.array(DestinationSummarySchema),
+  removed_local: z.array(FileBucketSchema),
+  /** Whether a custom command runs, whose effects cannot be told in advance. */
+  has_uncertain_steps: z.boolean(),
+});
+export type PipelineOutcome = z.infer<typeof PipelineOutcomeSchema>;
+
 // --- Pipeline Recipes (multi-stage outcome bundles) ---
+
+/** What a recipe makes of a sample stream of two parts. */
+export const RecipeOutcomeSchema = PipelineOutcomeSchema.extend({
+  /** What each stage it uses hands on of the video. */
+  videos: z
+    .array(
+      z.object({
+        stage: StageSchema,
+        hands_on: z.enum(['new', 'unchanged', 'none']),
+      }),
+    )
+    .default([]),
+});
 
 export const PipelineRecipeSchema = z.object({
   id: z.string(),
@@ -491,6 +547,8 @@ export const PipelineRecipeSchema = z.object({
   required_tools: z.array(z.string()).default([]),
   missing_tools: z.array(z.string()).default([]),
   used_by: z.array(StepUserSchema).optional(),
+  /** Absent while one of its workflows is missing or has errors. */
+  outcome: RecipeOutcomeSchema.nullish(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -618,7 +676,7 @@ export const BatchDeleteInterruptedOutputsRequestSchema = withUniqueIds(
   'Interrupted output IDs must be unique',
 );
 
-// --- Dry-run pipeline preview (`POST /api/pipeline/preview`) ---
+// --- Pipeline simulation (`POST /api/pipeline/preview`) ---
 
 export const PreviewPipelineDraftSchema = z.object({
   segment_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
@@ -628,11 +686,28 @@ export const PreviewPipelineDraftSchema = z.object({
 });
 export type PreviewPipelineDraft = z.infer<typeof PreviewPipelineDraftSchema>;
 
-export const PreviewPipelineRequestSchema = z.object({
-  streamer_id: z.string().min(1),
-  session_id: z.string().min(1).nullable().optional(),
-  draft: PreviewPipelineDraftSchema.nullable().optional(),
+export const PreviewStepRefSchema = z.object({
+  stage: StageSchema,
+  step_id: z.string(),
 });
+export type PreviewStepRef = z.infer<typeof PreviewStepRefSchema>;
+
+/** Without `streamer_id`, both `sample` and `draft` are required. */
+export const PreviewPipelineRequestSchema = z.object({
+  streamer_id: z.string().min(1).optional(),
+  session_id: z.string().min(1).optional(),
+  /** A made-up stream to use instead of a recorded one. */
+  sample: z
+    .object({ parts: z.number().int().min(1).max(20), chat: z.boolean() })
+    .optional(),
+  draft: PreviewPipelineDraftSchema.optional(),
+  /** The step to simulate a failure of. */
+  fail: PreviewStepRefSchema.optional(),
+});
+export type PreviewPipelineRequest = z.infer<
+  typeof PreviewPipelineRequestSchema
+>;
+
 export const PreviewStageDisabledReasonSchema = z
   .enum(['record_danmu_off', 'platform_unsupported', 'no_chat_files'])
   .catch('no_chat_files');
@@ -645,8 +720,44 @@ export const PreviewStepSkipSchema = z.object({
   detail: z.string().nullish(),
   count: z.number(),
 });
+
+/** One recorded or written file of a simulation. */
+export const PreviewTracedFileSchema = z.object({
+  name: z.string(),
+  kind: FileKindSchema,
+  format: z.string(),
+  role: VideoRoleSchema.nullish(),
+  made_by: PreviewStepRefSchema.nullish(),
+  is_copy: z.boolean(),
+  removed_by: PreviewStepRefSchema.nullish(),
+  copied_to: DestinationKindSchema.nullish(),
+  elsewhere: z.boolean(),
+});
+export type PreviewTracedFile = z.infer<typeof PreviewTracedFileSchema>;
+
+/** `files` holds the first of `total` files, as positions in the response's `files`. */
+export const PreviewFileListSchema = z.object({
+  total: z.number(),
+  files: z.array(z.number()),
+});
+export type PreviewFileList = z.infer<typeof PreviewFileListSchema>;
+
+export const PreviewSkippedFileListSchema = z.object({
+  total: z.number(),
+  files: z.array(
+    z.object({
+      file: z.number(),
+      reason: SkipReasonSchema,
+      detail: z.string().nullish(),
+    }),
+  ),
+});
+
 export const PreviewStepSchema = z.object({
   id: z.string(),
+  /** The submitted step it came from: itself, or the workflow step that embeds it. */
+  submitted_id: z.string(),
+  depends_on: z.array(z.string()),
   processor: z.string(),
   preset_name: z.string().nullish(),
   run_count: z.number(),
@@ -655,6 +766,19 @@ export const PreviewStepSchema = z.object({
   destination: z.string().nullish(),
   removes_local: z.boolean(),
   uncertain: z.boolean(),
+  outputs_unknown: z.boolean(),
+  continue_on_failure: z.boolean(),
+  /** Whether it failed, as the request asked to assume. */
+  failed: z.boolean(),
+  /** Whether that failure kept it from running. */
+  stopped: z.boolean(),
+  files: z.object({
+    received: PreviewFileListSchema,
+    written: PreviewFileListSchema,
+    handed_on: PreviewFileListSchema,
+    removed: PreviewFileListSchema,
+    skipped: PreviewSkippedFileListSchema,
+  }),
 });
 export type PreviewStep = z.infer<typeof PreviewStepSchema>;
 
@@ -664,27 +788,18 @@ export const PreviewStageSchema = z.object({
   invocations: z.number(),
   disabled_reason: PreviewStageDisabledReasonSchema.nullish(),
   steps: z.array(PreviewStepSchema).default([]),
+  handed_on: PreviewFileListSchema,
   issues: z.array(ValidationIssueSchema).default([]),
   errors: z.array(z.string()).default([]),
 });
 export type PreviewStage = z.infer<typeof PreviewStageSchema>;
 
-export const PreviewFileBucketSchema = z.object({
-  kind: FileKindSchema,
-  format: z.string(),
-  count: z.number(),
-});
-export type PreviewFileBucket = z.infer<typeof PreviewFileBucketSchema>;
-
-export const PreviewUploadSummarySchema = z.object({
-  destination: z.string(),
-  count: z.number(),
-});
-export const PipelinePreviewResponseSchema = z.object({
-  streamer_id: z.string(),
-  streamer_name: z.string(),
-  session_id: z.string(),
-  session_start_time: z.number(),
+/** The session fields are absent for a sample stream. */
+export const PipelinePreviewResponseSchema = PipelineOutcomeSchema.extend({
+  streamer_id: z.string().nullish(),
+  streamer_name: z.string().nullish(),
+  session_id: z.string().nullish(),
+  session_start_time: z.number().nullish(),
   session_title: z.string().nullish(),
   segment_count: z.number(),
   chat_count: z.number(),
@@ -693,11 +808,8 @@ export const PipelinePreviewResponseSchema = z.object({
   record_danmu: z.boolean(),
   danmu_unsupported: z.boolean(),
   stages: z.array(PreviewStageSchema),
-  kept_local: z.array(PreviewFileBucketSchema),
-  uploaded: z.array(PreviewUploadSummarySchema),
-  removed_local: z.array(PreviewFileBucketSchema),
+  files: z.array(PreviewTracedFileSchema),
   missing_tools: z.array(z.string()).default([]),
-  has_uncertain_steps: z.boolean(),
 });
 export type PipelinePreviewResponse = z.infer<
   typeof PipelinePreviewResponseSchema

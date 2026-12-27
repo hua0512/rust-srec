@@ -17,7 +17,7 @@ use super::traits::{
 use super::utils::parse_config_or_default;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, Needs, ProcessorContract, Produces, SkipReason, SkippedInput,
+    FileFlow, JobLogEntry, Needs, ProcessorContract, Produces, SkipReason, SkippedInput,
 };
 use srec_core::utils::fs::path_dedup_key;
 
@@ -175,6 +175,14 @@ impl Processor for DeleteProcessor {
             passes_on_skipped: false,
             tools: &[],
             checked: true,
+        }
+    }
+
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: DeleteConfig = super::utils::step_config(config);
+        FileFlow {
+            keeps_paired: !config.include_paired_outputs,
+            ..FileFlow::of(&self.contract())
         }
     }
 

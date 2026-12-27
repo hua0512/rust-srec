@@ -1,139 +1,115 @@
+import type { ReactNode } from 'react';
 import {
   Cloud,
   FileOutput,
   FolderOutput,
   HelpCircle,
+  Link2,
+  Loader2,
   Trash2,
+  TriangleAlert,
 } from 'lucide-react';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Trans } from '@lingui/react/macro';
-import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import type { I18n } from '@lingui/core';
+import type { PipelineOutcome, PipelinePreviewResponse } from '@/api/schemas';
 import { Badge } from '@/components/ui/badge';
 import { cardSurfaceVariants } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import {
-  artifactKey,
+  bucketKey,
   destinationKey,
-  type LocalArtifact,
-  type PipelineOutcome,
-  type RemovedItem,
-} from './pipeline-outcome';
-import type { OutputDestination } from './processor-file-effects';
+  destinationLabel,
+  fileLabel,
+} from './simulation/labels';
 
-function localArtifactLabel(i18n: I18n, artifact: LocalArtifact): string {
-  switch (artifact.kind) {
-    case 'original_video':
-      return i18n._(msg`Original video`);
-    case 'converted_video':
-      return artifact.format
-        ? i18n._(msg`Video (${artifact.format})`)
-        : i18n._(msg`Converted video`);
-    case 'merged_video':
-      return artifact.format
-        ? i18n._(msg`Merged video (${artifact.format})`)
-        : i18n._(msg`Merged video`);
-    case 'burned_video':
-      return artifact.format
-        ? i18n._(msg`Video with chat (${artifact.format})`)
-        : i18n._(msg`Video with chat`);
-    case 'thumbnail':
-      return i18n._(msg`Thumbnail (JPG)`);
-    case 'audio':
-      return artifact.format
-        ? i18n._(msg`Audio (${artifact.format})`)
-        : i18n._(msg`Audio`);
-    case 'chat_xml':
-      return i18n._(msg`Chat (.xml)`);
-    case 'subtitles_ass':
-      return i18n._(msg`Subtitles (ASS)`);
-    case 'archive':
-      return i18n._(msg`Archive (${artifact.format})`);
-  }
-}
+const DESTINATION_ICONS = {
+  remote: Cloud,
+  folder: FolderOutput,
+  links: Link2,
+} as const;
 
-function destinationLabel(i18n: I18n, dest: OutputDestination): string {
-  if (dest.kind === 'folder') {
-    return dest.target ? dest.target : i18n._(msg`Destination folder`);
-  }
-  if (dest.target) {
-    if (dest.service === 'baidupcs') {
-      return i18n._(msg`Baidu Netdisk: ${dest.target}`);
-    }
-    if (dest.service === 'aliyunpan') {
-      return i18n._(msg`Aliyun Drive: ${dest.target}`);
-    }
-    if (dest.service === 'clouddrive2') {
-      return i18n._(msg`CloudDrive2: ${dest.target}`);
-    }
-    return dest.target;
-  }
-  switch (dest.service) {
-    case 'baidupcs':
-      return i18n._(msg`Baidu Netdisk`);
-    case 'aliyunpan':
-      return i18n._(msg`Aliyun Drive`);
-    case 'clouddrive2':
-      return 'CloudDrive2';
-    case 'rship':
-      return i18n._(msg`Cloud (Rship)`);
-    case 'rclone':
-      return i18n._(msg`Cloud (Rclone)`);
-  }
-}
-
-function removedItemLabel(i18n: I18n, item: RemovedItem): string {
-  switch (item) {
-    case 'original_video':
-      return i18n._(msg`Original video`);
-    case 'source_parts':
-      return i18n._(msg`Individual video parts`);
-    case 'source_chat_xml':
-      return i18n._(msg`Source chat (.xml)`);
-    case 'source_subtitles':
-      return i18n._(msg`Source subtitles (.ass)`);
-    case 'local_after_upload':
-      return i18n._(msg`Local copies after upload`);
-    case 'local_moved_to_folder':
-      return i18n._(msg`Original local files after move`);
-    case 'previous_outputs':
-      return i18n._(msg`Previous step's outputs`);
-  }
+function OutcomeNote({
+  icon,
+  children,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border border-border/50 bg-muted/20 px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      {icon}
+      <span>{children}</span>
+    </div>
+  );
 }
 
 /**
- * Footer bar under the lifecycle canvas summarising which files remain locally,
- * where copies are uploaded or moved, and what gets removed locally.
+ * What unsaved steps leave behind, from their `simulation`. `isEmpty` says that no stage has steps,
+ * so there is nothing to simulate.
  */
-export function PipelineOutcomeBar({
-  outcome,
+export function SimulatedOutcomeBar({
+  simulation,
+  isEmpty,
   hasUnknownInherited = false,
 }: {
-  outcome: PipelineOutcome;
+  simulation: UseQueryResult<PipelinePreviewResponse>;
+  isEmpty: boolean;
   hasUnknownInherited?: boolean;
 }) {
-  const { i18n } = useLingui();
-
-  if (outcome.isEmpty) {
+  const { data, isError } = simulation;
+  if (isEmpty) {
     return (
-      <div className="rounded-xl border border-border/50 bg-muted/20 px-4 py-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <FileOutput className="h-4 w-4 shrink-0 text-primary/70" />
-        <span>
-          {hasUnknownInherited ? (
-            <Trans>
-              No steps defined here — recordings follow the platform or global
-              post-processing settings.
-            </Trans>
-          ) : (
-            <Trans>
-              No post-processing configured yet — original recordings stay in
-              your output folder untouched.
-            </Trans>
-          )}
-        </span>
-      </div>
+      <OutcomeNote
+        icon={<FileOutput className="h-4 w-4 shrink-0 text-primary/70" />}
+      >
+        {hasUnknownInherited ? (
+          <Trans>
+            No steps defined here — recordings follow the platform or global
+            post-processing settings.
+          </Trans>
+        ) : (
+          <Trans>
+            No post-processing configured yet — original recordings stay in your
+            output folder untouched.
+          </Trans>
+        )}
+      </OutcomeNote>
     );
   }
+  if (data?.stages.some((stage) => stage.errors.length > 0)) {
+    return (
+      <OutcomeNote
+        icon={
+          <TriangleAlert className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        }
+      >
+        <Trans>
+          A stage cannot run as it is set up, so what you end up with is not
+          known.
+        </Trans>
+      </OutcomeNote>
+    );
+  }
+  if (data) return <PipelineOutcomeBar outcome={data} />;
+  return isError ? (
+    <OutcomeNote icon={<HelpCircle className="h-4 w-4 shrink-0" />}>
+      <Trans>Could not work out what you end up with.</Trans>
+    </OutcomeNote>
+  ) : (
+    <OutcomeNote icon={<Loader2 className="h-4 w-4 shrink-0 animate-spin" />}>
+      <Trans>Working out what you end up with…</Trans>
+    </OutcomeNote>
+  );
+}
+
+/**
+ * Which files remain locally, where copies go, and what is removed locally. Counts are left out,
+ * because they are those of a sample stream.
+ */
+export function PipelineOutcomeBar({ outcome }: { outcome: PipelineOutcome }) {
+  const { i18n } = useLingui();
+  const { kept_local, uploaded, removed_local, has_uncertain_steps } = outcome;
 
   return (
     <div className={cn(cardSurfaceVariants(), 'px-4 py-3.5 space-y-2.5')}>
@@ -142,37 +118,41 @@ export function PipelineOutcomeBar({
           <FileOutput className="h-3.5 w-3.5 text-primary" />
           <Trans>You end up with</Trans>
         </span>
-        {outcome.keptLocal.length > 0 ? (
-          outcome.keptLocal.map((artifact) => (
+        {kept_local.length > 0 ? (
+          kept_local.map((bucket) => (
             <Badge
-              key={artifactKey(artifact)}
+              key={bucketKey(bucket)}
               variant="secondary"
               className="text-[11px] font-normal"
             >
-              {localArtifactLabel(i18n, artifact)}
+              {fileLabel(i18n, bucket)}
             </Badge>
           ))
-        ) : outcome.destinations.length > 0 ? (
+        ) : uploaded.length > 0 ? (
           <span className="text-muted-foreground">
             <Trans>No local copies left</Trans>
           </span>
-        ) : null}
+        ) : (
+          <span className="text-destructive">
+            <Trans>Nothing: every file is deleted</Trans>
+          </span>
+        )}
 
-        {outcome.destinations.map((dest) => {
-          const Icon = dest.kind === 'cloud' ? Cloud : FolderOutput;
+        {uploaded.map((destination) => {
+          const Icon = DESTINATION_ICONS[destination.kind];
           return (
             <Badge
-              key={destinationKey(dest)}
+              key={destinationKey(destination)}
               variant="outline"
               className="text-[11px] font-normal gap-1 border-sky-500/30 bg-sky-500/5 text-sky-700 dark:text-sky-300"
             >
               <Icon className="h-3 w-3 shrink-0" />
-              <span>→ {destinationLabel(i18n, dest)}</span>
+              <span>→ {destinationLabel(i18n, destination)}</span>
             </Badge>
           );
         })}
 
-        {outcome.hasCustomCommand && (
+        {has_uncertain_steps && (
           <Badge
             variant="outline"
             className="text-[11px] font-normal gap-1 border-dashed text-muted-foreground"
@@ -183,23 +163,51 @@ export function PipelineOutcomeBar({
         )}
       </div>
 
-      {outcome.removedLocally.length > 0 && (
+      {removed_local.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs pt-2 border-t border-border/40">
           <span className="inline-flex items-center gap-1.5 font-medium text-destructive shrink-0">
             <Trash2 className="h-3.5 w-3.5" />
             <Trans>Removed locally</Trans>
           </span>
-          {outcome.removedLocally.map((item) => (
-            <Badge
-              key={item}
-              variant="outline"
-              className="text-[11px] font-normal border-destructive/30 bg-destructive/5 text-destructive"
-            >
-              {removedItemLabel(i18n, item)}
-            </Badge>
+          {removed_local.map((bucket) => (
+            <RemovedBadge key={bucketKey(bucket)} bucket={bucket}>
+              {fileLabel(i18n, bucket)}
+            </RemovedBadge>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+/** A removed file, in red only when no copy of it is left. */
+export function RemovedBadge({
+  bucket,
+  children,
+}: {
+  bucket: Pick<PipelineOutcome['removed_local'][number], 'copied_to'>;
+  children: ReactNode;
+}) {
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        'text-[11px] font-normal gap-1',
+        bucket.copied_to
+          ? 'text-muted-foreground'
+          : 'border-destructive/30 bg-destructive/5 text-destructive',
+      )}
+    >
+      <span>{children}</span>
+      {bucket.copied_to === 'remote' ? (
+        <span>
+          · <Trans>uploaded first</Trans>
+        </span>
+      ) : bucket.copied_to === 'folder' ? (
+        <span>
+          · <Trans>copied elsewhere first</Trans>
+        </span>
+      ) : null}
+    </Badge>
   );
 }

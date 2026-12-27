@@ -3,7 +3,7 @@ import { BookOpen, Layers, Search, Wand2 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import type { JobPreset, PipelineRecipe } from '@/api/schemas';
+import type { PipelineRecipe } from '@/api/schemas';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -36,7 +36,6 @@ export interface ChoosePipelineDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialTab?: 'recipes' | 'wizard';
-  presets?: readonly JobPreset[];
   recordDanmuOn: boolean | undefined;
   danmuUnsupported?: boolean;
   canEnableDanmu?: boolean;
@@ -49,7 +48,6 @@ export interface ChoosePipelineDialogProps {
  */
 function ChoosePipelineDialogBody({
   initialTab,
-  presets: externalPresets,
   recordDanmuOn,
   danmuUnsupported,
   canEnableDanmu,
@@ -67,8 +65,7 @@ function ChoosePipelineDialogBody({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const { data: recipesData, isLoading } = usePipelineRecipes();
-  const loadedPresets = useRecipeJobPresets(!externalPresets);
-  const presets = externalPresets ?? loadedPresets;
+  const presets = useRecipeJobPresets();
   const recipes = useMemo(
     () => recipesData?.recipes ?? [],
     [recipesData?.recipes],
@@ -104,7 +101,7 @@ function ChoosePipelineDialogBody({
 
   const applyRecipes = (list: readonly PipelineRecipe[]) => {
     if (list.length === 0) return;
-    const plan = planRecipeApplication(list, presets);
+    const plan = planRecipeApplication(list);
     const enableDanmu =
       !danmuUnsupported &&
       plan.requiresDanmu &&
@@ -178,7 +175,6 @@ function ChoosePipelineDialogBody({
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
-                  presets={presets}
                   selected={selectedIds.includes(recipe.id)}
                   onToggleSelect={() => toggleSelected(recipe.id)}
                   onUseSingle={() => applyRecipes([recipe])}
@@ -217,7 +213,7 @@ function ChoosePipelineDialogBody({
             canEnableDanmu={canEnableDanmu}
             onApply={({ stages, enableDanmu, savedRecipe }) => {
               if (savedRecipe) {
-                const linked = planRecipeApplication([savedRecipe], presets);
+                const linked = planRecipeApplication([savedRecipe]);
                 onApply({
                   stages: linked.stages,
                   enableDanmu,
@@ -288,7 +284,6 @@ export function ChoosePipelineDialog({
   open,
   onOpenChange,
   initialTab = 'recipes',
-  presets,
   recordDanmuOn,
   danmuUnsupported = false,
   canEnableDanmu = false,
@@ -300,7 +295,6 @@ export function ChoosePipelineDialog({
         {open && (
           <ChoosePipelineDialogBody
             initialTab={initialTab}
-            presets={presets}
             recordDanmuOn={recordDanmuOn}
             danmuUnsupported={danmuUnsupported}
             canEnableDanmu={canEnableDanmu}
