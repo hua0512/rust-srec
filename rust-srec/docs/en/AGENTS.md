@@ -19,4 +19,4 @@ Applies to `rust-srec/docs/en/` and English strings in `routes.json`, `src/i18n/
 
 ## Release Notes
 
-For `en/release-notes/`, follow the [English release-note conventions](../../../.claude/skills/release-rust-srec/references/style.md#locale-specific-release-note-rules).
+For `en/release-notes/`, follow the [English release-note conventions](../../../.agents/skills/release-rust-srec/references/style.md#locale-specific-release-note-rules).

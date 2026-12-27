@@ -7,6 +7,9 @@
 //! Frames are protobuf `PushFrame`s whose `msg` / `im_enter_room_resp`
 //! payloads decode to a `Response` carrying `WebcastChatMessage`,
 //! `WebcastGiftMessage`, `WebcastControlMessage`, and similar messages.
+//!
+//! Gifts reach guests. After a reconnect TikTok sends the last few chat messages
+//! again, and some gifts.
 
 use std::time::Duration;
 
@@ -281,7 +284,9 @@ impl TikTokDanmuProtocol {
     /// Returns how many gifts a message adds.
     ///
     /// `repeat_count` is the running total of the sender's combo `group_id`, and
-    /// the message that ends a combo repeats it. Large animated gifts are combos
+    /// the message that ends a combo repeats it. `group_id` is a clock time in
+    /// milliseconds, which two senders can share, so it identifies a combo only
+    /// together with the sender. Large animated gifts (`type` 2) are combos
     /// that never get an ending. Recording only the growth counts those too, and
     /// keeps the total right when a message is missing, late or sent again.
     fn new_gifts(&self, message: &proto::GiftMessage) -> u32 {

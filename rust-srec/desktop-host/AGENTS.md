@@ -14,7 +14,11 @@ Applies to the program that runs the backend for the desktop app. Electron start
   - `JWT_SECRET` is generated and kept in the app data dir if it is not in the environment.
   - A `RuntimeLease` keyed on the SQLite database keeps a second backend (desktop or standalone server) off the same DB.
   - JSON files in the app data dir are written through `json_file::write_json_atomically`, each under its own write lock.
-- **Auto-login**: `require_login` defaults to off; an existing settings file that cannot be read falls back to the defaults with it on. The local backend always runs in local desktop mode (`ServiceContainerConfig::local_desktop_mode`, set in `src/boot.rs`): an account that still has `must_change_password` is reachable only through in-process sessions, so a password login for it never succeeds, its other sessions are refused like revoked ones, and its API keys work. Password sign-in is required only while the stored `require_login` is on and the auto-login account has a password of its own (`password_sign_in_required`); every local-mode decision and the reported `requireLogin` use that rule. In local mode `update_desktop_settings` refuses `require_login` on while the account has no password; `set_desktop_password` sets the first one without the old password. Sessions issued without a password come only from the `desktop_auto_login` command, are listed in `local_desktop_sessions.json`, and are revoked before password sign-in becomes required.
+- **Auto-login**: the docs of `DesktopSettings` (`src/desktop_settings.rs`) and `local_desktop_mode` (`../src/backend.rs`) explain the design. Keep these rules:
+  - The stored `require_login` is only what the user asked for. Every local-mode decision and the reported `requireLogin` go through `password_sign_in_required`.
+  - An account that still has `must_change_password` never signs in with a password. `update_desktop_settings` refuses `require_login` for it until `set_desktop_password` has set one.
+  - Sessions without a password come only from `desktop_auto_login`. They are listed in `local_desktop_sessions.json` and revoked before password sign-in becomes required.
+  - A settings file that exists but cannot be read falls back to the defaults with `require_login` on.
 - **First-run rewrite**: Detect docker-default `/app/output` in DB and rewrite to `<app_data_dir>/output`.
 
 ## COMMANDS

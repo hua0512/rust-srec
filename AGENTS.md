@@ -6,15 +6,15 @@ This file and the nested `AGENTS.md` files hold what the code does not show: com
 | --- | --- | --- |
 | Backend: REST API, recorder, pipeline, SQLite | `rust-srec/`, including the `srec-*` crates in `rust-srec/crates/` | [backend rules](rust-srec/AGENTS.md) |
 | CLIs | `strev-cli/` (package `strev`), `mesio-cli/` (package `mesio`), `danmaku-cli/` (package `danmaku-cli`, binary `danmaku`) | |
-| Protocols, containers, platform extractors, download engine | `crates/*` | [library crate rules](crates/AGENTS.md) |
+| Protocols, containers, platform extractors, download engine | `crates/*` | [library crate rules](crates/AGENTS.md), which link the guides of single crates |
 | Web UI and desktop frontend | `rust-srec/frontend/` | [frontend rules](rust-srec/frontend/AGENTS.md) |
 | Desktop app: window, tray, packages (Electron) | `rust-srec/desktop/` | [desktop rules](rust-srec/desktop/AGENTS.md) |
 | Desktop app: the process that runs the backend | `rust-srec/desktop-host/` | [desktop host rules](rust-srec/desktop-host/AGENTS.md) |
 | Documentation site | `rust-srec/docs/` | [docs rules](rust-srec/docs/AGENTS.md) |
-| Application release or version bump | | [release skill](.claude/skills/release-rust-srec/SKILL.md), for the requested stage only |
-| Reviewing, auditing or pruning tests | | [test review skill](.claude/skills/review-tests/SKILL.md) |
+| Application release or version bump | | [release skill](.agents/skills/release-rust-srec/SKILL.md), for the requested stage only |
+| Reviewing, auditing or pruning tests | | [test review skill](.agents/skills/review-tests/SKILL.md) |
 
-These project skills are canonical even in tools that do not discover `.claude/skills` automatically.
+Project skills live in `.agents/skills`. `.claude/skills` is a symlink to it for Claude Code; edit only the files in `.agents/skills`. They are canonical even in tools that discover neither folder.
 
 ## Toolchain and command reference
 
@@ -49,9 +49,15 @@ Run the checks the change calls for and leave the full matrix to CI.
 | Desktop app | [App checks](rust-srec/desktop/AGENTS.md#commands), [host checks](rust-srec/desktop-host/AGENTS.md#commands) |
 | Shared interfaces, dependencies, features | Affected consumers and platforms. Check production features separately, since test features can mask problems. |
 | SQLite migrations | Upgrade and integrity checks; [table rebuilds](CONTRIBUTING.md#sqlite-table-rebuilds) have their own procedure |
-| Version bump or release preparation | [Preparation checks](.claude/skills/release-rust-srec/references/prepare.md#validate-and-finish-preparation) |
+| Version bump or release preparation | [Preparation checks](.agents/skills/release-rust-srec/references/prepare.md#validate-and-finish-preparation) |
 
-Add tests for realistic regressions in observable contracts, not for defaults, derives, third-party behavior or something another layer already asserts. Tests must be deterministic and offline. Before opening a PR that adds or substantially changes tests, [review the test diff](.claude/skills/review-tests/SKILL.md).
+For Rust changes, when to run them matters as much as which:
+
+1. **While editing**, run only the focused tests for the code being changed. Skip `cargo check` when Clippy or a test run on the same code comes next; they report the same compile errors.
+2. **When the change is complete**, run the checks from the table once, just before committing. If a crate change alters a value the backend stores or returns (durations, sizes, paths, events), include `cargo nextest run --locked -p rust-srec --test e2e`: the crate's own tests don't cover the backend's expectations.
+3. **After a fix at that stage**, rerun the check that failed, plus formatting, Clippy and focused tests on the packages the fix touched. Don't repeat the whole set.
+
+Add tests for realistic regressions in observable contracts, not for defaults, derives, third-party behavior or something another layer already asserts. Tests must be deterministic and offline. Before opening a PR that adds or substantially changes tests, [review the test diff](.agents/skills/review-tests/SKILL.md).
 
 ## Rust engineering conventions
 
@@ -67,8 +73,8 @@ Add tests for realistic regressions in observable contracts, not for defaults, d
 - Report any check that failed or could not run, and its impact.
 - Commit, push or open a PR only when asked. A PR request covers the branch, commit and push. Include only the task's changes, and leave unrelated edits and untracked files alone.
 - Omit AI-tool attribution, such as co-author trailers and generated-by footers, from commits and PR bodies.
-- [Release publication](.claude/skills/release-rust-srec/references/publish.md) requires its own authorization.
+- [Release publication](.agents/skills/release-rust-srec/references/publish.md) requires its own authorization.
 
 ## Release notes
 
-For user-visible changes to the rust-srec application, update `rust-srec/docs/{en,zh}/release-notes/unreleased.md` together, following the [writing guide](.claude/skills/release-rust-srec/references/style.md). Fold follow-ups into existing entries. Omit a regression fix only when the cause is confirmed unreleased, and note the omission in the PR. CLI-only changes follow their own release lines.
+For user-visible changes to the rust-srec application, update `rust-srec/docs/{en,zh}/release-notes/unreleased.md` together, following the [writing guide](.agents/skills/release-rust-srec/references/style.md). Fold follow-ups into existing entries. Omit a regression fix only when the cause is confirmed unreleased, and note the omission in the PR. CLI-only changes follow their own release lines.

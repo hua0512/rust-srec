@@ -24,6 +24,6 @@ pnpm build                 # production web build
 pnpm build:desktop         # production desktop frontend
 ```
 
-See [AGENTS.md](AGENTS.md) for source layout, generated-file boundaries,
+See [AGENTS.md](AGENTS.md) for conventions, generated files, known pitfalls
 and validation guidance, and [CONTRIBUTING.md](../../CONTRIBUTING.md) for
 repository setup.

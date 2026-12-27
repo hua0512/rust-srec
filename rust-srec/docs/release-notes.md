@@ -13,7 +13,7 @@ Update that file before tagging a release if you want the published GitHub Relea
 
 ## Release workflow
 
-Follow the [application release procedure](../../.claude/skills/release-rust-srec/SKILL.md) for the canonical steps and validation. It distinguishes read-only planning, drafting notes, preparing version/docs changes, and publishing an explicitly authorized release tag. A version-only bump does not promote or reset release notes.
+Follow the [application release procedure](../../.agents/skills/release-rust-srec/SKILL.md) for the canonical steps and validation. It distinguishes read-only planning, drafting notes, preparing version/docs changes, and publishing an explicitly authorized release tag. A version-only bump does not promote or reset release notes.
 
 Preparation includes the version/lockfile update, curated en/zh notes, the GitHub body, and index/sidebar checks. Tagging and pushing are a separate publication stage; a request to prepare or draft a release does not authorize it. Reuse existing explicit publication authorization without asking again.
 

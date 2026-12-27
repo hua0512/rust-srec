@@ -16,6 +16,7 @@
 //! `gift_comment` (combo settlement). Both are fused through a monotonic
 //! high-water mark per `comb_key` in [`DanmuHistory`] so combos are neither
 //! double-counted nor lost on out-of-order frames, missed ticks or reconnects.
+//! `gift_settle` is deprecated and ignored.
 
 use std::collections::VecDeque;
 use std::sync::{Arc, LazyLock};
@@ -1064,7 +1065,8 @@ impl RedBookDanmuProtocol {
             danmu = danmu.with_metadata("gift_id", json!(gift_id));
         }
         // Always read unit price from the frame itself: Xiaohongshu has free
-        // and paid gifts sharing the same display name under different IDs.
+        // (`type=2, coins=0`) and paid (`type=0, coins=1`) gifts sharing the same
+        // display name under different IDs.
         if let Some(coins) = Self::value_as_u64(base.get("coins")) {
             danmu = danmu.with_gift_value(GiftValue::new(coins, Coin::RedbookCoin));
         }

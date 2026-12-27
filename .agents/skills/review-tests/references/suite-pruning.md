@@ -23,6 +23,6 @@ Apply the [review criteria](../SKILL.md#assess-the-behavior) to each test in sco
 
 ## 3. Recheck and report
 
-Recheck all removals in a batch of 20 or fewer. For larger batches, sample at least 20 for a second pass, prioritizing security, concurrency, persistence and recovery. Compare the original with the retained assertions and check new E2E scenarios against the [backend reliability rules](../../../../rust-srec/AGENTS.md#testing). Use the [reviewer's independence guidance](../SKILL.md#how-to-run). Repair any loss of coverage before delivery.
+Recheck all removals in a batch of 20 or fewer. For larger batches, sample at least 20 for a second pass, prioritizing security, concurrency, persistence and recovery. Compare the original with the retained assertions and check new E2E scenarios against the [E2E reliability rules](../../../../rust-srec/tests/AGENTS.md#e2e-reliability). Use the [reviewer's independence guidance](../SKILL.md#how-to-run). Repair any loss of coverage before delivery.
 
 Report what changed, the evidence for retained coverage, review method, checks and limitations. Include the removal record and relevant measurements in the requested deliverable or PR. Follow the [usual delivery rules](../../../../AGENTS.md#completion-commits-and-cleanup).

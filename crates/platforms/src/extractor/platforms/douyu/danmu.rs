@@ -2,6 +2,13 @@
 //!
 //! Implements danmu collection for the Douyu streaming platform using the generic
 //! WebSocket provider with STT (Serialized Text Transport) protocol for message encoding/decoding.
+//!
+//! Gifts reach guests, as `dgb` for one recipient or `bdgb` for several, never
+//! as both. Not recorded:
+//!
+//! - `audiosocial_all_seats_gift`, which repeats gifts that also arrive as `dgb`.
+//! - Noble titles (`anbc`, `rnewbc`) and diamond fan memberships (`dfobc`,
+//!   `dfrbc`), which also announce purchases made in other rooms.
 
 use bytes::Bytes;
 use reqwest::Client;
@@ -96,7 +103,8 @@ impl DouyuDanmuProtocol {
     /// Parse gift messages from STT payload.
     ///
     /// Each message of a combo repeats its running total, and Douyu leaves some
-    /// of them out. Recording what the total grew by counts those too.
+    /// of them out for everyone. Recording what the total grew by counts those
+    /// too, which adding up the batches would not.
     async fn parse_gift_message(&self, map: &SttMap<'_>) -> Option<DanmuMessage> {
         let gift = DouyuGiftMessage::from_map(map)?;
         let sender = gift.uid.parse().unwrap_or_default();
@@ -115,7 +123,8 @@ impl DouyuDanmuProtocol {
             return None;
         }
 
-        // Backpack items can be free, and Douyu does not say which are.
+        // Backpack items can be free, and Douyu does not say which are: the
+        // price lookup gives free ones a price too.
         let price = match gift.backpack_id {
             Some(_) => None,
             None => self.gift_prices.price(&self.client, gift.gift_id).await,

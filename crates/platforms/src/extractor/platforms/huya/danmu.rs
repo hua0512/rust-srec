@@ -2,6 +2,9 @@
 //!
 //! Implements danmu collection for the Huya streaming platform using the generic
 //! WebSocket provider with TARS protocol for message encoding/decoding.
+//!
+//! Chat and gifts reach guests in the groups `live:{uid}` and `chat:{uid}`.
+//! Noble titles and guard memberships are not recorded.
 
 use std::time::Duration;
 
@@ -531,7 +534,7 @@ impl HuyaDanmuProtocol {
 }
 
 /// Convert a chat message, `None` for one that Huya's player does not show as
-/// danmu.
+/// danmu: a sender UID of -1, or a show mode outside [`DANMU_SHOW_MODES`].
 fn chat_message(notice: MessageNotice, msg_id: i64) -> Option<DanmuMessage> {
     if notice.s_content.is_empty()
         || notice.t_user_info.l_uid == -1

@@ -233,8 +233,14 @@ pub struct SendItemSubBroadcastPacket {
     pub s_props_name: String,
     /// Combo ID, zero for a gift that is not part of a combo
     pub l_combo_seq_id: i64,
-    /// Price of the `i_item_count` gifts in hundredths of a 虎牙币, zero for
-    /// free ones. Huya's extension API documents it as `totalPay`.
+    /// Price of the `i_item_count` gifts in hundredths of a 虎牙币, which Huya
+    /// sells at 1 yuan. Zero for free ones; 虎粮 can change from free to paid
+    /// within a combo.
+    ///
+    /// A gift drawn from another one, such as a 圣诞荧光棒 from a 圣诞铃铛, comes
+    /// as a gift of its own with its list price here. Huya's extension API
+    /// reports this field as the amount paid (`totalPay`) for every gift, so
+    /// drawn ones are priced too.
     pub l_pay_total: i64,
 }
 
