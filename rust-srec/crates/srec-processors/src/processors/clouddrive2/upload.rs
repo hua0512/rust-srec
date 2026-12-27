@@ -517,7 +517,12 @@ impl<'a> Upload<'a> {
                 Event::Read(Err(failure)) | Event::Hash(_, Err(failure)) => {
                     Some(self.on_work_failed(failure).await)
                 }
-                Event::Timer => self.on_timer().await,
+                // A status that arrived during the calls of a check decides
+                // before what the check found.
+                Event::Timer => self
+                    .on_timer()
+                    .await
+                    .map(|outcome| self.drain_channel().unwrap_or(outcome)),
                 Event::Cancelled => Some(FileOutcome::Cancelled),
             };
             if let Some(outcome) = outcome {

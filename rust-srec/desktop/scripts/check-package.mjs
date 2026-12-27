@@ -44,6 +44,17 @@ switch (process.platform) {
     args.push('--ozone-platform=x11');
 }
 const portFile = path.join(config, 'rust-srec-desktop/DevToolsActivePort');
+
+/** What the app has written to the file, which is nothing at first. */
+function readPortFile() {
+  try {
+    return fs.readFileSync(portFile, 'utf8');
+  } catch (error) {
+    // Windows does not open the file while the app writes it.
+    if (error.code === 'ENOENT' || error.code === 'EBUSY') return '';
+    throw error;
+  }
+}
 fs.rmSync(portFile, { force: true });
 
 const app = spawn(program, [...args, '--remote-debugging-port=0'], {
@@ -57,11 +68,12 @@ const limit = setTimeout(() => {
   process.exit(1);
 }, LIMIT_MS);
 
-while (!fs.existsSync(portFile) || !fs.readFileSync(portFile, 'utf8')) {
+let written;
+while (!(written = readPortFile())) {
   if (app.exitCode !== null) throw new Error(`It ended with ${app.exitCode}.`);
   await sleep(100);
 }
-const [port] = fs.readFileSync(portFile, 'utf8').split('\n');
+const [port] = written.split('\n');
 const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
 const [context] = browser.contexts();
 const page = context.pages()[0] ?? (await context.waitForEvent('page'));
