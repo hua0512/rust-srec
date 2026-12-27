@@ -1,11 +1,9 @@
-use std::collections::HashSet;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::task::{Context, Poll};
 use std::time::Duration;
-use std::time::Instant;
 
 use futures::{FutureExt, Stream, StreamExt};
 use hls::HlsData;
@@ -27,7 +25,7 @@ use crate::rate_limit::RateLimiter;
 use crate::segment_engine::assembler::GapSkipReason;
 use crate::segment_engine::metrics::MetricsSnapshot;
 use crate::segment_engine::metrics::PerformanceMetrics;
-use crate::source::{ContentSource, SourceManager};
+use crate::source::{ContentSource, SourceAttempt, SourcePool};
 use crate::{BoxMediaStream, DownloadError};
 
 pub use crate::segment_engine::identity::{ByteRangeKey, SegmentKey, SegmentKind};
@@ -636,14 +634,8 @@ impl MesioDownloader {
             return downloader.start(request).await;
         }
 
-        let mut manager = SourceManager::new();
-        for source in request.sources.iter().cloned() {
-            manager.add_source(source);
-        }
-
-        let mut attempted = HashSet::new();
+        let mut sources = SourcePool::new(std::mem::take(&mut request.sources));
         let mut last_error: Option<DownloadError> = None;
-        let mut attempt = 0_u32;
 
         loop {
             if request
@@ -654,35 +646,27 @@ impl MesioDownloader {
                 return Err(DownloadError::Cancelled);
             }
 
-            let selected = match select_source_attempt(&mut manager, &attempted)? {
-                Some(source) => source,
-                None => {
-                    return Err(last_error.unwrap_or_else(|| {
-                        DownloadError::source_exhausted("no healthy download sources are available")
-                    }));
-                }
+            let Some(attempt) = sources.next_attempt()? else {
+                return Err(last_error.unwrap_or_else(|| {
+                    DownloadError::source_exhausted("no healthy download sources are available")
+                }));
             };
-            attempted.insert(selected.original_url.clone());
-            attempt = attempt.saturating_add(1);
-
             let mut attempt_request = request.clone();
-            attempt_request.url = selected.url.clone();
-            attempt_request.sources.clear();
+            attempt_request.url = attempt.url.clone();
 
-            let started_at = Instant::now();
             match downloader.start(attempt_request).await {
-                Ok(session) => return wrap_flv_source_session(session, selected, attempt),
+                Ok(session) => return wrap_flv_source_session(session, &attempt),
                 Err(DownloadError::Cancelled) => return Err(DownloadError::Cancelled),
                 Err(err) => {
                     warn!(
-                        url = %crate::redact::redact_url_for_log(&selected.original_url),
-                        label = selected.label.as_deref().unwrap_or(""),
-                        priority = selected.priority,
-                        attempt,
+                        url = %crate::redact::redact_url_for_log(&attempt.original_url),
+                        label = attempt.label.as_deref().unwrap_or(""),
+                        priority = attempt.priority,
+                        attempt = attempt.number,
                         error = %err,
                         "FLV source failed to start; trying next source if available"
                     );
-                    manager.record_failure(&selected.original_url, &err, started_at.elapsed());
+                    sources.failed(&attempt, &err);
                     last_error = Some(err);
                 }
             }
@@ -746,13 +730,6 @@ impl MesioDownloader {
     }
 }
 
-struct SelectedSource {
-    url: Url,
-    original_url: String,
-    priority: u8,
-    label: Option<String>,
-}
-
 /// How one attempt against a source ended.
 enum AttemptEnd {
     /// The session is over.
@@ -770,9 +747,7 @@ struct Failover {
     events: EventSink,
     item_tx: mpsc::Sender<Result<HlsData, DownloadError>>,
     active_metrics: Arc<Mutex<Option<Arc<PerformanceMetrics>>>>,
-    manager: SourceManager,
-    /// Sources tried since media was last delivered.
-    attempted: HashSet<String>,
+    sources: SourcePool,
     delivered_media: bool,
 }
 
@@ -786,24 +761,22 @@ impl Failover {
         DownloadTerminal::PipelineError(Arc::from(reason))
     }
 
-    /// Runs one attempt of `request` on `downloader` against `selected`
-    /// until its stream ends or fails, delivering its items.
-    async fn attempt<E>(
+    /// Runs `attempt` with `request` on `downloader` until its stream ends or
+    /// fails, delivering its items.
+    async fn run<E>(
         &mut self,
         downloader: E,
         request: DownloadRequest,
-        selected: &SelectedSource,
+        attempt: &SourceAttempt,
     ) -> AttemptEnd
     where
         E: MediaEngine<Item = HlsData>,
     {
         let name = self.name;
-        let started_at = Instant::now();
         let session = match downloader.start(request).await {
             Ok(session) => session,
             Err(err) => {
-                self.manager
-                    .record_failure(&selected.original_url, &err, started_at.elapsed());
+                self.sources.failed(attempt, &err);
                 return AttemptEnd::NotStarted(err);
             }
         };
@@ -827,10 +800,7 @@ impl Failover {
                     if !item.is_end_marker() {
                         if !attempt_delivered {
                             attempt_delivered = true;
-                            self.manager
-                                .record_success(&selected.original_url, started_at.elapsed());
-                            self.attempted.clear();
-                            self.attempted.insert(selected.original_url.clone());
+                            self.sources.delivered(attempt);
                         }
                         self.delivered_media = true;
                     }
@@ -894,8 +864,7 @@ impl Failover {
             },
             (None, terminal) => return AttemptEnd::Finished(terminal),
         };
-        self.manager
-            .record_failure(&selected.original_url, &err, started_at.elapsed());
+        self.sources.failed(attempt, &err);
         AttemptEnd::Failed(err)
     }
 }
@@ -912,7 +881,7 @@ impl Failover {
 async fn run_source_failover<E, F>(
     name: &'static str,
     make_engine: F,
-    request: DownloadRequest,
+    mut request: DownloadRequest,
     token: CancellationToken,
     events: EventSink,
     item_tx: mpsc::Sender<Result<HlsData, DownloadError>>,
@@ -922,18 +891,14 @@ where
     E: MediaEngine<Item = HlsData>,
     F: Fn() -> Result<E, DownloadError>,
 {
-    let mut manager = SourceManager::new();
-    for source in request.sources.iter().cloned() {
-        manager.add_source(source);
-    }
+    let sources = SourcePool::new(std::mem::take(&mut request.sources));
     let mut failover = Failover {
         name,
         token,
         events,
         item_tx,
         active_metrics,
-        manager,
-        attempted: HashSet::new(),
+        sources,
         delivered_media: false,
     };
     match run_attempts(&mut failover, make_engine, request).await {
@@ -956,7 +921,6 @@ where
     let name = failover.name;
     let mut last_error: Option<DownloadError> = None;
     let mut pending_discontinuity = false;
-    let mut attempt = 0_u32;
 
     loop {
         if failover.token.is_cancelled() {
@@ -964,8 +928,8 @@ where
         }
         *failover.active_metrics.lock() = None;
 
-        let selected = match select_source_attempt(&mut failover.manager, &failover.attempted) {
-            Ok(Some(source)) => source,
+        let attempt = match failover.sources.next_attempt() {
+            Ok(Some(attempt)) => attempt,
             Ok(None) => {
                 let reason = last_error
                     .map(|err| err.to_string())
@@ -978,9 +942,6 @@ where
                 return failover.fail(err, reason).await;
             }
         };
-        failover.attempted.insert(selected.original_url.clone());
-        attempt = attempt.saturating_add(1);
-
         if pending_discontinuity {
             let marker = Ok(HlsData::end_marker_with_reason(
                 hls::SplitReason::Discontinuity,
@@ -994,14 +955,13 @@ where
         }
 
         failover.events.emit(DownloadEvent::SourceSelected {
-            url: Arc::from(selected.original_url.as_str()),
-            priority: selected.priority,
-            attempt,
+            url: Arc::from(attempt.original_url.as_str()),
+            priority: attempt.priority,
+            attempt: attempt.number,
         });
 
         let mut attempt_request = request.clone();
-        attempt_request.url = selected.url.clone();
-        attempt_request.sources.clear();
+        attempt_request.url = attempt.url.clone();
         attempt_request.cancel = Some(failover.token.clone());
 
         let downloader = match make_engine() {
@@ -1011,10 +971,7 @@ where
                 return failover.fail(err, reason).await;
             }
         };
-        match failover
-            .attempt(downloader, attempt_request, &selected)
-            .await
-        {
+        match failover.run(downloader, attempt_request, &attempt).await {
             AttemptEnd::Finished(terminal) => return terminal,
             AttemptEnd::NotStarted(err) => last_error = Some(err),
             AttemptEnd::Failed(err) => {
@@ -1092,8 +1049,7 @@ async fn deliver<T>(tx: &mpsc::Sender<T>, item: T, token: &CancellationToken) ->
 
 fn wrap_flv_source_session(
     session: DownloadSession<flv::data::FlvData>,
-    source: SelectedSource,
-    attempt: u32,
+    attempt: &SourceAttempt,
 ) -> Result<DownloadSession<flv::data::FlvData>, DownloadError> {
     // Drops in the inner session and in this re-emitting sink both count
     // toward the handle's total.
@@ -1101,9 +1057,9 @@ fn wrap_flv_source_session(
     let (events, event_stream) =
         EventSink::channel_counting_into(256, Arc::clone(&dropped_counter));
     events.emit(DownloadEvent::SourceSelected {
-        url: Arc::from(source.original_url.as_str()),
-        priority: source.priority,
-        attempt,
+        url: Arc::from(attempt.original_url.as_str()),
+        priority: attempt.priority,
+        attempt: attempt.number,
     });
     let forward_events = events.clone();
     tokio::spawn(forward_event_stream(session.events, forward_events));
@@ -1124,23 +1080,6 @@ async fn forward_event_stream(mut stream: DownloadEventStream, sink: EventSink) 
     while let Some(event) = stream.next().await {
         sink.emit(event);
     }
-}
-
-fn select_source_attempt(
-    manager: &mut SourceManager,
-    attempted: &HashSet<String>,
-) -> Result<Option<SelectedSource>, DownloadError> {
-    let Some(source) = manager.select_source_excluding(attempted) else {
-        return Ok(None);
-    };
-    let url = Url::parse(&source.url)
-        .map_err(|e| DownloadError::invalid_url(source.url.clone(), e.to_string()))?;
-    Ok(Some(SelectedSource {
-        url,
-        original_url: source.url,
-        priority: source.priority,
-        label: source.label,
-    }))
 }
 
 /// The consumer's end of a failover session's items. Dropping it closes the
@@ -1316,14 +1255,15 @@ mod tests {
                 tokio::spawn(async { DownloadTerminal::EndOfInput }),
             ),
         };
-        let source = SelectedSource {
+        let attempt = SourceAttempt {
             url: Url::parse("https://e.com/stream.flv").unwrap(),
             original_url: "https://e.com/stream.flv".to_string(),
             priority: 0,
             label: None,
+            number: 1,
         };
 
-        let wrapped = wrap_flv_source_session(inner, source, 1).unwrap();
+        let wrapped = wrap_flv_source_session(inner, &attempt).unwrap();
 
         assert_eq!(wrapped.handle.dropped_events(), 1);
     }

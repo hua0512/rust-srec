@@ -184,7 +184,7 @@ limits and cancellation still apply.
 
 Mesio's logs show a URL as its origin and a redaction marker only, and mask
 relative or malformed URIs entirely; `redact_url_for_log` applies the same rule
-for a consumer's own logs. Source-health, playlist and retry logs keep counts,
+for a consumer's own logs. Source, playlist and retry logs keep counts,
 typed classes and numeric status information, and leave out authentication
 material, response bodies and free-form upstream failure details.
 

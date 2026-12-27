@@ -105,7 +105,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn source_health_logs_and_network_debug_views_hide_account_material() {
+    fn source_logs_and_network_debug_views_hide_account_material() {
         #[derive(Clone, Default)]
         struct Capture(std::sync::Arc<parking_lot::Mutex<Vec<u8>>>);
         impl std::io::Write for Capture {
@@ -133,14 +133,11 @@ mod tests {
         let raw =
             "https://user:password-sentinel@cdn.example/path-sentinel?key-sentinel=value-sentinel";
         let source = crate::ContentSource::new(raw, 1);
-        let mut manager = crate::source::SourceManager::new();
-        manager.add_source(source.clone());
+        let mut pool = crate::source::SourcePool::new(vec![source.clone()]);
+        let attempt = pool.next_attempt().unwrap().unwrap();
         let error =
             crate::DownloadError::http_status(reqwest::StatusCode::FORBIDDEN, raw, "segment");
-        for _ in 0..3 {
-            manager.record_failure(raw, &error, std::time::Duration::from_millis(1));
-        }
-        manager.set_source_active(raw, true);
+        pool.failed(&attempt, &error);
         let mut config = crate::DownloaderConfig::default();
         config.headers.insert(
             "Authorization",
@@ -150,11 +147,10 @@ mod tests {
             .params
             .push(("secret".into(), "parameter-sentinel".into()));
         let rendered = format!(
-            "{} {source:?} {manager:?} {config:?}",
+            "{} {source:?} {pool:?} {config:?}",
             String::from_utf8_lossy(&captured.0.lock())
         );
-        assert!(rendered.contains("Source health updated"), "{rendered}");
-        assert!(rendered.contains("temporarily disabled"), "{rendered}");
+        assert!(rendered.contains("source failed"), "{rendered}");
         assert!(rendered.contains("cdn.example"));
         assert!(!rendered.contains("sentinel"), "{rendered}");
     }
