@@ -23,6 +23,8 @@ interface PipelineConfigAdapterProps<TFieldValues extends FieldValues> {
   emptyValue?: 'null' | 'dag';
   /** Stage the field configures, which lets the step library suggest a better fit. */
   stage?: Stage;
+  /** Whether a later stage has steps that use this one's files; unset when not known. */
+  feedsLaterStage?: boolean;
   /** Initial editor view (`list` or `graph`). */
   defaultViewMode?: 'list' | 'graph';
 }
@@ -47,6 +49,7 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
   dagName = 'pipeline',
   emptyValue = 'null',
   stage,
+  feedsLaterStage,
   defaultViewMode,
 }: PipelineConfigAdapterProps<TFieldValues>) {
   const fieldValue = useWatch({ control: form.control, name });
@@ -66,7 +69,7 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
       : nextSteps;
   }, [fieldValue]);
 
-  const issues = useStageValidation(steps, stage);
+  const issues = useStageValidation(steps, stage, feedsLaterStage);
 
   const handleChange = useCallback(
     (nextSteps: DagStepDefinition[]) => {

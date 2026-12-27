@@ -83,8 +83,18 @@ const pipeline = {
   processorContracts: () => [...pipelineAll, 'processor-contracts'] as const,
   lintReport: () => [...pipelineAll, 'lint-report'] as const,
   validations: () => [...pipelineAll, 'validation'] as const,
-  validation: (stage: string, steps: string) =>
-    [...pipelineAll, 'validation', stage, steps] as const,
+  validation: (
+    stage: string,
+    feedsLaterStage: boolean | undefined,
+    steps: string,
+  ) =>
+    [
+      ...pipelineAll,
+      'validation',
+      stage,
+      feedsLaterStage ?? null,
+      steps,
+    ] as const,
   preview: (streamerId: string, sessionId: string | null, draftKey: string) =>
     [...pipelineAll, 'preview', streamerId, sessionId, draftKey] as const,
   jobs,

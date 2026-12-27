@@ -27,7 +27,7 @@ fn live_and_recovered_artifacts_share_reservation_and_failed_fallback_behavior()
             assert!(session.pending_segment_starts.contains(&(source, 3)));
             assert!(deliver(&mut session, "first.flv").is_empty());
             session.on_segment_dag_started(source, 3);
-            session.on_segment_dag_failed(source, 3);
+            session.on_segment_dag_failed(source, 3, Vec::new());
             assert!(deliver(&mut session, "second.flv").is_empty());
             let lane = session.segment_mut(3).artifact_mut(source);
             assert!(lane.dag_failed && lane.final_outputs_are_fallback);
@@ -258,6 +258,7 @@ fn recovered_failed_segment_uses_artifact_without_recreating_dag() {
         session_id: session_id.to_string(),
         segment_index: 0,
         source: SourceType::Video,
+        outputs: Vec::new(),
     });
 
     assert!(
@@ -323,6 +324,7 @@ fn pipeline_coordinator_failed_segment_dag_drains() {
         session_id: session_id.to_string(),
         segment_index: 0,
         source: SourceType::Video,
+        outputs: Vec::new(),
     });
 
     assert!(matches!(
@@ -368,6 +370,7 @@ fn pipeline_coordinator_failed_segment_dag_can_be_retried_before_finalization() 
                 session_id: session_id.to_string(),
                 segment_index: 0,
                 source: SourceType::Video,
+                outputs: Vec::new(),
             })
             .is_empty()
     );
@@ -623,6 +626,7 @@ fn a_paired_dag_that_finishes_twice_does_not_end_the_wait_for_another() {
     let failed = |segment_index| PipelineCoordinationEvent::PairedDagFailed {
         session_id: session_id.to_string(),
         segment_index,
+        outputs: Vec::new(),
     };
     let completed = |segment_index| PipelineCoordinationEvent::PairedDagCompleted {
         session_id: session_id.to_string(),
@@ -636,6 +640,54 @@ fn a_paired_dag_that_finishes_twice_does_not_end_the_wait_for_another() {
         panic!("expected only the session-complete command: {commands:?}")
     };
     assert_eq!(outputs.paired_outputs.len(), 2);
+}
+
+#[test]
+fn what_a_failed_paired_dag_left_reaches_the_session_pipeline() {
+    let coord = PipelineCoordinator::new();
+    let (session_id, streamer_id) = ("session1", "streamer1");
+    coord.apply_event(configure_event(
+        session_id,
+        streamer_id,
+        false,
+        None,
+        Some(non_empty_pipeline("paired")),
+        Some(empty_session_pipeline()),
+    ));
+    for segment_index in [0, 1] {
+        coord.apply_event(PipelineCoordinationEvent::VideoSegmentCompleted {
+            session_id: session_id.to_string(),
+            streamer_id: streamer_id.to_string(),
+            segment_index,
+            path: PathBuf::from(format!("/seg{segment_index}.flv")),
+        });
+        coord.apply_event(PipelineCoordinationEvent::PairedDagStarted {
+            session_id: session_id.to_string(),
+            streamer_id: streamer_id.to_string(),
+            segment_index,
+        });
+    }
+    coord.apply_event(end_event(session_id, streamer_id));
+    coord.apply_event(persisted_event(session_id));
+
+    let burned = PathBuf::from("/seg0_burnin.mp4");
+    let failed = |segment_index, outputs| {
+        coord.apply_event(PipelineCoordinationEvent::PairedDagFailed {
+            session_id: session_id.to_string(),
+            segment_index,
+            outputs,
+        })
+    };
+    assert!(failed(0, vec![burned.clone()]).is_empty());
+    let commands = failed(1, Vec::new());
+    let [PipelineCommand::CreateSessionCompleteDag { outputs, .. }] = commands.as_slice() else {
+        panic!("expected only the session-complete command: {commands:?}")
+    };
+    assert_eq!(
+        outputs.paired_outputs.iter().collect::<Vec<_>>(),
+        [(&0, &vec![burned])],
+        "a segment whose files are all still there needs no stand-in"
+    );
 }
 
 #[test]

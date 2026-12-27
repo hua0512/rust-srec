@@ -14,13 +14,13 @@ use tokio::process::Command;
 use tracing::{error, info, warn};
 
 use super::traits::{
-    Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
-    UploadItemStatus, UploadResultItem,
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+    TimeAnchor, UploadItemStatus, UploadResultItem,
 };
 use super::utils::CommandOutput;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    LogLevel, Needs, ProcessorContract, Produces, ProgressKind, Tool,
+    FileFlow, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, Tool,
 };
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyRoute, ProxyRouteResolver, ProxyTarget, set_tool_environment,
@@ -1623,6 +1623,20 @@ impl Processor for RcloneProcessor {
             tools: &[Tool::Rclone],
             checked: true,
         }
+    }
+
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: RcloneConfig = super::utils::step_config(config);
+        FileFlow::transfer(&self.contract(), config.operation == RcloneOperation::Move)
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        if let Some(error) = super::utils::step_config_error::<RcloneConfig>(config) {
+            return Some(ConfigProblem::Invalid(error));
+        }
+        let config: RcloneConfig = super::utils::step_config(config);
+        super::utils::is_blank(config.destination_root.as_deref())
+            .then_some(ConfigProblem::Missing("destination_root"))
     }
 
     fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {

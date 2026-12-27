@@ -4,7 +4,7 @@ import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { platformConfigQueryOptions } from '@/api/platform-configs';
 import { queryKeys } from '@/api/query-keys';
-import type { DagStepDefinition, Stage } from '@/api/schemas';
+import { STAGES, type DagStepDefinition, type Stage } from '@/api/schemas';
 import { getGlobalConfig, getTemplate } from '@/server/functions/config';
 import { readSlotSteps, slotInherits } from './pipeline-slot-value';
 
@@ -65,6 +65,26 @@ export interface EffectiveStagePipeline {
 }
 
 export type EffectivePipelines = Record<Stage, EffectiveStagePipeline>;
+
+/**
+ * Whether a stage after `stage` has steps to use its files; undefined while an inherited stage
+ * that decides it is not known. `pairedIdle` means the paired stage has steps that never run.
+ */
+export function feedsLaterStage(
+  stage: Stage,
+  effective: EffectivePipelines,
+  pairedIdle: boolean,
+): boolean | undefined {
+  const later = STAGES.slice(STAGES.indexOf(stage) + 1).filter(
+    (next) => next !== 'paired' || !pairedIdle,
+  );
+  if (later.some((next) => effective[next].steps.length > 0)) return true;
+  return later.some(
+    (next) => effective[next].unknownParent || effective[next].loading,
+  )
+    ? undefined
+    : false;
+}
 
 const EMPTY_LAYERS: readonly PipelineInheritLayer[] = [];
 

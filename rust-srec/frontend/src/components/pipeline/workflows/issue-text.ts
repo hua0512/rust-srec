@@ -1,4 +1,4 @@
-import type { I18n } from '@lingui/core';
+import type { I18n, MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import type { ValidationIssue } from '@/api/schemas';
 import { formatKinds, STAGE_TITLES } from '@/components/pipeline/stage-fit';
@@ -10,6 +10,13 @@ const TOOL_NAMES: Record<string, string> = {
   baidupcs: 'BaiduPCS-Go',
   aliyunpan: 'aliyunpan',
   danmaku_factory: 'DanmakuFactory',
+};
+
+/** The settings a step cannot run without, as its form names them. */
+const SETTING_NAMES: Record<string, MessageDescriptor> = {
+  destination_root: msg`Destination`,
+  destination: msg`Destination`,
+  content: msg`Link Template`,
 };
 
 /** A tool's display name; an unknown one is shown as the backend sent it. */
@@ -73,6 +80,54 @@ export function issueText(i18n: I18n, issue: ValidationIssue): string {
     case 'link_date_mismatch':
       return i18n._(
         msg`Its link can have a different date than the upload folder. Set the date placeholder anchor to stream start time on both steps.`,
+      );
+    case 'settings_invalid':
+      return params.detail
+        ? i18n._(
+            msg`Its settings cannot be read, so it will fail: ${params.detail}`,
+          )
+        : i18n._(msg`Its settings cannot be read, so it will fail.`);
+    case 'settings_ignored':
+      return params.detail
+        ? i18n._(
+            msg`Its settings cannot be read, so it runs with the defaults: ${params.detail}`,
+          )
+        : i18n._(
+            msg`Its settings cannot be read, so it runs with the defaults.`,
+          );
+    case 'setting_missing': {
+      const setting = params.setting;
+      if (!setting) break;
+      const label = SETTING_NAMES[setting];
+      const name = label ? i18n._(label) : setting;
+      return i18n._(msg`It will fail until “${name}” is filled in.`);
+    }
+    case 'video_not_handed_on':
+      return kinds
+        ? i18n._(
+            msg`Its video does not reach the next stage, which only gets ${kinds} files.`,
+          )
+        : i18n._(msg`Its video does not reach the next stage.`);
+    case 'recording_not_handed_on':
+      return kinds
+        ? i18n._(
+            msg`The next stage only gets the ${kinds} files made here, not the recording.`,
+          )
+        : i18n._(msg`The next stage does not get the recording.`);
+    case 'handed_on_file_removed':
+      if (!upstream) break;
+      return i18n._(
+        msg`Its files are sent to the next stage, but ${upstream} removes them first.`,
+      );
+    case 'removes_after_failed_copy':
+      if (!upstream) break;
+      return i18n._(
+        msg`It removes the files even if ${upstream} failed to save them. Let it run after ${upstream} only, or make that step required.`,
+      );
+    case 'output_name_clash':
+      if (!upstream) break;
+      return i18n._(
+        msg`It gives its files the same names as ${upstream}, so one replaces the other. Set a different file name suffix.`,
       );
   }
   return issue.message;

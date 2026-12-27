@@ -24,6 +24,19 @@ describe('outcome display states', () => {
     ).toBe('FAILED');
   });
 
+  it('sets a failure the workflow went on after apart from one that stopped it', () => {
+    expect(
+      stepDisplayStatus(
+        step({ status: 'FAILED', continued_after_failure: true }),
+      ),
+    ).toBe('FAILED_CONTINUED');
+    expect(
+      stepDisplayStatus(
+        step({ status: 'FAILED', continued_after_failure: false }),
+      ),
+    ).toBe('FAILED');
+  });
+
   it('shows runs without a known outcome as completed', () => {
     expect(stepDisplayStatus(step({ status: 'COMPLETED' }))).toBe('COMPLETED');
     expect(

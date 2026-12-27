@@ -142,6 +142,10 @@ impl DagScheduler {
     ) -> Result<(JobDbModel, Job)> {
         // Get processor and config from the step
         let (processor, config) = match &dag_step.step {
+            // A processor that rejects malformed settings would reject `null`.
+            PipelineStep::Inline { processor, config } if config.is_null() => {
+                (processor.clone(), "{}".to_string())
+            }
             PipelineStep::Inline { processor, config } => (processor.clone(), config.to_string()),
             PipelineStep::Preset { name } => {
                 // For presets, we need the manager to resolve them
@@ -239,7 +243,7 @@ impl DagScheduler {
                     ))
                 })?;
 
-                if merged_inputs.is_empty() && !Self::runs_without_inputs(&dag_step.step) {
+                if merged_inputs.is_empty() && !self.runs_without_inputs(&dag_step.step) {
                     // Processors such as `delete` reject an empty input list, and a
                     // dependency that produced nothing (an `rclone` move, a `delete`)
                     // is a normal outcome, not a failure of this step.
@@ -288,13 +292,9 @@ impl DagScheduler {
     /// Whether the step's processor runs a job even with no inputs. An `execute`
     /// step after an upload or delete is a common way to run a notification or
     /// clean-up script, and its command does not need `{input}`.
-    pub(super) fn runs_without_inputs(step: &PipelineStep) -> bool {
-        let processor = match step {
-            PipelineStep::Inline { processor, .. } => processor.as_str(),
-            PipelineStep::Preset { name } => name.as_str(),
-            PipelineStep::Workflow { .. } => return false,
-        };
-        matches!(processor, "execute" | "command")
+    pub(super) fn runs_without_inputs(&self, step: &PipelineStep) -> bool {
+        self.processor_of(step)
+            .is_some_and(|(processor, _)| processor.runs_without_inputs())
     }
 
     /// Create a job for a DAG step.

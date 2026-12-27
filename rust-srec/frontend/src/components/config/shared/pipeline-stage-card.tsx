@@ -55,6 +55,7 @@ import {
   stageFit,
 } from '@/components/pipeline/stage-fit';
 import { issueText } from '@/components/pipeline/workflows/issue-text';
+import { StepFlowBadges } from '@/components/pipeline/workflows/step-flow-badges';
 import { getStepName } from '@/components/pipeline/workflows/step-operations';
 
 const STAGE_ORDER: readonly Stage[] = ['segment', 'paired', 'session'];
@@ -317,6 +318,7 @@ export function StageStepCard({
 
               <div className="flex flex-wrap items-center gap-1.5">
                 <IoFlowChip flow={ioFlow} />
+                <StepFlowBadges step={dagStep} />
                 {!draggable &&
                   dagStep.depends_on &&
                   dagStep.depends_on.length > 0 && (

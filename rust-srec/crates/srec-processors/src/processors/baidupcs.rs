@@ -20,15 +20,15 @@ use super::netdisk_driver::{
     run_cli_chunk, run_netdisk_upload,
 };
 use super::traits::{
-    Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
-    UploadAccount,
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+    TimeAnchor, UploadAccount,
 };
 use super::upload_fs::UPLOAD_ARGS_BUDGET;
 use super::upload_runner::{NetdiskCliDialect, UploadTracker, run_netdisk_with_logs};
 use super::utils::CommandOutput;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    BaiduPcsAuthenticator, Needs, ProcessorContract, Produces, ProgressKind, Tool,
+    BaiduPcsAuthenticator, FileFlow, Needs, ProcessorContract, Produces, ProgressKind, Tool,
 };
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyRoute, ProxyRouteResolver, ProxyTarget, upload_target,
@@ -502,6 +502,15 @@ impl Processor for BaiduPcsProcessor {
             tools: &[Tool::BaiduPcs],
             checked: true,
         }
+    }
+
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: BaiduPcsConfig = super::utils::step_config(config);
+        FileFlow::transfer(&self.contract(), config.remove_source_after_upload)
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        super::utils::step_config_error::<BaiduPcsConfig>(config).map(ConfigProblem::Invalid)
     }
 
     fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {

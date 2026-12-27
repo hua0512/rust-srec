@@ -48,9 +48,16 @@ it produces (`same_kind`, a list of kinds, `passthrough`, `nothing` or
 `unknown`), whether skipped inputs are passed on, which external tools it runs,
 and whether it is checked at all. `execute` declares `checked: false`. Kinds are
 classified from file extensions by the same helper the processors use.
-Config-dependent outputs (`operation=move`, `remove_source_after_upload`,
-`passthrough_inputs`) are applied when a DAG is analysed, so contracts stay
-static. `GET /api/pipeline/processors` returns the contracts with the stages each
+Contracts stay static. `Processor::file_flow(config)` returns the contract with
+the step's config applied (`operation=move`, `remove_source_after_upload`,
+`passthrough_inputs` and so on): what the step produces, whether it passes its
+inputs on, which kind it withholds and whether it removes its inputs. The
+checks below, the dry-run preview and the scheduler all read it, so a processor
+describes its files in one place. The web editor shows files before anything is
+saved and has its own copy in `processor-file-effects.ts`;
+`tests/fixtures/step_file_flow.json` holds one case per processor and mode, and
+tests on both sides run it. `Processor::config_problem(config)` reports settings
+the job could not use. `GET /api/pipeline/processors` returns the contracts with the stages each
 processor fits (`segment`, `paired`, `session`) and the kinds it skips under
 `segment`.
 
@@ -60,7 +67,10 @@ stage. A workflow's compatible stages are the intersection over its resolved,
 checked steps, and workflow responses report them as `compatible_stages`.
 
 `POST /api/pipeline/validate` accepts an optional `stage`. Without one, only the
-stage-independent rules run. The response adds `issues`, each with a `code`,
+stage-independent rules run. The optional `feeds_later_stage` says whether a
+later stage has steps that use this stage's files: with `false`, the rules about
+handing files on are skipped, and without a value they report `info` instead of
+`warning`. The response adds `issues`, each with a `code`,
 `severity` (`warning` or `info`), optional `step_id`, `params` and an English
 `message`; every warning's `message` is also appended to `warnings` for older
 clients. Errors remain strings and still block saving; no issue code blocks
@@ -78,13 +88,24 @@ from `input_kind_unavailable`, `upload_receives_derivative_only` and
 | `tool_not_found` | warning | A required tool does not resolve through the processor's own lookup (configured path, path variable, `PATH`); results are cached briefly |
 | `deletes_while_read` | warning | A step removes its inputs on success while a sibling still reads them |
 | `link_date_mismatch` | warning | A `strm` step's `content` has time tokens, and so does the destination of at least one upload step, but the `strm` step and every such upload do not share `time_anchor: session_start`. One matching upload is enough to clear it |
+| `settings_invalid` | warning | The step's config cannot be read and its job will fail; `params.detail` says why |
+| `settings_ignored` | warning | The step's config cannot be read and its job runs with the defaults; `params.detail` says why |
+| `setting_missing` | warning | The step has no value for a setting it needs, named in `params.setting`, such as the destination of an upload |
+| `output_name_clash` | warning | Two steps read the same files and name their outputs alike, such as two `thumbnail` steps with the same `filename_suffix` |
+| `removes_after_failed_copy` | warning | An upload or copy step has `continue_on_failure`, and a later step that deletes or moves files still receives them when it fails |
+| `video_not_handed_on` | warning or info | Under `segment` or `paired`, the video of a step reaches no output step, and the stage hands on other files. Under `paired`, only videos made in the stage count, because `session` has the recordings anyway |
+| `recording_not_handed_on` | warning or info | Under `segment`, no step hands on a video, and the stage hands on only files made from the recording |
+| `handed_on_file_removed` | warning or info | A step has `pass_to_next_stage`, and a later step removes the files it hands on |
 
 `GET /api/pipeline/lint-report` runs the same analysis on every stored stage
 (global, platform, template, streamer) with its stage and on every workflow
-without one, and returns only entries with at least one warning. It skips the
+without one, and returns only entries with at least one warning. It passes
+`feeds_later_stage: true` for a stage whose own configuration also has session
+steps, and no value otherwise, as an empty stage may be inherited. It skips the
 tool lookup, so `tool_not_found` never appears there (a missing tool would
 otherwise list every built-in workflow that uses it); those warnings stay on the
-validate response. An entry whose analysis fails with a repository error is
+validate response. `setting_missing` is left out for workflows, because a
+built-in one may be waiting for a destination. An entry whose analysis fails with a repository error is
 logged and left out. It is computed on request; nothing is stored.
 
 ## Skip reasons and step outcomes {#skip-reasons}
@@ -148,19 +169,28 @@ video per job; a second copy of the same recording in the same job is passed
 through with a note. No file is written next to the recordings; `_inputs.json` files left by earlier versions are unused and can
 be deleted.
 
-A session-complete pipeline also receives the leaf outputs of every paired
-pipeline that completed, listed per segment as `paired` in the session pairing.
+A completed DAG hands the next stage the outputs of its output steps: the leaf
+steps, and every step with `pass_to_next_stage`. A missing file is left out
+when only a step before others hands it on, since those may have removed it; a
+missing leaf output stays in, so that the step that needs it fails. A failed or
+cancelled DAG hands on nothing while the files it started from exist, and the
+next stage uses those. Once one of them is gone, the DAG hands on the outputs
+of its finished steps that no other finished step has used, and those of its
+output steps, as far as the files exist.
+
+A session-complete pipeline also receives what every paired pipeline handed on,
+listed per segment as `paired` in the session pairing.
 Videos among them follow the segments' own videos, and the rest follow the
 danmaku inputs. For such a segment, its own files that no longer exist are
 dropped, and so is a paired output that is a plain copy of a file still in
-place. A segment whose paired pipeline failed or never ran contributes only its
-own files, and a file missing from it fails the step that needs it. When nothing
+place. A segment whose paired pipeline never ran, or failed while its files are
+all still there, contributes only its own files, and a file missing from it fails the step that needs it. When nothing
 is left for any segment, the session-complete pipeline is not created.
 
-Normal completion and restart recovery collect leaf outputs in DAG definition
+Normal completion and restart recovery collect these outputs in DAG definition
 order, keeping the first occurrence of each path with case folding on Windows
 and macOS.
-Missing leaf records or malformed output arrays leave recovery incomplete while
+Missing step records or malformed output arrays leave recovery incomplete while
 preserving the valid outputs. Completing a step twice does not create another
 downstream job or increment the DAG's completed-step count again.
 
@@ -228,6 +258,12 @@ apostrophes and filtergraph delimiters without extra user escaping.
   running and finish normally; the workflow stays in progress, with the failure
   recorded as its error, until no step is running, and is then marked failed.
   A retry re-runs only the failed and cancelled steps.
+- **Continue on failure**: When a step with `continue_on_failure` fails for
+  good, its row becomes `FAILED` with its `outputs` set, and dependents treat it
+  as done. The outputs are the inputs of its job if
+  `FileFlow::hands_on_inputs_after_failure` holds, and an empty list otherwise.
+  A `FAILED` row without `outputs` is a failure that stopped the workflow. A
+  retry leaves the first kind alone.
 - **Retry**: Failed steps can be retried manually or automatically. A retry
   checks every job it will restart before changing anything; if restarting
   breaks down part-way, the workflow is failed again with the retry error and

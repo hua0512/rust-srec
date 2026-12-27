@@ -823,8 +823,10 @@ pub const VIDEO_EXTENSIONS: &[&str] = &[
     "m4s",
 ];
 
-/// Audio file extensions.
-pub const AUDIO_EXTENSIONS: &[&str] = &["mp3", "aac", "m4a", "ogg", "opus", "flac", "wav"];
+/// Audio file extensions, every one `audio_extract` can write among them.
+pub const AUDIO_EXTENSIONS: &[&str] = &[
+    "mp3", "aac", "m4a", "ogg", "opus", "flac", "wav", "ac3", "eac3", "mka",
+];
 
 /// Image file extensions, which media processors pass through untouched.
 pub const IMAGE_EXTENSIONS: &[&str] = &[
@@ -954,8 +956,8 @@ pub enum Needs {
     AllParts,
 }
 
-/// What a processor hands to the steps after it, before config options apply
-/// (see `effective_produces` in the pipeline crate).
+/// What a processor hands to the steps after it. [`FileFlow`] holds it with the
+/// step's config options applied.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Produces {
     /// A new file of the kind it read, such as a remuxed video.
@@ -1061,6 +1063,84 @@ impl ProcessorContract {
             .copied()
             .filter(|kind| !self.accepts_kind(*kind))
             .collect()
+    }
+}
+
+/// When a step deletes or moves away the files it receives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Removal {
+    Never,
+    /// Removing them is what the step does, as for `delete` or a move.
+    Always,
+    /// The named config option deletes the sources once the step succeeded.
+    OnSuccess(&'static str),
+}
+
+/// What one step does with the files it receives, with its config applied.
+///
+/// Validation, the dry-run preview and the scheduler all decide from this, so
+/// each processor describes itself in one place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FileFlow {
+    pub produces: Produces,
+    /// Whether every file it received also goes downstream.
+    pub passes_inputs: bool,
+    /// The kind of received file it keeps back even when it passes its inputs
+    /// on.
+    pub withholds: Option<FileKind>,
+    /// Whether received files it does not accept go downstream.
+    pub passes_on_skipped: bool,
+    pub removes: Removal,
+}
+
+impl FileFlow {
+    /// The flow of a processor whose config changes nothing about it.
+    pub fn of(contract: &ProcessorContract) -> Self {
+        Self {
+            produces: contract.produces,
+            passes_inputs: false,
+            withholds: None,
+            passes_on_skipped: contract.passes_on_skipped,
+            removes: if contract.produces == Produces::Nothing {
+                Removal::Always
+            } else {
+                Removal::Never
+            },
+        }
+    }
+
+    /// The flow of a processor that hands on what it receives, or, with
+    /// `takes_away`, moves the files away and hands on nothing.
+    pub fn transfer(contract: &ProcessorContract, takes_away: bool) -> Self {
+        if takes_away {
+            Self {
+                produces: Produces::Nothing,
+                removes: Removal::Always,
+                ..Self::of(contract)
+            }
+        } else {
+            Self::of(contract)
+        }
+    }
+
+    /// This flow with the sources deleted after success when `option`, the
+    /// config option of that name, is on.
+    pub fn removing_sources(mut self, option: &'static str, enabled: bool) -> Self {
+        if enabled {
+            self.removes = Removal::OnSuccess(option);
+        }
+        self
+    }
+
+    /// Whether a step that failed, but may fail without stopping the workflow,
+    /// hands on the files it received.
+    ///
+    /// It does when it would have handed on a version of them, so the steps
+    /// after it go on with the version it was given. A thumbnail or an upload
+    /// hands on nothing: a later step must not take the video for a picture,
+    /// nor delete a file because an upload that failed passed it on.
+    pub fn hands_on_inputs_after_failure(&self) -> bool {
+        self.passes_inputs || self.produces == Produces::SameKind
     }
 }
 

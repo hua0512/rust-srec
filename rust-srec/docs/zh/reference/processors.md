@@ -12,7 +12,7 @@
 | `merge` | **合并** | 使用 FFmpeg `concat` 解复用器将同编码录制分段无损拼接为一个视频 | `format`, `output_path`, `faststart`, `overwrite`, `remove_input_on_success`, `passthrough_non_video`, `extra_args` |
 | `danmaku_factory` | **弹幕转字幕** | 内置将弹幕 XML 转换为 ASS 字幕（通过 `binary_path` 或 `DANMAKU_FACTORY_PATH` 调用外部 DanmakuFactory 程序 **已弃用**，将在后续版本移除） | `resolution_mode`, `width`, `height`, `font_name`, `font_size`, `bold`, `opacity`, `outline`, `shadow`, `display_area`, `scroll_time`, `scroll_speed`, `density`, `block_modes`, `show_msgbox`, `stat_modes`, `binary_path`（已弃用）, `args`, `extra_args`, `delete_source_xml_on_success` |
 | `ass_burnin` | **弹幕压制** | 将 ASS 字幕硬烧录进对应的视频（官方 Docker 镜像已预装 `fontconfig` 与 `fonts-wqy-microhei` 提供中文自动回退） | `match_strategy`, `video_codec`, `video_bitrate`, `crf`, `preset`, `hwaccel`, `hwaccel_device`, `fonts_dir`, `output_options`, `delete_source_videos_on_success` |
-| `thumbnail` | **缩略图** | 从视频中提取画面作为图片 | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
+| `thumbnail` | **缩略图** | 从视频中提取画面作为图片。`filename_suffix` 会加在视频文件名之后；如果有多个步骤为同一个视频生成缩略图，请分别设置不同的后缀 | `timestamp_secs`, `width`, `quality`, `preserve_resolution`, `filename_suffix` |
 | `audio_extract` | **提取音频** | 提取音轨 | `format`, `bitrate`, `sample_rate`, `channels`, `output_path` |
 | `compression` | **归档** | 将文件打包为 ZIP 或 tar.gz 归档 | `format`, `compression_level`, `output_path`, `overwrite`, `preserve_paths` |
 | `rclone` | **上传** | 云端同步 | `destination_root`, `config_path`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `bwlimit_file`, `transfers`, `checkers`, `tpslimit`, `tpslimit_burst`, `multi_thread_streams`, `multi_thread_cutoff`, `args`, `proxy_route` |
@@ -22,7 +22,7 @@
 | `clouddrive2` | **上传** | 通过 CloudDrive2 自身的 API 上传到它挂载的任意云盘 | `destination_root`, `time_anchor`, `max_retries`, `remove_source_after_upload` |
 | `copy_move` | **复制或移动** | 复制或移动本地文件 | `operation`, `destination`, `time_anchor`, `overwrite`, `exclude_patterns` |
 | `strm` | **生成 STRM** | 为每个视频或音频文件生成一个 `.strm` 链接文件，让媒体服务器直接从网盘播放 | `destination`, `content`, `time_anchor`, `copy_companions` |
-| `metadata` | **写入元数据** | 使用 FFmpeg 将元数据标签写入媒体文件 | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
+| `metadata` | **写入元数据** | 使用 FFmpeg 将元数据标签写入媒体文件。所有标签都支持 `{streamer}`、`{title}`、`{platform}` 和时间占位符（如 `%Y-%m-%d`），时间取直播开始时间 | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
 | `delete` | **删除** | 删除它收到的文件，即其所依赖步骤的输出。在 **直播结束** 阶段，除非开启 `include_paired_outputs`，否则会保留 **分段 + 弹幕** 阶段生成的文件 | `max_retries`, `retry_delay_ms`, `include_paired_outputs` |
 | `execute` | **运行命令** | 运行程序或自定义 Shell 命令 | `program`, `args` 或 `command`, `scan_output_dir`, `scan_extension` |
 

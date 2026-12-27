@@ -280,6 +280,59 @@ describe('StepConfigDialog step policy', () => {
   });
 });
 
+describe('StepConfigDialog file routing', () => {
+  const openFlowTab = async () =>
+    // Radix tabs activate on mouse down, not on click.
+    fireEvent.mouseDown(
+      await screen.findByRole('tab', { name: /Flow & Dependencies/i }),
+      { button: 0 },
+    );
+  const convert: DagStepDefinition = {
+    id: 'convert',
+    depends_on: [],
+    step: { type: 'inline', processor: 'remux', config: { format: 'mp4' } },
+  };
+  const picture: DagStepDefinition = {
+    id: 'picture',
+    depends_on: ['convert'],
+    step: { type: 'inline', processor: 'thumbnail', config: {} },
+  };
+
+  it('turns both options on and off again', async () => {
+    const { onSave } = renderDialog(convert, vi.fn(), [convert, picture]);
+    await openFlowTab();
+    const options = [
+      await screen.findByRole('switch', { name: /next stage/i }),
+      screen.getByRole('switch', { name: /Continue if this step fails/i }),
+    ];
+    options.forEach((option) => fireEvent.click(option));
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0]).toMatchObject({
+      pass_to_next_stage: true,
+      continue_on_failure: true,
+    });
+
+    options.forEach((option) => fireEvent.click(option));
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    const saved = onSave.mock.calls[1][0];
+    expect(saved).not.toHaveProperty('pass_to_next_stage');
+    expect(saved).not.toHaveProperty('continue_on_failure');
+  });
+
+  it('does not set the option on a last step, whose files the next stage gets anyway', async () => {
+    const { onSave } = renderDialog(picture, vi.fn(), [convert, picture]);
+    await openFlowTab();
+    const option = await screen.findByRole('switch', { name: /next stage/i });
+    expect(option).toBeChecked();
+    expect(option).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('pass_to_next_stage');
+  });
+});
+
 describe('StepConfigDialog preset steps', () => {
   it('detaches the stored preset config, not changes made in the preview', async () => {
     const step: DagStepDefinition = {

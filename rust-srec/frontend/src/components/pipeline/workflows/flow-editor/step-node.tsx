@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   Replace,
   ArrowRightLeft,
+  FastForward,
   GitBranchPlus,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,12 +20,13 @@ import { useLingui } from '@lingui/react';
 import { getPipelineStepDisplayName } from '@/components/pipeline/preset-summary';
 import { STAGE_LABELS } from '@/components/pipeline/stage-fit';
 import { issueText } from '../issue-text';
+import { StepFlowBadges } from '../step-flow-badges';
 import type { VideoFixSource } from './file-flow';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 
 type StepNodeData = {
-  step: DagStepDefinition['step'];
+  dagStep: DagStepDefinition;
   id: string;
   displayName?: string;
   summary?: string | null;
@@ -37,6 +39,8 @@ type StepNodeData = {
   stage?: Stage;
   videoFixSource?: VideoFixSource;
   onAddDependency?: (targetId: string, sourceId: string) => void;
+  /** Set when sending the step's files on would send a video. */
+  onPassToNextStage?: (stepId: string) => void;
   canMoveToStage?: (target: Stage) => boolean;
   onMoveToStage?: (stepId: string, target: Stage) => void;
 };
@@ -46,7 +50,7 @@ export type StepNode = Node<StepNodeData, 'stepNode'>;
 export function StepNode({ data }: NodeProps<StepNode>) {
   const { i18n } = useLingui();
   const {
-    step,
+    dagStep,
     id,
     displayName,
     summary,
@@ -59,9 +63,11 @@ export function StepNode({ data }: NodeProps<StepNode>) {
     stage,
     videoFixSource,
     onAddDependency,
+    onPassToNextStage,
     canMoveToStage,
     onMoveToStage,
   } = data;
+  const { step } = dagStep;
 
   const isPreset = step.type === 'preset';
   const isWorkflow = step.type === 'workflow';
@@ -194,6 +200,9 @@ export function StepNode({ data }: NodeProps<StepNode>) {
             {summary}
           </p>
         )}
+        <div className="flex flex-wrap gap-1 empty:hidden">
+          <StepFlowBadges step={dagStep} />
+        </div>
         <div className="flex items-center justify-between pt-0.5">
           <span className="text-[9.5px] font-mono text-muted-foreground/55 group-hover:text-muted-foreground transition-colors">
             #{id.slice(0, 8)}
@@ -223,6 +232,7 @@ export function StepNode({ data }: NodeProps<StepNode>) {
           stage={stage}
           videoFixSource={videoFixSource}
           onAddDependency={onAddDependency}
+          onPassToNextStage={onPassToNextStage}
           canMoveToStage={canMoveToStage}
           onMoveToStage={onMoveToStage}
         />
@@ -245,6 +255,7 @@ function StepNodeWarnings({
   stage,
   videoFixSource,
   onAddDependency,
+  onPassToNextStage,
   canMoveToStage,
   onMoveToStage,
 }: {
@@ -254,6 +265,7 @@ function StepNodeWarnings({
   stage?: Stage;
   videoFixSource?: VideoFixSource;
   onAddDependency?: (targetId: string, sourceId: string) => void;
+  onPassToNextStage?: (stepId: string) => void;
   canMoveToStage?: (target: Stage) => boolean;
   onMoveToStage?: (stepId: string, target: Stage) => void;
 }) {
@@ -303,6 +315,21 @@ function StepNodeWarnings({
                 ) : (
                   <Trans>Also send video</Trans>
                 )}
+              </Button>
+            )}
+            {issue.code === 'video_not_handed_on' && onPassToNextStage && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="nodrag nopan h-6 px-2 text-[11px] gap-1 bg-background/80 border-amber-500/40 hover:bg-background text-foreground"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPassToNextStage(stepId);
+                }}
+              >
+                <FastForward className="h-3 w-3" />
+                <Trans>Also send to next stage</Trans>
               </Button>
             )}
             {canMove && suggestedStage && (

@@ -49,6 +49,7 @@ import {
   addStepDependency,
   getStepName,
   orderLinearChain,
+  passToNextStage,
   removeStep,
   reorderLinearChain,
   updateStep,
@@ -69,7 +70,10 @@ import {
   type DraggingStep,
   type DropTarget,
 } from './pipeline-stage-column';
-import type { EffectivePipelines } from './use-effective-pipelines';
+import {
+  feedsLaterStage,
+  type EffectivePipelines,
+} from './use-effective-pipelines';
 
 function stepUsesDanmu(
   step: PipelineStep,
@@ -150,8 +154,16 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   // Validate all three effective stages so warnings and missing-tool banners appear live.
-  const segmentIssues = useStageValidation(effective.segment.steps, 'segment');
-  const pairedIssues = useStageValidation(effective.paired.steps, 'paired');
+  const segmentIssues = useStageValidation(
+    effective.segment.steps,
+    'segment',
+    feedsLaterStage('segment', effective, pairedIdle),
+  );
+  const pairedIssues = useStageValidation(
+    effective.paired.steps,
+    'paired',
+    feedsLaterStage('paired', effective, pairedIdle),
+  );
   const sessionIssues = useStageValidation(effective.session.steps, 'session');
 
   const issuesByStage: Record<Stage, ValidationIssue[]> = useMemo(
@@ -340,6 +352,21 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
       const next = addStepDependency(current, targetId, sourceId);
       if (next === current) return;
       writeSlotSteps(form, name, next, storageFor(stage));
+    },
+    [fieldFor, form, storageFor],
+  );
+
+  const handlePassToNextStage = useCallback(
+    (stage: Stage, stepId: string) => {
+      const name = fieldFor(stage);
+      if (!name) return;
+      const current = readSlotSteps(form.getValues(name));
+      writeSlotSteps(
+        form,
+        name,
+        passToNextStage(current, stepId),
+        storageFor(stage),
+      );
     },
     [fieldFor, form, storageFor],
   );
@@ -771,6 +798,9 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
                 onAddDependency={(targetId, sourceId) =>
                   handleAddDependency(stage, targetId, sourceId)
                 }
+                onPassToNextStage={(stepId) =>
+                  handlePassToNextStage(stage, stepId)
+                }
               />
             );
           })}
@@ -802,6 +832,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         onSave={handleSaveEditedStep}
         allSteps={editingSteps}
         currentStepIndex={editingIndex}
+        stage={editing?.stage}
       />
 
       <ChoosePipelineDialog

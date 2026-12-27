@@ -1152,6 +1152,14 @@ impl DagRepository for TestDagRepository {
         unimplemented!("not needed for these tests")
     }
 
+    async fn fail_step_and_continue(
+        &self,
+        _step_id: &str,
+        _outputs: &[String],
+    ) -> DbResult<Option<crate::repositories::StepCompletion>> {
+        unimplemented!("not needed for these tests")
+    }
+
     async fn fail_dag_and_cancel_steps(
         &self,
         _dag_id: &str,
@@ -1387,7 +1395,11 @@ async fn retried_segment_dag_completion_replaces_the_failed_runs_fallback() {
 
     // First attempt fails: the coordinator adopts the raw recording as fallback.
     jobs.mark_job_failed(&job_id, "boom", None).await.unwrap();
-    let failed = scheduler.on_job_failed(&step.id, "boom").await.unwrap();
+    let crate::dag_scheduler::StepFailureOutcome::Failed(failed) =
+        scheduler.on_job_failed(&step.id, "boom").await.unwrap()
+    else {
+        panic!("a required step fails its DAG");
+    };
     manager
         .handle_dag_completion(failed.completion.unwrap())
         .await;
@@ -1437,6 +1449,90 @@ async fn retried_segment_dag_completion_replaces_the_failed_runs_fallback() {
         serde_json::from_str::<Vec<String>>(root[0].input.as_deref().unwrap()).unwrap(),
         vec!["/rec/0.mp4".to_string()],
         "the retried output, not the failed run's fallback, reaches session-complete"
+    );
+}
+
+/// A segment workflow that deletes the recording and then fails hands the
+/// session-complete workflow the file it made, not the path that is gone.
+#[tokio::test]
+async fn a_failed_segment_dag_hands_on_what_replaced_the_recording() {
+    let (manager, jobs, dags, _pool) = sqlx_manager().await;
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
+    std::fs::write(path("0.mp4"), "remuxed").unwrap();
+    let step = |id: &str, processor: &str, depends_on: Vec<String>| {
+        DagStep::with_dependencies(
+            id,
+            PipelineStep::inline(processor, serde_json::json!({})),
+            depends_on,
+        )
+    };
+    let (session_id, streamer_id) = ("session-1".to_owned(), "streamer-1".to_owned());
+    let apply = |event| manager.pipeline_coordinator.apply_event(event);
+    apply(PipelineCoordinationEvent::ConfigureSession {
+        session_id: session_id.clone(),
+        streamer_id: streamer_id.clone(),
+        danmu_enabled: false,
+        segment_pipeline: Some(DagPipelineDefinition::new(
+            "segment",
+            vec![
+                step("remux", "remux", vec![]),
+                step("thumb", "thumbnail", vec!["remux".to_owned()]),
+            ],
+        )),
+        paired_segment_pipeline: None,
+        session_complete_pipeline: Some(DagPipelineDefinition::new(
+            "session",
+            vec![step("merge", "merge", vec![])],
+        )),
+    });
+    let commands = apply(PipelineCoordinationEvent::VideoSegmentCompleted {
+        session_id: session_id.clone(),
+        streamer_id: streamer_id.clone(),
+        segment_index: 0,
+        path: PathBuf::from(path("0.flv")),
+    });
+    manager.execute_pipeline_commands(commands).await;
+
+    let dag = dags.list_dags(None, None, 10, 0).await.unwrap().remove(0);
+    let scheduler = manager.dag_scheduler().unwrap().clone();
+    let execution = |id: &'static str| dags.get_step_by_dag_and_step_id(&dag.id, id);
+    let remux = execution("remux").await.unwrap();
+    scheduler
+        .on_job_completed(&remux.id, &[path("0.mp4")], None, None, None, None)
+        .await
+        .unwrap();
+    let thumb = execution("thumb").await.unwrap();
+    let crate::dag_scheduler::StepFailureOutcome::Failed(failed) =
+        scheduler.on_job_failed(&thumb.id, "boom").await.unwrap()
+    else {
+        panic!("a required step fails its DAG");
+    };
+    manager
+        .handle_dag_completion(failed.completion.unwrap())
+        .await;
+
+    let mut commands = apply(PipelineCoordinationEvent::SessionEnded {
+        session_id: session_id.clone(),
+        streamer_id,
+        should_run_session_complete: true,
+    });
+    commands.extend(apply(PipelineCoordinationEvent::SessionEndPersisted {
+        session_id,
+    }));
+    manager.execute_pipeline_commands(commands).await;
+
+    let session_dag = dags
+        .list_dags(None, None, 10, 0)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|dag| dag.segment_source.as_deref() == Some("session_complete"))
+        .expect("the session-complete workflow was published");
+    let root = jobs.get_jobs_by_pipeline(&session_dag.id).await.unwrap();
+    assert_eq!(
+        serde_json::from_str::<Vec<String>>(root[0].input.as_deref().unwrap()).unwrap(),
+        [path("0.mp4")]
     );
 }
 
@@ -1662,7 +1758,7 @@ async fn test_cancel_pipeline_cancels_dag_and_releases_session_complete() {
             streamer_id: Some(streamer_id.clone()),
             session_id: Some(session_id.clone()),
             succeeded: true,
-            leaf_outputs: vec!["/out0.mp4".to_string()],
+            outputs: vec!["/out0.mp4".to_string()],
         })
         .await;
     assert_eq!(
@@ -1953,7 +2049,7 @@ async fn test_paired_segment_recovers_segment_dag_completion_without_context() {
             streamer_id: Some(streamer_id.clone()),
             session_id: Some(session_id.clone()),
             succeeded: true,
-            leaf_outputs: vec!["/v.mp4".to_string()],
+            outputs: vec!["/v.mp4".to_string()],
         })
         .await;
     assert_eq!(manager.pipeline_coordinator.active_pair_count(), 1);
@@ -1974,7 +2070,7 @@ async fn test_paired_segment_recovers_segment_dag_completion_without_context() {
             streamer_id: Some(streamer_id),
             session_id: Some(session_id.clone()),
             succeeded: true,
-            leaf_outputs: vec!["/d.ass".to_string()],
+            outputs: vec!["/d.ass".to_string()],
         })
         .await;
     assert_eq!(manager.pipeline_coordinator.active_pair_count(), 0);
@@ -2128,7 +2224,7 @@ async fn recovery_finishes_an_ended_session_reached_only_through_an_in_flight_da
             streamer_id: Some(streamer_id.to_string()),
             session_id: Some(session_id.to_string()),
             succeeded: true,
-            leaf_outputs: vec!["/processed.mp4".to_string()],
+            outputs: vec!["/processed.mp4".to_string()],
         })
         .await;
 
@@ -2144,7 +2240,9 @@ async fn recovery_finishes_an_ended_session_reached_only_through_an_in_flight_da
 }
 
 /// A restart between a finished paired DAG and the end of the session loses
-/// none of what that DAG made, and a failed one adds nothing.
+/// none of what that DAG made, and a failed one adds nothing while its inputs
+/// are there. What a failed segment DAG left takes the place of a recording it
+/// had already deleted.
 #[tokio::test]
 async fn recovery_hands_finished_paired_outputs_to_the_session_pipeline() {
     let session_id = "restarted";
@@ -2186,6 +2284,19 @@ async fn recovery_hands_finished_paired_outputs_to_the_session_pipeline() {
     }
     finished("paired", 0, DagExecutionStatus::Completed, "0_burnin.mp4");
     finished("paired", 1, DagExecutionStatus::Failed, "1_partial.mp4");
+    let job_repo = Arc::new(TestJobRepository::new());
+    let mut job = JobDbModel::new("remux", "{}");
+    job.input = Some(serde_json::to_string(&[path("3.flv")]).unwrap());
+    finished("video", 3, DagExecutionStatus::Failed, "3.mp4");
+    for steps in dag_repo.steps.lock().expect("lock poisoned").values_mut() {
+        for step in steps {
+            if step.get_outputs() == [path("3.mp4")] {
+                step.status = "COMPLETED".to_owned();
+                step.job_id = Some(job.id.clone());
+            }
+        }
+    }
+    job_repo.insert(job);
     let in_flight = test_coordination_dag(
         session_id,
         streamer_id,
@@ -2197,13 +2308,10 @@ async fn recovery_hands_finished_paired_outputs_to_the_session_pipeline() {
     dag_repo.insert(in_flight);
 
     let (sess_port, cfg_port) = wired_ports(session_repo, streamer_repo, config_service);
-    let manager = PipelineManager::with_repository(
-        PipelineManagerConfig::default(),
-        Arc::new(TestJobRepository::new()),
-    )
-    .with_session_port(sess_port)
-    .with_config_port(cfg_port)
-    .with_dag_repository(dag_repo.clone());
+    let manager = PipelineManager::with_repository(PipelineManagerConfig::default(), job_repo)
+        .with_session_port(sess_port)
+        .with_config_port(cfg_port)
+        .with_dag_repository(dag_repo.clone());
     manager.recover_pipeline_coordination().await.unwrap();
     manager
         .handle_dag_completion(DagCompletionInfo {
@@ -2211,7 +2319,7 @@ async fn recovery_hands_finished_paired_outputs_to_the_session_pipeline() {
             streamer_id: Some(streamer_id.to_string()),
             session_id: Some(session_id.to_string()),
             succeeded: true,
-            leaf_outputs: vec![path("2.mp4")],
+            outputs: vec![path("2.mp4")],
         })
         .await;
 
@@ -2236,6 +2344,7 @@ async fn recovery_hands_finished_paired_outputs_to_the_session_pipeline() {
             },
             { "segment_index": 1, "video": [path("1.mp4")], "danmu": [path("1.xml")] },
             { "segment_index": 2, "video": [path("2.mp4")], "danmu": [] },
+            { "segment_index": 3, "video": [path("3.mp4")], "danmu": [] },
         ])
     );
 }

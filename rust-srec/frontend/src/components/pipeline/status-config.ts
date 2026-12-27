@@ -8,6 +8,7 @@ import {
   ListClock,
   CircleDashed,
   CircleDashedCheck,
+  CircleX,
 } from 'lucide-react';
 import type { I18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
@@ -27,13 +28,15 @@ export interface StatusConfigItem {
 /**
  * What a workflow step is doing. QUEUED, RUNNING and RETRYING are not backend
  * statuses: they split a PROCESSING step by its job, which waits for a worker,
- * runs, or failed and waits for its scheduled automatic retry.
+ * runs, or failed and waits for its scheduled automatic retry. FAILED_CONTINUED
+ * is a FAILED step the workflow went on without.
  */
 export type StepDisplayStatus =
   | DagStepStatus
   | 'QUEUED'
   | 'RUNNING'
   | 'RETRYING'
+  | 'FAILED_CONTINUED'
   | OutcomeStatus;
 
 /**
@@ -104,6 +107,16 @@ const STATUS_CONFIG: Record<DagStatus | StepDisplayStatus, StatusConfigItem> = {
     borderColor: 'border-red-500/20',
     surfaceBg: 'bg-red-500/10',
     glow: 'shadow-red-500/20',
+  },
+  FAILED_CONTINUED: {
+    icon: CircleX,
+    textColor: 'text-amber-600 dark:text-amber-500',
+    bgColor: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+    badgeVariant: 'outline',
+    gradient: 'from-amber-500/20 to-amber-500/5',
+    borderColor: 'border-amber-500/20',
+    surfaceBg: 'bg-amber-500/10',
+    glow: 'shadow-transparent',
   },
   QUEUED: {
     icon: ListClock,
@@ -179,6 +192,8 @@ export function getStatusLabel(i18n: I18n, status: string): string {
       return i18n._(msg`Completed`);
     case 'FAILED':
       return i18n._(msg`Failed`);
+    case 'FAILED_CONTINUED':
+      return i18n._(msg`Failed, continued`);
     case 'RETRYING':
       return i18n._(msg`Retrying`);
     case 'CANCELLED':
@@ -219,6 +234,8 @@ export function jobDisplayStatus(
 export function stepDisplayStatus(step: DagStep): StepDisplayStatus {
   if (step.status === 'COMPLETED')
     return withOutcome(step.status, step.outcome);
+  if (step.status === 'FAILED' && step.continued_after_failure)
+    return 'FAILED_CONTINUED';
   if (step.status !== 'PROCESSING') return step.status;
   switch (step.job_status) {
     case 'FAILED':

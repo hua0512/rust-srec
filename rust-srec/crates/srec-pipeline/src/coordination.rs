@@ -122,9 +122,10 @@ pub struct SessionOutputs {
     pub video_outputs: Vec<SegmentOutput>,
     /// Danmu segment outputs (from per-segment DAGs)
     pub danmu_outputs: Vec<SegmentOutput>,
-    /// Leaf outputs of every completed paired-segment DAG by segment index. A
-    /// segment whose paired DAG failed or never ran has no entry, while one
-    /// whose DAG left no files has an empty one.
+    /// What every paired-segment DAG handed on, by segment index. A segment
+    /// whose paired DAG never ran, or failed while the files it started from
+    /// are still there, has no entry, while one whose DAG left no files has an
+    /// empty one.
     pub paired_outputs: BTreeMap<u32, Vec<PathBuf>>,
 
     /// Stream completion flags
@@ -238,12 +239,15 @@ pub enum PipelineCoordinationEvent {
         session_id: String,
         segment_index: u32,
         source: SourceType,
+        /// See [`Self::SegmentDagFailed`].
+        outputs: Vec<PathBuf>,
     },
     RecoverPairedDagTriggered {
         session_id: String,
         streamer_id: String,
         segment_index: u32,
-        /// The DAG's leaf outputs, or `None` when it failed or was cancelled.
+        /// What the DAG handed on, or `None` when it failed or was cancelled
+        /// and the files it started from are still there.
         outputs: Option<Vec<PathBuf>>,
     },
     SessionCompleteDagStarted {
@@ -270,6 +274,9 @@ pub enum PipelineCoordinationEvent {
         session_id: String,
         segment_index: u32,
         source: SourceType,
+        /// What the DAG's finished steps left, to use in place of the source
+        /// file. Empty while the source is still there.
+        outputs: Vec<PathBuf>,
     },
     PairedDagStarted {
         session_id: String,
@@ -284,6 +291,9 @@ pub enum PipelineCoordinationEvent {
     PairedDagFailed {
         session_id: String,
         segment_index: u32,
+        /// What the DAG's finished steps left, when a file it started from is
+        /// gone. Empty while all of those are still there.
+        outputs: Vec<PathBuf>,
     },
     SessionEnded {
         session_id: String,
@@ -524,6 +534,7 @@ impl PipelineCoordinatorState {
                 session_id,
                 segment_index,
                 source,
+                outputs,
             } => {
                 let Some(session) = self.sessions.get_mut(&session_id) else {
                     trace!(
@@ -533,7 +544,7 @@ impl PipelineCoordinatorState {
                     );
                     return Vec::new();
                 };
-                session.recover_segment_dag_failed(source, segment_index)
+                session.recover_segment_dag_failed(source, segment_index, outputs)
             }
             PipelineCoordinationEvent::RecoverPairedDagTriggered {
                 session_id,
@@ -589,6 +600,7 @@ impl PipelineCoordinatorState {
                 session_id,
                 segment_index,
                 source,
+                outputs,
             } => {
                 let Some(session) = self.sessions.get_mut(&session_id) else {
                     trace!(
@@ -598,7 +610,7 @@ impl PipelineCoordinatorState {
                     );
                     return Vec::new();
                 };
-                session.on_segment_dag_failed(source, segment_index)
+                session.on_segment_dag_failed(source, segment_index, outputs)
             }
             PipelineCoordinationEvent::PairedDagStarted {
                 session_id,
@@ -623,12 +635,13 @@ impl PipelineCoordinatorState {
             PipelineCoordinationEvent::PairedDagFailed {
                 session_id,
                 segment_index,
+                outputs,
             } => {
                 let Some(session) = self.sessions.get_mut(&session_id) else {
                     trace!(session_id = %session_id, "Paired DAG failed for unknown coordinator session");
                     return Vec::new();
                 };
-                session.on_paired_dag_failed(segment_index)
+                session.on_paired_dag_failed(segment_index, outputs)
             }
             PipelineCoordinationEvent::SessionEnded {
                 session_id,

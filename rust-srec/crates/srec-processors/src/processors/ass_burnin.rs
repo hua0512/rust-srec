@@ -18,12 +18,14 @@ use super::hwaccel::{
 };
 use super::outputs::{OutputBatch, output_size};
 use super::paths::{CasePolicy, lexical_absolute, spelling_equal};
-use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
+use super::traits::{
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+};
 use super::utils::{get_extension, is_video, parse_config_or_default};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileKind, JobLogEntry, Needs, PipelineInputManifest, ProcessorContract, Produces, SkipReason,
-    SkippedInput, Tool,
+    FileFlow, FileKind, JobLogEntry, Needs, PipelineInputManifest, ProcessorContract, Produces,
+    SkipReason, SkippedInput, Tool,
 };
 
 fn default_true() -> bool {
@@ -463,6 +465,29 @@ impl Processor for AssBurnInProcessor {
         }
     }
 
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: AssBurnInConfig = super::utils::step_config(config);
+        FileFlow {
+            passes_inputs: config.passthrough_inputs,
+            withholds: config
+                .exclude_ass_from_passthrough
+                .then_some(FileKind::Subtitle),
+            ..FileFlow::of(&self.contract())
+        }
+        .removing_sources(
+            "delete_source_ass_on_success",
+            config.delete_source_ass_on_success,
+        )
+        .removing_sources(
+            "delete_source_videos_on_success",
+            config.delete_source_videos_on_success,
+        )
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        super::utils::step_config_error::<AssBurnInConfig>(config).map(ConfigProblem::Ignored)
+    }
+
     fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
         let config: AssBurnInConfig = config
             .and_then(|raw| serde_json::from_str(raw).ok())
@@ -542,6 +567,7 @@ impl Processor for AssBurnInProcessor {
                     })
                     .to_string(),
                 ),
+                logs,
                 ..Default::default()
             });
         }

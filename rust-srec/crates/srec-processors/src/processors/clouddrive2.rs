@@ -31,14 +31,14 @@ use tracing::info;
 
 use super::netdisk_driver::{ChunkReport, ChunkRequest, NetdiskUploadBackend, run_netdisk_upload};
 use super::traits::{
-    Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
-    UploadAccount,
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+    TimeAnchor, UploadAccount,
 };
 use super::upload_fs::determine_remote_destination;
 use crate::clouddrive2::{ConnectionStore, client_for, connection_store, probe_client};
 use srec_core::CoreError;
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{Needs, ProcessorContract, Produces, ProgressKind};
+use srec_core::domain::processor::{FileFlow, Needs, ProcessorContract, Produces, ProgressKind};
 
 use upload::{FileOutcome, upload_file};
 
@@ -184,6 +184,20 @@ impl Processor for CloudDrive2Processor {
             tools: &[],
             checked: true,
         }
+    }
+
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: CloudDrive2Config = super::utils::step_config(config);
+        FileFlow::transfer(&self.contract(), config.remove_source_after_upload)
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        if let Some(error) = super::utils::step_config_error::<CloudDrive2Config>(config) {
+            return Some(ConfigProblem::Invalid(error));
+        }
+        let config: CloudDrive2Config = super::utils::step_config(config);
+        super::utils::is_blank(config.destination_root.as_deref())
+            .then_some(ConfigProblem::Missing("destination_root"))
     }
 
     fn processor_type(&self) -> ProcessorType {

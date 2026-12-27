@@ -12,7 +12,9 @@ use tokio::process::Command;
 use tracing::{debug, error, info, warn};
 
 use super::outputs::{OutputBatch, output_size};
-use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
+use super::traits::{
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+};
 use super::utils::{get_extension, is_image, is_media, parse_config_or_default};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
@@ -495,6 +497,10 @@ impl Processor for AudioExtractProcessor {
             tools: &[Tool::Ffmpeg],
             checked: true,
         }
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        super::utils::step_config_error::<AudioExtractConfig>(config).map(ConfigProblem::Ignored)
     }
 
     fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {

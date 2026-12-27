@@ -111,8 +111,12 @@ export interface Simulation {
 }
 
 export interface StepsResult {
-  /** What the steps nothing depends on hand on, which is what the next stage receives. */
+  /** What the next stage receives: `last` and the files of steps set to send theirs on as well. */
   outputs: PipelineFile[];
+  /** What the steps nothing depends on hand on, also to the steps after an embedded workflow. */
+  last: PipelineFile[];
+  /** What the steps set to send their files on hand on, wherever they stand. */
+  flagged: PipelineFile[];
   /** What each step hands to the steps after it. */
   byStepId: Map<string, PipelineFile[]>;
 }
@@ -131,8 +135,11 @@ export function simulateSteps(
 ): StepsResult {
   const byStepId = new Map<string, PipelineFile[]>();
   const ordered = topologicalOrder(steps);
+  const parents = new Set(steps.flatMap((step) => step.depends_on ?? []));
+  const last: PipelineFile[] = [];
+  const flagged: PipelineFile[] = [];
 
-  for (const { id, step, depends_on } of ordered) {
+  for (const { id, step, depends_on, pass_to_next_stage } of ordered) {
     const received = unique(
       depends_on?.length
         ? depends_on.flatMap((parent) => byStepId.get(parent) ?? [])
@@ -145,35 +152,34 @@ export function simulateSteps(
         simulation.workflows,
         enclosing,
       );
+      const result =
+        inner &&
+        simulateSteps(inner, received, simulation, [...enclosing, step.name]);
+      byStepId.set(id, result?.last ?? received);
+      flagged.push(...(result?.flagged ?? []));
+    } else {
+      const { processor, config } = resolveStepDetails(
+        step,
+        simulation.presets,
+      );
       byStepId.set(
         id,
-        inner
-          ? simulateSteps(inner, received, simulation, [
-              ...enclosing,
-              step.name,
-            ]).outputs
+        processor
+          ? runProcessor(processor, config, received, simulation)
           : received,
       );
-      continue;
     }
 
-    const { processor, config } = resolveStepDetails(step, simulation.presets);
-    byStepId.set(
-      id,
-      processor
-        ? runProcessor(processor, config, received, simulation)
-        : received,
-    );
+    const handedOn = byStepId.get(id) ?? [];
+    if (!parents.has(id)) last.push(...handedOn);
+    if (pass_to_next_stage) flagged.push(...handedOn);
   }
 
-  const parents = new Set(steps.flatMap((step) => step.depends_on ?? []));
   return {
     byStepId,
-    outputs: unique(
-      ordered
-        .filter((step) => !parents.has(step.id))
-        .flatMap((step) => byStepId.get(step.id) ?? []),
-    ).filter(isPresent),
+    outputs: unique([...last, ...flagged]).filter(isPresent),
+    last: unique(last).filter(isPresent),
+    flagged: unique(flagged).filter(isPresent),
   };
 }
 

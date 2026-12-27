@@ -49,13 +49,13 @@ pub use hwaccel::probe::{
     FfmpegCapabilities, probe_ffmpeg_capabilities, probe_host_ffmpeg_capabilities,
 };
 pub use merge::{MergeConfig, MergeProcessor};
-pub use metadata::MetadataProcessor;
+pub use metadata::{METADATA_EXTENSIONS, MetadataProcessor};
 pub use rclone::RcloneProcessor;
 pub use remux::RemuxProcessor;
 pub use rship::{RshipConfig, RshipOperation, RshipProcessor};
 pub use strm::{StrmConfig, StrmProcessor};
 pub use thumbnail::ThumbnailProcessor;
 pub use traits::{
-    ConfirmedUpload, JobLogSink, LocalFileFingerprint, Processor, ProcessorContext, ProcessorInput,
-    ProcessorOutput, ProcessorType, UploadItemStatus, UploadResultItem,
+    ConfigProblem, ConfirmedUpload, JobLogSink, LocalFileFingerprint, Processor, ProcessorContext,
+    ProcessorInput, ProcessorOutput, ProcessorType, UploadItemStatus, UploadResultItem,
 };

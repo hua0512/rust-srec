@@ -74,7 +74,7 @@ flowchart LR
     REMUX --> THUMB[Make thumbnail]
 ```
 
-The thumbnail step receives the converted video and outputs only the thumbnail. To add an upload that receives both files, make it depend on both steps, as shown under [Data routing](#data-routing). When **Record chat** is on, chat files also start runs under **Every part**; both steps skip them, and the job shows **Done — nothing to do**.
+The thumbnail step receives the converted video and outputs only the thumbnail. To add an upload that receives both files, make it depend on both steps, as shown under [Data routing](#data-routing). The next stage gets only the thumbnail too, unless you turn on **Also send files to the next stage** on the convert step; see [What the next stage receives](#what-the-next-stage-receives). When **Record chat** is on, chat files also start runs under **Every part**; both steps skip them, and the job shows **Done — nothing to do**.
 
 ## Example: burn chat into the video {#example-burn-chat-in}
 
@@ -125,6 +125,11 @@ You are warned when:
 - **An upload receives only thumbnails, subtitles or archives** although the stage has videos to upload.
 - **A step comes after one that leaves no files behind**, such as a step after **Delete** or after an upload that moves the files.
 - **A STRM link and the upload can use different dates**: the link of **Create STRM** and the upload folder both contain time tokens, but not both steps use **Stream start time**.
+- **A video stays behind**: a step makes a video, but the next stage gets only other files, such as the thumbnails made from it. **Also send to next stage** on the warning fixes it.
+- **Files sent to the next stage are removed first** by a later step of the same stage.
+- **Files are removed although saving them can fail**: a step that deletes or moves files comes after an upload or copy with **Continue if this step fails** turned on, and gets the files from another step as well.
+- **Two steps give their files the same name**, such as two **Thumbnail** steps for one video. Give each its own **File name suffix**.
+- **A setting is missing or cannot be read**, such as an upload without a destination.
 - **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go or aliyunpan (or an explicitly configured deprecated external DanmakuFactory binary) cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
 
 Under **Every part**, actions that work on one kind of file show a muted note such as "skips chat files" instead of a warning, because skipping the other kind is expected there. **Run command** steps, and the steps after them, are not checked, because rust-srec cannot know which files a command produces.
@@ -217,6 +222,14 @@ flowchart LR
 
 In this graph, `rclone` still waits for `thumbnail` because both `remux` and `thumbnail` are direct dependencies. The extra `remux -> rclone` edge routes the video; it does not make the upload start early.
 
+### What the next stage receives {#what-the-next-stage-receives}
+
+The next stage receives the outputs of a stage's last steps, the ones no other step depends on. After `remux -> thumbnail` under **Every part**, that is only the thumbnail, so a **Merge** or **Upload** under **Stream ended** would not get the video.
+
+To send a file on as well, open the step that makes it and turn on **Also send files to the next stage** under **Flow & Dependencies**. The steps after it in the same stage receive the same files as before. A file that one of them deletes or moves away does not reach the next stage.
+
+**Stream ended** also has the recordings that **Part + chat ready** worked on, so there you only need the option for files made in that stage.
+
 ## Parallelism & Dependencies (Fan-in / Fan-out) {#parallelism-dependencies-fan-in-fan-out}
 
 - **Fan-out**: One step routes its outputs to multiple downstream steps. Those steps may run concurrently if all their other dependencies and worker capacity allow it.
@@ -244,6 +257,17 @@ Re-encoding (such as `ass_burnin`) is CPU-intensive. Set a low **Max CPU Jobs** 
 ## Error handling {#error-handling}
 
 When a step fails, dependent steps are cancelled; independent branches can finish. The workflow is marked failed after running steps stop. Retry the workflow to restart failed and cancelled steps without repeating completed steps.
+
+The next stage still runs after a failed workflow, with the files that workflow started from. If one of them is gone, for example because **Convert** removed the original before a later step failed, the next stage receives what the finished steps left instead.
+
+### Steps that may fail {#steps-that-may-fail}
+
+Turn on **Continue if this step fails** under **Flow & Dependencies** for a step the rest can do without, such as a thumbnail. When it fails and has no automatic retries left, the steps after it still run:
+
+- After a step that changes a file, such as **Convert** or **Embed metadata**, they receive the file as it was before.
+- After any other step, such as a thumbnail or an upload, they receive nothing from it. A **Delete** step that takes its files only from a failed upload therefore deletes nothing.
+
+The step shows **Failed, continued** and you still get its failure notification, but the workflow can finish as completed. Retrying a workflow does not run such a step again.
 
 Partial file failures fail the step and identify the affected inputs. Already-published files remain on disk and in the job history. Check per-file results before manually repeating uploads or moves.
 

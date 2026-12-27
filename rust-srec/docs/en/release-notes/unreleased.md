@@ -5,10 +5,14 @@
 ## Before you upgrade
 
 - **Desktop app before v0.9.3 with a server that has sign-in turned off:** Update the app together with the server, which otherwise refuses the older app. See [Network](https://docs.srec.rs/en/reference/environment#network).
+- **Built-in Archive to Cloud workflow:** If you have not edited this workflow, it now deletes each recording after compressing it. Until now it left the recording in place, although it was meant to delete it. To keep your recordings, turn off **Remove Input on Success** on its first step after the upgrade, or duplicate the workflow beforehand and use the copy.
 
 ## New features
 
 - **Less memory while the desktop app records in the tray:** After 5 minutes in the tray or the macOS menu bar, the app now unloads its window to free the memory of the page. Recordings, notifications and downloads go on, and opening the window brings you back to the page you left. The app keeps the window while something is playing, being saved or not saved yet. To keep it loaded all the time, turn off **Save memory in the tray** (**Save memory in the menu bar** on macOS) under **Settings → Desktop**. See [Desktop app](https://docs.srec.rs/en/getting-started/installation#desktop-app).
+
+- **Choose what reaches the next stage:** A post-processing stage passes on only the files of its last steps, so adding a thumbnail after a conversion kept the video from a later merge or upload. Turn on **Also send files to the next stage** on a step to pass its files on too. The editor now warns you when a video would be left behind and can turn the option on for you. See [What the next stage receives](https://docs.srec.rs/en/concepts/pipeline#what-the-next-stage-receives).
+- **Steps that may fail:** Turn on **Continue if this step fails** for a step you can do without, such as a thumbnail, and the rest of the workflow runs even if it fails. See [Steps that may fail](https://docs.srec.rs/en/concepts/pipeline#steps-that-may-fail).
 
 ## Recording and recovery
 
@@ -22,6 +26,11 @@
 ## Workflows and file processing
 
 - Fixed finished CloudDrive2 uploads occasionally being reported as skipped, which kept the local file even with **Delete local files after upload** turned on.
+- Fixed later stages failing after a workflow that had already deleted the original recording, for example when a thumbnail failed after **Remux and Clean**. They now use the converted file instead of looking for the deleted one.
+- Fixed the built-in **Upload (Rclone)** and **Upload and Delete** presets, which failed on every upload because their destination was not recognised. If you have not edited them, they now upload to a folder per streamer and date on the rclone remote called `remote`; change the destination if yours has another name.
+- Fixed **Embed metadata** writing placeholders such as `{title}` and `{streamer}` into the file instead of the values. The date tag of the built-in **Add Metadata** preset now holds the date of the stream.
+- Fixed the built-in **Preview Gallery** workflow keeping only one of its four thumbnails. The new **File name suffix** of the **Thumbnail** action lets you make several thumbnails of one video in your own workflows too.
+- The workflow editor now also warns you about settings that are missing or cannot be read, about two steps that would overwrite each other's thumbnails and about files that would be deleted although their upload failed. See [Warnings while editing](https://docs.srec.rs/en/concepts/pipeline#editing-warnings).
 
 ## Web interface
 

@@ -9,13 +9,15 @@ const NO_ISSUES: ValidationIssue[] = [];
 
 /**
  * Coded issues for unsaved steps, re-checked 400 ms after the last edit. When `stage` is omitted
- * (the standalone workflow editor), only stage-independent checks run. Errors are left to the
+ * (the standalone workflow editor), only stage-independent checks run. `feedsLaterStage` says
+ * whether a later stage has steps, which decides if a video that stays behind matters. Errors are left to the
  * save flow; an unreachable or older backend yields no issues, so the editor looks as it did
  * without these warnings.
  */
 export function useStageValidation(
   steps: DagStepDefinition[],
   stage?: Stage,
+  feedsLaterStage?: boolean,
 ): ValidationIssue[] {
   const serialized = JSON.stringify(steps);
   const [debounced, setDebounced] = useState(serialized);
@@ -26,7 +28,11 @@ export function useStageValidation(
 
   const enabled = steps.length > 0;
   const { data } = useQuery({
-    queryKey: queryKeys.pipeline.validation(stage ?? 'workflow', debounced),
+    queryKey: queryKeys.pipeline.validation(
+      stage ?? 'workflow',
+      feedsLaterStage,
+      debounced,
+    ),
     queryFn: () =>
       validateDagDefinition({
         data: {
@@ -35,6 +41,7 @@ export function useStageValidation(
             steps: JSON.parse(debounced) as DagStepDefinition[],
           },
           stage,
+          feedsLaterStage,
         },
       }),
     enabled,

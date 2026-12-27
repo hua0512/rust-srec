@@ -28,6 +28,7 @@ import {
 import { getStepName, orderLinearChain } from './step-operations';
 import { PresetLookupStatus } from './preset-lookup-status';
 import { issueText } from './issue-text';
+import { StepFlowBadges } from './step-flow-badges';
 
 interface StepsListProps {
   steps: DagStepDefinition[];
@@ -177,6 +178,7 @@ export const StepsList = memo(
                                 ? i18n._(msg`Inline: ${stepName}`)
                                 : stepName}
                           </span>
+                          <StepFlowBadges step={dagStep} />
                           {warnedStepIds.has(id) && (
                             <span
                               className="inline-flex shrink-0"

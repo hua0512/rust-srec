@@ -12,10 +12,11 @@ use std::sync::Arc;
 use crate::PipelineError as Error;
 use crate::job_queue::JobStateMeta;
 use crate::manifest::PipelineInputManifest;
+use crate::processors::Processor;
 use crate::repositories::{DagRepository, JobRepository};
 use crate::{Job, JobQueue};
 use srec_core::utils::json::{self, JsonContext};
-use srec_sqlite::models::{DagExecutionDbModel, DagSegmentSource};
+use srec_sqlite::models::{DagExecutionDbModel, DagSegmentSource, PipelineStep};
 
 pub(crate) type PublicationRollback = Box<dyn FnOnce() + Send>;
 pub(crate) type BeforeRootJobsHook = Box<dyn FnOnce(&str) -> PublicationRollback + Send>;
@@ -82,13 +83,17 @@ pub struct DagCompletionInfo {
     pub streamer_id: Option<String>,
     pub session_id: Option<String>,
     pub succeeded: bool,
-    /// Outputs from leaf steps (best-effort; may be empty for delete/move DAGs).
-    pub leaf_outputs: Vec<String>,
+    /// What the DAG hands to the next stage. After a success these are the
+    /// files of its output steps, and none for a DAG that deleted or moved
+    /// everything. After a failure they are empty while the files the DAG
+    /// started from are there, and otherwise what its finished steps left.
+    pub outputs: Vec<String>,
 }
 
-pub(crate) struct LeafOutputs {
+/// The files a settled DAG hands to the next stage.
+pub(crate) struct StageOutputs {
     pub paths: Vec<String>,
-    /// False when a leaf row is missing or its stored output array is malformed.
+    /// False when a step's row is missing or its stored output array is malformed.
     pub complete: bool,
 }
 
@@ -171,6 +176,9 @@ pub enum StepFailureOutcome {
     /// The failure reached the workflow: the step is FAILED and the steps
     /// that depend on it are cancelled.
     Failed(DagJobFailedUpdate),
+    /// The step is FAILED, but it may fail without stopping the workflow
+    /// (`DagStep::continue_on_failure`): the steps after it go on.
+    Continued(DagJobCompletedUpdate),
     /// The step had already settled; nothing changed.
     Ignored,
 }
@@ -253,6 +261,7 @@ pub struct DagCreationResult {
 /// DAG Scheduler for orchestrating DAG pipeline execution.
 mod completion;
 mod creation;
+mod handover;
 mod queries;
 mod recovery;
 #[cfg(test)]
@@ -262,6 +271,8 @@ pub struct DagScheduler {
     pub(super) job_queue: Arc<JobQueue>,
     pub(super) dag_repository: Arc<dyn DagRepository>,
     pub(super) job_repository: Arc<dyn JobRepository>,
+    /// The processors that run the steps' jobs; see [`Self::with_processors`].
+    processors: Vec<Arc<dyn Processor>>,
 }
 
 impl DagScheduler {
@@ -275,6 +286,32 @@ impl DagScheduler {
             job_queue,
             dag_repository,
             job_repository,
+            processors: Vec::new(),
         }
+    }
+
+    /// Set the processors that run the steps' jobs. They say which steps run
+    /// without inputs and what a failed optional step hands on; a step whose
+    /// processor is not known here is skipped without inputs and hands on
+    /// nothing.
+    pub fn with_processors(mut self, processors: Vec<Arc<dyn Processor>>) -> Self {
+        self.processors = processors;
+        self
+    }
+
+    /// The processor that runs `step`, and the step's config.
+    pub(super) fn processor_of<'a>(
+        &self,
+        step: &'a PipelineStep,
+    ) -> Option<(&dyn Processor, &'a serde_json::Value)> {
+        let (name, config) = match step {
+            PipelineStep::Inline { processor, config } => (processor, config),
+            PipelineStep::Preset { name } => (name, &serde_json::Value::Null),
+            PipelineStep::Workflow { .. } => return None,
+        };
+        self.processors
+            .iter()
+            .find(|processor| processor.can_process(name))
+            .map(|processor| (processor.as_ref(), config))
     }
 }

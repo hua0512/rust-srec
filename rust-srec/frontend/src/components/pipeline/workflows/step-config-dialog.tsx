@@ -14,11 +14,11 @@ import {
   Info,
   BookmarkPlus,
 } from 'lucide-react';
-import { useMemo, useState, memo, Suspense } from 'react';
+import { useMemo, useState, memo, Suspense, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { DagStepDefinition, PipelineStep } from '@/api/schemas';
+import type { DagStepDefinition, PipelineStep, Stage } from '@/api/schemas';
 import { summarizePresetConfig } from '@/components/pipeline/preset-summary';
 import {
   SaveAsPresetDialog,
@@ -40,6 +40,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DialogForm } from '@/components/shared/dialog-form';
 import { Input as UiInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -98,6 +99,34 @@ const PROCESSOR_FORM_FALLBACK = (
   </div>
 );
 
+function StepSwitch({
+  id,
+  label,
+  description,
+  ...switchProps
+}: {
+  id: string;
+  label: ReactNode;
+  description: ReactNode;
+  checked: boolean;
+  disabled?: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-border/40 bg-background/50 p-3">
+      <div className="min-w-0 space-y-1">
+        <Label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </Label>
+        <p id={`${id}-description`} className="text-xs text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      <Switch id={id} aria-describedby={`${id}-description`} {...switchProps} />
+    </div>
+  );
+}
+
 interface StepConfigDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -105,6 +134,8 @@ interface StepConfigDialogProps {
   onSave: (dagStep: DagStepDefinition) => void;
   allSteps?: DagStepDefinition[];
   currentStepIndex?: number;
+  /** The stage the step runs at; nothing follows the last one. */
+  stage?: Stage;
 }
 
 /** A stored step or preset config, which older records keep as a JSON string. */
@@ -163,6 +194,7 @@ function StepConfigDialogBody({
   onSave,
   allSteps = [],
   currentStepIndex = -1,
+  stage,
 }: StepConfigDialogProps) {
   const { i18n } = useLingui();
   const step = dagStep?.step || null;
@@ -237,6 +269,8 @@ function StepConfigDialogBody({
       depends_on: dependsOn,
       step: finalStepContent,
       ...stepPolicyFromInputs(retryAttempts, retryBackoff, timeoutSecs),
+      ...(continueOnFailure ? { continue_on_failure: true } : {}),
+      ...(passesToNextStage ? { pass_to_next_stage: true } : {}),
     });
     onOpenChange(false);
   };
@@ -313,6 +347,18 @@ function StepConfigDialogBody({
   );
   const [timeoutSecs, setTimeoutSecs] = useState(
     dagStep?.timeout_secs != null ? String(dagStep.timeout_secs) : '',
+  );
+  const [continueOnFailure, setContinueOnFailure] = useState(
+    dagStep?.continue_on_failure === true,
+  );
+  const [passesToNextStage, setPassesToNextStage] = useState(
+    dagStep?.pass_to_next_stage === true,
+  );
+  const isLastStep = !allSteps.some(
+    (other, index) =>
+      index !== currentStepIndex &&
+      dagStep !== null &&
+      other.depends_on?.includes(dagStep.id),
   );
   const idError = getStepIdError(allSteps, currentStepIndex, idValue);
 
@@ -729,6 +775,43 @@ function StepConfigDialogBody({
                     </Trans>
                   </p>
                 </div>
+
+                {stage !== 'session' && (
+                  <StepSwitch
+                    id="step-pass-to-next-stage"
+                    label={<Trans>Also send files to the next stage</Trans>}
+                    description={
+                      isLastStep ? (
+                        <Trans>
+                          No step runs after this one, so its files already go
+                          to the next stage.
+                        </Trans>
+                      ) : (
+                        <Trans>
+                          The next stage only gets the files of the last steps.
+                          Turn this on if it also needs the files of this step.
+                        </Trans>
+                      )
+                    }
+                    checked={isLastStep || passesToNextStage}
+                    disabled={isLastStep}
+                    onCheckedChange={setPassesToNextStage}
+                  />
+                )}
+
+                <StepSwitch
+                  id="step-continue-on-failure"
+                  label={<Trans>Continue if this step fails</Trans>}
+                  description={
+                    <Trans>
+                      The next steps still run once all attempts are used up. If
+                      this step changes files, they get the unchanged ones; a
+                      thumbnail or an upload passes nothing on.
+                    </Trans>
+                  }
+                  checked={continueOnFailure}
+                  onCheckedChange={setContinueOnFailure}
+                />
 
                 <div className="space-y-3">
                   <Label className="text-sm font-medium">

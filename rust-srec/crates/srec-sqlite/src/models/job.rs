@@ -503,18 +503,23 @@ pub struct DagStep {
     /// worker pool's default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_secs: Option<u64>,
+    /// Whether the workflow goes on when this step's job fails for good. The
+    /// steps after it then receive what they still can: the files it was given
+    /// if it was to change them, and otherwise nothing from it. On a workflow
+    /// step it applies to every step of the embedded workflow.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub continue_on_failure: bool,
+    /// Whether the next stage also receives this step's files, as it does
+    /// those of a step that no other step depends on. On a workflow step it
+    /// applies to the last steps of the embedded workflow.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pass_to_next_stage: bool,
 }
 
 impl DagStep {
     /// Create a new DAG step.
     pub fn new(id: impl Into<String>, step: PipelineStep) -> Self {
-        Self {
-            id: id.into(),
-            step,
-            depends_on: Vec::new(),
-            retry: None,
-            timeout_secs: None,
-        }
+        Self::with_dependencies(id, step, Vec::new())
     }
 
     /// Create a new DAG step with dependencies.
@@ -529,6 +534,8 @@ impl DagStep {
             depends_on,
             retry: None,
             timeout_secs: None,
+            continue_on_failure: false,
+            pass_to_next_stage: false,
         }
     }
 
@@ -546,6 +553,18 @@ impl DagStep {
     /// Time out one attempt of this step's job after `secs` seconds.
     pub fn with_timeout_secs(mut self, secs: u64) -> Self {
         self.timeout_secs = Some(secs);
+        self
+    }
+
+    /// Let the workflow go on when this step fails.
+    pub fn continuing_on_failure(mut self) -> Self {
+        self.continue_on_failure = true;
+        self
+    }
+
+    /// Send this step's files to the next stage as well.
+    pub fn passing_to_next_stage(mut self) -> Self {
+        self.pass_to_next_stage = true;
         self
     }
 }
@@ -710,6 +729,20 @@ impl DagPipelineDefinition {
         self.steps
             .iter()
             .filter(|s| !depended_on.contains(s.id.as_str()))
+            .collect()
+    }
+
+    /// The steps whose files go to the next stage, in definition order: every
+    /// leaf step and every step set to pass its files on.
+    pub fn output_steps(&self) -> Vec<&DagStep> {
+        let leaves: std::collections::HashSet<&str> = self
+            .leaf_steps()
+            .iter()
+            .map(|step| step.id.as_str())
+            .collect();
+        self.steps
+            .iter()
+            .filter(|step| step.pass_to_next_stage || leaves.contains(step.id.as_str()))
             .collect()
     }
 

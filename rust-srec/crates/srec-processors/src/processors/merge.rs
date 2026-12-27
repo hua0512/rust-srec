@@ -27,13 +27,15 @@ use super::paths::{
     CasePolicy, remux_command_path as make_absolute, remux_comparison_key as comparison_key,
     spelling_equal,
 };
-use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
+use super::traits::{
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+};
 use super::utils::{ensure_inputs_exist, get_extension, is_video, parse_config_or_default};
 use crate::tool_support::CaptureError;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileKind, JobLogEntry, MergeParts, Needs, PartVideo, ProcessorContract, Produces, SkipReason,
-    SkippedInput, Tool,
+    FileFlow, FileKind, JobLogEntry, MergeParts, Needs, PartVideo, ProcessorContract, Produces,
+    SkipReason, SkippedInput, Tool,
 };
 use tracks::{Fit, Rewrap};
 
@@ -563,6 +565,19 @@ impl Processor for MergeProcessor {
             tools: &[Tool::Ffmpeg],
             checked: true,
         }
+    }
+
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: MergeConfig = super::utils::step_config(config);
+        FileFlow {
+            passes_on_skipped: config.passthrough_non_video,
+            ..FileFlow::of(&self.contract())
+        }
+        .removing_sources("remove_input_on_success", config.remove_input_on_success)
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        super::utils::step_config_error::<MergeConfig>(config).map(ConfigProblem::Ignored)
     }
 
     fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {

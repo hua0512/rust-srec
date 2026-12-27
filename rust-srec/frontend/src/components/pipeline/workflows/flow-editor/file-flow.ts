@@ -42,6 +42,14 @@ export interface StepFlowInfo {
   videoFixSource?: VideoFixSource;
 }
 
+/**
+ * Whether sending a step's files on would send a video. An embedded workflow sends on only what
+ * its own last steps made, so a video that stops inside it needs a change to that workflow.
+ */
+export function handsOnVideo(info: StepFlowInfo | undefined): boolean {
+  return info?.outputs.some(({ kind }) => kind === 'video') === true;
+}
+
 export interface DagFileFlow {
   startTokens: FlowToken[];
   byStepId: Map<string, StepFlowInfo>;

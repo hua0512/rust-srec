@@ -3,6 +3,7 @@ use super::*;
 use crate::manifest::ManifestScope;
 use jiff::Timestamp;
 use srec_core::CoreError;
+use srec_core::domain::processor::Removal;
 use srec_core::domain::session::SessionPipelineNotes;
 use std::collections::HashSet;
 
@@ -63,7 +64,7 @@ impl PipelineManager {
             streamer_id = ?completion.streamer_id,
             session_id = ?completion.session_id,
             succeeded = completion.succeeded,
-            leaf_outputs = %completion.leaf_outputs.len(),
+            outputs = %completion.outputs.len(),
             "DAG completion received"
         );
 
@@ -78,13 +79,8 @@ impl PipelineManager {
 
         let handled = match self.completion_target(&completion).await {
             Some(target) => {
-                self.emit_completion(
-                    &dag_id,
-                    target,
-                    completion.succeeded,
-                    completion.leaf_outputs,
-                )
-                .await
+                self.emit_completion(&dag_id, target, completion.succeeded, completion.outputs)
+                    .await
             }
             None => false,
         };
@@ -218,8 +214,9 @@ impl PipelineManager {
         dag_id: &str,
         target: CompletionTarget,
         succeeded: bool,
-        leaf_outputs: Vec<String>,
+        outputs: Vec<String>,
     ) -> bool {
+        let outputs: Vec<PathBuf> = outputs.into_iter().map(PathBuf::from).collect();
         let event = match target {
             CompletionTarget::Segment {
                 session_id,
@@ -238,15 +235,13 @@ impl PipelineManager {
                         );
                         return false;
                     };
-                    let outputs: Vec<PathBuf> =
-                        leaf_outputs.into_iter().map(PathBuf::from).collect();
                     debug!(
                         dag_id = %dag_id,
                         session_id = %session_id,
                         streamer_id = %streamer_id,
                         segment_index = %segment_index,
                         source = ?source,
-                        leaf_outputs = %outputs.len(),
+                        outputs = %outputs.len(),
                         "Processing successful segment DAG completion"
                     );
                     PipelineCoordinationEvent::SegmentDagCompleted {
@@ -263,12 +258,14 @@ impl PipelineManager {
                         streamer_id = ?streamer_id,
                         segment_index = %segment_index,
                         source = ?source,
+                        left_outputs = %outputs.len(),
                         "Segment DAG failed"
                     );
                     PipelineCoordinationEvent::SegmentDagFailed {
                         session_id,
                         segment_index,
                         source,
+                        outputs,
                     }
                 }
             }
@@ -281,19 +278,20 @@ impl PipelineManager {
                         dag_id = %dag_id,
                         session_id = %session_id,
                         segment_index = %segment_index,
-                        leaf_outputs = %leaf_outputs.len(),
+                        outputs = %outputs.len(),
                         "Paired-segment DAG completed"
                     );
                     PipelineCoordinationEvent::PairedDagCompleted {
                         session_id,
                         segment_index,
-                        outputs: leaf_outputs.into_iter().map(PathBuf::from).collect(),
+                        outputs,
                     }
                 } else {
                     trace!(dag_id = %dag_id, session_id = %session_id, "Paired-segment DAG failed");
                     PipelineCoordinationEvent::PairedDagFailed {
                         session_id,
                         segment_index,
+                        outputs,
                     }
                 }
             }
@@ -532,6 +530,7 @@ impl PipelineManager {
                     .apply_event(PipelineCoordinationEvent::PairedDagFailed {
                         session_id: outputs.session_id.clone(),
                         segment_index: outputs.segment_index,
+                        outputs: Vec::new(),
                     }),
                 false,
             );
@@ -588,7 +587,8 @@ impl PipelineManager {
     /// Unlike sequential pipelines, DAG pipelines support:
     /// - Fan-out: One step can trigger multiple downstream steps
     /// - Fan-in: Multiple steps can merge their outputs before a downstream step
-    /// - Fail-fast: Any step failure cancels all pending/running jobs in the DAG
+    /// - Failure: The steps after a failed one are cancelled, while branches that do not
+    ///   depend on it keep running; a step with `continue_on_failure` stops nothing
     ///
     /// Returns the DAG ID and root job IDs for tracking.
     pub async fn create_dag_pipeline(
@@ -811,6 +811,7 @@ impl PipelineManager {
                         session_id,
                         segment_index,
                         source,
+                        outputs: Vec::new(),
                     },
                 ),
                 false,
@@ -820,27 +821,26 @@ impl PipelineManager {
         (Vec::new(), start_commands.is_empty())
     }
 
-    /// A manifest in `metadata` is stored on the DAG row and reaches every step
-    /// job; only the paired-segment and session-complete runners supply one.
     /// Check a definition as [`Self::create_dag_pipeline`] would, without
     /// creating anything: workflows are expanded, presets resolved, and the
     /// structural, processor and sibling checks run on the result. Whatever
     /// creation would refuse is an error; option-driven deletion beside a
     /// reader is a warning. A repository failure is returned as `Err`.
     ///
-    /// Once the definition resolves, it is also checked against `stage` for
-    /// steps that do not fit it or that no file of a kind they use can reach;
-    /// without a stage every kind of file is assumed to arrive. Those findings
-    /// are only issues: creation runs such a definition and leaves its steps
-    /// to skip what they cannot use.
+    /// Once the definition resolves, it is also checked against `placement` for
+    /// settings a job could not use, steps that do not fit the stage or that no
+    /// file of a kind they use can reach, and videos the stage keeps from the
+    /// next one; without a stage every kind of file is assumed to arrive. Those
+    /// findings are only issues: creation runs such a definition and leaves its
+    /// steps to skip what they cannot use.
     ///
     /// Missing external tools are reported as `tool_not_found` issues.
     pub async fn analyze_dag_definition(
         &self,
         dag_definition: DagPipelineDefinition,
-        stage: Option<Stage>,
+        placement: impl Into<DagPlacement>,
     ) -> Result<DagAnalysis> {
-        self.analyze(dag_definition, stage, true).await
+        self.analyze(dag_definition, placement.into(), true).await
     }
 
     /// [`Self::analyze_dag_definition`] without looking for external tools, so
@@ -850,15 +850,15 @@ impl PipelineManager {
     pub async fn analyze_dag_definition_without_tools(
         &self,
         dag_definition: DagPipelineDefinition,
-        stage: Option<Stage>,
+        placement: impl Into<DagPlacement>,
     ) -> Result<DagAnalysis> {
-        self.analyze(dag_definition, stage, false).await
+        self.analyze(dag_definition, placement.into(), false).await
     }
 
     async fn analyze(
         &self,
         dag_definition: DagPipelineDefinition,
-        stage: Option<Stage>,
+        placement: DagPlacement,
         check_tools: bool,
     ) -> Result<DagAnalysis> {
         fn record(result: Result<()>, errors: &mut Vec<String>) -> Result<()> {
@@ -898,15 +898,21 @@ impl PipelineManager {
             resolved.validate().map_err(Into::into),
             &mut analysis.errors,
         )?;
+        let processors = match self.step_processors(&resolved) {
+            Ok(processors) => processors,
+            Err(error) => {
+                record(Err(error), &mut analysis.errors)?;
+                return Ok(analysis);
+            }
+        };
         record(
-            self.validate_step_processors(&resolved),
+            validate_consuming_steps(&resolved, &processors),
             &mut analysis.errors,
         )?;
-        record(validate_consuming_steps(&resolved), &mut analysis.errors)?;
         if !analysis.errors.is_empty() {
             return Ok(analysis);
         }
-        for (consumer, readers, message) in consuming_step_warnings(&resolved) {
+        for (consumer, readers, message) in consuming_step_warnings(&resolved, &processors) {
             let step_id = ids.of(consumer);
             let mut upstream = Vec::new();
             for reader in readers {
@@ -925,10 +931,9 @@ impl PipelineManager {
                 message,
             ));
         }
-        let lookup = |job_type: &str| self.step_processor(job_type);
         analysis
             .issues
-            .extend(lint::lint(&resolved, stage, &lookup, &ids));
+            .extend(lint::lint(&resolved, &processors, placement, &ids));
         if check_tools {
             analysis
                 .issues
@@ -948,7 +953,7 @@ impl PipelineManager {
             }
         }
         analysis.issues = unique_issues;
-        analysis.compatible_stages = lint::compatible_stages(&resolved, &lookup);
+        analysis.compatible_stages = lint::compatible_stages(&processors);
         analysis.warnings = analysis
             .issues
             .iter()
@@ -958,6 +963,8 @@ impl PipelineManager {
         Ok(analysis)
     }
 
+    /// A manifest in `metadata` is stored on the DAG row and reaches every step
+    /// job; only the paired-segment and session-complete runners supply one.
     pub(super) async fn create_dag_pipeline_internal(
         &self,
         session_id: &str,
@@ -982,9 +989,9 @@ impl PipelineManager {
             let resolved = self.resolve_dag_step(&dag_step.step).await?;
             dag_step.step = resolved;
         }
-        self.validate_step_processors(&resolved_dag)?;
-        validate_consuming_steps(&resolved_dag)?;
-        for (_, _, warning) in consuming_step_warnings(&resolved_dag) {
+        let processors = self.step_processors(&resolved_dag)?;
+        validate_consuming_steps(&resolved_dag, &processors)?;
+        for (_, _, warning) in consuming_step_warnings(&resolved_dag, &processors) {
             warn!(session_id = %session_id, streamer_id = %streamer_id, "{warning}");
         }
 
@@ -1048,6 +1055,8 @@ impl PipelineManager {
     /// 4. Wires up dependencies correctly:
     ///    - Workflow's root steps inherit the original workflow step's `depends_on`
     ///    - Steps that depended on the workflow step now depend on the workflow's leaf steps
+    /// 5. Applies the workflow step's options to the expanded steps: `continue_on_failure` to
+    ///    all of them and `pass_to_next_stage` to the workflow's leaf steps
     ///
     /// This process is applied until no workflow steps remain (handles nested workflows).
     pub(super) async fn expand_workflows_in_dag(
@@ -1090,6 +1099,8 @@ impl PipelineManager {
                 let workflow_step = &dag.steps[workflow_step_idx];
                 let workflow_step_id = workflow_step.id.clone();
                 let workflow_step_deps = workflow_step.depends_on.clone();
+                let continue_on_failure = workflow_step.continue_on_failure;
+                let pass_to_next_stage = workflow_step.pass_to_next_stage;
 
                 // Look up the workflow
                 let workflow_dag = self.lookup_workflow(&workflow_name).await?;
@@ -1099,6 +1110,11 @@ impl PipelineManager {
                     .root_steps()
                     .iter()
                     .map(|s| s.id.clone())
+                    .collect();
+                let leaf_step_ids: Vec<&str> = workflow_dag
+                    .leaf_steps()
+                    .iter()
+                    .map(|s| s.id.as_str())
                     .collect();
 
                 // Create a prefix to avoid ID collisions
@@ -1126,27 +1142,35 @@ impl PipelineManager {
                             depends_on: new_deps,
                             retry: s.retry.clone(),
                             timeout_secs: s.timeout_secs,
+                            continue_on_failure: s.continue_on_failure || continue_on_failure,
+                            pass_to_next_stage: s.pass_to_next_stage
+                                || (pass_to_next_stage && leaf_step_ids.contains(&s.id.as_str())),
                         }
                     })
                     .collect();
 
                 // Find steps that depend on the workflow step and update their dependencies.
                 //
-                // Taken in `leaf_steps()` order, which follows the workflow definition:
                 // `DagRepository::complete_step_and_check_dependents` merges a step's inputs
-                // in `depends_on` order, so the order recorded here decides the input order a
-                // fan-in step downstream of this workflow receives.
-                let prefixed_leaf_ids: Vec<String> = workflow_dag
-                    .leaf_steps()
+                // in `depends_on` order, so the leaf steps take the workflow step's place in
+                // that list, in `leaf_steps()` order, which follows the workflow definition.
+                let prefixed_leaf_ids: Vec<String> = leaf_step_ids
                     .iter()
-                    .map(|s| format!("{}{}", prefix, s.id))
+                    .map(|id| format!("{prefix}{id}"))
                     .collect();
 
                 for step in &mut dag.steps {
                     if step.depends_on.contains(&workflow_step_id) {
-                        // Remove the workflow step ID and add the workflow's leaf step IDs
-                        step.depends_on.retain(|d| d != &workflow_step_id);
-                        step.depends_on.extend(prefixed_leaf_ids.clone());
+                        step.depends_on = std::mem::take(&mut step.depends_on)
+                            .into_iter()
+                            .flat_map(|dependency| {
+                                if dependency == workflow_step_id {
+                                    prefixed_leaf_ids.clone()
+                                } else {
+                                    vec![dependency]
+                                }
+                            })
+                            .collect();
                     }
                 }
 
@@ -1255,14 +1279,10 @@ impl PipelineManager {
     pub fn registered_processors(&self) -> Vec<RegisteredProcessor> {
         self.processors
             .iter()
-            .map(|processor| {
-                let mut job_types = processor.job_types().into_iter();
-                let name = job_types.next().unwrap_or_else(|| processor.name());
-                RegisteredProcessor {
-                    name,
-                    aliases: job_types.collect(),
-                    contract: processor.contract(),
-                }
+            .map(|processor| RegisteredProcessor {
+                name: lint::canonical_name(processor.as_ref()),
+                aliases: processor.job_types().into_iter().skip(1).collect(),
+                contract: processor.contract(),
             })
             .collect()
     }
@@ -1399,44 +1419,38 @@ impl PipelineManager {
             .collect()
     }
 
-    /// The processor that runs `job_type`, as the definition checks need it.
-    pub(super) fn step_processor(&self, job_type: &str) -> Option<lint::StepProcessor> {
-        self.processors
-            .iter()
-            .find(|processor| processor.can_process(job_type))
-            .map(|processor| lint::StepProcessor {
-                contract: processor.contract(),
-                uploads: processor.processor_type() == ProcessorType::Upload,
-            })
-    }
-
-    /// Reject a resolved DAG definition that names a processor no pool can run.
+    /// What the processor of each step of a resolved definition says about it,
+    /// in step order. A step that names a processor no pool can run is an error.
     ///
     /// Such a step's job would be enqueued and never claimed, holding its step in PROCESSING
     /// and its DAG out of a terminal state forever — which also blocks the session-complete
     /// gating in `PipelineCoordinator`. Callers pass a definition whose steps
     /// `resolve_dag_step` has already turned into `PipelineStep::Inline`.
-    pub(super) fn validate_step_processors(&self, dag: &DagPipelineDefinition) -> Result<()> {
-        let supported = self.supported_job_types();
-
-        let unknown: Vec<String> = dag
-            .steps
-            .iter()
-            .filter_map(|dag_step| match &dag_step.step {
-                PipelineStep::Inline { processor, .. }
-                    if !supported.contains(processor.as_str()) =>
-                {
-                    Some(format!("'{}' (step '{}')", processor, dag_step.id))
+    pub(super) fn step_processors(
+        &self,
+        dag: &DagPipelineDefinition,
+    ) -> Result<Vec<lint::StepProcessor>> {
+        let mut found = Vec::with_capacity(dag.steps.len());
+        let mut unknown = Vec::new();
+        for dag_step in &dag.steps {
+            let (name, config) = match &dag_step.step {
+                PipelineStep::Inline { processor, config } => (processor, config),
+                PipelineStep::Preset { name } | PipelineStep::Workflow { name } => {
+                    (name, &serde_json::Value::Null)
                 }
-                _ => None,
-            })
-            .collect();
-
+            };
+            match self.processors.iter().find(|p| p.can_process(name)) {
+                Some(processor) => {
+                    found.push(lint::StepProcessor::of(processor.as_ref(), config));
+                }
+                None => unknown.push(format!("'{}' (step '{}')", name, dag_step.id)),
+            }
+        }
         if unknown.is_empty() {
-            return Ok(());
+            return Ok(found);
         }
 
-        let mut known: Vec<&str> = supported.into_iter().collect();
+        let mut known: Vec<&str> = self.supported_job_types().into_iter().collect();
         known.sort_unstable();
 
         Err(crate::PipelineError::validation(format!(
@@ -1451,86 +1465,27 @@ impl PipelineManager {
 /// it is looked up again; installing a tool shows up within this time.
 const TOOL_CHECK_TTL: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// Whether a resolved step removes the files it receives: a `delete`, an rclone
-/// or copy/move step in `move` mode, or a Baidu Netdisk upload that deletes its
-/// local files. A `Preset` or `Workflow` step is never reported; callers pass
-/// definitions that `resolve_dag_step` and `expand_workflows_in_dag` have
-/// already turned into `PipelineStep::Inline`.
-fn consumes_inputs(step: &PipelineStep) -> bool {
-    let PipelineStep::Inline { processor, config } = step else {
-        return false;
-    };
-    let flag = |key: &str| config.get(key).and_then(serde_json::Value::as_bool) == Some(true);
-    let operation_is_move = || {
-        config
-            .get("operation")
-            .and_then(serde_json::Value::as_str)
-            .is_some_and(|operation| operation.eq_ignore_ascii_case("move"))
-    };
-    match processor.as_str() {
-        "delete" | "cleanup" => true,
-        "rclone" | "rship" | "upload" | "copy_move" => operation_is_move(),
-        "baidupcs" | "aliyunpan" | "clouddrive2" => flag("remove_source_after_upload"),
-        _ => false,
-    }
-}
-
-/// Whether a resolved step deletes its sources through a processor option once
-/// it has succeeded, and which option does it: `remux`, `merge`, and `metadata`
-/// with `remove_input_on_success`, `ass_burnin` deleting its source videos or
-/// subtitles, `danmaku_factory` deleting its source XML.
-fn removes_inputs_on_success(step: &PipelineStep) -> Option<&'static str> {
-    let PipelineStep::Inline { processor, config } = step else {
-        return None;
-    };
-    let flag = |key: &'static str| {
-        (config.get(key).and_then(serde_json::Value::as_bool) == Some(true)).then_some(key)
-    };
-    match processor.as_str() {
-        "remux" | "merge" | "concat" | "join" | "metadata" => flag("remove_input_on_success"),
-        "ass_burnin" => {
-            flag("delete_source_videos_on_success").or_else(|| flag("delete_source_ass_on_success"))
-        }
-        "danmaku_factory" => flag("delete_source_xml_on_success"),
-        _ => None,
-    }
-}
-
-/// Steps that read the same files as `consumer` without being ordered before
-/// it: they share a parent with it (root steps share the pipeline's inputs) and
-/// are not among its ancestors, so fan-out may run them at the same time.
+/// Steps that read the same files as step `consumer` without being ordered
+/// before it: they share a parent with it (root steps share the pipeline's
+/// inputs) and are not among its ancestors, so fan-out may run them at the
+/// same time.
 fn concurrent_readers<'a>(
     dag: &'a DagPipelineDefinition,
-    consumer: &srec_sqlite::models::DagStep,
+    graph: &lint::StepGraph,
+    consumer: usize,
 ) -> Vec<&'a str> {
-    // Every step that finishes before `consumer` may start is an ancestor of it.
-    let mut ancestors = HashSet::new();
-    let mut queue: Vec<String> = consumer.depends_on.clone();
-    while let Some(current) = queue.pop() {
-        if ancestors.contains(&current) {
-            continue;
-        }
-        if let Some(upstream) = dag.get_step(&current) {
-            queue.extend(upstream.depends_on.iter().cloned());
-        }
-        ancestors.insert(current);
-    }
-    let shares_parent = |other: &srec_sqlite::models::DagStep| {
-        if consumer.depends_on.is_empty() {
-            other.depends_on.is_empty()
-        } else {
-            other
-                .depends_on
-                .iter()
-                .any(|parent| consumer.depends_on.contains(parent))
-        }
-    };
-    dag.steps
-        .iter()
-        .filter(|other| other.id != consumer.id)
-        .filter(|other| shares_parent(other))
-        .filter(|other| !ancestors.contains(other.id.as_str()))
-        .map(|other| other.id.as_str())
+    let ancestors = graph.ancestors(consumer);
+    let parents = &graph.parents[consumer];
+    (0..dag.steps.len())
+        .filter(|&other| other != consumer && !ancestors.contains(&other))
+        .filter(|&other| {
+            if parents.is_empty() {
+                graph.parents[other].is_empty()
+            } else {
+                graph.parents[other].iter().any(|p| parents.contains(p))
+            }
+        })
+        .map(|other| dag.steps[other].id.as_str())
         .collect()
 }
 
@@ -1567,9 +1522,16 @@ fn those_steps(count: usize) -> &'static str {
 /// step must depend, directly or through other steps, on every other step that
 /// reads the same outputs; root steps read the pipeline's inputs and count as
 /// sharing one parent.
-fn validate_consuming_steps(dag: &DagPipelineDefinition) -> Result<()> {
-    for consumer in dag.steps.iter().filter(|step| consumes_inputs(&step.step)) {
-        let readers = concurrent_readers(dag, consumer);
+fn validate_consuming_steps(
+    dag: &DagPipelineDefinition,
+    processors: &[lint::StepProcessor],
+) -> Result<()> {
+    let graph = lint::StepGraph::of(dag);
+    for (i, consumer) in dag.steps.iter().enumerate() {
+        if processors[i].flow.removes != Removal::Always {
+            continue;
+        }
+        let readers = concurrent_readers(dag, &graph, i);
         if readers.is_empty() {
             continue;
         }
@@ -1592,12 +1554,19 @@ fn validate_consuming_steps(dag: &DagPipelineDefinition) -> Result<()> {
 /// scheduling rather than being wrong every time.
 /// Each warning comes with the id of the consuming step and the ids of the
 /// concurrent readers.
-fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<(&str, Vec<&str>, String)> {
+fn consuming_step_warnings<'a>(
+    dag: &'a DagPipelineDefinition,
+    processors: &[lint::StepProcessor],
+) -> Vec<(&'a str, Vec<&'a str>, String)> {
+    let graph = lint::StepGraph::of(dag);
     dag.steps
         .iter()
-        .filter_map(|consumer| {
-            let option = removes_inputs_on_success(&consumer.step)?;
-            let readers = concurrent_readers(dag, consumer);
+        .enumerate()
+        .filter_map(|(i, consumer)| {
+            let Removal::OnSuccess(option) = processors[i].flow.removes else {
+                return None;
+            };
+            let readers = concurrent_readers(dag, &graph, i);
             (!readers.is_empty()).then(|| {
                 let message = format!(
                     "Step '{}' deletes {} once it succeeds ({}) while {} still read them; whichever finishes first decides whether the other finds its files. Make '{}' depend on {} or turn the option off",

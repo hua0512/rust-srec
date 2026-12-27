@@ -791,6 +791,14 @@ impl JobRunner {
                 }
                 self.notify_dag_completion(completion).await;
             }
+            Ok(StepFailureOutcome::Continued(update)) => {
+                info!(
+                    "Optional DAG step {} failed, created {} downstream jobs",
+                    dag_step_id,
+                    update.new_job_ids.len()
+                );
+                self.notify_dag_completion(update.completion).await;
+            }
             Ok(StepFailureOutcome::Ignored) => debug!(
                 dag_step_execution_id = %dag_step_id,
                 "Ignoring the failure of a step that had already settled"

@@ -34,6 +34,12 @@ fn with(mut step: Value, key: &str, value: Value) -> Value {
     step
 }
 
+/// The config of an upload or copy, which cannot run without a destination.
+fn to_somewhere(config: Value) -> Value {
+    let config = with(config, "destination_root", json!("remote:/rec"));
+    with(config, "destination", json!("/copies"))
+}
+
 fn definition(name: &str, steps: Vec<Value>) -> Value {
     json!({ "name": name, "steps": steps })
 }
@@ -568,33 +574,47 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
         (
             vec![
                 inline("delete", "delete", json!({}), &[]),
-                inline("move", "copy_move", json!({ "operation": "move" }), &[]),
+                inline(
+                    "move",
+                    "copy_move",
+                    to_somewhere(json!({ "operation": "move" })),
+                    &[],
+                ),
             ],
             "Step 'delete' removes the pipeline's inputs while 'move' still read them; make 'delete' depend on that step so it runs after them",
         ),
         (beside_reader("delete", json!({})), races_thumbnail),
         (
-            beside_reader("copy_move", json!({ "operation": "move" })),
+            beside_reader("copy_move", to_somewhere(json!({ "operation": "move" }))),
             races_thumbnail,
         ),
         (
-            beside_reader("rclone", json!({ "operation": "Move" })),
+            beside_reader("rclone", to_somewhere(json!({ "operation": "move" }))),
             races_thumbnail,
         ),
         (
-            beside_reader("rship", json!({ "operation": "move" })),
+            beside_reader("rship", to_somewhere(json!({ "operation": "move" }))),
             races_thumbnail,
         ),
         (
-            beside_reader("baidupcs", json!({ "remove_source_after_upload": true })),
+            beside_reader(
+                "baidupcs",
+                to_somewhere(json!({ "remove_source_after_upload": true })),
+            ),
             races_thumbnail,
         ),
         (
-            beside_reader("aliyunpan", json!({ "remove_source_after_upload": true })),
+            beside_reader(
+                "aliyunpan",
+                to_somewhere(json!({ "remove_source_after_upload": true })),
+            ),
             races_thumbnail,
         ),
         (
-            beside_reader("clouddrive2", json!({ "remove_source_after_upload": true })),
+            beside_reader(
+                "clouddrive2",
+                to_somewhere(json!({ "remove_source_after_upload": true })),
+            ),
             races_thumbnail,
         ),
     ];
@@ -639,20 +659,26 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
     // Copies, an upload that keeps its sources, options turned off, and removal
     // ordered after every reader are accepted without a warning.
     let accepted = [
-        beside_reader("copy_move", json!({ "operation": "copy" })),
-        beside_reader("rclone", json!({})),
-        beside_reader("rship", json!({})),
-        beside_reader("rship", json!({ "operation": "sync" })),
-        beside_reader("baidupcs", json!({ "remove_source_after_upload": false })),
-        beside_reader("aliyunpan", json!({ "remove_source_after_upload": false })),
+        beside_reader("copy_move", to_somewhere(json!({ "operation": "copy" }))),
+        beside_reader("rclone", to_somewhere(json!({}))),
+        beside_reader("rship", to_somewhere(json!({}))),
+        beside_reader("rship", to_somewhere(json!({ "operation": "sync" }))),
+        beside_reader(
+            "baidupcs",
+            to_somewhere(json!({ "remove_source_after_upload": false })),
+        ),
+        beside_reader(
+            "aliyunpan",
+            to_somewhere(json!({ "remove_source_after_upload": false })),
+        ),
         beside_reader(
             "clouddrive2",
-            json!({ "remove_source_after_upload": false }),
+            to_somewhere(json!({ "remove_source_after_upload": false })),
         ),
         beside_reader("remux", json!({ "remove_input_on_success": false })),
         beside_reader("merge", json!({ "remove_input_on_success": false })),
         beside_reader("remux", json!({})),
-        beside_reader("thumbnail", json!({})),
+        beside_reader("thumbnail", json!({ "filename_suffix": "_cover" })),
         vec![
             inline("remux", "remux", json!({}), &[]),
             inline("thumbnail", "thumbnail", json!({}), &["remux"]),
@@ -665,7 +691,7 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
             inline(
                 "upload",
                 "rclone",
-                json!({ "operation": "copy" }),
+                to_somewhere(json!({ "operation": "copy" })),
                 &["thumbnail"],
             ),
             inline("delete", "delete", json!({}), &["remux", "upload"]),
@@ -868,7 +894,7 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
             Some("paired"),
             vec![
                 inline("thumb", "thumbnail", json!({}), &[]),
-                inline("up", "rclone", json!({}), &["thumb"]),
+                inline("up", "rclone", to_somewhere(json!({})), &["thumb"]),
             ],
             vec![(
                 "upload_receives_derivative_only",
@@ -879,7 +905,12 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
         (
             None,
             vec![
-                inline("up", "rclone", json!({ "operation": "move" }), &[]),
+                inline(
+                    "up",
+                    "rclone",
+                    to_somewhere(json!({ "operation": "move" })),
+                    &[],
+                ),
                 inline("thumb", "thumbnail", json!({}), &["up"]),
             ],
             vec![("receives_nothing", "thumb", json!({ "upstream": ["up"] }))],
@@ -889,7 +920,12 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
             None,
             vec![
                 execute("cmd", "exit 0", &[]),
-                inline("up", "rclone", json!({ "operation": "move" }), &["cmd"]),
+                inline(
+                    "up",
+                    "rclone",
+                    to_somewhere(json!({ "operation": "move" })),
+                    &["cmd"],
+                ),
                 inline("thumb", "thumbnail", json!({}), &["up"]),
             ],
             vec![],
@@ -900,7 +936,14 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
                 inline("remux", "remux", json!({}), &[]),
                 inline("thumb", "thumbnail", json!({}), &["remux"]),
             ],
-            vec![("skips_other_kind", "remux", json!({ "kinds": ["chat"] }))],
+            vec![
+                ("skips_other_kind", "remux", json!({ "kinds": ["chat"] })),
+                (
+                    "video_not_handed_on",
+                    "remux",
+                    json!({ "kinds": ["chat", "image"] }),
+                ),
+            ],
         ),
         // Two steps date their files alike only from the stream's start, which
         // is what `strm` uses by default and an upload does not.
@@ -954,11 +997,10 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
         let all = report["warnings"].as_array().expect("warnings");
         assert_eq!(all[all.len() - warnings.len()..], warnings[..], "{report}");
         for issue in issues {
-            let severity = if issue["code"] == "skips_other_kind" {
-                "info"
-            } else {
-                "warning"
-            };
+            let is_note = ["skips_other_kind", "video_not_handed_on"]
+                .iter()
+                .any(|code| issue["code"] == *code);
+            let severity = if is_note { "info" } else { "warning" };
             assert_eq!(issue["severity"], severity, "{issue}");
         }
     }
@@ -1015,6 +1057,52 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
         "{report}"
     );
     assert_eq!(report["compatible_stages"], json!(["paired", "session"]));
+
+    app.shutdown().await;
+}
+
+/// Whether a video that ends at a thumbnail is a problem depends on the stage
+/// after it, which only the caller knows.
+#[tokio::test]
+async fn validate_warns_about_a_video_that_a_later_stage_would_miss() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let dag = |remux: Value| {
+        definition(
+            "mp4 and picture",
+            vec![remux, inline("thumb", "thumbnail", json!({}), &["remux"])],
+        )
+    };
+    let remux = inline("remux", "remux", json!({}), &[]);
+    let sent_on = with(remux.clone(), "pass_to_next_stage", json!(true));
+    for (dag, feeds_later_stage, severity) in [
+        (dag(remux.clone()), json!(true), Some("warning")),
+        (dag(remux.clone()), Value::Null, Some("info")),
+        (dag(remux), json!(false), None),
+        (dag(sent_on), json!(true), None),
+    ] {
+        let body = json!({
+            "dag": dag,
+            "stage": "segment",
+            "feeds_later_stage": feeds_later_stage,
+        });
+        let report = app.post("/api/pipeline/validate", &token, &body).await.ok();
+        assert_eq!(report["valid"], true, "{report}");
+        let found: Vec<(&Value, &Value)> = report["issues"]
+            .as_array()
+            .expect("issues")
+            .iter()
+            .filter(|issue| issue["code"] == "video_not_handed_on")
+            .map(|issue| (&issue["severity"], &issue["step_id"]))
+            .collect();
+        let expected: Vec<Value> = severity.into_iter().map(Value::from).collect();
+        let remux = json!("remux");
+        assert_eq!(
+            found,
+            expected.iter().map(|s| (s, &remux)).collect::<Vec<_>>(),
+            "{body}"
+        );
+    }
 
     app.shutdown().await;
 }
@@ -1141,6 +1229,27 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
         .await
         .created();
     let template_id = id_of(&template);
+    // The first template has steps that would use the video, the second none.
+    let picture = definition(
+        "picture",
+        vec![
+            inline("remux", "remux", json!({}), &[]),
+            inline("thumb", "thumbnail", json!({}), &["remux"]),
+        ],
+    )
+    .to_string();
+    let merge = definition("merge", vec![inline("merge", "merge", json!({}), &[])]).to_string();
+    let mut merging = Vec::new();
+    for (name, session) in [("Pictures, merged", Some(&merge)), ("Pictures", None)] {
+        let body = json!({
+            "name": name,
+            "pipeline": picture,
+            "session_complete_pipeline": session,
+        });
+        merging.push(id_of(
+            &app.post("/api/templates", &token, &body).await.created(),
+        ));
+    }
     let workflow = save_preset(
         &app,
         &token,
@@ -1215,6 +1324,14 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
     };
     assert_eq!(codes(entry), [(json!("stage_mismatch"), json!("burn"))]);
 
+    let merging_entries = of(&merging[0]);
+    assert_eq!(merging_entries.len(), 1, "{report}");
+    assert_eq!(
+        codes(merging_entries[0]),
+        [(json!("video_not_handed_on"), json!("remux"))]
+    );
+    assert_eq!(of(&merging[1]), Vec::<&Value>::new(), "{report}");
+
     let workflow_entries = of(&id_of(&workflow));
     assert_eq!(workflow_entries.len(), 1, "{report}");
     let entry = workflow_entries[0];
@@ -1231,7 +1348,9 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
     let others: Vec<&Value> = entries
         .iter()
         .filter(|entry| {
-            entry["scope_id"] != template_id.as_str() && entry["scope_id"] != workflow["id"]
+            entry["scope_id"] != template_id.as_str()
+                && entry["scope_id"] != merging[0].as_str()
+                && entry["scope_id"] != workflow["id"]
         })
         .collect();
     assert_eq!(others, Vec::<&Value>::new(), "{report}");
@@ -3487,7 +3606,8 @@ async fn dag_list_stats_detail_and_graph_agree_on_status_strings() {
 
 /// A workflow step expands into the steps of the saved workflow it names,
 /// prefixed with its own id, so one workflow can appear twice; what depends on
-/// it depends on its leaves, in the order the workflow defines them.
+/// it depends on its leaves, in the order the workflow defines them and at the
+/// workflow step's place among its other dependencies.
 #[tokio::test]
 async fn workflow_steps_expand_under_their_own_ids_and_hand_on_their_leaves_in_order() {
     let app = TestApp::start().await;
@@ -3525,7 +3645,7 @@ async fn workflow_steps_expand_under_their_own_ids_and_hand_on_their_leaves_in_o
                 workflow("W1", "E2E Pair", &[]),
                 workflow("W2", "E2E Pair", &["W1"]),
                 workflow("F", "E2E Fan", &["W2"]),
-                execute("Z", "exit 0", &["F"]),
+                execute("Z", "exit 0", &["F", "W1"]),
             ],
         ),
     )
@@ -3538,7 +3658,10 @@ async fn workflow_steps_expand_under_their_own_ids_and_hand_on_their_leaves_in_o
         ("W2__A".into(), json!(["W1__B"])),
         ("W2__B".into(), json!(["W2__A"])),
         ("F__root".into(), json!(["W2__B"])),
-        ("Z".into(), json!(prefixed_leaves)),
+        (
+            "Z".into(),
+            json!([prefixed_leaves.as_slice(), &["W1__B".to_owned()]].concat()),
+        ),
     ];
     expected.extend(
         prefixed_leaves
@@ -3554,6 +3677,72 @@ async fn workflow_steps_expand_under_their_own_ids_and_hand_on_their_leaves_in_o
             "{step_id}"
         );
     }
+
+    app.shutdown().await;
+}
+
+/// A step that may fail does not stop its workflow, nor do the steps of an
+/// embedded workflow marked that way. Every endpoint counts the workflow as
+/// finished and tells such a failure from one that stopped it.
+#[tokio::test]
+async fn a_workflow_goes_on_after_an_optional_step_fails() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let input = app.write_output_file("optional/clip.flv", "clip");
+    let fails = definition("E2E Fails", vec![execute("inner", "exit 1", &[])]);
+    save_preset(&app, &token, "E2E Fails", fails)
+        .await
+        .expect_status(StatusCode::CREATED);
+    let optional = |step: Value| with(step, "continue_on_failure", json!(true));
+
+    let (dag_id, settled) = run_pipeline(
+        &app,
+        &token,
+        std::slice::from_ref(&input),
+        definition(
+            "optional",
+            vec![
+                optional(execute("alone", "exit 1", &[])),
+                optional(json!({
+                    "id": "flow",
+                    "step": { "type": "workflow", "name": "E2E Fails" },
+                    "depends_on": [],
+                })),
+                execute("last", "exit 0", &["alone", "flow__inner"]),
+            ],
+        ),
+    )
+    .await;
+    assert_eq!(settled["status"], "COMPLETED", "{settled}");
+    assert_eq!(settled["progress_percent"], 100.0);
+    assert_eq!(settled["failed_steps"], 2);
+    for (id, status, continued) in [
+        ("alone", "FAILED", true),
+        ("flow__inner", "FAILED", true),
+        ("last", "COMPLETED", false),
+    ] {
+        let step = step(&settled, id);
+        assert_eq!(step["status"], status, "{id}");
+        assert_eq!(step["continued_after_failure"], continued, "{id}");
+    }
+    let listed = app
+        .get_ok(&format!("/api/pipeline/dags?search={dag_id}"), &token)
+        .await;
+    assert_eq!(listed["dags"][0]["progress_percent"], 100.0, "{listed}");
+    let stats = app
+        .get_ok(&format!("/api/pipeline/dag/{dag_id}/stats"), &token)
+        .await;
+    assert_eq!(stats["progress_percent"], 100.0, "{stats}");
+
+    let (_, settled) = run_pipeline(
+        &app,
+        &token,
+        &[input],
+        definition("required", vec![execute("stops", "exit 1", &[])]),
+    )
+    .await;
+    assert_eq!(settled["status"], "FAILED", "{settled}");
+    assert_eq!(step(&settled, "stops")["continued_after_failure"], false);
 
     app.shutdown().await;
 }

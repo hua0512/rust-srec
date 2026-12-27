@@ -108,7 +108,8 @@ impl SqlxDagRepository {
                   FROM dag_step_execution AS upstream
                   WHERE upstream.dag_id = step.dag_id
                     AND upstream.step_id = dependency.value
-                    AND upstream.status = 'COMPLETED'
+                    AND (upstream.status = 'COMPLETED'
+                         OR (upstream.status = 'FAILED' AND upstream.outputs IS NOT NULL))
                 )
               )
             ORDER BY dag.created_at, dag.id

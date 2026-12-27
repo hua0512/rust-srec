@@ -97,7 +97,7 @@ impl PipelineManager {
     /// No pool claims such a job (see `supported_job_types`), so it would sit PENDING across
     /// every restart while holding its DAG out of a terminal state and counting towards
     /// `JobQueue::depth`, which drives the queue-depth warnings.
-    /// `validate_step_processors` rejects new definitions that would produce one; this clears
+    /// `step_processors` rejects new definitions that would produce one; this clears
     /// jobs already persisted, whose step's DAG is failed through `DagScheduler::on_job_failed`
     /// so its dependents are cancelled instead of waiting.
     ///
@@ -419,11 +419,10 @@ impl PipelineManager {
                     | DagExecutionStatus::Failed
                     | DagExecutionStatus::Cancelled),
                 ) => {
-                    let outputs = if status == DagExecutionStatus::Completed {
-                        Some(self.recover_leaf_outputs(dag, complete).await)
-                    } else {
-                        None
-                    };
+                    let outputs =
+                        Some(self.recover_stage_outputs(dag, complete).await).filter(|outputs| {
+                            status == DagExecutionStatus::Completed || !outputs.is_empty()
+                        });
                     commands.extend(self.pipeline_coordinator.apply_event(
                         PipelineCoordinationEvent::RecoverPairedDagTriggered {
                             session_id: session_id.clone(),
@@ -481,7 +480,7 @@ impl PipelineManager {
 
             match dag.get_status() {
                 Some(DagExecutionStatus::Completed) => {
-                    let outputs = self.recover_leaf_outputs(dag, complete).await;
+                    let outputs = self.recover_stage_outputs(dag, complete).await;
                     commands.extend(self.pipeline_coordinator.apply_event(
                         PipelineCoordinationEvent::RecoverSegmentDagCompleted {
                             session_id: session_id.clone(),
@@ -493,11 +492,13 @@ impl PipelineManager {
                     ));
                 }
                 Some(DagExecutionStatus::Failed | DagExecutionStatus::Cancelled) => {
+                    let outputs = self.recover_stage_outputs(dag, complete).await;
                     commands.extend(self.pipeline_coordinator.apply_event(
                         PipelineCoordinationEvent::RecoverSegmentDagFailed {
                             session_id: session_id.clone(),
                             segment_index,
                             source,
+                            outputs,
                         },
                     ));
                 }
@@ -682,44 +683,32 @@ impl PipelineManager {
         dags
     }
 
-    async fn recover_leaf_outputs(
+    /// The files the settled `dag` hands to the next stage.
+    async fn recover_stage_outputs(
         &self,
         dag: &DagExecutionDbModel,
         complete: &mut bool,
     ) -> Vec<PathBuf> {
-        let Some(dag_repo) = &self.dag_repository else {
+        let Some(scheduler) = &self.dag_scheduler else {
             *complete = false;
             return Vec::new();
         };
-
-        let Some(definition) = dag.get_dag_definition() else {
-            *complete = false;
-            warn!(
-                dag_id = %dag.id,
-                session_id = ?dag.session_id,
-                "Failed to parse DAG definition during pipeline coordinator recovery"
-            );
-            return Vec::new();
-        };
-
-        let steps = match dag_repo.get_steps_by_dag(&dag.id).await {
-            Ok(steps) => steps,
-            Err(e) => {
+        match scheduler.stage_outputs(dag).await {
+            Ok(outputs) => {
+                *complete &= outputs.complete;
+                outputs.paths.into_iter().map(PathBuf::from).collect()
+            }
+            Err(error) => {
                 *complete = false;
                 warn!(
                     dag_id = %dag.id,
                     session_id = ?dag.session_id,
-                    error = %e,
-                    "Failed to recover DAG leaf outputs for pipeline coordinator"
+                    %error,
+                    "Failed to recover DAG outputs for pipeline coordinator"
                 );
-                return Vec::new();
+                Vec::new()
             }
-        };
-
-        let collected =
-            DagScheduler::collect_leaf_outputs_from_step_executions(&definition, &steps);
-        *complete &= collected.complete;
-        collected.paths.into_iter().map(PathBuf::from).collect()
+        }
     }
 }
 

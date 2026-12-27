@@ -210,8 +210,9 @@ impl SessionPipelineState {
     }
 
     /// Record an artifact for a configured segment pipeline and reserve its
-    /// publication exactly once. Replayed sources after failure remain fallback
-    /// inputs, without opening another DAG or clearing the pending-start gate.
+    /// publication exactly once. Sources replayed after a failure only add to
+    /// the fallback, without opening another DAG or clearing the pending-start
+    /// gate.
     fn start_segment_dag(
         &mut self,
         source: SourceType,
@@ -223,7 +224,7 @@ impl SessionPipelineState {
             artifact.add_source(path.clone());
             if artifact.dag_started {
                 if artifact.dag_failed {
-                    artifact.use_source_inputs_as_failed_fallback();
+                    artifact.fall_back();
                 }
                 false
             } else {
@@ -277,6 +278,7 @@ impl SessionPipelineState {
         &mut self,
         source: SourceType,
         segment_index: u32,
+        outputs: Vec<PathBuf>,
     ) -> Vec<PipelineCommand> {
         self.last_activity = Instant::now();
         if source == SourceType::Danmu {
@@ -287,8 +289,7 @@ impl SessionPipelineState {
 
         let artifact = self.segment_mut(segment_index).artifact_mut(source);
         artifact.dag_started = true;
-        artifact.dag_failed = true;
-        artifact.use_source_inputs_as_failed_fallback();
+        artifact.fail(outputs);
 
         let ready_segments: Vec<u32> = self
             .segments
@@ -362,14 +363,13 @@ impl SessionPipelineState {
         &mut self,
         source: SourceType,
         segment_index: u32,
+        outputs: Vec<PathBuf>,
     ) -> Vec<PipelineCommand> {
         self.last_activity = Instant::now();
         self.decrement_segment_pending(source, segment_index, "failed");
 
         if let Some(segment) = self.segments.get_mut(&segment_index) {
-            let artifact = segment.artifact_mut(source);
-            artifact.dag_failed = true;
-            artifact.use_source_inputs_as_failed_fallback();
+            segment.artifact_mut(source).fail(outputs);
         }
 
         let ready_segments: Vec<u32> = self
@@ -515,8 +515,15 @@ impl SessionPipelineState {
     }
 
     /// The segment then reaches the session-complete pipeline with its own
-    /// outputs alone.
-    pub(super) fn on_paired_dag_failed(&mut self, segment_index: u32) -> Vec<PipelineCommand> {
+    /// outputs, and with what the DAG left only if one of those is gone.
+    pub(super) fn on_paired_dag_failed(
+        &mut self,
+        segment_index: u32,
+        outputs: Vec<PathBuf>,
+    ) -> Vec<PipelineCommand> {
+        if !outputs.is_empty() {
+            self.segment_mut(segment_index).paired_outputs = Some(outputs);
+        }
         self.on_paired_dag_finished(segment_index)
     }
 
@@ -842,7 +849,7 @@ impl SessionPipelineState {
 pub struct SegmentState {
     pub(super) video: ArtifactLane,
     pub(super) danmu: ArtifactLane,
-    /// Leaf outputs of the segment's paired DAG once it completed.
+    /// What the segment's paired DAG handed on once it finished.
     pub(super) paired_outputs: Option<Vec<PathBuf>>,
 }
 
@@ -861,6 +868,8 @@ pub struct ArtifactLane {
     pub(super) final_outputs: Vec<PathBuf>,
     pub(super) dag_started: bool,
     pub(super) dag_failed: bool,
+    /// What a failed DAG left in place of a source that is gone.
+    pub(super) left_by_failed_dag: Vec<PathBuf>,
     pub(super) final_outputs_are_fallback: bool,
 }
 
@@ -889,11 +898,26 @@ impl ArtifactLane {
         );
     }
 
-    fn use_source_inputs_as_failed_fallback(&mut self) {
-        if self.source_inputs.is_empty() {
+    /// Record that the segment's DAG failed, leaving `outputs` in place of a
+    /// source that is gone.
+    fn fail(&mut self, outputs: Vec<PathBuf>) {
+        self.dag_failed = true;
+        self.left_by_failed_dag = dedup_paths_preserve_order(outputs);
+        self.fall_back();
+    }
+
+    /// Use the files a failed DAG left, or its sources if it left none, until
+    /// a retry of it completes.
+    fn fall_back(&mut self) {
+        let fallback = if self.left_by_failed_dag.is_empty() {
+            &self.source_inputs
+        } else {
+            &self.left_by_failed_dag
+        };
+        if fallback.is_empty() {
             return;
         }
-        self.final_outputs = self.source_inputs.clone();
+        self.final_outputs = fallback.clone();
         self.final_outputs_are_fallback = true;
     }
 }

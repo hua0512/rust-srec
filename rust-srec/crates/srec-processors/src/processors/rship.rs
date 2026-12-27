@@ -15,7 +15,7 @@ use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, SkipReason,
+    FileFlow, JobLogEntry, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, SkipReason,
     SkippedInput, Tool,
 };
 use srec_core::domain::proxy::{
@@ -30,8 +30,8 @@ use tracing::{error, info, warn};
 use unicode_normalization::UnicodeNormalization;
 
 use super::traits::{
-    Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
-    UploadItemStatus, UploadResultItem,
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+    TimeAnchor, UploadItemStatus, UploadResultItem,
 };
 use super::upload_runner::RshipCommandOutput;
 
@@ -2043,6 +2043,20 @@ impl Processor for RshipProcessor {
             tools: &[Tool::Rship],
             checked: true,
         }
+    }
+
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: RshipConfig = super::utils::step_config(config);
+        FileFlow::transfer(&self.contract(), config.operation == RshipOperation::Move)
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        if let Some(error) = super::utils::step_config_error::<RshipConfig>(config) {
+            return Some(ConfigProblem::Invalid(error));
+        }
+        let config: RshipConfig = super::utils::step_config(config);
+        super::utils::is_blank(config.destination_root.as_deref())
+            .then_some(ConfigProblem::Missing("destination_root"))
     }
 
     fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {

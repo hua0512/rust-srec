@@ -60,6 +60,25 @@
 }
 ```
 
+## 步骤选项 {#步骤选项}
+
+以下两个选项默认关闭，与 `depends_on` 同级：
+
+```json
+{
+  "id": "thumbnail",
+  "step": {"type": "preset", "name": "thumbnail"},
+  "depends_on": ["remux"],
+  "continue_on_failure": true,
+  "pass_to_next_stage": true
+}
+```
+
+- `continue_on_failure`：步骤失败且自动重试次数用完后，工作流继续运行。如果该步骤本应传出输入文件的某个版本（`remux`、`metadata`、`merge`、`ass_burnin`，以及开启了 **透传输入** 的 `danmaku_factory`），后面的步骤会收到它的输入文件；否则不会从它那里收到任何文件。该步骤以 `FAILED` 结束，并带有 `continued_after_failure: true`；重试工作流时不会重新运行它。
+- `pass_to_next_stage`：除了传给后面的步骤，还把该步骤的输出传给下一阶段。工作流最后几个步骤的输出无需设置就会传给下一阶段。已被后续步骤删除或移走的输出不会传出。
+
+在 `workflow` 步骤上，`continue_on_failure` 作用于该工作流的每个步骤，`pass_to_next_stage` 只作用于它最后的几个步骤。参见[下一阶段会收到什么](../concepts/pipeline.md#下一阶段会收到什么)和[允许失败的步骤](../concepts/pipeline.md#允许失败的步骤)。
+
 ## 执行状态 {#执行状态}
 
 ```mermaid
@@ -77,7 +96,7 @@ stateDiagram-v2
     Cancelled --> [*]
 ```
 
-以上是工作流执行的状态（`PENDING`、`PROCESSING`、`COMPLETED`、`FAILED`、`CANCELLED`）。每个步骤还会先处于 `BLOCKED`，直到其依赖的所有步骤都已完成，然后在创建任务前处于 `PENDING`。依赖步骤失败，或所在工作流失败或被取消时，该步骤以 `CANCELLED` 结束。
+以上是工作流执行的状态（`PENDING`、`PROCESSING`、`COMPLETED`、`FAILED`、`CANCELLED`）。每个步骤还会先处于 `BLOCKED`，直到其依赖的所有步骤都已完成（或在设置了 `continue_on_failure` 的情况下失败），然后在创建任务前处于 `PENDING`。依赖步骤失败且未设置该选项，或所在工作流失败或被取消时，该步骤以 `CANCELLED` 结束。
 
 在工作流页面中，正在等待空闲工作线程的步骤显示为 **排队中**，任务正在执行的步骤显示为 **运行中**；任务上报进度时还会显示进度条。
 

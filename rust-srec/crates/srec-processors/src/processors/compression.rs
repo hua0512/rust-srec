@@ -19,7 +19,9 @@ use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
 use super::outputs::OutputBatch;
-use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
+use super::traits::{
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+};
 use super::utils::parse_config_or_default;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
@@ -626,6 +628,10 @@ impl Processor for CompressionProcessor {
             tools: &[],
             checked: true,
         }
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        super::utils::step_config_error::<CompressionConfig>(config).map(ConfigProblem::Ignored)
     }
 
     fn processor_type(&self) -> ProcessorType {

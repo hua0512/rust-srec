@@ -14,7 +14,7 @@ use srec_sqlite::models::{
 use srec_sqlite::retry::retry_on_sqlite_busy;
 use srec_sqlite::{DbError as Error, DbResult as Result};
 
-/// Which row state a step completion may transition from.
+/// How a step becomes done, and which row state it may do so from.
 #[derive(Clone, Copy)]
 pub(super) enum CompletionGuard {
     /// A step whose job finished: PENDING or PROCESSING.
@@ -22,6 +22,10 @@ pub(super) enum CompletionGuard {
     /// A ready step completed without a job: BLOCKED or PENDING with `job_id` NULL
     /// in a non-terminal DAG.
     NoJob,
+    /// A step whose job failed for good but whose workflow goes on without it:
+    /// PENDING or PROCESSING in a non-terminal DAG. It ends FAILED, and its
+    /// recorded outputs mark it as done.
+    ContinuedFailure,
 }
 
 /// The step outcome of the completed job attached to `step_id`, from the
@@ -171,15 +175,18 @@ impl SqlxDagRepository {
         .await
     }
 
+    /// Settle a step as `guard` says and return the rows after it, with
+    /// whether this call was the one that settled it.
     pub(super) async fn complete_step_with_guard(
         &self,
         step_id: &str,
         outputs: &[String],
         guard: CompletionGuard,
-    ) -> Result<StepCompletion> {
+    ) -> Result<(StepCompletion, bool)> {
         let label = match guard {
             CompletionGuard::AttachedJob => "complete_step_and_check_dependents",
             CompletionGuard::NoJob => "complete_ready_step_without_job",
+            CompletionGuard::ContinuedFailure => "fail_step_and_continue",
         };
         retry_on_sqlite_busy(label, || async {
             let mut tx = begin_immediate(&self.write_pool).await?;
@@ -190,6 +197,7 @@ impl SqlxDagRepository {
                 CompletionGuard::AttachedJob => attached_job_outcome(&mut tx, step_id).await?,
                 // A step left without inputs ran no job: it had nothing to do.
                 CompletionGuard::NoJob => outputs.is_empty().then_some(JobOutcome::NothingToDo),
+                CompletionGuard::ContinuedFailure => None,
             };
 
             // The conditional transition fences duplicate notifications and cancelled steps.
@@ -210,6 +218,20 @@ impl SqlxDagRepository {
                     WHERE id = ?
                       AND status IN ('BLOCKED', 'PENDING')
                       AND job_id IS NULL
+                      AND (
+                        SELECT status
+                        FROM dag_execution
+                        WHERE id = dag_step_execution.dag_id
+                      ) NOT IN ('COMPLETED', 'FAILED', 'CANCELLED')
+                    RETURNING *
+                    "#
+                }
+                CompletionGuard::ContinuedFailure => {
+                    r#"
+                    UPDATE dag_step_execution
+                    SET status = 'FAILED', outputs = ?, outcome = ?, updated_at = ?
+                    WHERE id = ?
+                      AND status IN ('PENDING', 'PROCESSING')
                       AND (
                         SELECT status
                         FROM dag_execution
@@ -244,17 +266,24 @@ impl SqlxDagRepository {
                 .fetch_one(&mut *tx)
                 .await?;
                 tx.commit().await?;
-                return Ok(StepCompletion {
+                let current = StepCompletion {
                     step,
                     dag,
                     ready_steps: Vec::new(),
-                });
+                };
+                return Ok((current, false));
             };
 
             // Keep the DAG snapshot from its counter update within this transaction.
-            let mut dag = sqlx::query_as::<_, DagExecutionDbModel>(
-                "UPDATE dag_execution SET completed_steps = completed_steps + 1, updated_at = ? WHERE id = ? RETURNING *",
-            )
+            let count = match guard {
+                CompletionGuard::AttachedJob | CompletionGuard::NoJob => {
+                    "UPDATE dag_execution SET completed_steps = completed_steps + 1, updated_at = ? WHERE id = ? RETURNING *"
+                }
+                CompletionGuard::ContinuedFailure => {
+                    "UPDATE dag_execution SET failed_steps = failed_steps + 1, updated_at = ? WHERE id = ? RETURNING *"
+                }
+            };
+            let mut dag = sqlx::query_as::<_, DagExecutionDbModel>(count)
             .bind(now)
             .bind(&completed_step.dag_id)
             .fetch_one(&mut *tx)
@@ -294,11 +323,12 @@ impl SqlxDagRepository {
             }
 
             tx.commit().await?;
-            Ok(StepCompletion {
+            let completion = StepCompletion {
                 step: completed_step,
                 dag,
                 ready_steps,
-            })
+            };
+            Ok((completion, true))
         })
         .await
     }
@@ -490,11 +520,12 @@ impl SqlxDagRepository {
             .await?;
 
             // Mark failed steps as active again (their jobs will be retried separately).
+            // One with outputs is done: the steps after it may have used them already.
             sqlx::query(
                 r#"
                 UPDATE dag_step_execution
-                SET status = 'PROCESSING', outputs = NULL, updated_at = ?
-                WHERE dag_id = ? AND status = 'FAILED'
+                SET status = 'PROCESSING', updated_at = ?
+                WHERE dag_id = ? AND status = 'FAILED' AND outputs IS NULL
                 "#,
             )
             .bind(now)
@@ -510,7 +541,10 @@ impl SqlxDagRepository {
                     completed_at = NULL,
                     updated_at = ?,
                     error = NULL,
-                    failed_steps = 0
+                    failed_steps = (
+                        SELECT COUNT(*) FROM dag_step_execution
+                        WHERE dag_id = dag_execution.id AND status = 'FAILED'
+                    )
                 WHERE id = ?
                 "#,
             )
@@ -527,8 +561,9 @@ impl SqlxDagRepository {
 }
 
 /// Readiness of some of a DAG's steps, from all of its rows. A candidate is
-/// ready when every step it depends on has COMPLETED; its inputs are those
-/// dependencies' outputs in dependency order, each path once. `candidate`
+/// ready when every step it depends on is done
+/// ([`DagStepExecutionDbModel::is_done`]); its inputs are those dependencies'
+/// outputs in dependency order, each path once. `candidate`
 /// sees each row with its parsed dependency list. The completion transaction
 /// and [`super::DagRepository::list_ready_steps`] both decide readiness here, so a
 /// step materialized by retry fan-out or recovery gets the inputs a live
@@ -537,9 +572,9 @@ pub(super) fn ready_steps(
     rows: &[DagStepExecutionDbModel],
     candidate: impl Fn(&DagStepExecutionDbModel, &[String]) -> bool,
 ) -> Vec<ReadyStep> {
-    let completed_outputs: HashMap<&str, Vec<String>> = rows
+    let done_outputs: HashMap<&str, Vec<String>> = rows
         .iter()
-        .filter(|row| row.status == DagStepStatus::Completed.as_str())
+        .filter(|row| row.is_done())
         .map(|row| (row.step_id.as_str(), row.get_outputs()))
         .collect();
     rows.iter()
@@ -551,9 +586,9 @@ pub(super) fn ready_steps(
             let mut merged_inputs = Vec::new();
             let mut seen = HashSet::<String>::new();
             for dependency in &depends_on {
-                // A dependency that has not COMPLETED, or does not exist, keeps
-                // the step waiting.
-                let outputs = completed_outputs.get(dependency.as_str())?;
+                // A dependency that is not done, or does not exist, keeps the
+                // step waiting.
+                let outputs = done_outputs.get(dependency.as_str())?;
                 for output in outputs {
                     if seen.insert(srec_core::utils::fs::path_dedup_key(output)) {
                         merged_inputs.push(output.clone());
@@ -570,8 +605,8 @@ pub(super) fn ready_steps(
 
 /// Finalize a DAG whose steps have all settled, inside the completion or
 /// failure transaction that settled the last one. When no step is BLOCKED,
-/// PENDING or PROCESSING, the DAG becomes FAILED if any step failed or was
-/// cancelled and COMPLETED otherwise. Returns `None` for a DAG that still has
+/// PENDING or PROCESSING, the DAG becomes FAILED if any step was cancelled or
+/// failed without being done, and COMPLETED otherwise. Returns `None` for a DAG that still has
 /// an active step or is already terminal, which is left as it is.
 async fn finalize_settled_dag(
     tx: &mut sqlx::SqliteConnection,
@@ -585,7 +620,7 @@ async fn finalize_settled_dag(
                 WHEN EXISTS (
                     SELECT 1 FROM dag_step_execution
                     WHERE dag_id = dag_execution.id
-                      AND status IN ('FAILED', 'CANCELLED')
+                      AND (status = 'CANCELLED' OR (status = 'FAILED' AND outputs IS NULL))
                 ) THEN 'FAILED'
                 ELSE 'COMPLETED'
             END,

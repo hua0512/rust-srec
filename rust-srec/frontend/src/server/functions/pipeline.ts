@@ -164,6 +164,8 @@ export interface ValidateDagInput {
   dag: DagPipelineDefinition;
   /** Stage the DAG runs at; without one only stage-independent rules run. */
   stage?: Stage | null;
+  /** Whether a later stage has steps that use this one's files; unset when not known. */
+  feedsLaterStage?: boolean;
 }
 
 // Type-only validator, deliberately not `DagPipelineDefinitionSchema.parse`:
@@ -171,10 +173,14 @@ export interface ValidateDagInput {
 // so rejecting the payload here would swallow the report the caller wants.
 export const validateDagDefinition = createServerFn({ method: 'POST' })
   .validator((input: ValidateDagInput) => input)
-  .handler(async ({ data: { dag, stage } }) => {
+  .handler(async ({ data: { dag, stage, feedsLaterStage } }) => {
     const json = await fetchBackend('/pipeline/validate', {
       method: 'POST',
-      body: JSON.stringify({ dag, stage: stage ?? null }),
+      body: JSON.stringify({
+        dag,
+        stage: stage ?? null,
+        feeds_later_stage: feedsLaterStage ?? null,
+      }),
     });
     return z
       .object({
