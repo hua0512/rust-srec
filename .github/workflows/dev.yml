@@ -14,12 +14,17 @@ env:
   CARGO_PROFILE_DEV_DEBUG: 0
   CARGO_PROFILE_TEST_DEBUG: 0
   CARGO_INCREMENTAL: 0
+  # A test that passes only when repeated is listed as flaky and still fails the run.
+  NEXTEST_PROFILE: ci
+  NEXTEST_RETRIES: 1
+  NEXTEST_FLAKY_RESULT: fail
 
 jobs:
   clippy:
     name: Clippy
     if: github.repository == 'hua0512/rust-srec'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
@@ -48,6 +53,7 @@ jobs:
           - os: macos-15-intel
           - os: macos-latest
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
@@ -99,6 +105,7 @@ jobs:
     needs: clippy
     if: github.repository == 'hua0512/rust-srec'
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -176,6 +183,7 @@ jobs:
   docker-merge:
     name: Merge Docker
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: docker-build
     if: github.repository == 'hua0512/rust-srec'
     permissions:

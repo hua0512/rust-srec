@@ -17,8 +17,7 @@ import {
 
 /**
  * Goes to `route` and has the app wait half a second where it otherwise waits
- * minutes. Playwright holds pages that open this late before they load, so
- * `addresses` tells what they were asked for.
+ * minutes. `addresses` tells what the pages that open after this were asked for.
  */
 async function prepare({ electron, page }: RunningApp, route: string) {
   await page.getByText('System Overview').waitFor();
@@ -105,9 +104,11 @@ it('ends a page that waits in the tray and opens it where it was', async () => {
   await expect.poll(() => windowCount(electron), SOON).toBe(0);
   expect(hostPid(electron)).toBe(host);
 
+  const opened = electron.waitForEvent('window', { timeout: SOON.timeout });
   expect(await launchAgain(home)).toBe(0);
   await expect.poll(() => windowVisible(electron), SOON).toBe(true);
   expect(await addresses(electron)).toEqual([address]);
+  await (await opened).getByRole('searchbox').waitFor();
 });
 
 it('keeps a page with something typed until that is gone', async () => {

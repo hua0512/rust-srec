@@ -126,7 +126,12 @@ export function serveCommands(backend: Backend, actions: CommandActions): void {
   };
 
   ipcMain.on('desktop:initial', (event) => {
-    if (!isPage(event.senderFrame)) return;
+    if (!isPage(event.senderFrame)) {
+      // Without an answer, the caller stays blocked. With a debugger attached,
+      // the empty document that a window starts with asks as well.
+      event.returnValue = null;
+      return;
+    }
     const initial: DesktopInitialState = {
       ...(backend.connection ?? {
         backendUrl: null,

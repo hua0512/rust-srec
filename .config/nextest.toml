@@ -4,3 +4,7 @@
 [[profile.default.overrides]]
 filter = 'binary(e2e)'
 slow-timeout = { period = "30s", terminate-after = 4 }
+
+# One run shows every failure, since a run of a CI job is slow to repeat.
+[profile.ci]
+fail-fast = false

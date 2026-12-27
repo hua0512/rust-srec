@@ -24,28 +24,34 @@ ipcRenderer.on('desktop:event', trackState);
 
 // The page reads the backend's address while its modules load, before any
 // asynchronous call could answer.
-const initial = ipcRenderer.sendSync('desktop:initial') as DesktopInitialState;
-backendState = initial.backend;
+const initial = ipcRenderer.sendSync(
+  'desktop:initial',
+) as DesktopInitialState | null;
 
-const bridge: DesktopBridge = {
-  initial,
-  backendState: () => backendState,
-  invoke: async (command, args) => {
-    const reply = (await ipcRenderer.invoke(
-      'desktop:invoke',
-      command,
-      args,
-    )) as Reply;
-    if ('error' in reply) throw new Error(reply.error);
-    return reply.value;
-  },
-  on: (event, handler) => {
-    const listener: Listener = (_, name, payload) => {
-      if (name === event) handler(payload);
-    };
-    ipcRenderer.on('desktop:event', listener);
-    return () => ipcRenderer.off('desktop:event', listener);
-  },
-};
+// `null` for a document that is not the app's page, which gets no bridge.
+if (initial) {
+  backendState = initial.backend;
 
-contextBridge.exposeInMainWorld('rustSrecDesktop', bridge);
+  const bridge: DesktopBridge = {
+    initial,
+    backendState: () => backendState,
+    invoke: async (command, args) => {
+      const reply = (await ipcRenderer.invoke(
+        'desktop:invoke',
+        command,
+        args,
+      )) as Reply;
+      if ('error' in reply) throw new Error(reply.error);
+      return reply.value;
+    },
+    on: (event, handler) => {
+      const listener: Listener = (_, name, payload) => {
+        if (name === event) handler(payload);
+      };
+      ipcRenderer.on('desktop:event', listener);
+      return () => ipcRenderer.off('desktop:event', listener);
+    },
+  };
+
+  contextBridge.exposeInMainWorld('rustSrecDesktop', bridge);
+}

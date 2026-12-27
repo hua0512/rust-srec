@@ -22,6 +22,7 @@ jobs:
     name: Detect Desktop Changes
     if: github.repository == 'hua0512/rust-srec'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       desktop_changed: ${{ steps.diff.outputs.desktop_changed }}
       base_tag: ${{ steps.diff.outputs.base_tag }}
@@ -84,6 +85,7 @@ jobs:
     name: Check and Test
     if: github.repository == 'hua0512/rust-srec'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-rust
@@ -161,6 +163,7 @@ jobs:
     needs: check-and-test
     if: github.repository == 'hua0512/rust-srec'
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -257,6 +260,7 @@ jobs:
   docker-merge:
     name: Merge Docker
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: docker-build
     if: github.repository == 'hua0512/rust-srec'
     permissions:
@@ -332,6 +336,7 @@ jobs:
       needs.docker-merge.result == 'success' &&
       (needs.desktop.result == 'success' || needs.desktop.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:

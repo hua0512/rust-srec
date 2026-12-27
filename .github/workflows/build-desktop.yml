@@ -113,6 +113,7 @@ jobs:
 
       - name: Install and start the deb
         if: runner.os == 'Linux'
+        timeout-minutes: 10
         run: |
           set -euo pipefail
           sudo apt-get install -y "./release/rust-srec-desktop-$TARGET.deb"
@@ -123,6 +124,7 @@ jobs:
           "$ffmpeg" -v error -i "$RUNNER_TEMP/hevc.mp4" -c:v libx264 "$RUNNER_TEMP/h264.mp4"
       - name: Start the AppImage
         if: runner.os == 'Linux'
+        timeout-minutes: 10
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1
         run: |
@@ -130,6 +132,7 @@ jobs:
             node scripts/check-package.mjs "$PWD/release/rust-srec-desktop-$TARGET.AppImage"
       - name: Install the rpm
         if: runner.os == 'Linux'
+        timeout-minutes: 10
         run: |
           docker run --rm --volume "$PWD/release:/release:ro" fedora:latest bash -euo pipefail -c '
             dnf install -y /release/*.rpm
@@ -140,9 +143,11 @@ jobs:
             test ! -e /opt/rust-srec'
       - name: Install, upgrade and remove (Windows)
         if: runner.os == 'Windows'
+        timeout-minutes: 10
         run: node scripts/check-windows-setup.mjs
       - name: Open the dmg and start the app (macOS)
         if: matrix.target == 'aarch64-apple-darwin'
+        timeout-minutes: 10
         run: |
           set -euo pipefail
           volume="$RUNNER_TEMP/dmg"
