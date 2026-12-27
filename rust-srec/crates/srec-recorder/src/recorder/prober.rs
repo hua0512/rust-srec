@@ -18,7 +18,7 @@ use platforms_parser::extractor::factory::{
 use platforms_parser::extractor::platforms::bigo::native::RoomLookup;
 use platforms_parser::media::StreamInfo;
 use tokio::sync::{OnceCell, watch};
-use tracing::{debug, trace, warn};
+use tracing::{debug, info, trace, warn};
 
 use crate::config::ConfigService;
 use crate::credentials::{
@@ -26,6 +26,7 @@ use crate::credentials::{
     OperationDeadline, PlatformAdmission, ProfileError, ResolvedCredentialPolicy,
     UnavailableReason,
 };
+use crate::downloader::shows_connection_trouble;
 use crate::monitor::{
     BatchAnswer, BatchPrecheck, BigoNotifications, CheckContext, CheckHistoryWriter,
     DetectionResult, FilterReason, GroupKey, LiveStatus, Poll, StreamDetector, UnrecordableRooms,
@@ -708,14 +709,17 @@ impl RecorderProber {
                     })
                 };
 
-                let result = tokio::time::timeout_at(deadline.instant(), check)
-                    .await
-                    .map_err(|_| {
-                        Error::Monitor(format!(
-                            "Stream probe timed out after {:?} (streamer_id={})",
-                            hard_timeout, streamer.id
-                        ))
-                    })?;
+                let Ok(result) = tokio::time::timeout_at(deadline.instant(), check).await else {
+                    self.settle_cdn_failures(&streamer.id, false);
+                    return Err(Error::Monitor(format!(
+                        "Stream probe timed out after {:?} (streamer_id={})",
+                        hard_timeout, streamer.id
+                    )));
+                };
+                self.settle_cdn_failures(
+                    &streamer.id,
+                    !matches!(&result, Err(error) if shows_connection_trouble(error)),
+                );
                 if result.is_ok() {
                     lease.finish();
                 }
@@ -729,6 +733,22 @@ impl RecorderProber {
         .and_then(|result| result);
 
         result.cloned()
+    }
+
+    /// Decides whether the CDN failures recorded since the last live check stay,
+    /// now that this one has shown whether the platform can be reached.
+    fn settle_cdn_failures(&self, streamer_id: &str, platform_reached: bool) {
+        if platform_reached {
+            self.cdn_health.confirm_failures(streamer_id);
+            return;
+        }
+        for cdn_key in self.cdn_health.withdraw_unconfirmed(streamer_id) {
+            info!(
+                %streamer_id,
+                %cdn_key,
+                "CDN cooldown withdrawn: the platform could not be reached either"
+            );
+        }
     }
 
     async fn save_platform_metadata(

@@ -20,8 +20,8 @@ use crate::downloader::{
 use crate::recorder::ActorRegistry;
 use crate::recorder::fsm::FsmInput;
 use crate::recorder::ports::{
-    DbCommitOutcome, InitialStreamerSnapshot, LiveProbePayload, PipelineNotification, ProbeStatus,
-    ResolvedActorConfig, RetirementBounds, SessionStartDisposition,
+    DbCommitOutcome, InitialStreamerSnapshot, LiveProbePayload, PipelineNotification, ProbePurpose,
+    ProbeRequest, ProbeStatus, ResolvedActorConfig, RetirementBounds, SessionStartDisposition,
 };
 use crate::session::TerminalCause;
 
@@ -1090,6 +1090,70 @@ async fn failed_config_lookup_keeps_the_last_good_config_and_retries() {
         "a failed lookup must not replace the config: {inputs:?}"
     );
     assert!(retried.is_ok(), "the lookup is retried after it recovers");
+}
+
+/// A failed download cools its CDN down only while the platform can still be
+/// reached. When it cannot, the connection is the likelier cause.
+#[tokio::test]
+async fn a_cdn_is_not_blamed_while_the_platform_is_unreachable_too() {
+    let harness = ActorHarness::new().await;
+    let row = harness
+        .seed_streamer("s-offline-host", StreamerState::NotLive)
+        .await;
+    let prober = harness.registry.prober();
+    let check = async || {
+        prober
+            .probe_with_hint(ProbeRequest {
+                probe_id: 1,
+                streamer_id: row.id.clone(),
+                purpose: ProbePurpose::Discovery,
+                session_id: None,
+                credential_binding: None,
+                test_output_root: false,
+            })
+            .await
+    };
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("reserve a port");
+    let closed = listener.local_addr().expect("reserved address");
+    drop(listener);
+    harness
+        .container
+        .extractor_runner
+        .set_test_extraction(Some(Arc::new(move |_, _| {
+            Box::pin(async move {
+                let error = reqwest::Client::builder()
+                    .no_proxy()
+                    .build()
+                    .expect("client")
+                    .get(format!("http://{closed}/"))
+                    .send()
+                    .await
+                    .expect_err("nothing listens there");
+                Err(platforms_parser::extractor::error::ExtractorError::from(error).into())
+            })
+        })));
+    prober.cdn_health().record_failure(&row.id, "hw");
+    let (unreachable, _) = check().await.expect("check runs");
+    let after_outage = prober.cdn_health().active_penalties(&row.id);
+
+    harness
+        .container
+        .extractor_runner
+        .set_test_extraction(Some(Arc::new(|_, _| {
+            Box::pin(async { Ok(crate::monitor::LiveStatus::Offline) })
+        })));
+    prober.cdn_health().record_failure(&row.id, "hw");
+    let (answered, _) = check().await.expect("check runs");
+    let withdrawn_later = prober.cdn_health().withdraw_unconfirmed(&row.id);
+    let after_answer = prober.cdn_health().active_penalties(&row.id);
+    harness.shutdown().await;
+
+    assert!(unreachable.is_err());
+    assert!(after_outage.is_empty(), "{after_outage:?}");
+    assert!(answered.is_ok());
+    assert!(withdrawn_later.is_empty(), "{withdrawn_later:?}");
+    assert!(after_answer.contains("hw"));
 }
 
 #[tokio::test]

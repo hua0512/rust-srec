@@ -8,7 +8,7 @@ use tracing::info;
 use crate::downloader::engine::EngineType;
 use crate::downloader::{
     AlternateCdnAvailability, DownloadFailureKind, DownloadRejectedKind, DownloadStopCause,
-    DownloadTerminalEvent, canonical_cdn_key,
+    DownloadTerminalEvent, canonical_cdn_key, download_failure_points_at_cdn,
 };
 use crate::monitor::InfraBlockReason;
 use crate::session::{EngineKind, TerminalCause};
@@ -31,31 +31,6 @@ pub const MAX_STARTUP_CDN_FAILOVERS: u8 = 2;
 
 /// Short delay before re-probing after a zero-media CDN failure.
 pub const CDN_FAILOVER_RETRY_DELAY: Duration = Duration::from_millis(500);
-
-/// Whether `kind` represents a CDN/transport/edge failure eligible to penalize
-/// the failed CDN and trigger bounded zero-media failover.
-///
-/// Auth (`401`), managed-credential, rate-limit, unsupported-stream, config,
-/// local I/O, pipeline-processing, and cancellation errors are excluded.
-pub fn is_cdn_failover_eligible(kind: DownloadFailureKind) -> bool {
-    match kind {
-        DownloadFailureKind::Network
-        | DownloadFailureKind::HttpServerError { .. }
-        | DownloadFailureKind::SourceUnavailable
-        | DownloadFailureKind::ProcessExit { .. } => true,
-        DownloadFailureKind::HttpClientError { status } => status != 401,
-        DownloadFailureKind::CredentialRecovery
-        | DownloadFailureKind::CredentialUnavailable
-        | DownloadFailureKind::RateLimited
-        | DownloadFailureKind::Io
-        | DownloadFailureKind::OutputRootUnavailable { .. }
-        | DownloadFailureKind::Configuration
-        | DownloadFailureKind::UnsupportedStream
-        | DownloadFailureKind::Processing
-        | DownloadFailureKind::Cancelled
-        | DownloadFailureKind::Other => false,
-    }
-}
 
 /// Input bundle for [`StreamerFsm::on_attempt_started`].
 pub(super) struct AttemptStartedInput {
@@ -652,7 +627,7 @@ impl StreamerFsm {
                     return;
                 }
 
-                let cdn_eligible = is_cdn_failover_eligible(kind);
+                let cdn_eligible = download_failure_points_at_cdn(kind);
                 let normalized_cdn = failed_cdn
                     .as_deref()
                     .map(str::trim)

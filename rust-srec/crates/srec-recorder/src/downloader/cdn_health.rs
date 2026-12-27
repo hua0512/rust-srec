@@ -23,6 +23,16 @@ const MAX_FAILURE_COOLDOWN: Duration = Duration::from_secs(600);
 struct CdnPenalty {
     failures: u32,
     penalized_until: Instant,
+    blame: Blame,
+}
+
+/// Whether anything but the CDN can still explain its last failure.
+#[derive(Debug, Clone, Copy)]
+enum Blame {
+    /// Holds the failures and the cooldown to return to if the platform turns
+    /// out to be unreachable too.
+    Unconfirmed(Option<(u32, Instant)>),
+    Confirmed,
 }
 
 /// Snapshot of active ephemeral CDN cooldown penalties for one streamer.
@@ -127,6 +137,9 @@ impl CdnHealthRegistry {
 
     /// Record a CDN failure for `streamer_id` using the current monotonic clock.
     ///
+    /// The cooldown starts at once, and the next live check settles whether it
+    /// stays: [`Self::confirm_failures`] or [`Self::withdraw_unconfirmed`].
+    ///
     /// Returns `Some((failures, cooldown))` when `cdn_key` is non-empty.
     pub fn record_failure(&self, streamer_id: &str, cdn_key: &str) -> Option<(u32, Duration)> {
         self.record_failure_at(streamer_id, cdn_key, Instant::now())
@@ -146,9 +159,12 @@ impl CdnHealthRegistry {
         let mut per_streamer = self.entries.entry(streamer_id.to_owned()).or_default();
         per_streamer.retain(|_, penalty| now < penalty.penalized_until);
 
-        let next_failures = per_streamer
-            .get(&key)
-            .map_or(1, |existing| existing.failures.saturating_add(1));
+        let existing = per_streamer.get(&key);
+        let next_failures = existing.map_or(1, |existing| existing.failures.saturating_add(1));
+        let before = existing.and_then(|existing| match existing.blame {
+            Blame::Unconfirmed(before) => before,
+            Blame::Confirmed => Some((existing.failures, existing.penalized_until)),
+        });
         let cooldown = cooldown_for_failures(next_failures);
         let penalized_until = now.checked_add(cooldown).unwrap_or(now);
 
@@ -157,9 +173,44 @@ impl CdnHealthRegistry {
             CdnPenalty {
                 failures: next_failures,
                 penalized_until,
+                blame: Blame::Unconfirmed(before),
             },
         );
         Some((next_failures, cooldown))
+    }
+
+    /// The platform answered, so the connection works and the failures recorded
+    /// for `streamer_id` so far are the CDNs' own.
+    pub fn confirm_failures(&self, streamer_id: &str) {
+        if let Some(mut per_streamer) = self.entries.get_mut(streamer_id) {
+            for penalty in per_streamer.values_mut() {
+                penalty.blame = Blame::Confirmed;
+            }
+        }
+    }
+
+    /// The platform could not be reached either, so take back the failures
+    /// recorded for `streamer_id` since it last answered. Returns their CDNs.
+    pub fn withdraw_unconfirmed(&self, streamer_id: &str) -> Vec<String> {
+        let mut withdrawn = Vec::new();
+        if let Some(mut per_streamer) = self.entries.get_mut(streamer_id) {
+            per_streamer.retain(|cdn, penalty| {
+                let Blame::Unconfirmed(before) = penalty.blame else {
+                    return true;
+                };
+                withdrawn.push(cdn.clone());
+                let Some((failures, penalized_until)) = before else {
+                    return false;
+                };
+                *penalty = CdnPenalty {
+                    failures,
+                    penalized_until,
+                    blame: Blame::Confirmed,
+                };
+                true
+            });
+        }
+        withdrawn
     }
 
     /// Return all currently active CDN penalties for `streamer_id` using the
@@ -321,6 +372,20 @@ mod tests {
         assert!(!active.contains("hw-h5"));
         assert_eq!(active.get("ws-h5"), Some(4));
         assert!(!registry.clear_cdn_at("s1", "ws-h5", t2 + Duration::from_secs(600)));
+
+        // Only failures since the last confirmation are withdrawn, and a CDN
+        // that was cooling down before them goes back to that cooldown.
+        registry.record_failure_at("s1", "ws-h5", t2);
+        registry.confirm_failures("s1");
+        registry.record_failure_at("s1", "ws-h5", t2);
+        registry.record_failure_at("s1", "ws-h5", t2);
+        registry.record_failure_at("s1", "tct", t2);
+        let mut withdrawn = registry.withdraw_unconfirmed("s1");
+        withdrawn.sort();
+        assert_eq!(withdrawn, ["tct", "ws-h5"]);
+        let active = registry.active_penalties_at("s1", t2);
+        assert_eq!((active.len(), active.get("ws-h5")), (1, Some(1)));
+        assert!(registry.withdraw_unconfirmed("s1").is_empty());
 
         // Clearing the streamer drops everything for that streamer.
         registry.record_failure_at("s1", "ws-h5", t2);
