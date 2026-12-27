@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::mpsc;
+use tokio::sync::{OwnedSemaphorePermit, mpsc};
 use tokio_util::sync::CancellationToken;
 
 use srec_core::domain::credential::CredentialBinding;
@@ -231,6 +231,27 @@ pub struct UrlRefresh {
     pub expires_at: Timestamp,
 }
 
+/// Another server to measure next to the one a download uses.
+#[derive(Debug)]
+pub struct ComparisonSource {
+    pub source: DownloadSource,
+    /// Held while the comparison runs. Each one downloads the stream a second
+    /// time, so the recorder limits how many run at once.
+    pub permit: OwnedSemaphorePermit,
+}
+
+/// Finds servers to compare a slow download with, injected on
+/// [`DownloadConfig`] like [`StreamUrlRefresher`].
+pub trait ComparisonSources: Send + Sync + std::fmt::Debug {
+    /// The rendition at `current` with a fresh URL on another server. `None`
+    /// when the platform offers no other server, or when no comparison may
+    /// start now.
+    fn find<'a>(
+        &'a self,
+        current: &'a str,
+    ) -> futures::future::BoxFuture<'a, Option<ComparisonSource>>;
+}
+
 /// A candidate stream source URL paired with its canonical lowercase CDN
 /// identifier (from `StreamInfo.extras["cdn"]` or URL host, never paths or
 /// query tokens).
@@ -334,6 +355,10 @@ pub struct DownloadConfig {
     /// Replaces signed URLs before they expire. Only the Mesio engine's HLS
     /// downloads use it; others run until the server refuses the URL.
     pub url_refresh: Option<UrlRefresh>,
+
+    /// Finds other servers when video arrives slowly. Only the Mesio engine's
+    /// FLV downloads use it.
+    pub comparison_sources: Option<Arc<dyn ComparisonSources>>,
 }
 
 impl DownloadConfig {
@@ -370,6 +395,7 @@ impl DownloadConfig {
             engines_override: None,
             drm_key_provider: None,
             url_refresh: None,
+            comparison_sources: None,
         }
     }
 
@@ -548,6 +574,12 @@ impl DownloadConfig {
     /// Keep the download's signed URLs valid.
     pub fn with_url_refresh(mut self, refresh: UrlRefresh) -> Self {
         self.url_refresh = Some(refresh);
+        self
+    }
+
+    /// Compare the download with other servers when video arrives slowly.
+    pub fn with_comparison_sources(mut self, sources: Arc<dyn ComparisonSources>) -> Self {
+        self.comparison_sources = Some(sources);
         self
     }
 

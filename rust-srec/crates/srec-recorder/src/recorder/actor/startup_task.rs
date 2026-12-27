@@ -31,6 +31,7 @@ use crate::downloader::{
 };
 use crate::recorder::actor::ActorMessage;
 use crate::recorder::actor::url_refresh::RecordingUrlRefresher;
+use crate::recorder::cdn_comparison::RecordingComparisonSources;
 use crate::recorder::fsm::FsmInput;
 use crate::recorder::fsm::credentials::RECOVERED_MEDIA_TTL;
 use crate::recorder::ports::{
@@ -1158,6 +1159,16 @@ async fn run_startup_task(
             refresher: Arc::new(refresher),
             expires_at,
         });
+    }
+
+    if protocol == DownloadProtocol::Flv {
+        let sources = RecordingComparisonSources {
+            prober: deps.prober.clone(),
+            streamer_id: streamer_id.clone(),
+            binding: config.credential_binding.clone(),
+            stream: best_stream.clone(),
+        };
+        config = config.with_comparison_sources(Arc::new(sources));
     }
 
     if let Some(ref drm_info) = bili_drm_info {

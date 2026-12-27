@@ -68,6 +68,20 @@ Memory use per recording while Loop Protection is on:
 
 The byte limit is `flv_fix.duplicate_tag_filter_config.window_capacity_bytes` (default `16777216`; `0` keeps no history). It limits how much of the stream the history covers, so lowering it does not save memory. It is under **Advanced → Loop protection** on the FLV tab.
 
+## Finding a slow CDN (Mesio Exclusive) {#slow-cdn}
+
+A server that sends video slower than it is broadcast causes no error. The recording just falls behind and can lose parts of the stream. The same happens when the streamer's own upload or your connection is slow, so the speed alone does not show the cause.
+
+When an FLV recording has received less than 0.8 seconds of video per second for 30 seconds, Mesio opens the same quality from another CDN for about 18 seconds and compares the two. The recording continues as before, and Mesio only writes the result to the log:
+
+| Log message | Meaning |
+| --- | --- |
+| `CDN sends video slower than it is broadcast, while another CDN keeps up` | The CDN is slow. If you see this often, add the name under `cdn` to **Blacklisted CDNs**. |
+| `Video arrives slowly from two CDNs, so the broadcaster or this computer's connection is slow` | Another CDN would not help. |
+| `Video arrived slowly for a while, but the CDN keeps up again` | The problem has passed. |
+
+A comparison downloads the stream a second time while it runs. Only one runs at a time, and each streamer is compared at most once every 10 minutes. Nothing is compared when the platform offers no other CDN, or when saving the recording to disk is the slow part. HLS and MPEG-DASH recordings are not compared.
+
 ## Raw Data Mode {#_3-raw-data-mode}
 
 In Raw Data Mode, the **Mesio** engine writes stream data directly to disk as it arrives from the network, without parsing or processing media packets (headers, frames, metadata).

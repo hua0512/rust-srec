@@ -29,10 +29,11 @@ use crate::credentials::{
 use crate::downloader::shows_connection_trouble;
 use crate::monitor::{
     BatchAnswer, BatchPrecheck, BigoNotifications, CheckContext, CheckHistoryWriter,
-    DetectionResult, FilterReason, GroupKey, LiveStatus, Poll, StreamDetector, UnrecordableRooms,
-    batch_detection_enabled, category_label,
+    DetectionResult, FilterReason, GroupKey, LiveStatus, Poll, ServerChoice, StreamDetector,
+    UnrecordableRooms, batch_detection_enabled, category_label,
 };
 use crate::proxies::ProxyTarget;
+use crate::recorder::cdn_comparison::ComparisonLimits;
 use crate::recorder::ports::{
     LiveProbePayload, ProbeFailure, ProbePurpose, ProbeRequest, ProbeStatus,
 };
@@ -140,9 +141,12 @@ impl PlatformExtractorRunner {
         &self,
         streamer: &StreamerMetadata,
         stream: &StreamInfo,
+        server: ServerChoice<'_>,
         context: CheckContext<'_>,
-    ) -> Result<StreamInfo> {
-        self.detector.resolve_again(streamer, stream, context).await
+    ) -> Result<Option<StreamInfo>> {
+        self.detector
+            .resolve_again(streamer, stream, server, context)
+            .await
     }
 
     /// Install or clear a test extraction override on the underlying detector.
@@ -275,6 +279,7 @@ pub struct RecorderProber {
     credential_blocks: Arc<CredentialBlocks>,
     unrecordable_rooms: Arc<UnrecordableRooms>,
     cdn_health: Arc<crate::downloader::CdnHealthRegistry>,
+    comparison_limits: ComparisonLimits,
     batch_precheck: BatchPrecheck,
     bigo_notifications: Arc<BigoNotifications>,
     check_history_writer: Option<CheckHistoryWriter>,
@@ -296,6 +301,7 @@ impl RecorderProber {
             credential_blocks: Arc::new(CredentialBlocks::new()),
             unrecordable_rooms: Arc::new(UnrecordableRooms::new()),
             cdn_health: Arc::new(crate::downloader::CdnHealthRegistry::new()),
+            comparison_limits: ComparisonLimits::new(),
             batch_precheck: BatchPrecheck::default(),
             bigo_notifications: deps.bigo_notifications,
             check_history_writer: deps.check_history_writer,
@@ -312,6 +318,11 @@ impl RecorderProber {
     /// Access the shared [`UnrecordableRooms`] map surfaced on the streamer API.
     pub fn unrecordable_rooms(&self) -> &Arc<UnrecordableRooms> {
         &self.unrecordable_rooms
+    }
+
+    /// When running recordings may compare their CDN with another one.
+    pub(super) fn comparison_limits(&self) -> &ComparisonLimits {
+        &self.comparison_limits
     }
 
     /// Access the shared per-streamer [`crate::downloader::CdnHealthRegistry`].
@@ -382,7 +393,8 @@ impl RecorderProber {
     }
 
     /// Resolves `stream`, which the streamer is being recorded from, to a fresh
-    /// URL of the same rendition.
+    /// URL of the same rendition, or to `None` when the platform does not offer
+    /// it on such a `server`.
     ///
     /// Unlike a probe this leaves the live status, filters, check history and
     /// CDN choice alone. It uses the account in `binding` and never switches to
@@ -392,7 +404,8 @@ impl RecorderProber {
         streamer_id: &str,
         binding: Option<&CredentialBinding>,
         stream: &StreamInfo,
-    ) -> Result<StreamInfo> {
+        server: ServerChoice<'_>,
+    ) -> Result<Option<StreamInfo>> {
         let deadline = OperationDeadline::new(URL_RESOLUTION_TIMEOUT);
         let streamer = self
             .streamer_manager
@@ -435,7 +448,7 @@ impl RecorderProber {
                                 };
                                 let value = self
                                     .extractor_runner
-                                    .resolve_again(streamer, stream, context)
+                                    .resolve_again(streamer, stream, server, context)
                                     .await?;
                                 Ok(crate::credentials::Extracted {
                                     value,
@@ -465,7 +478,7 @@ impl RecorderProber {
                 };
                 let resolution = self
                     .extractor_runner
-                    .resolve_again(&streamer, stream, context);
+                    .resolve_again(&streamer, stream, server, context);
                 tokio::time::timeout_at(deadline.instant(), resolution)
                     .await
                     .map_err(|_| Error::Monitor("stream URL resolution timed out".into()))?

@@ -7,12 +7,14 @@
 //! (2 s at the backend's 1 s floor); the start is retried at once, well
 //! inside them.
 
+use std::time::Duration;
+
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 
 use crate::support::cdn::{FakeCdn, HlsMedia};
 use crate::support::{
-    FakePlatform, FakeRoom, Seed, TestApp, WAIT, eventually, id_of, millis, now_ms,
+    FakePlatform, FakeRoom, FlvLoop, Seed, TestApp, WAIT, eventually, id_of, millis, now_ms,
 };
 
 /// A stream at `url` that outranks the FLV stream every live answer of the
@@ -450,6 +452,55 @@ async fn a_recording_cancelled_while_queued_never_starts_and_runs_no_workflow() 
     assert_eq!(fake.requests_to(&waiting, "live.flv").len(), 0);
     // The recording holding the slot carries on.
     assert!(!running.media_closed());
+
+    app.shutdown().await;
+}
+
+/// When video arrives slower than it is broadcast, the stream is opened once
+/// from another server to compare both, with the recording's own headers. The
+/// recording goes on meanwhile, on the connection it has.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_slow_recording_is_compared_with_another_server() {
+    rust_srec::downloader::engine::speed_up_cdn_comparisons(20);
+    let fake = FakePlatform::start().await;
+    let cdn = FakeCdn::start().await;
+    cdn.put("/other.flv", "video/x-flv", FlvLoop::tiny().stream(2));
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    let room = fake.room("slow");
+    room.set_live(
+        room.live("slow")
+            .header("x-room", "slow")
+            .stream(cdn_stream(&room.flv_url(), "flv", "flv"))
+            .stream(cdn_stream(&cdn.url("/other.flv"), "flv", "flv")),
+    );
+    let id = watch(&app, &token, "slow", &room).await;
+
+    room.wait_for_media_connection(1).await;
+    let mut media = FlvLoop::tiny();
+    room.push(media.stream(1));
+    // One second of video every two seconds. It has to keep coming: the
+    // recording may take its first reading after the video sent so far.
+    let send_slowly = async {
+        loop {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            room.push(media.next_loop());
+        }
+    };
+    tokio::select! {
+        () = cdn.wait_for_requests("/other.flv", 1) => {}
+        () = send_slowly => {}
+    }
+    room.push(media.next_loop());
+    room.set_offline();
+    room.end();
+
+    let session = app.ended_session(&token, &id).await;
+    assert_eq!(segment_count(&app, &token, &session).await, 1);
+    assert_eq!(fake.requests_to(&room, "live.flv").len(), 1);
+    let compared = cdn.requests_to("/other.flv");
+    assert_eq!(compared.len(), 1);
+    assert_eq!(compared[0].header("x-room"), Some("slow"));
 
     app.shutdown().await;
 }

@@ -7,18 +7,20 @@
 use flv::data::FlvData;
 use flv_fix::{FlvPipeline, FlvPipelineConfig, FlvWriter, FlvWriterConfig};
 use mesio::{
-    DownloadError, DownloadRequest, DownloadTerminal, MesioConfig, MesioDownloader,
+    BoxMediaStream, DownloadError, DownloadRequest, DownloadTerminal, MesioConfig, MesioDownloader,
     ProtocolSelection,
 };
 use pipeline_common::{
     PipelineProvider, ProgressConfig, ProtocolWriter, StreamerContext, passthrough_channel,
     spawn_pipeline,
 };
+use std::convert::Infallible;
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 use tracing::{info, warn};
 
 use super::super::utils::{TASK_SETTLEMENT_TIMEOUT, sanitize_engine_message};
+use super::cdn_comparison::{Comparison, Metered, SpeedWatch, Timing};
 use super::config::{apply_flv_fix_config, build_flv_config};
 use super::helpers::{self, DownloadStats, MesioFailure};
 use super::progress::{ProgressReporter, ProgressReporterConfig};
@@ -103,25 +105,65 @@ impl FlvDownloader {
         // the first item on `session.events`; surface its CDN key before
         // dropping the segmented-only event stream.
         use futures::{FutureExt, StreamExt};
+        let mut source_url: Arc<str> = config.url.as_str().into();
         if let Some(Some(mesio::DownloadEvent::SourceSelected { url, attempt, .. })) =
             session.events.next().now_or_never()
-            && (attempt > 1 || url.as_ref() != config.url)
-            && let Some(cdn_key) = config.cdn_key_for_url(&url)
         {
-            crate::utils::observe_segment_event_send(
-                self.handle
-                    .event_tx
-                    .send(crate::traits::SegmentEvent::SourceSelected { cdn_key })
-                    .await,
-                &config.streamer_id,
-            );
+            if (attempt > 1 || url.as_ref() != config.url)
+                && let Some(cdn_key) = config.cdn_key_for_url(&url)
+            {
+                crate::utils::observe_segment_event_send(
+                    self.handle
+                        .event_tx
+                        .send(crate::traits::SegmentEvent::SourceSelected { cdn_key })
+                        .await,
+                    &config.streamer_id,
+                );
+            }
+            source_url = url;
         }
         // ProgressTracker tracks segmented resources only; FlvWriter already
         // reports continuous byte and duration progress.
         drop(session.events);
-        self.download(token, session.items, Some(session.handle))
-            .await
-            .map_err(MesioFailure::terminal_emitted)
+
+        let items = Metered::new(session.items);
+        let meter = items.meter();
+        let watch_speed = async {
+            match config.comparison_sources.as_deref() {
+                Some(sources) => {
+                    let watch = SpeedWatch {
+                        config: &config,
+                        sources,
+                        url: &source_url,
+                        open: |url, cancel| self.open_for_comparison(url, cancel),
+                        timing: Timing::default(),
+                    };
+                    let log = |comparison: Comparison| comparison.log(&config.streamer_id);
+                    watch.run(meter, log).await
+                }
+                None => std::future::pending::<Infallible>().await,
+            }
+        };
+        tokio::select! {
+            result = self.download(token, items, Some(session.handle)) => {
+                result.map_err(MesioFailure::terminal_emitted)
+            }
+            never = watch_speed => match never {},
+        }
+    }
+
+    /// Opens another server's copy of the stream with the recording's own
+    /// settings, headers and route.
+    async fn open_for_comparison(
+        &self,
+        url: String,
+        cancel: CancellationToken,
+    ) -> std::result::Result<BoxMediaStream<FlvData, DownloadError>, DownloadError> {
+        let request = DownloadRequest::from_url(&url)?
+            .with_protocol(ProtocolSelection::Flv)
+            .with_cancel(cancel);
+        let session = self.create_downloader().start_flv(request).await?;
+        Ok(session.items)
     }
 
     /// Writes the FLV stream to files, through the FLV pipeline

@@ -19,7 +19,7 @@ pub use check_history_writer::{CheckHistoryBroadcaster, CheckHistoryWriter};
 #[cfg(any(test, feature = "test-support"))]
 pub use detector::TestExtraction;
 pub(crate) use detector::category_label;
-pub(crate) use detector::{CheckContext, DetectionResult};
+pub(crate) use detector::{CheckContext, DetectionResult, ServerChoice};
 pub use detector::{FilterReason, LiveStatus, StreamDetector, StreamInfo};
 pub use rate_limiter::{RateLimiter, RateLimiterConfig, RateLimiterManager};
 pub use srec_core::domain::streamer::FatalErrorType;

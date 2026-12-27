@@ -7,6 +7,7 @@
 //! - `DashDownloader` - MPEG-DASH session starter delegating to `SegmentedRecorder`
 //! - `segmented` - Shared segmented recording path (`SegmentedRecorder`) for HLS and DASH
 //! - `FlvDownloader` - FLV-specific download orchestrator
+//! - `cdn_comparison` - Tells a slow CDN from a slow broadcaster or connection (FLV)
 //! - `NativeFlvOpener` - pluggable opener for non-HTTP native FLV streams written
 //!   through the FLV writer
 //! - `config` - Configuration mapping utilities for mesio protocol configs
@@ -30,6 +31,7 @@
 //! best-effort segment download telemetry so segmented streams report smooth
 //! progress while segments are in flight.
 
+mod cdn_comparison;
 mod config;
 mod dash_downloader;
 mod engine;
@@ -40,6 +42,7 @@ mod native_flv;
 mod progress;
 mod segmented;
 
+pub use cdn_comparison::speed_up_cdn_comparisons;
 pub use engine::MesioEngine;
 pub use native_flv::{NativeFlvOpener, NativeFlvStream, NativeStreamError};
 

@@ -12,8 +12,9 @@ use serde::{Deserialize, Serialize};
 use tracing::{debug, trace, warn};
 
 use crate::downloader::{
-    AlternateCdnAvailability, CdnPenalties, StreamSelectionConfig, StreamSelector,
-    canonical_cdn_key, cdns_without_url, classify_alternate_cdns, is_same_quality,
+    AlternateCdnAvailability, CdnPenalties, StreamSelectionConfig, StreamSelector, VariantGroupKey,
+    canonical_cdn_key, canonical_cdn_key_from_url, cdns_without_url, classify_alternate_cdns,
+    is_same_quality,
 };
 use crate::proxies::ProxyTarget;
 use crate::streamer::StreamerMetadata;
@@ -274,6 +275,15 @@ pub struct CheckContext<'a> {
     pub penalized_cdns: Option<&'a CdnPenalties>,
 }
 
+/// Which server a stream may be resolved to.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum ServerChoice<'a> {
+    /// Whichever the platform names.
+    Any,
+    /// Not the one at this URL.
+    OtherThan(&'a str),
+}
+
 /// Stands in for extraction in tests; receives the cookies and the proxy the
 /// extractor would have used.
 #[cfg(any(test, feature = "test-support"))]
@@ -444,21 +454,49 @@ impl StreamDetector {
     }
 
     /// Asks the platform for a fresh URL of `stream`, which an earlier check
-    /// of `streamer` selected.
+    /// of `streamer` selected. `None` means that no such `server` has it.
     pub(crate) async fn resolve_again(
         &self,
         streamer: &StreamerMetadata,
         stream: &StreamInfo,
+        server: ServerChoice<'_>,
         context: CheckContext<'_>,
-    ) -> Result<StreamInfo> {
+    ) -> Result<Option<StreamInfo>> {
+        let current = match server {
+            ServerChoice::Any => {
+                let extractor = self.extractor_for(streamer, context)?;
+                let mut fresh = stream.clone();
+                // Extractors return a stream that has a URL as it is.
+                fresh.url.clear();
+                fresh.fallback_urls.clear();
+                fresh.expires_at = None;
+                extractor.get_url(&mut fresh).await?;
+                return Ok(Some(fresh));
+            }
+            ServerChoice::OtherThan(current) => current,
+        };
+
+        let selector =
+            StreamSelector::with_config(context.selection_config.cloned().unwrap_or_default());
+        // The CDN in use comes last instead of being left out: its URLs can
+        // name backup servers.
+        let in_use = canonical_cdn_key(stream)
+            .into_iter()
+            .chain(canonical_cdn_key_from_url(current))
+            .map(|cdn| (cdn, 1))
+            .collect::<CdnPenalties>();
+        let context = CheckContext {
+            penalized_cdns: Some(&in_use),
+            ..context
+        };
         let extractor = self.extractor_for(streamer, context)?;
-        let mut fresh = stream.clone();
-        // Extractors return a stream that has a URL as it is.
-        fresh.url.clear();
-        fresh.fallback_urls.clear();
-        fresh.expires_at = None;
-        extractor.get_url(&mut fresh).await?;
-        Ok(fresh)
+        let offered = extractor.extract().await?.streams;
+        let variant = VariantGroupKey::from_stream(stream);
+        let candidates = selector
+            .sort_candidates_with_penalties(&offered, &in_use)
+            .into_iter()
+            .filter(|candidate| VariantGroupKey::from_stream(candidate) == variant);
+        Ok(find_on_another_server(extractor.as_ref(), &selector, candidates, current).await?)
     }
 
     /// The platform extractor for `streamer` on the context's route.
@@ -982,6 +1020,49 @@ async fn resolve_candidates(
     })
 }
 
+/// Streams asked for a URL while looking for another server. Each is a request
+/// to the platform.
+const MAX_OTHER_SERVER_LOOKUPS: usize = 3;
+
+/// The first of `candidates` that is served from another host than `current`,
+/// with its URL there.
+async fn find_on_another_server<'a>(
+    extractor: &dyn PlatformExtractor,
+    selector: &StreamSelector,
+    candidates: impl Iterator<Item = &'a StreamInfo>,
+    current: &str,
+) -> std::result::Result<Option<StreamInfo>, ExtractorError> {
+    let current_host = canonical_cdn_key_from_url(current);
+    let is_elsewhere = |url: &str| {
+        canonical_cdn_key_from_url(url).is_some_and(|host| Some(host) != current_host)
+            && !selector.is_url_blacklisted(url)
+    };
+    for candidate in candidates.take(MAX_OTHER_SERVER_LOOKUPS) {
+        let mut stream = candidate.clone();
+        match extractor.get_url(&mut stream).await {
+            Ok(()) => {}
+            Err(
+                error
+                @ (ExtractorError::Authentication { .. } | ExtractorError::RateLimited { .. }),
+            ) => return Err(error),
+            Err(_) => continue,
+        }
+        if is_elsewhere(&stream.url) {
+            return Ok(Some(stream));
+        }
+        let mut backups = std::mem::take(&mut stream.fallback_urls).into_iter();
+        if let Some(backup) = backups.find(|url| is_elsewhere(url)) {
+            stream.url = backup;
+            // The platform's CDN name belongs to the URL replaced here.
+            if let Some(serde_json::Value::Object(extras)) = stream.extras.as_mut() {
+                extras.remove("cdn");
+            }
+            return Ok(Some(stream));
+        }
+    }
+    Ok(None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1039,6 +1120,96 @@ mod tests {
             }
             self.urls.lock().unwrap().pop_front().unwrap()
         }
+    }
+
+    /// Answers the stream URL of each CDN with the host in `hosts`.
+    struct RenamingExtractor {
+        fixture: FakeExtractor,
+        hosts: HashMap<&'static str, &'static str>,
+    }
+
+    #[async_trait::async_trait]
+    impl PlatformExtractor for RenamingExtractor {
+        fn get_extractor(&self) -> &platforms_parser::extractor::platform_extractor::Extractor {
+            self.fixture.get_extractor()
+        }
+
+        async fn extract(
+            &self,
+        ) -> std::result::Result<platforms_parser::media::MediaInfo, ExtractorError> {
+            self.fixture.extract().await
+        }
+
+        async fn get_url(
+            &self,
+            stream: &mut StreamInfo,
+        ) -> std::result::Result<(), ExtractorError> {
+            let cdn = canonical_cdn_key(stream).unwrap_or_default();
+            let host = self
+                .hosts
+                .get(cdn.as_str())
+                .ok_or(ExtractorError::NoStreamsFound)?;
+            stream.url = format!("https://{host}/live.flv");
+            if cdn == "mirrored" {
+                stream.fallback_urls = vec!["https://mirror.example.com/live.flv".to_owned()];
+            }
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn another_server_is_one_with_another_host() {
+        let extractor = RenamingExtractor {
+            fixture: FakeExtractor::new(Err(ExtractorError::NoStreamsFound), Vec::new()),
+            hosts: HashMap::from([
+                ("alias", "in-use.example.com"),
+                ("blocked", "blocked.example.com"),
+                ("good", "good.example.com"),
+                ("mirrored", "in-use.example.com"),
+            ]),
+        };
+        let selector = StreamSelector::with_config(StreamSelectionConfig {
+            blacklisted_cdns: vec!["blocked.example".to_owned()],
+            ..Default::default()
+        });
+        let find = async |cdns: &[&str]| {
+            let candidates: Vec<StreamInfo> = cdns
+                .iter()
+                .map(|cdn| {
+                    let mut stream = create_test_stream();
+                    stream.extras = Some(serde_json::json!({ "cdn": cdn }));
+                    stream
+                })
+                .collect();
+            find_on_another_server(
+                &extractor,
+                &selector,
+                candidates.iter(),
+                "https://in-use.example.com/live.flv",
+            )
+            .await
+            .expect("no CDN reports a failure of the account")
+            .map(|stream| (canonical_cdn_key(&stream), stream.url))
+        };
+
+        // Neither the server in use under another name, nor a CDN that is
+        // refused or blocked, can be compared with.
+        assert_eq!(find(&["alias", "refused", "blocked"]).await, None);
+        assert_eq!(
+            find(&["alias", "refused", "good"]).await,
+            Some((
+                Some("good".to_owned()),
+                "https://good.example.com/live.flv".to_owned()
+            ))
+        );
+        // A backup server has no CDN name of its own.
+        assert_eq!(
+            find(&["mirrored"]).await,
+            Some((
+                Some("mirror.example.com".to_owned()),
+                "https://mirror.example.com/live.flv".to_owned()
+            ))
+        );
     }
 
     #[tokio::test]

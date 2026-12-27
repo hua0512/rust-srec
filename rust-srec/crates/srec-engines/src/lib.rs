@@ -28,12 +28,14 @@ mod traits;
 pub mod utils;
 
 pub use ffmpeg::FfmpegEngine;
-pub use mesio::{MesioEngine, NativeFlvOpener, NativeFlvStream, NativeStreamError};
+pub use mesio::{
+    MesioEngine, NativeFlvOpener, NativeFlvStream, NativeStreamError, speed_up_cdn_comparisons,
+};
 pub use streamlink::StreamlinkEngine;
 pub use traits::{
-    DownloadConfig, DownloadEngine, DownloadFailureKind, DownloadHandle, DownloadInfo,
-    DownloadProgress, DownloadProtocol, DownloadSource, DownloadStatus, DrmKeyError,
-    DrmKeyProvider, DrmKeyRequest, DrmManifestKey, EngineEndSignal, EngineStartError, EngineType,
-    IoErrorKindSer, RefreshedUrl, SegmentEvent, SegmentInfo, StreamUrlRefresher, UrlRefresh,
-    UrlRefreshError,
+    ComparisonSource, ComparisonSources, DownloadConfig, DownloadEngine, DownloadFailureKind,
+    DownloadHandle, DownloadInfo, DownloadProgress, DownloadProtocol, DownloadSource,
+    DownloadStatus, DrmKeyError, DrmKeyProvider, DrmKeyRequest, DrmManifestKey, EngineEndSignal,
+    EngineStartError, EngineType, IoErrorKindSer, RefreshedUrl, SegmentEvent, SegmentInfo,
+    StreamUrlRefresher, UrlRefresh, UrlRefreshError,
 };
