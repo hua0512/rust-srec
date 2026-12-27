@@ -96,6 +96,8 @@ Stream selection is merged with special semantics:
 
 An entry in `preferred_cdns` or `blacklisted_cdns` matches any part of the CDN name that the platform gives, or of the host name of the stream URL when it gives none. A blacklisted entry is also checked against the host name of every backup URL. The path and query of a URL never match.
 
+`blacklisted_cdns` has no fallback: when every stream is on a blacklisted CDN, the streamer counts as offline and nothing is recorded. `preferred_cdns` only changes the order in which streams are tried.
+
 This allows a template to specify only the parts it cares about without losing platform defaults.
 
 ### Pipelines: higher layer replaces the whole pipeline {#pipelines-higher-layer-replaces-the-whole-pipeline}

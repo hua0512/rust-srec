@@ -80,6 +80,12 @@ When an FLV recording has received less than 0.8 seconds of video per second for
 | `Video arrives slowly from two CDNs, so the broadcaster or this computer's connection is slow` | Another CDN would not help. |
 | `Video arrived slowly for a while, but the CDN keeps up again` | The problem has passed. |
 
+<Callout type="warning" title="Blacklisting the only CDN stops recording">
+
+If every CDN that the platform offers for a stream is blacklisted, rust-srec treats the streamer as offline and records nothing. If a streamer may have no other CDN, add the CDNs that keep up to **Preferred CDNs** instead. That list only changes the order, so the slow CDN is still used when it is the only one.
+
+</Callout>
+
 A comparison downloads the stream a second time while it runs. Only one runs at a time, and each streamer is compared at most once every 10 minutes. Nothing is compared when the platform offers no other CDN, or when saving the recording to disk is the slow part. HLS and MPEG-DASH recordings are not compared.
 
 Some servers close the connection when a recording falls behind. Mesio treats this as a failed connection, not as the end of the stream: the recording continues at once in a new file, from another CDN if the platform offers one.
