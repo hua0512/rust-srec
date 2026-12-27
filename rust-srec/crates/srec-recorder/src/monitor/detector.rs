@@ -13,7 +13,7 @@ use tracing::{debug, trace, warn};
 
 use crate::downloader::{
     AlternateCdnAvailability, CdnPenalties, StreamSelectionConfig, StreamSelector,
-    canonical_cdn_key, classify_alternate_cdns, is_same_quality,
+    canonical_cdn_key, cdns_without_url, classify_alternate_cdns, is_same_quality,
 };
 use crate::proxies::ProxyTarget;
 use crate::streamer::StreamerMetadata;
@@ -31,9 +31,9 @@ pub struct DetectionResult {
     pub status: LiveStatus,
     pub platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
     pub unrecordable: Option<UnrecordableInfo>,
-    /// Canonical CDN keys whose `get_url()` resolution failed before a later
-    /// candidate succeeded on this check. Recorded into per-streamer CDN health
-    /// so subsequent probes avoid broken resolution endpoints during cooldown.
+    /// Canonical CDN keys that the platform gave no URL for on this check,
+    /// although another CDN of the same quality got one. Recorded into
+    /// per-streamer CDN health so subsequent probes avoid them during cooldown.
     pub failed_resolution_cdns: Vec<String>,
 }
 
@@ -905,7 +905,7 @@ async fn resolve_candidates(
     penalized_cdns: &CdnPenalties,
 ) -> std::result::Result<ResolvedCandidate, ExtractorError> {
     let mut last_error = None;
-    let mut failed_cdns = Vec::new();
+    let mut refused = Vec::new();
     let mut substituted_cdns = HashSet::new();
     let mut best: Option<(usize, StreamInfo, u32)> = None;
     for (idx, candidate) in candidates.iter().enumerate() {
@@ -958,11 +958,7 @@ async fn resolve_candidates(
                     }
                     return Err(error);
                 }
-                if let Some(ref cdn_key) = requested_cdn
-                    && !failed_cdns.contains(cdn_key)
-                {
-                    failed_cdns.push(cdn_key.clone());
-                }
+                refused.push(*candidate);
                 warn!(
                     quality = %candidate.quality,
                     stream_format = ?candidate.stream_format,
@@ -978,13 +974,10 @@ async fn resolve_candidates(
         return Err(last_error
             .unwrap_or_else(|| ExtractorError::Other("No URL resolution candidates".to_owned())));
     };
-    if let Some(winner_cdn) = canonical_cdn_key(&stream) {
-        failed_cdns.retain(|cdn| cdn != &winner_cdn);
-    }
     Ok(ResolvedCandidate {
+        failed_cdns: cdns_without_url(&refused, candidates[winner_idx], &stream),
         winner_idx,
         stream,
-        failed_cdns,
         substituted_cdns,
     })
 }

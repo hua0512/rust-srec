@@ -21,6 +21,15 @@ fn cdn_stream(url: &str, format: &str, media: &str) -> Value {
     json!({ "url": url, "format": format, "media": media, "quality": "origin", "bitrate": 1_000_000 })
 }
 
+/// An HLS stream on the CDN `edge` that has no URL until the platform is asked
+/// for it and gives `answer`. Streams like it are preferred in the order listed.
+fn unresolved_stream(quality: &str, edge: &str, answer: Value) -> Value {
+    let mut stream = cdn_stream("", "hls", "ts");
+    stream["quality"] = json!(quality);
+    stream["extras"] = json!({ "cdn": edge, "resolves_to": answer });
+    stream
+}
+
 async fn watch(app: &TestApp, token: &str, name: &str, room: &FakeRoom) -> String {
     id_of(
         &app.create_enabled_streamer(token, json!({ "name": name, "url": room.url() }))
@@ -307,20 +316,15 @@ async fn a_refusing_server_is_not_retried_under_another_cdn_name() {
     }
 
     let room = fake.room("substituted");
-    let stream = |priority: u32, requested: &str, served: &str, playlist: &str| {
-        let mut stream = cdn_stream("", "hls", "ts");
-        stream["priority"] = json!(priority);
-        stream["extras"] = json!({
-            "cdn": requested,
-            "resolves_to": { "url": cdn.url(playlist), "cdn": served },
-        });
-        stream
+    let stream = |requested: &str, served: &str, playlist: &str| {
+        let answer = json!({ "url": cdn.url(playlist), "cdn": served });
+        unresolved_stream("origin", requested, answer)
     };
     room.set_live(
         room.live("substituted")
-            .stream(stream(0, "ws", "ws", &playlists[0]))
-            .stream(stream(1, "hw", "ws", &playlists[1]))
-            .stream(stream(2, "tct", "tct", &playlists[2])),
+            .stream(stream("ws", "ws", &playlists[0]))
+            .stream(stream("hw", "ws", &playlists[1]))
+            .stream(stream("tct", "tct", &playlists[2])),
     );
     watch(&app, &token, "Substituted", &room).await;
 
@@ -328,6 +332,45 @@ async fn a_refusing_server_is_not_retried_under_another_cdn_name() {
     room.set_offline();
     assert!(!cdn.requests_to(&playlists[0]).is_empty());
     assert!(cdn.requests_to(&playlists[1]).is_empty());
+
+    app.shutdown().await;
+}
+
+/// A quality that the platform refuses on every CDN says nothing about the
+/// CDNs, so none of them is held back when the recording of a lower quality
+/// has to leave a server that fails.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_quality_is_not_held_against_the_cdns() {
+    let fake = FakePlatform::start().await;
+    let cdn = FakeCdn::start().await;
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    let dead = cdn.publish_hls("dead", HlsMedia::Ts, 1, false);
+    cdn.fail(&dead, 10, 404, &[]);
+    let working = cdn.publish_hls("working", HlsMedia::Ts, 1, true);
+
+    let room = fake.room("refused-quality");
+    let refused = json!({ "error": { "kind": "validation", "message": "log in" } });
+    room.set_live(
+        room.live("refused quality")
+            .stream(unresolved_stream("origin", "hw", refused.clone()))
+            .stream(unresolved_stream("origin", "ws", refused))
+            .stream(unresolved_stream(
+                "hd",
+                "hw",
+                json!({ "url": cdn.url(&dead) }),
+            ))
+            .stream(unresolved_stream(
+                "hd",
+                "ws",
+                json!({ "url": cdn.url(&working) }),
+            )),
+    );
+    watch(&app, &token, "Refused quality", &room).await;
+
+    cdn.wait_for_requests("/working/segment0.ts", 1).await;
+    room.set_offline();
+    assert!(!cdn.requests_to(&dead).is_empty());
 
     app.shutdown().await;
 }

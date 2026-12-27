@@ -45,8 +45,9 @@ pub const FAKE_PLATFORM_NAME: &str = "Fake";
 /// The `platform_config` row [`super::Seed`] adds for the fake platform.
 pub const FAKE_PLATFORM_ID: &str = "platform-fake";
 /// The extra of a stream without a URL that says what it resolves to: a `url`,
-/// and the `cdn` that serves it when that is not the one the stream names.
-/// Without it, the room's `resolve` endpoint answers.
+/// and the `cdn` that serves it when that is not the one the stream names; or
+/// an `error` like that of a status answer. Without it, the room's `resolve`
+/// endpoint answers.
 const RESOLVES_TO: &str = "resolves_to";
 const PATH_PREFIX: &str = "/__srec_fake__/";
 const BATCH_PATH: &str = "/__srec_batch__";
@@ -197,6 +198,9 @@ impl PlatformExtractor for FakeExtractor {
         if let Some(extras) = &mut stream_info.extras
             && let Some(answer) = extras.get(RESOLVES_TO).cloned()
         {
+            if let Some(error) = answer.get("error") {
+                return Err(extractor_error(error));
+            }
             stream_info.url = text(&answer, "url").unwrap_or_default();
             if let Some(served) = text(&answer, "cdn") {
                 extras["cdn"] = json!(served);

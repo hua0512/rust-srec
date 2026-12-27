@@ -10,6 +10,7 @@
 
 mod bigo_native;
 pub(crate) mod bilibili_drm;
+mod cdn_fault;
 mod cdn_health;
 pub use srec_engines as engine;
 
@@ -29,6 +30,8 @@ pub use output_root_gate::{
     RootHealth, RootHealthState,
 };
 
+pub use cdn_fault::download_failure_points_at_cdn;
+pub(crate) use cdn_fault::{cdns_without_url, shows_connection_trouble};
 pub use cdn_health::{CdnHealthRegistry, CdnPenalties};
 pub use manager::{
     DownloadCoordinationReceiver, PreflightFailure, RecorderDownloadFeedback,
