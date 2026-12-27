@@ -80,6 +80,12 @@ Mesio 引擎的设置分为 **FLV**、**HLS** 和 **DASH** 三个标签页，每
 | `Video arrives slowly from two CDNs, so the broadcaster or this computer's connection is slow` | 问题出在主播或你的网络，换 CDN 没有帮助。 |
 | `Video arrived slowly for a while, but the CDN keeps up again` | 速度已经恢复正常。 |
 
+<Callout type="warning" title="唯一的 CDN 被拉黑后不会录制">
+
+如果平台为某场直播提供的 CDN 全部在黑名单中，rust-srec 会将主播视为 **离线**，不进行录制。如果主播可能没有其他 CDN 可用，请改为将速度正常的 CDN 添加到 **首选 CDN**。首选列表只影响选择顺序，只剩过慢的 CDN 时仍会用它录制。
+
+</Callout>
+
 对比期间会额外下载一份直播流。同一时间只进行一次对比，每个主播最多每 10 分钟对比一次。如果平台没有提供其他 CDN，或速度慢是因为写入磁盘跟不上，则不会对比。HLS 和 MPEG-DASH 录制不参与对比。
 
 录制进度落后时，有些服务器会主动断开连接。Mesio 会将其视为连接失败，而不是直播结束：录制会立即在新文件中继续，如果平台提供了其他 CDN，还会换用另一个 CDN。
