@@ -35,4 +35,5 @@
 
 ## Web interface
 
+- Streamer pages open faster, because the settings are only loaded when you open them.
 - Fixed streamer cards showing the wrong platform when the channel name contains the name of another one, such as a Picarto channel called `huyafan` appearing as Huya.

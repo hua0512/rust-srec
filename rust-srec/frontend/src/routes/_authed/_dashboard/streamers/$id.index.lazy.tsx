@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Trans } from '@lingui/react/macro';
@@ -10,8 +11,16 @@ import { StreamerHeader } from '@/components/streamers/detail/streamer-header';
 import { StreamerOverview } from '@/components/streamers/detail/streamer-overview';
 import { StreamerPageSkeleton } from '@/components/streamers/detail/streamer-page-skeleton';
 import { StreamerRecordings } from '@/components/streamers/detail/streamer-recordings';
-import { StreamerSettings } from '@/components/streamers/detail/streamer-settings';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useStreamerMutations } from '@/hooks/use-streamer-mutations';
+
+// The settings bring the forms and the post-processing editors, more code than the rest of the
+// page.
+const StreamerSettings = lazy(() =>
+  import('@/components/streamers/detail/streamer-settings').then((m) => ({
+    default: m.StreamerSettings,
+  })),
+);
 
 /** Picks up what the live connection does not report, such as edits elsewhere. */
 const STREAMER_POLL_MS = 10_000;
@@ -72,7 +81,9 @@ function StreamerPage({ streamer }: { streamer: Streamer }) {
         }
       />
       {tab === 'settings' ? (
-        <StreamerSettings streamer={streamer} stage={stage} />
+        <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+          <StreamerSettings streamer={streamer} stage={stage} />
+        </Suspense>
       ) : tab === 'recordings' ? (
         <StreamerRecordings streamerId={streamer.id} search={search} />
       ) : (
