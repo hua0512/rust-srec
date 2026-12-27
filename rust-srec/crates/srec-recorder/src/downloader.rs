@@ -43,6 +43,7 @@ pub use queue::{
     AcquireError, AcquireRequest, ActiveSlot, DownloadQueue, PendingEntry, Priority, SlotGuard,
 };
 pub use resilience::{CircuitBreaker, EngineKey};
+pub(crate) use stream_selector::is_same_quality;
 pub use stream_selector::{
     AlternateCdnAvailability, MAX_ATTEMPT_SOURCES, StreamSelectionConfig, StreamSelector,
     VariantGroupKey, canonical_cdn_key, canonical_cdn_key_from_url, classify_alternate_cdns,

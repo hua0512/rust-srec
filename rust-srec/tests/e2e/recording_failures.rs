@@ -291,6 +291,47 @@ async fn rate_limited_playlists_are_retried_within_the_session() {
     app.shutdown().await;
 }
 
+/// A platform may answer a request for one CDN with the server of another
+/// one. A server that refused the recording is not tried again that way while
+/// a CDN with a server of its own is left.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refusing_server_is_not_retried_under_another_cdn_name() {
+    let fake = FakePlatform::start().await;
+    let cdn = FakeCdn::start().await;
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    let playlists = ["dead", "dead-again", "working"]
+        .map(|name| cdn.publish_hls(name, HlsMedia::Ts, 1, name == "working"));
+    for dead in &playlists[..2] {
+        cdn.fail(dead, 10, 404, &[]);
+    }
+
+    let room = fake.room("substituted");
+    let stream = |priority: u32, requested: &str, served: &str, playlist: &str| {
+        let mut stream = cdn_stream("", "hls", "ts");
+        stream["priority"] = json!(priority);
+        stream["extras"] = json!({
+            "cdn": requested,
+            "resolves_to": { "url": cdn.url(playlist), "cdn": served },
+        });
+        stream
+    };
+    room.set_live(
+        room.live("substituted")
+            .stream(stream(0, "ws", "ws", &playlists[0]))
+            .stream(stream(1, "hw", "ws", &playlists[1]))
+            .stream(stream(2, "tct", "tct", &playlists[2])),
+    );
+    watch(&app, &token, "Substituted", &room).await;
+
+    cdn.wait_for_requests("/working/segment0.ts", 1).await;
+    room.set_offline();
+    assert!(!cdn.requests_to(&playlists[0]).is_empty());
+    assert!(cdn.requests_to(&playlists[1]).is_empty());
+
+    app.shutdown().await;
+}
+
 /// A recording waiting for a download slot is cancelled when its streamer
 /// is disabled: it never starts, its session ends as a user stop, and no
 /// workflow runs for it although the platform has a session-complete one.
