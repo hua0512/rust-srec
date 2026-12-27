@@ -9,6 +9,7 @@
 
 use std::time::Duration;
 
+use bytes::Bytes;
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 
@@ -479,19 +480,25 @@ async fn a_slow_recording_is_compared_with_another_server() {
     room.wait_for_media_connection(1).await;
     let mut media = FlvLoop::tiny();
     room.push(media.stream(1));
-    // One second of video every two seconds. It has to keep coming: the
-    // recording may take its first reading after the video sent so far.
+    // A loop holds two seconds of video. Sending it in twenty parts over four
+    // seconds is half the speed, without pauses that look like silence.
+    let mut unsent = Bytes::new();
     let send_slowly = async {
+        let mut part = 0;
         loop {
-            tokio::time::sleep(Duration::from_secs(2)).await;
-            room.push(media.next_loop());
+            if unsent.is_empty() {
+                unsent = media.next_loop();
+                part = unsent.len().div_ceil(20);
+            }
+            room.push(unsent.split_to(part.min(unsent.len())));
+            tokio::time::sleep(Duration::from_millis(200)).await;
         }
     };
     tokio::select! {
         () = cdn.wait_for_requests("/other.flv", 1) => {}
         () = send_slowly => {}
     }
-    room.push(media.next_loop());
+    room.push(unsent);
     room.set_offline();
     room.end();
 
