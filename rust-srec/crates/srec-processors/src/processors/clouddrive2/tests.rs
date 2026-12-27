@@ -592,6 +592,52 @@ async fn one_listing_without_the_upload_does_not_fail_it() {
     assert_eq!(output.uploads[0].status, UploadItemStatus::Completed);
 }
 
+/// An upload can finish while the task list and the folder are being checked.
+/// Its status then waits on the channel and decides, not what the check shows.
+#[tokio::test]
+async fn status_that_arrives_during_a_check_settles_the_upload() {
+    let f = Fixture::start().await;
+    let data = content(1000);
+    let path = f.file("a.flv", &data);
+    let gate = Gate::new();
+    f.fake.plan_upload(
+        DEST,
+        UploadPlan::new()
+            .content(data.clone())
+            .read(0, 100)
+            .wait(&gate)
+            .finish(),
+    );
+    let input = input(&[&path], delete_source_config());
+    let ctx = ProcessorContext::noop("finish-during-check");
+
+    let (result, ()) = tokio::join!(f.process(&input, &ctx), async {
+        let listings = |fake: &FakeServer| fake.calls_to(Rpc::GetUploadFileList).len();
+        assert!(
+            f.fake
+                .wait_until(WAIT, |fake| {
+                    listings(fake) >= 2 && !fake.calls_to(Rpc::RemoteReadData).is_empty()
+                })
+                .await
+        );
+        // Time to finish between the task list, which misses the upload, and
+        // the folder, which then holds the file.
+        f.fake.delay(Rpc::GetSubFiles, Duration::from_millis(300));
+        let before = listings(&f.fake);
+        f.fake.hide_tasks(1);
+        assert!(
+            f.fake
+                .wait_until(WAIT, |fake| listings(fake) > before)
+                .await
+        );
+        gate.open();
+    });
+
+    let output = result.expect("the upload succeeds");
+    assert_eq!(output.uploads[0].status, UploadItemStatus::Completed);
+    assert!(!Path::new(&path).exists(), "the source is deleted");
+}
+
 /// CloudDrive2 has nothing to send while rust-srec hashes, so a hash that
 /// takes longer than the idle limit does not make the channel look dead.
 #[tokio::test]
