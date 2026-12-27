@@ -71,6 +71,13 @@ pub struct HlsPlaylistConfig {
     pub adaptive_refresh_min_interval: Duration,
     /// Maximum adaptive refresh interval (won't go above this)
     pub adaptive_refresh_max_interval: Duration,
+    /// How long before a source URL expires a request with a
+    /// [`crate::hls::HlsSourceRefresh`] replaces it. At most half of the URL's
+    /// remaining lifetime is used.
+    pub source_refresh_lead: Duration,
+    /// Delay after a failed source refresh, multiplied by the consecutive
+    /// failure count, and the least time between two successful ones.
+    pub source_refresh_retry_interval: Duration,
 }
 
 impl Default for HlsPlaylistConfig {
@@ -84,6 +91,8 @@ impl Default for HlsPlaylistConfig {
             adaptive_refresh_enabled: true,
             adaptive_refresh_min_interval: Duration::from_millis(500),
             adaptive_refresh_max_interval: Duration::from_secs(3),
+            source_refresh_lead: Duration::from_secs(10 * 60),
+            source_refresh_retry_interval: Duration::from_secs(60),
         }
     }
 }

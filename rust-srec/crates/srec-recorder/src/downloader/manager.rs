@@ -4,6 +4,7 @@ mod attempt;
 mod configuration;
 mod coordination;
 mod events;
+mod source_speed;
 
 #[cfg(test)]
 mod tests;
@@ -46,6 +47,7 @@ use crate::Result;
 use srec_sqlite::repositories::config::ConfigRepository;
 
 use attempt::{AttemptCompletion, AttemptSupervisor};
+use source_speed::SlowSourceSwitches;
 
 fn parse_engine_config<T: DeserializeOwned>(engine: &'static str, raw: &str) -> Result<T> {
     serde_json::from_str(raw)
@@ -218,6 +220,7 @@ pub struct DownloadManager {
     /// `start_with_slot`, so this map carries only the monotonic counter.
     /// Cleared by `clear_session_segment_index` when a session ends.
     session_segment_indices: Arc<DashMap<String, u32>>,
+    slow_source_switches: SlowSourceSwitches,
     /// Engine registry.
     engines: RwLock<HashMap<EngineType, Arc<dyn DownloadEngine>>>,
     /// Circuit breaker manager.
@@ -451,6 +454,7 @@ impl DownloadManager {
             operation_gate: tokio::sync::RwLock::new(()),
             accepting_operations: AtomicBool::new(true),
             session_segment_indices: Arc::new(DashMap::new()),
+            slow_source_switches: SlowSourceSwitches::default(),
             engines: RwLock::new(HashMap::new()),
             circuit_breakers,
             output_root_gate: OnceLock::new(),
@@ -526,14 +530,15 @@ impl DownloadManager {
         }
     }
 
-    /// Clear session-scoped segment allocation state after a session reaches
-    /// its final ended state. Only the monotonic counter is shared across
-    /// download attempts within the session; the per-download
+    /// Clear session-scoped download state after a session reaches its final
+    /// ended state. Only the monotonic segment counter and the count of slow
+    /// sources left are shared across its download attempts; the per-download
     /// `engine_segment_index -> session_segment_index` mapping is held local
     /// to the spawn loop in `start_with_slot` and drops automatically when
     /// that loop drains, so there is no per-download state to clear here.
     pub fn clear_session_segment_index(&self, session_id: &str) {
         self.session_segment_indices.remove(session_id);
+        self.slow_source_switches.remove(session_id);
     }
 
     fn seed_session_segment_index(indices: &DashMap<String, u32>, session_id: &str, next: u32) {

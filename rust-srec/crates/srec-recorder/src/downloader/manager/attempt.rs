@@ -31,6 +31,7 @@ use srec_core::utils::failure_samples::FailureSamples;
 use srec_core::utils::task_supervisor::{DrainedTasks, panic_payload_message};
 
 use super::coordination::{DownloadEventPublisher, RecorderFeedbackPermit};
+use super::source_speed::SourceSpeedMonitor;
 use super::{
     ActiveDownload, AttemptPhase, DownloadManager, DownloadManagerEvent, DownloadProgressEvent,
     DownloadStopCause, DownloadTerminalEvent, EngineEndSignal, resolve_segment_path,
@@ -473,6 +474,11 @@ struct SegmentTranslator {
     /// Seeded from the primary URL and updated synchronously whenever the engine
     /// emits [`SegmentEvent::SourceSelected`].
     active_cdn: Option<String>,
+    /// Set while the download may still be ended for a slow source.
+    source_speed: Option<SourceSpeedMonitor>,
+    /// Share of real time the source delivered when this attempt was ended for
+    /// it. The engine still finishes its file, so its terminal follows later.
+    slow_source_ratio: Option<f64>,
 }
 
 impl SegmentTranslator {
@@ -560,6 +566,8 @@ impl SegmentTranslator {
                 break terminal;
             }
         };
+
+        let natural_terminal = self.explain_slow_source(natural_terminal);
 
         self.handle.manual_split.close(matches!(
             natural_terminal,
@@ -754,12 +762,64 @@ impl SegmentTranslator {
                 download.status = DownloadStatus::Downloading;
             }
         }
+        self.watch_source_speed(&progress);
         if self.last_progress_emit.elapsed() < PROGRESS_MIN_INTERVAL {
             self.pending_progress = Some(progress);
         } else {
             self.pending_progress = None;
             self.last_progress_emit = Instant::now();
             self.events.publish(self.progress_event(progress));
+        }
+    }
+
+    /// Ends the attempt when its source stays slower than real time. The engine
+    /// closes the current file as it does for a stop.
+    fn watch_source_speed(&mut self, progress: &DownloadProgress) {
+        let Some(monitor) = &mut self.source_speed else {
+            return;
+        };
+        let Some(ratio) = monitor.observe(progress.duration_secs, progress.media_duration_secs)
+        else {
+            return;
+        };
+        if self.phase.lock().is_stop_requested() {
+            return;
+        }
+        warn!(
+            download_id = %self.id.download_id,
+            streamer_id = %self.id.streamer_id,
+            session_id = %self.id.session_id,
+            cdn = self.active_cdn.as_deref(),
+            playback_ratio = ratio,
+            "Source is slower than real time; moving to another CDN"
+        );
+        self.source_speed = None;
+        self.slow_source_ratio = Some(ratio);
+        self.handle.cancel();
+    }
+
+    /// Gives the end of an attempt that [`Self::watch_source_speed`] cancelled
+    /// its cause. A failure that is not the cancellation's keeps its own.
+    fn explain_slow_source(&self, terminal: DownloadTerminalEvent) -> DownloadTerminalEvent {
+        let Some(ratio) = self.slow_source_ratio else {
+            return terminal;
+        };
+        match terminal {
+            DownloadTerminalEvent::Completed { .. }
+            | DownloadTerminalEvent::Failed {
+                kind: DownloadFailureKind::Cancelled | DownloadFailureKind::ProcessExit { .. },
+                ..
+            } => self.id.failed(
+                DownloadFailureKind::SlowSource,
+                format!(
+                    "source delivered {:.0}% of real time; moving to another CDN",
+                    ratio * 100.0
+                ),
+                true,
+                self.active_cdn.clone(),
+                self.delivered_media,
+            ),
+            terminal => terminal,
         }
     }
 
@@ -809,6 +869,9 @@ impl SegmentTranslator {
             return;
         }
         let previous_cdn = self.active_cdn.replace(normalized.clone());
+        if let Some(monitor) = &mut self.source_speed {
+            monitor.restart();
+        }
         info!(
             download_id = %self.id.download_id,
             streamer_id = %self.id.streamer_id,
@@ -1144,6 +1207,13 @@ impl DownloadManager {
             output_failure_recorded: false,
             delivered_media: false,
             active_cdn: initial_cdn_key,
+            source_speed: config.has_alternate_cdn.then(|| {
+                SourceSpeedMonitor::new(
+                    config.session_id.clone(),
+                    self.slow_source_switches.clone(),
+                )
+            }),
+            slow_source_ratio: None,
         };
         let translator_future = translator.run(segment_rx, handle.manual_split.updates());
 

@@ -22,7 +22,7 @@ use crate::downloader::ClientPool;
 use crate::flv::flv_downloader::connection_config as flv_connection_config;
 use crate::flv::{FlvConfig, FlvDownloader};
 use crate::hls::config::HlsVariantSelectionPolicy;
-use crate::hls::{HlsConfig, HlsDownloader};
+use crate::hls::{HlsConfig, HlsDownloader, HlsSourceRefresh};
 use crate::rate_limit::RateLimiter;
 use crate::segment_engine::assembler::GapSkipReason;
 use crate::segment_engine::metrics::MetricsSnapshot;
@@ -96,6 +96,8 @@ pub enum ProtocolSelection {
 #[derive(Debug, Clone, Default)]
 pub struct HlsRequestOptions {
     pub variant_selection_policy: Option<HlsVariantSelectionPolicy>,
+    /// Replaces the source URL before it expires, without ending the session.
+    pub source_refresh: Option<HlsSourceRefresh>,
 }
 
 #[derive(Debug, Clone, Default)]

@@ -336,6 +336,85 @@ async fn collect_segment_progress_events(
     collected
 }
 
+/// A source at half of real time is left only when another CDN offers the
+/// stream, and the file it was writing is still delivered first.
+#[tokio::test]
+async fn a_slow_source_ends_the_attempt_when_another_cdn_offers_the_stream() {
+    let directory = tempfile::tempdir().unwrap();
+    let progress = (0..=40)
+        .map(|step| {
+            let elapsed = f64::from(step) * 5.0;
+            SegmentEvent::Progress(DownloadProgress {
+                bytes_downloaded: 1,
+                duration_secs: elapsed,
+                media_duration_secs: elapsed / 2.0,
+                ..DownloadProgress::default()
+            })
+        })
+        .collect::<Vec<_>>();
+    let start = async |manager: &DownloadManager, has_alternate_cdn| {
+        start_scripted_download_with_engine(
+            manager,
+            test_download_config(directory.path().to_path_buf(), "slow")
+                .with_alternate_cdn(has_alternate_cdn),
+            ScriptedSegmentEngine::with_shutdown_tail(
+                progress.clone(),
+                vec![completed_segment(directory.path().join("0.flv"), 0)],
+            ),
+        )
+        .await
+        .unwrap()
+    };
+
+    let manager = DownloadManager::new();
+    let mut events = manager.subscribe();
+    start(&manager, true).await;
+    collect_segment_completed(&mut events).await;
+    let terminal = wait_for_download_terminal(&mut events).await;
+    assert!(
+        matches!(
+            &terminal,
+            DownloadTerminalEvent::Failed {
+                kind: DownloadFailureKind::SlowSource,
+                failed_cdn: Some(cdn),
+                delivered_media: true,
+                ..
+            } if cdn == "example.com"
+        ),
+        "{terminal:?}"
+    );
+
+    let manager = DownloadManager::new();
+    let mut events = manager.subscribe();
+    let id = start(&manager, false).await;
+    loop {
+        let event = tokio::time::timeout(Duration::from_secs(5), events.recv())
+            .await
+            .expect("progress keeps arriving")
+            .unwrap();
+        if let DownloadManagerEvent::Progress(DownloadProgressEvent::Progress { progress, .. }) =
+            event
+            && progress.duration_secs >= 200.0
+        {
+            break;
+        }
+    }
+    manager
+        .request_stop_download(&id, DownloadStopCause::User)
+        .unwrap();
+    let terminal = wait_for_download_terminal(&mut events).await;
+    assert!(
+        matches!(
+            &terminal,
+            DownloadTerminalEvent::Completed {
+                stop_cause: Some(DownloadStopCause::User),
+                ..
+            }
+        ),
+        "{terminal:?}"
+    );
+}
+
 #[tokio::test]
 async fn maintenance_admission_fences_preacquired_recording_starts() {
     let manager = DownloadManager::new();

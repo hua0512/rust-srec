@@ -13,13 +13,18 @@ use futures::future::BoxFuture;
 use mesio::dash::{AudioSelection, DashConfig, LiveStartPolicy, VideoSelection};
 use mesio::drm::{ContentKey, DrmConfig, KeyProvider, KeyRequest, StaticKeyProvider};
 use mesio::flv::FlvConfig;
-use mesio::hls::HlsConfig;
-use mesio::{DownloadError, DownloaderConfig, GapSkipStrategy, HttpVersionPreference};
-use reqwest::StatusCode;
+use mesio::hls::{HlsConfig, HlsSourceRefresh, RefreshedSource, SourceRefresher};
+use mesio::{
+    DownloadError, DownloadRequest, DownloaderConfig, GapSkipStrategy, HttpVersionPreference,
+};
 use reqwest::header::{HeaderName, HeaderValue};
+use reqwest::{StatusCode, Url};
 use tracing::debug;
 
-use crate::traits::{DownloadConfig, DrmKeyError, DrmKeyProvider, DrmKeyRequest, DrmManifestKey};
+use crate::traits::{
+    DownloadConfig, DrmKeyError, DrmKeyProvider, DrmKeyRequest, DrmManifestKey, StreamUrlRefresher,
+    UrlRefresh,
+};
 use srec_core::domain::engine_config::{
     MesioDashAudioQuality, MesioDashConfig, MesioDashLiveStart, MesioDashVideoQuality,
     MesioEngineConfig, MesioFlvFixConfig, MesioGapSkipStrategy, MesioHlsVariantSelectionPolicy,
@@ -179,6 +184,36 @@ impl KeyProvider for CompositeKeyProvider {
                 return Ok(Some(key));
             }
             self.static_keys.resolve_key(request).await
+        })
+    }
+}
+
+/// The engine's view of a download's [`UrlRefresh`].
+pub(super) fn build_source_refresh(refresh: &UrlRefresh) -> HlsSourceRefresh {
+    HlsSourceRefresh {
+        refresher: Arc::new(EngineSourceRefresher(Arc::clone(&refresh.refresher))),
+        expires_at: Some(refresh.expires_at),
+    }
+}
+
+#[derive(Debug)]
+struct EngineSourceRefresher(Arc<dyn StreamUrlRefresher>);
+
+impl SourceRefresher for EngineSourceRefresher {
+    fn refresh<'a>(
+        &'a self,
+        current: &'a Url,
+    ) -> BoxFuture<'a, Result<RefreshedSource, DownloadError>> {
+        Box::pin(async move {
+            let refreshed = self.0.refresh(current.as_str()).await.map_err(|error| {
+                DownloadError::Internal {
+                    reason: error.to_string(),
+                }
+            })?;
+            Ok(RefreshedSource {
+                url: DownloadRequest::from_url(&refreshed.url)?.url,
+                expires_at: refreshed.expires_at,
+            })
         })
     }
 }

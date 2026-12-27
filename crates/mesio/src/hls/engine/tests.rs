@@ -6,6 +6,7 @@
 //! tests go through `MesioDownloader`, for HLS and for FLV.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -17,13 +18,15 @@ use axum::response::Response;
 use bytes::Bytes;
 use flv::FlvData;
 use tokio_util::sync::CancellationToken;
+use url::Url;
 
 use crate::flv::FlvConfig;
 use crate::hls::engine::{self, EngineHandles};
-use crate::hls::{HlsConfig, HlsStreamEvent};
+use crate::hls::{HlsConfig, HlsSourceRefresh, HlsStreamEvent, RefreshedSource, SourceRefresher};
 use crate::{
     ContentSource, DownloadError, DownloadEvent, DownloadRequest, DownloadTerminal, GapSkipReason,
-    IdentityPolicyConfig, MesioConfig, MesioDownloader, ProtocolSelection, ResourceId,
+    HlsRequestOptions, IdentityPolicyConfig, MesioConfig, MesioDownloader, ProtocolSelection,
+    ResourceId,
 };
 
 fn hls_downloader(config: HlsConfig) -> MesioDownloader {
@@ -2387,4 +2390,233 @@ async fn flv_read_timeout_surfaces_as_a_stream_timeout() {
         ),
         "{error:?}"
     );
+}
+
+// --- Source refresh ---
+
+/// Hands out `url`, after failing `failures` times. Each call first waits
+/// until `recorded` has been requested from the source being replaced.
+struct ScriptedRefresher {
+    url: Url,
+    recorded: Option<(Origin, &'static str)>,
+    failures: AtomicU32,
+    calls: AtomicU32,
+}
+
+impl ScriptedRefresher {
+    fn new(base: &str) -> Self {
+        Self {
+            url: Url::parse(&format!("{base}/live.m3u8?sign=new")).expect("valid URL"),
+            recorded: None,
+            failures: AtomicU32::new(0),
+            calls: AtomicU32::new(0),
+        }
+    }
+
+    fn calls(&self) -> u32 {
+        self.calls.load(Ordering::SeqCst)
+    }
+}
+
+impl std::fmt::Debug for ScriptedRefresher {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ScriptedRefresher")
+    }
+}
+
+impl SourceRefresher for ScriptedRefresher {
+    fn refresh<'a>(
+        &'a self,
+        _current: &'a Url,
+    ) -> futures::future::BoxFuture<'a, Result<RefreshedSource, DownloadError>> {
+        Box::pin(async move {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            if let Some((origin, path)) = &self.recorded {
+                while origin.hits(path) == 0 {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            }
+            let failing = self
+                .failures
+                .try_update(Ordering::SeqCst, Ordering::SeqCst, |left| {
+                    left.checked_sub(1)
+                })
+                .is_ok();
+            if failing {
+                return Err(DownloadError::Internal {
+                    reason: "no fresh URL".to_owned(),
+                });
+            }
+            Ok(RefreshedSource {
+                url: self.url.clone(),
+                expires_at: None,
+            })
+        })
+    }
+}
+
+fn expiry_in(millis: i64) -> Option<jiff::Timestamp> {
+    Some(jiff::Timestamp::now() + jiff::SignedDuration::from_millis(millis))
+}
+
+/// Records `{base}/live.m3u8?sign=old` with `refresher` until the session ends.
+/// Returns the file names of the delivered resources in order, and the error
+/// that ended the session, if any.
+async fn record_refreshing(
+    base: &str,
+    refresher: &Arc<ScriptedRefresher>,
+    expires_at: Option<jiff::Timestamp>,
+) -> (Vec<String>, Option<DownloadError>) {
+    use futures::StreamExt;
+
+    let mut config = fast_config();
+    config.playlist.source_refresh_retry_interval = Duration::from_millis(50);
+    let request = DownloadRequest::from_url(&format!("{base}/live.m3u8?sign=old"))
+        .expect("valid URL")
+        .with_protocol(ProtocolSelection::Hls(HlsRequestOptions {
+            source_refresh: Some(HlsSourceRefresh {
+                refresher: Arc::clone(refresher) as Arc<dyn SourceRefresher>,
+                expires_at,
+            }),
+            ..Default::default()
+        }));
+    let session = match hls_downloader(config).start_hls(request).await {
+        Ok(session) => session,
+        Err(e) => return (Vec::new(), Some(e)),
+    };
+    let mut items = session.items;
+    let mut names = Vec::new();
+    let error = tokio::time::timeout(Duration::from_secs(10), async {
+        while let Some(item) = items.next().await {
+            match item {
+                Ok(item) => names.extend(item.media_segment().map(|segment| {
+                    let uri = segment.uri.split('?').next().unwrap_or_default();
+                    uri.rsplit('/').next().unwrap_or_default().to_owned()
+                })),
+                Err(e) => return Some(e),
+            }
+        }
+        None
+    })
+    .await
+    .expect("the session ends");
+    (names, error)
+}
+
+/// An fMP4 window whose URIs carry `sign`.
+fn signed_window(seq: u64, segments: &[&str], sign: &str, endlist: bool) -> String {
+    let mut body = format!(
+        "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:0\n#EXT-X-MEDIA-SEQUENCE:{seq}\n#EXT-X-MAP:URI=\"init.mp4?sign={sign}\"\n"
+    );
+    for segment in segments {
+        body.push_str(&format!("#EXTINF:0.5,\n{segment}?sign={sign}\n"));
+    }
+    if endlist {
+        body.push_str("#EXT-X-ENDLIST\n");
+    }
+    body
+}
+
+fn serving(playlist: String, files: &[&str]) -> Origin {
+    let origin = Origin::new();
+    origin.push_playlist(playlist);
+    for file in files {
+        origin.add_file(file, file.as_bytes().to_vec());
+    }
+    origin
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_source_replaced_before_its_expiry_continues_without_repeating_media() {
+    let old = serving(
+        signed_window(0, &["seg0.m4s", "seg1.m4s"], "old", false),
+        &["init.mp4", "seg0.m4s", "seg1.m4s"],
+    );
+    let new = serving(
+        signed_window(1, &["seg1.m4s", "seg2.m4s"], "new", true),
+        &["init.mp4", "seg1.m4s", "seg2.m4s"],
+    );
+    let old_base = old.clone().serve().await;
+    let mut refresher = ScriptedRefresher::new(&new.clone().serve().await);
+    refresher.recorded = Some((old.clone(), "seg1.m4s"));
+    // The first attempt fails; the retry still lands before the expiry.
+    refresher.failures = AtomicU32::new(1);
+    let refresher = Arc::new(refresher);
+
+    let (names, error) = record_refreshing(&old_base, &refresher, expiry_in(1_000)).await;
+
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(names, ["init.mp4", "seg0.m4s", "seg1.m4s", "seg2.m4s"]);
+    assert_eq!(new.hits("init.mp4") + new.hits("seg1.m4s"), 0);
+    assert_eq!(refresher.calls(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_refused_source_is_replaced_without_waiting_for_its_expiry() {
+    let old = serving(
+        signed_window(0, &["seg0.m4s", "seg1.m4s"], "old", false),
+        &["init.mp4", "seg0.m4s", "seg1.m4s"],
+    );
+    old.rate_limit_playlist(1, u32::MAX, 403, None);
+    let new = serving(
+        signed_window(0, &["seg0.m4s", "seg1.m4s", "seg2.m4s"], "new", true),
+        &["init.mp4", "seg0.m4s", "seg1.m4s", "seg2.m4s"],
+    );
+    let old_base = old.serve().await;
+    let refresher = Arc::new(ScriptedRefresher::new(&new.serve().await));
+
+    let (names, error) = record_refreshing(&old_base, &refresher, None).await;
+
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(names, ["init.mp4", "seg0.m4s", "seg1.m4s", "seg2.m4s"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_refreshed_source_with_other_numbering_is_not_recorded() {
+    let old = serving(
+        signed_window(0, &["seg0.m4s", "seg1.m4s"], "old", false),
+        &["init.mp4", "seg0.m4s", "seg1.m4s"],
+    );
+    old.rate_limit_playlist(1, u32::MAX, 403, None);
+    let new = serving(
+        signed_window(1, &["seg0.m4s", "seg1.m4s", "seg2.m4s"], "new", true),
+        &["init.mp4", "seg0.m4s", "seg1.m4s", "seg2.m4s"],
+    );
+    let old_base = old.serve().await;
+    let refresher = Arc::new(ScriptedRefresher::new(&new.clone().serve().await));
+
+    let (_, error) = record_refreshing(&old_base, &refresher, None).await;
+
+    assert!(
+        matches!(&error, Some(DownloadError::HttpStatus { status, .. }) if *status == StatusCode::FORBIDDEN),
+        "{error:?}"
+    );
+    assert_eq!(new.hits("seg2.m4s"), 0);
+    assert_eq!(refresher.calls(), 2, "refusals trigger a bounded number");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_expired_source_is_replaced_at_startup() {
+    let old = Origin::new();
+    old.rate_limit_playlist(0, u32::MAX, 403, None);
+    let new = serving(
+        signed_window(0, &["seg0.m4s"], "new", true),
+        &["init.mp4", "seg0.m4s"],
+    );
+    let old_base = old.serve().await;
+    let new_base = new.serve().await;
+
+    let refresher = Arc::new(ScriptedRefresher::new(&new_base));
+    let (names, error) = record_refreshing(&old_base, &refresher, expiry_in(-1)).await;
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(names, ["init.mp4", "seg0.m4s"]);
+
+    // A fresh URL that is refused has another cause, which the caller handles.
+    let refresher = Arc::new(ScriptedRefresher::new(&new_base));
+    let (_, error) = record_refreshing(&old_base, &refresher, expiry_in(60_000)).await;
+    assert!(
+        matches!(error, Some(DownloadError::HttpStatus { .. })),
+        "{error:?}"
+    );
+    assert_eq!(refresher.calls(), 0);
 }

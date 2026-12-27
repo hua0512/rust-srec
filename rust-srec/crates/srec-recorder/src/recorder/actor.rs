@@ -13,6 +13,7 @@
 
 pub mod effects;
 pub mod startup_task;
+mod url_refresh;
 
 use std::future::Future;
 use std::panic::AssertUnwindSafe;

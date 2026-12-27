@@ -1184,6 +1184,52 @@ fn zero_media_cdn_failover_switches_immediately_caps_burst_and_clears_on_media_o
 }
 
 #[test]
+fn a_slow_source_cools_its_cdn_and_probes_again_without_an_error() {
+    let clock = TestClock::new();
+    let (mut fsm, attempt_id) = open_running_session(&clock, base_config(), "sess-slow", None);
+
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::DownloadEnded {
+            attempt_id,
+            event: DownloadTerminalEvent::Failed {
+                download_id: "dl-slow".into(),
+                streamer_id: "streamer-1".into(),
+                streamer_name: "Streamer".into(),
+                session_id: "sess-slow".into(),
+                engine_type: EngineType::Mesio,
+                protocol: DownloadProtocol::Hls,
+                kind: DownloadFailureKind::SlowSource,
+                error: "slow".into(),
+                recoverable: true,
+                failed_cdn: Some("hw".into()),
+                delivered_media: true,
+            },
+        },
+    );
+
+    assert!(effects.iter().any(|e| matches!(
+        e,
+        FsmEffect::RecordCdnFailure { cdn_key, .. } if cdn_key == "hw"
+    )));
+    assert_eq!(fsm.errors.consecutive_error_count, 0);
+    assert!(
+        matches!(&fsm.session, SessionSlot::Open(open) if open.session_id == "sess-slow"),
+        "the same session goes on"
+    );
+    let (op_id, op) = find_db_commit(&effects).unwrap();
+    assert!(matches!(op, DbCommitOp::RecordHysteresisEntered { .. }));
+    fsm.step(
+        clock.ctx(),
+        FsmInput::DbCommitted {
+            op_id,
+            result: Ok(DbCommitOutcome::HysteresisEnteredRecorded),
+        },
+    );
+    assert!(find_probe(&fsm.step(clock.ctx(), FsmInput::TimerFired)).is_some());
+}
+
+#[test]
 fn non_cdn_errors_managed_403_and_mesio_bundled_only_do_not_misuse_cdn_failover() {
     let clock = TestClock::new();
 

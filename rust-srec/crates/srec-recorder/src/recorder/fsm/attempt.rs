@@ -42,6 +42,7 @@ pub fn is_cdn_failover_eligible(kind: DownloadFailureKind) -> bool {
         DownloadFailureKind::Network
         | DownloadFailureKind::HttpServerError { .. }
         | DownloadFailureKind::SourceUnavailable
+        | DownloadFailureKind::SlowSource
         | DownloadFailureKind::ProcessExit { .. } => true,
         DownloadFailureKind::HttpClientError { status } => status != 401,
         DownloadFailureKind::CredentialRecovery
@@ -862,6 +863,14 @@ impl StreamerFsm {
             let cause = TerminalCause::Failed { kind };
             self.commit_direct_download_end(ctx, session_id, cause, effects);
             self.record_transient_error(ctx, error, effects);
+            return;
+        }
+
+        // The recorder ended this download itself to move to another CDN, so
+        // the streamer has no error to back off from.
+        if kind == DownloadFailureKind::SlowSource {
+            self.monitor = schedule::schedule_idle_immediate(ctx.now);
+            self.enter_quiet_period(ctx, &session_id, TerminalCause::Failed { kind }, effects);
             return;
         }
 

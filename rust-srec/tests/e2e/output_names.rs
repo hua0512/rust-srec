@@ -250,9 +250,8 @@ async fn a_template_folder_and_engine_and_a_streamer_workflow_override_the_globa
     app.shutdown().await;
 }
 
-/// A stream of `room` at its FLV endpoint, told apart by the `edge` in its
-/// query. Like the platforms that name no CDN, it carries no `cdn` extra, so
-/// CDN settings match its URL.
+/// A stream of `room` at its FLV endpoint on the CDN `edge`, which its query
+/// repeats to tell the requests apart.
 fn edge_stream(room: &FakeRoom, edge: &str, bitrate: u64) -> Value {
     json!({
         "url": format!("{}?edge={edge}", room.flv_url()),
@@ -260,6 +259,7 @@ fn edge_stream(room: &FakeRoom, edge: &str, bitrate: u64) -> Value {
         "media": "flv",
         "quality": "origin",
         "bitrate": bitrate,
+        "extras": { "cdn": edge },
     })
 }
 
@@ -350,7 +350,8 @@ async fn every_selection_layer_and_the_selected_accounts_cookies_reach_the_media
 }
 
 /// A blacklisted CDN is an exclusion, not a preference: a room whose every
-/// stream is on one is checked again rather than recorded.
+/// stream is on one is checked again rather than recorded. The room's stream
+/// names no CDN, so its host counts.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_room_offering_only_blacklisted_streams_is_not_recorded() {
     let fake = FakePlatform::start().await;
@@ -365,7 +366,7 @@ async fn a_room_offering_only_blacklisted_streams_is_not_recorded() {
         json!({
             "name": "Blacklisted",
             "streamer_specific_config": {
-                "stream_selection_config": { "blacklisted_cdns": ["__srec_fake__"] },
+                "stream_selection_config": { "blacklisted_cdns": ["127.0.0.1"] },
             },
         }),
     )

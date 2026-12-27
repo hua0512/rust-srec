@@ -36,6 +36,10 @@ runtime; a path ending in `.mpd` is detected as DASH.
 - With `DownloadRequest::sources`, HLS and DASH fail over by restarting on the
   next source, emitting `SourceSelected` and a `Discontinuity` end marker
   between attempts. FLV picks a source at startup only.
+- With `HlsRequestOptions::source_refresh`, an HLS session replaces a source URL
+  that expires with a fresh one from the caller's `SourceRefresher` and goes on
+  without a boundary. A fresh playlist that does not continue the current one is
+  not used.
 
 ## Basic Usage
 

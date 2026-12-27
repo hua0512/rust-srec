@@ -147,6 +147,17 @@ impl Bilibili {
         url
     }
 
+    /// The `expires` parameter (Unix seconds) that the CDN signs into stream
+    /// URLs. Some of its servers answer new requests with 403 from then on,
+    /// others go on serving the URL.
+    fn url_expiry(url: &str) -> Option<Timestamp> {
+        let (_, query) = url.split_once('?')?;
+        let expires = query
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("expires="))?;
+        Timestamp::from_second(expires.parse().ok()?).ok()
+    }
+
     pub fn new(
         url: String,
         client: Client,
@@ -444,6 +455,7 @@ impl Bilibili {
                             } else {
                                 String::new()
                             };
+                            let expires_at = Self::url_expiry(&url);
 
                             let mut extras = serde_json::json!({
                                 "qn": qn,
@@ -464,6 +476,7 @@ impl Bilibili {
                                     .extras(extras)
                                     .codec(c.codec_name.to_string())
                                     .is_headers_needed(true)
+                                    .expires_at(expires_at)
                                     .build(),
                             );
                         }
@@ -980,6 +993,7 @@ impl PlatformExtractor for Bilibili {
         {
             extras[BILI_DRM_EXTRAS_KEY] = drm_val;
         }
+        stream_info.expires_at = Self::url_expiry(&resolved_url);
         stream_info.url = resolved_url;
         stream_info.fallback_urls = fallback_urls;
         stream_info.needs_resolution = false;
@@ -1333,7 +1347,7 @@ mod tests {
                                     "current_qn": 10000,
                                     "accept_qn": [10000],
                                     "base_url": "/clear.m3u8",
-                                    "url_info": [{"host": "https://cdn-clear.example.com", "extra": "", "stream_ttl": 300}],
+                                    "url_info": [{"host": "https://cdn-clear.example.com", "extra": "?cdn=clear&expires=1800000000&len=0", "stream_ttl": 300}],
                                     "dolby_type": 0,
                                     "attr_name": "",
                                     "hdr_type": 0,
@@ -1355,7 +1369,11 @@ mod tests {
         assert_eq!(clear_only[0].codec, "hevc");
         assert_eq!(
             clear_only[0].url,
-            "https://cdn-clear.example.com/clear.m3u8"
+            "https://cdn-clear.example.com/clear.m3u8?cdn=clear&expires=1800000000&len=0"
+        );
+        assert_eq!(
+            clear_only[0].expires_at.map(|at| at.as_second()),
+            Some(1_800_000_000)
         );
 
         let (with_drm, has_drm_codec, has_playable_drm) =
@@ -1365,6 +1383,10 @@ mod tests {
         assert_eq!(with_drm.len(), 2);
         let drm_stream = with_drm.iter().find(|s| s.codec == "avc").unwrap();
         assert_eq!(drm_stream.url, "https://cdn-drm.example.com/drm.m3u8");
+        assert!(
+            drm_stream.expires_at.is_none(),
+            "a URL that states no expiry has none"
+        );
         let parsed = BiliDrmStreamInfo::from_stream_extras(drm_stream.extras.as_ref()).unwrap();
         assert_eq!(
             parsed.license_url,
@@ -1565,7 +1587,7 @@ mod tests {
                             };
                             let url_info = if is_qn_400 {
                                 serde_json::json!([
-                                    {"host": "https://cdn-drm.example.com", "extra": "", "stream_ttl": 300},
+                                    {"host": "https://cdn-drm.example.com", "extra": "?expires=1800000000", "stream_ttl": 300},
                                     {"host": "https://cdn-drm-bak.example.com", "extra": "?mirror=2", "stream_ttl": 300}
                                 ])
                             } else {
@@ -1681,7 +1703,14 @@ mod tests {
             .cloned()
             .expect("unresolved 400 DRM variant");
         authed.get_url(&mut qn400).await.unwrap();
-        assert_eq!(qn400.url, "https://cdn-drm.example.com/drm-400.m3u8");
+        assert_eq!(
+            qn400.url,
+            "https://cdn-drm.example.com/drm-400.m3u8?expires=1800000000"
+        );
+        assert_eq!(
+            qn400.expires_at.map(|at| at.as_second()),
+            Some(1_800_000_000)
+        );
         assert_eq!(
             qn400.fallback_urls,
             vec!["https://cdn-drm-bak.example.com/drm-400.m3u8?mirror=2"]

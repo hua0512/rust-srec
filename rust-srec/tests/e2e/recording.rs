@@ -642,33 +642,33 @@ async fn segments_closed_by_a_format_change_are_kept_below_the_minimum() {
 }
 
 /// Platforms that name no CDN in a stream's extras are matched against
-/// preferred CDNs by URL; the preferred stream wins over one the platform
-/// ranks higher.
+/// preferred CDNs by the host of the URL; the preferred stream wins over one
+/// that ranks higher and has the preferred name only in its query.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn preferred_cdns_match_the_stream_url_when_the_platform_names_no_cdn() {
+async fn preferred_cdns_match_the_stream_host_when_the_platform_names_no_cdn() {
     let fake = FakePlatform::start().await;
     let room = fake.room("grace");
-    let preferred = format!("{}?edge=cloudfront", room.flv_url());
     room.set_live(room.live("Two edges").stream(json!({
-        "url": preferred,
+        "url": "http://127.0.0.2:9/live.flv?origin=127.0.0.1",
         "format": "flv",
         "media": "flv",
         "quality": "origin",
-        "bitrate": 8_000,
-        "priority": 1,
+        "bitrate": 30_000,
     })));
     let app = TestApp::start_with(Seed::live()).await;
     let token = app.admin_token().await;
-    let config = json!({ "stream_selection_config": { "preferred_cdns": ["cloudfront"] } });
+    let config = json!({ "stream_selection_config": { "preferred_cdns": ["127.0.0.1"] } });
     let id = app.watch(&token, "Grace", &room, config).await;
 
     room.wait_for_media_connection(1).await;
-    let media = fake.requests_to(&room, "live.flv");
-    assert_eq!(media.len(), 1, "{media:?}");
-    assert!(
-        media[0].path.ends_with("/live.flv?edge=cloudfront"),
-        "{media:?}"
-    );
+    // A failover from the other stream would also reach the room, so the
+    // selection itself is checked.
+    let history = app
+        .get_ok(&format!("/api/streamers/{id}/check-history"), &token)
+        .await;
+    let checks = history["items"].as_array().expect("check history");
+    let first = checks.last().expect("a check");
+    assert_eq!(first["stream_selected"]["bitrate"], 16_000, "{history}");
     room.broadcast_ends(1);
     app.ended_session(&token, &id).await;
 
