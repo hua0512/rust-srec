@@ -33,6 +33,7 @@ use super::traits::{
     ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
     TimeAnchor, UploadItemStatus, UploadResultItem,
 };
+use super::upload_fs::{ensure_listable, path_below};
 use super::upload_runner::RshipCommandOutput;
 
 /// `rship` transfer operation mode.
@@ -982,12 +983,11 @@ impl RshipProcessor {
         let (file, temp_path) = named_file.into_parts();
         let mut file = tokio::fs::File::from_std(file);
 
-        for input in inputs {
-            let relative = Path::new(input)
-                .strip_prefix(base_dir)
-                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
-            let relative_str = relative.to_string_lossy().replace('\\', "/");
-            file.write_all(relative_str.as_bytes()).await?;
+        for path in inputs
+            .iter()
+            .filter_map(|input| path_below(base_dir, input))
+        {
+            file.write_all(path.as_bytes()).await?;
             file.write_all(b"\n").await?;
         }
 
@@ -1040,14 +1040,7 @@ impl RshipProcessor {
     /// Relative path normalized to forward slashes and UTF-8 NFC, matching
     /// `rship`'s `RelPath` representation in `RunReport.files`.
     fn relative_key(base_dir: &Path, input: &str) -> Option<String> {
-        let relative = Path::new(input).strip_prefix(base_dir).ok()?;
-        Some(
-            relative
-                .to_string_lossy()
-                .replace('\\', "/")
-                .nfc()
-                .collect(),
-        )
+        Some(path_below(base_dir, input)?.nfc().collect())
     }
 
     /// Trim redundant trailing slashes from a local path while preserving POSIX
@@ -1536,6 +1529,10 @@ impl RshipProcessor {
             srec_core::CoreError::Validation(
                 "Could not determine common base directory for batch upload".to_string(),
             )
+        })?;
+        // rship reads such a line as a comment, or without its spaces.
+        ensure_listable("rship", &base_dir, inputs, |path| {
+            path.starts_with(['#', ';']) || path.trim() != path
         })?;
         let base_dir_str = base_dir.to_string_lossy().to_string();
         let (mut pending_inputs, already_moved_inputs) =

@@ -570,6 +570,26 @@ async fn flag_parsing_deduplicates_clap_flags_skips_option_values_and_reaps_time
         srec_core::CoreError::Validation(_)
     ));
 
+    // A name that rship would read as a comment in the list is refused too,
+    // since rship passes over it and still succeeds.
+    let comment = temp_dir.path().join("#1.mp4");
+    tokio::fs::write(&comment, b"c").await.unwrap();
+    let unlistable = reject_proc
+        .process(
+            &ProcessorInput {
+                inputs: vec![
+                    file_a.to_string_lossy().into_owned(),
+                    comment.to_string_lossy().into_owned(),
+                ],
+                config: Some(r#"{"destination_root":"gdrive:team/sub"}"#.into()),
+                ..Default::default()
+            },
+            &ProcessorContext::noop("reject-comment-name"),
+        )
+        .await
+        .unwrap_err();
+    assert!(matches!(unlistable, srec_core::CoreError::Validation(_)));
+
     // 2. Option values (`--exclude --proxy`, `--exclude -v`) are not misread as flags;
     //    `-c` and `--state-dir` in `args` suppress structured `--config` / `--state-dir`;
     //    `-vvvv` reaches `mkdir`; and `RemoteDirGate` deduplicates concurrent `mkdir` calls.

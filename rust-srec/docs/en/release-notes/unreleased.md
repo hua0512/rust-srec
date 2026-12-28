@@ -26,6 +26,8 @@
 
 ## Workflows and file processing
 
+- Fixed **Upload** with Rclone reporting success although it had left files out, which could happen when it uploads several files at once. On Windows it left out files in different folders and names with characters such as `：` and `？`, and on every system names that start with `#` or `;`. If you delete recordings after uploading them, check that your uploads are complete.
+- Rship uploads of several files now fail with an explanation when a name starts with `#` or `;`, which Rship cannot read from a list.
 - Fixed finished CloudDrive2 uploads occasionally being reported as skipped, which kept the local file even with **Delete local files after upload** turned on.
 - Fixed later stages failing after a workflow that had already deleted the original recording, for example when a thumbnail failed after **Remux and Clean**. They now use the converted file instead of looking for the deleted one.
 - Fixed the built-in **Upload (Rclone)** and **Upload and Delete** presets, which failed on every upload because their destination was not recognised. If you have not edited them, they now upload to a folder per streamer and date on the rclone remote called `remote`; change the destination if yours has another name.
