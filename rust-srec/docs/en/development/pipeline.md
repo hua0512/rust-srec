@@ -51,9 +51,11 @@ classified from file extensions by the same helper the processors use.
 Contracts stay static. `Processor::file_flow(config)` returns the contract with
 the step's config applied (`operation=move`, `remove_source_after_upload`,
 `passthrough_inputs` and so on): what the step produces, whether it passes its
-inputs on, which kind it withholds and whether it removes its inputs. The
-checks below, the [simulation](#simulation) and the scheduler all read it, so a
-processor describes its files in one place. `tests/fixtures/step_file_flow.json`
+inputs on, which kind it withholds and whether it removes its inputs.
+`Processor::accepted_kinds(config)` returns the kinds it accepts with that
+config, which only `execute` narrows (`input_kinds`). The checks below, the
+[simulation](#simulation) and the scheduler all read them, so a processor
+describes its files in one place. `tests/fixtures/step_file_flow.json`
 holds one case per processor and mode. `Processor::config_problem(config)`
 reports settings the job could not use. `GET /api/pipeline/processors` returns
 the contracts with the stages each processor fits (`segment`, `paired`,

@@ -8,6 +8,7 @@
 mod account_token_contracts;
 mod bigo_mint_token_migration;
 mod cancelled_streamer_migration;
+mod cloud_recipe_subtitles_migration;
 mod command_preset_repair_migration;
 mod credential_profile_contracts;
 mod credential_profile_migration;

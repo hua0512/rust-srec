@@ -1088,14 +1088,19 @@ impl ProcessorContract {
     /// such as danmu files for `remux`; empty when it takes anything or does
     /// not fit the segment stage at all.
     pub fn skips_at_segment(&self) -> Vec<FileKind> {
-        if self.accepts.is_empty() || !self.fits(Stage::Segment) {
+        self.skips_at_segment_with(self.accepts)
+    }
+
+    /// [`Self::skips_at_segment`] for a step that works on `accepts` only.
+    pub fn skips_at_segment_with(&self, accepts: &[FileKind]) -> Vec<FileKind> {
+        if accepts.is_empty() || !self.fits(Stage::Segment) {
             return Vec::new();
         }
         Stage::Segment
             .arrival_kinds()
             .iter()
             .copied()
-            .filter(|kind| !self.accepts_kind(*kind))
+            .filter(|kind| !accepts.contains(kind))
             .collect()
     }
 }

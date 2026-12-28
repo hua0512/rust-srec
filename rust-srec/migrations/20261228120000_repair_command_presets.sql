@@ -4,9 +4,10 @@
 -- (trg_job_preset_retirement_update).
 
 -- Workflow steps have no output path, so `{output}` was empty and FFmpeg refused
--- to write to it.
+-- to write to it. FFmpeg cannot read the chat files that arrive with the videos
+-- either, so the command runs on videos only.
 UPDATE job_presets
-SET config = '{"program":"ffmpeg","args":["-nostdin","-y","-i","{input}","-c","copy","{input}.mkv"]}',
+SET config = '{"program":"ffmpeg","args":["-nostdin","-y","-i","{input}","-c","copy","{input}.mkv"],"input_kinds":["video"]}',
     updated_at = unixepoch('now') * 1000
 WHERE id = 'preset-default-custom-ffmpeg'
   AND processor = 'execute'

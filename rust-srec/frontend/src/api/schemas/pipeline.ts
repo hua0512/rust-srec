@@ -352,7 +352,7 @@ export const StageListSchema = z
     ),
   );
 
-const FILE_KINDS = [
+export const FILE_KINDS = [
   'video',
   'audio',
   'chat',

@@ -485,10 +485,10 @@ impl<'a> Simulator<'a> {
             let fails = self
                 .failing
                 .is_some_and(|failing| failing.stage == plan.stage && failing.step_id == step.id)
-                && (!step.info.contract.checked
+                && ((received.is_empty() && step.info.runs_without_inputs)
                     || received
                         .iter()
-                        .any(|&id| step.info.contract.accepts_kind(self.pool.get(id).kind)));
+                        .any(|&id| step.info.accepts_kind(self.pool.get(id).kind)));
             let ran = if fails {
                 Err(StepFailure::assumed())
             } else {
@@ -547,20 +547,19 @@ impl<'a> Simulator<'a> {
         let info = &step.info;
         let flow = info.flow;
 
-        // Opaque custom commands (`execute`) still run with empty inputs after `delete` or move.
-        if !info.contract.checked {
-            acc.run_count += received.len().max(1);
-            return Ok(received.to_vec());
-        }
         if received.is_empty() {
-            acc.skip(SkipReason::NoInputs, None, None);
+            if info.runs_without_inputs {
+                acc.run_count += 1;
+            } else {
+                acc.skip(SkipReason::NoInputs, None, None);
+            }
             return Ok(Vec::new());
         }
 
         let (accepted, unaccepted): (Vec<usize>, Vec<usize>) = received
             .iter()
             .copied()
-            .partition(|&id| info.contract.accepts_kind(self.pool.get(id).kind));
+            .partition(|&id| info.accepts_kind(self.pool.get(id).kind));
 
         let by = plan.step_ref(step);
         let companions = info

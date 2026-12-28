@@ -134,7 +134,7 @@ You are warned when:
 - **A setting is missing or cannot be read**, such as an upload without a destination.
 - **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go or aliyunpan (or an explicitly configured deprecated external DanmakuFactory binary) cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
 
-Under **Every part**, actions that work on one kind of file show a muted note such as "skips chat files" instead of a warning, because skipping the other kind is expected there. **Run command** steps, and the steps after them, are not checked, because rust-srec cannot know which files a command produces.
+Under **Every part**, actions that work on one kind of file show a muted note such as "skips chat files" instead of a warning, because skipping the other kind is expected there. A **Run command** step is only checked for the kinds chosen under **Files to run on**, and the steps after it are not checked, because rust-srec cannot know which files a command produces.
 
 When you add a step, the step library groups actions that suit another stage under **Fits another stage better**, with **Add there instead** and **Add here anyway**. Action preset and workflow cards show the stages they fit. On the **Workflows** page, which is not tied to a stage, the same checks run without the stage-specific ones, and there is no **Move there**.
 

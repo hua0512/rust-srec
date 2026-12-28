@@ -205,6 +205,35 @@ describe.each<Editor>(['preset', 'workflow'])('Execute %s editor', (editor) => {
     );
   });
 
+  it('chooses the files to run on and keeps the choice when the mode changes', async () => {
+    const { onSave } = renderEditor(editor, {
+      command: 'ffmpeg -version',
+      input_kinds: ['video'],
+    });
+    const choice = (name: string) => screen.getByRole('button', { name });
+    const save = async (config: Record<string, unknown>) => {
+      fireEvent.click(choice('Save Changes'));
+      await waitFor(() => expect(onSave).toHaveBeenLastCalledWith(config));
+    };
+    expect(choice('Videos')).toHaveAttribute('aria-pressed', 'true');
+    expect(choice('All files')).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(choice('Audio'));
+    await selectMode('Program and arguments');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Program' }), {
+      target: { value: 'ffprobe' },
+    });
+    await save({
+      program: 'ffprobe',
+      args: [],
+      input_kinds: ['video', 'audio'],
+    });
+
+    fireEvent.click(choice('All files'));
+    expect(choice('Videos')).toHaveAttribute('aria-pressed', 'false');
+    await save({ program: 'ffprobe', args: [] });
+  });
+
   it('adds and removes argument boxes without trimming or splitting their contents', async () => {
     const { onSave } = renderEditor(editor, {
       program: 'ffmpeg',

@@ -360,6 +360,31 @@ async fn automatic_thumbnails_give_a_recorded_session_a_jpeg_cover() {
     app.shutdown().await;
 }
 
+/// The preset converts the videos it receives and leaves a chat file, which
+/// FFmpeg cannot read, to the next step.
+#[tokio::test]
+#[ignore = "requires ffmpeg and ffprobe"]
+async fn the_custom_ffmpeg_preset_converts_videos_beside_chat_files() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let video = recording(&app, "rec/show.flv");
+    let chat = app.write_output_file("rec/show.xml", "<i></i>");
+
+    for (inputs, converted) in [(vec![&chat], false), (vec![&chat, &video], true)] {
+        let inputs: Vec<&str> = inputs.into_iter().map(String::as_str).collect();
+        let preset =
+            json!({ "id": "convert", "step": { "type": "preset", "name": "custom_ffmpeg" } });
+        let dag = run_workflow(&app, &token, &inputs, vec![preset]).await;
+        assert_eq!(dag["status"], "COMPLETED", "{dag}");
+        assert_eq!(step(&dag, "convert")["outputs"], json!(inputs));
+        assert_eq!(exists(&format!("{video}.mkv")), converted);
+    }
+    let probed = probe(&format!("{video}.mkv")).await;
+    assert_eq!(codecs(&probed).len(), 2, "{probed}");
+
+    app.shutdown().await;
+}
+
 /// The names of the files under `dir`, sorted.
 fn names_under(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = files_under(dir)
@@ -511,7 +536,17 @@ async fn workflows_leave_the_files_that_their_simulation_keeps() {
             ]),
         }),
     );
-    let (merged, packed, unburned) = tokio::join!(merged, packed, unburned);
+    // The workflow of the recipe that backs up to the cloud.
+    let cleaned = run(
+        "cleaned",
+        json!({
+            "paired_segment_pipeline": stage(vec![json!({
+                "id": "burn",
+                "step": { "type": "workflow", "name": "Burn Chat and Clean Up" },
+            })]),
+        }),
+    );
+    let (merged, packed, unburned, cleaned) = tokio::join!(merged, packed, unburned, cleaned);
 
     let video = |names: &[String]| {
         let merged = names.iter().find(|name| name.contains("merged"));
@@ -523,6 +558,9 @@ async fn workflows_leave_the_files_that_their_simulation_keeps() {
     let archives = packed.0.iter().filter(|name| name.ends_with(".zip"));
     assert_eq!(archives.count(), 4, "{:?}", packed.0);
     assert_eq!(unburned.1, BTreeSet::from(["ass_burnin".to_owned()]));
+    let ends_with = |end: &str| cleaned.0.iter().filter(|name| name.ends_with(end)).count();
+    assert_eq!(ends_with("_burnin.mp4"), 2, "{:?}", cleaned.0);
+    assert_eq!(ends_with(".ass"), 0, "{:?}", cleaned.0);
 
     app.shutdown().await;
 }

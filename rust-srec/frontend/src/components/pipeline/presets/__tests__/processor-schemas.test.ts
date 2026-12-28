@@ -58,6 +58,11 @@ describe('execute config schema', () => {
         args: null,
       }),
     ).toStrictEqual({ program: 'ffmpeg' });
+    for (const input_kinds of [null, []]) {
+      expect(
+        ExecuteConfigSchema.parse({ program: 'ffmpeg', input_kinds }),
+      ).toStrictEqual({ program: 'ffmpeg' });
+    }
   });
 
   it.each([

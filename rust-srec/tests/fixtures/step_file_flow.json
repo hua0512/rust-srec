@@ -48,5 +48,6 @@
   {"processor": "cleanup", "config": {}, "received": ["video", "chat"], "hands_on": [], "removes": true},
   {"processor": "execute", "config": {"command": "echo done"}, "received": ["video", "chat"], "hands_on": ["video", "chat"], "removes": false},
   {"processor": "command", "config": {"command": "echo done"}, "received": ["video", "chat"], "hands_on": ["video", "chat"], "removes": false},
-  {"processor": "execute", "config": {"command": "echo done", "scan_output_dir": "/made"}, "received": ["video"], "hands_on": ["video", "audio", "chat", "subtitle", "image", "archive", "other"], "removes": false}
+  {"processor": "execute", "config": {"command": "echo done", "scan_output_dir": "/made"}, "received": ["video"], "hands_on": ["video", "audio", "chat", "subtitle", "image", "archive", "other"], "removes": false},
+  {"processor": "execute", "config": {"command": "echo done", "input_kinds": ["video"]}, "received": ["video", "chat"], "hands_on": ["video", "chat"], "removes": false}
 ]

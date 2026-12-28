@@ -142,6 +142,10 @@ pub(crate) struct StepProcessor {
     /// The processor's own name, whichever of its job types the step uses.
     pub name: &'static str,
     pub contract: ProcessorContract,
+    /// The kinds it works on; empty means any.
+    pub accepts: Vec<FileKind>,
+    /// Whether it does its work even when it receives no files.
+    pub runs_without_inputs: bool,
     /// Whether it uploads to a remote (rclone, Rship, a netdisk).
     pub uploads: bool,
     pub flow: FileFlow,
@@ -157,6 +161,8 @@ impl StepProcessor {
         Self {
             name: canonical_name(processor),
             contract: processor.contract(),
+            accepts: processor.accepted_kinds(config),
+            runs_without_inputs: processor.runs_without_inputs(config),
             uploads: processor.processor_type() == ProcessorType::Upload,
             flow: processor.file_flow(config),
             written: processor.written_file(config),
@@ -167,6 +173,11 @@ impl StepProcessor {
                 .collect(),
             config_problem: processor.config_problem(config),
         }
+    }
+
+    /// Whether it can use a file of `kind`.
+    pub(super) fn accepts_kind(&self, kind: FileKind) -> bool {
+        self.accepts.is_empty() || self.accepts.contains(&kind)
     }
 
     pub(super) fn skip_reason(&self, kind: FileKind) -> SkipReason {
@@ -292,11 +303,11 @@ type Kinds = BTreeSet<FileKind>;
 
 /// The kinds a step hands on when it receives `received`.
 fn output_kinds(processor: &StepProcessor, received: &Kinds) -> Kinds {
-    let StepProcessor { contract, flow, .. } = processor;
+    let flow = &processor.flow;
     let accepted: Kinds = received
         .iter()
         .copied()
-        .filter(|kind| contract.accepts_kind(*kind))
+        .filter(|kind| processor.accepts_kind(*kind))
         .collect();
     let mut out = Kinds::new();
     if !accepted.is_empty() {
@@ -525,9 +536,9 @@ fn receivers(
         if !found.insert(step) {
             continue;
         }
-        let StepProcessor { contract, flow, .. } = &processors[step];
+        let flow = &processors[step].flow;
         let unchanged = |kind: &FileKind| {
-            let accepted = contract.accepts_kind(*kind);
+            let accepted = processors[step].accepts_kind(*kind);
             if accepted && flow.removes_kind(*kind) {
                 return false;
             }
@@ -548,9 +559,7 @@ fn receivers(
 /// Whether the step takes files of one of `kinds` away.
 fn removes_any(processor: &StepProcessor, kinds: &Kinds) -> bool {
     processor.flow.removes == Removal::Always
-        && kinds
-            .iter()
-            .any(|kind| processor.contract.accepts_kind(*kind))
+        && kinds.iter().any(|kind| processor.accepts_kind(*kind))
 }
 
 /// The settings of each step that its job cannot use.
@@ -737,7 +746,7 @@ fn removal_race_issues(
         let readers: BTreeSet<usize> = groups
             .iter()
             .filter(|(kind, getters)| {
-                processor.contract.accepts_kind(*kind)
+                processor.accepts_kind(*kind)
                     && processor.flow.removes_kind(*kind)
                     && getters.contains(&remover)
             })
@@ -745,7 +754,7 @@ fn removal_race_issues(
                 getters
                     .iter()
                     .copied()
-                    .filter(|&other| processors[other].contract.accepts_kind(*kind))
+                    .filter(|&other| processors[other].accepts_kind(*kind))
             })
             .filter(|&other| {
                 other != remover
@@ -854,13 +863,11 @@ fn handover_issues(
         let remover = receivers(graph, processors, &graph.dependents[i], &flow.outputs[i])
             .into_iter()
             .find(|&step| {
-                let StepProcessor {
-                    contract, flow: f, ..
-                } = &processors[step];
-                f.removes != Removal::Never
+                let processor = &processors[step];
+                processor.flow.removes != Removal::Never
                     && flow.outputs[i]
                         .iter()
-                        .any(|kind| contract.accepts_kind(*kind))
+                        .any(|kind| processor.accepts_kind(*kind))
             });
         if let Some(remover) = remover {
             issues.push(ValidationIssue {
@@ -982,7 +989,10 @@ pub(super) fn lint(
     for &i in &graph.order {
         let step = &dag.steps[i];
         let StepProcessor {
-            contract, uploads, ..
+            contract,
+            accepts,
+            uploads,
+            ..
         } = &processors[i];
         let parents = &graph.parents[i];
         let received = &flow.received[i];
@@ -1000,7 +1010,7 @@ pub(super) fn lint(
                 &step_id,
                 ValidationIssueParams {
                     suggested_stage: Some(suggested),
-                    kinds: contract.accepts.to_vec(),
+                    kinds: accepts.clone(),
                     ..Default::default()
                 },
                 format!(
@@ -1012,8 +1022,13 @@ pub(super) fn lint(
             ));
         }
         if stage == Some(Stage::Segment) && parents.is_empty() {
-            let skipped = contract.skips_at_segment();
-            if !skipped.is_empty() {
+            let skipped = contract.skips_at_segment_with(accepts);
+            // A step that can use none of the files gets a warning below.
+            if !skipped.is_empty()
+                && received
+                    .iter()
+                    .any(|kind| processors[i].accepts_kind(*kind))
+            {
                 issues.push(ValidationIssue {
                     code: ValidationIssueCode::SkipsOtherKind,
                     severity: IssueSeverity::Info,
@@ -1030,7 +1045,9 @@ pub(super) fn lint(
                 });
             }
         }
-        if flow.exempt[i] {
+        // A command may use any file, unless its step is set to some kinds.
+        let uses_anything = !contract.checked && accepts.is_empty();
+        if uses_anything || parents.iter().any(|&parent| flow.exempt[parent]) {
             continue;
         }
 
@@ -1056,7 +1073,10 @@ pub(super) fn lint(
         if received.is_empty() {
             continue;
         }
-        if !contract.accepts.is_empty() && !received.iter().any(|k| contract.accepts_kind(*k)) {
+        if !received
+            .iter()
+            .any(|kind| processors[i].accepts_kind(*kind))
+        {
             let from = if parents.is_empty() {
                 "the pipeline's inputs".to_owned()
             } else {
@@ -1066,14 +1086,14 @@ pub(super) fn lint(
                 ValidationIssueCode::InputKindUnavailable,
                 &step_id,
                 ValidationIssueParams {
-                    kinds: contract.accepts.to_vec(),
+                    kinds: accepts.clone(),
                     upstream,
                     ..Default::default()
                 },
                 format!(
                     "Step '{}' works on {} files, but {} contain none",
                     step.id,
-                    kind_list(contract.accepts),
+                    kind_list(accepts),
                     from
                 ),
             ));

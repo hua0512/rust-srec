@@ -1339,7 +1339,7 @@ msgstr "Add an override to customize engine behavior for this template."
 msgid "Add anyway"
 msgstr "Add anyway"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:216
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:313
 msgid "Add argument"
 msgstr "Add argument"
 
@@ -1705,6 +1705,10 @@ msgstr "All devices · {0}"
 msgid "all files"
 msgstr "all files"
 
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:140
+msgid "All files"
+msgstr "All files"
+
 #: src/components/pipeline/workflows/flow-editor/start-node.tsx:51
 msgid "All files from stream"
 msgstr "All files from stream"
@@ -2059,6 +2063,10 @@ msgstr "Archive to Cloud"
 msgid "Archived"
 msgstr "Archived"
 
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:99
+msgid "Archives"
+msgstr "Archives"
+
 #: src/components/layout/themes/theme-preset-picker.tsx:77
 msgctxt "theme-tagline"
 msgid "Arctic · Polar night"
@@ -2086,16 +2094,16 @@ msgstr "Args inserted before -i input_url"
 msgid "Args used for processing/encoding"
 msgstr "Args used for processing/encoding"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:238
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:335
 msgid "Argument {number}"
 msgstr "Argument {number}"
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:41
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:204
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:301
 msgid "Arguments"
 msgstr "Arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:358
+#: src/components/pipeline/presets/processor-schemas.ts:361
 msgid "Arguments require program mode"
 msgstr "Arguments require program mode"
 
@@ -2215,6 +2223,7 @@ msgid "audio"
 msgstr "audio"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:68
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:95
 #: src/components/pipeline/simulation/labels.ts:42
 #: src/lib/media-file-type.ts:41
 msgid "Audio"
@@ -2486,7 +2495,7 @@ msgstr "Back to workflows"
 msgid "Back up now"
 msgstr "Back up now"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:194
+#: src/components/pipeline/presets/default-presets-i18n.ts:196
 msgid "Back Up to Cloud & Clean Up"
 msgstr "Back Up to Cloud & Clean Up"
 
@@ -2625,7 +2634,7 @@ msgstr "Basic details for this configuration template."
 msgid "Basic Information"
 msgstr "Basic Information"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:167
+#: src/components/pipeline/presets/default-presets-i18n.ts:168
 msgid "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 msgstr "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 
@@ -2933,9 +2942,13 @@ msgstr "Bundle stage workflows into reusable recipes you can apply to any templa
 msgid "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pairs per segment and is batch-safe."
 msgstr "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pairs per segment and is batch-safe."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:196
+#: src/components/pipeline/presets/default-presets-i18n.ts:198
 msgid "Burn Chat & Back Up to Cloud"
 msgstr "Burn Chat & Back Up to Cloud"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:161
+msgid "Burn Chat and Clean Up"
+msgstr "Burn Chat and Clean Up"
 
 #: src/lib/processors.ts:47
 msgid "Burn chat in"
@@ -2946,11 +2959,11 @@ msgid "Burn chat into video"
 msgstr "Burn chat into video"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:160
-#: src/components/pipeline/presets/default-presets-i18n.ts:192
+#: src/components/pipeline/presets/default-presets-i18n.ts:194
 msgid "Burn Chat into Video"
 msgstr "Burn Chat into Video"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:206
+#: src/components/pipeline/presets/default-presets-i18n.ts:208
 msgid "Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends."
 msgstr "Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends."
 
@@ -3227,6 +3240,7 @@ msgstr "chat"
 #: src/components/config/platforms/platform-card.tsx:92
 #: src/components/config/shared-config-editor.tsx:403
 #: src/components/pipeline/presets/default-presets-i18n.ts:75
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:96
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:299
 #: src/lib/media-file-type.ts:51
 msgid "Chat"
@@ -3463,7 +3477,7 @@ msgstr "Choose an action preset or workflow to add as a step."
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "Choose an action preset or workflow to use for this step."
 
-#: src/components/pipeline/presets/processor-schemas.ts:351
+#: src/components/pipeline/presets/processor-schemas.ts:354
 msgid "Choose either a command or a program"
 msgstr "Choose either a command or a program"
 
@@ -3825,7 +3839,7 @@ msgstr "Comma-separated list of channels to exclude from proxy"
 msgid "Comma-separated rules (for example, <0>rust_srec=debug,sqlx=warn</0>). Press Enter to apply."
 msgstr "Comma-separated rules (for example, <0>rust_srec=debug,sqlx=warn</0>). Press Enter to apply."
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:285
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:382
 msgid "Command"
 msgstr "Command"
 
@@ -3861,7 +3875,7 @@ msgstr "Compare existing files by hash instead of size and modification time (--
 msgid "Complete login"
 msgstr "Complete login"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:173
+#: src/components/pipeline/presets/default-presets-i18n.ts:174
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 
@@ -3907,7 +3921,7 @@ msgstr "Component Status"
 msgid "Composes with Bandwidth Limit — useful to keep one big file from saturating the whole link while still allowing many small ones to run in parallel."
 msgstr "Composes with Bandwidth Limit — useful to keep one big file from saturating the whole link while still allowing many small ones to run in parallel."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:168
+#: src/components/pipeline/presets/default-presets-i18n.ts:169
 msgid "Compress video for storage, upload to cloud, then delete local file to save space."
 msgstr "Compress video for storage, upload to cloud, then delete local file to save space."
 
@@ -3919,7 +3933,7 @@ msgstr "Compression"
 msgid "Compression Level"
 msgstr "Compression Level"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:185
+#: src/components/pipeline/presets/default-presets-i18n.ts:187
 msgid "Concatenate all recorded parts of a stream into one MP4 once the stream ends."
 msgstr "Concatenate all recorded parts of a stream into one MP4 once the stream ends."
 
@@ -4226,27 +4240,31 @@ msgstr "Convert chat into playable ASS subtitle files"
 msgid "Convert chat XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 msgstr "Convert chat XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:184
+#: src/components/pipeline/presets/default-presets-i18n.ts:185
 msgid "Convert chat XML to ASS subtitles and burn them into the paired video segment."
 msgstr "Convert chat XML to ASS subtitles and burn them into the paired video segment."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:204
+#: src/components/pipeline/presets/default-presets-i18n.ts:186
+msgid "Convert chat XML to ASS subtitles, burn them into the paired video segment and delete the subtitle files."
+msgstr "Convert chat XML to ASS subtitles, burn them into the paired video segment and delete the subtitle files."
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:206
 msgid "Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends."
 msgstr "Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:183
+#: src/components/pipeline/presets/default-presets-i18n.ts:184
 msgid "Convert each recorded file to MP4 without re-encoding and remove the original on success."
 msgstr "Convert each recorded file to MP4 without re-encoding and remove the original on success."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:182
+#: src/components/pipeline/presets/default-presets-i18n.ts:183
 msgid "Convert each recorded file to MP4 without re-encoding, keeping the original."
 msgstr "Convert each recorded file to MP4 without re-encoding, keeping the original."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:201
+#: src/components/pipeline/presets/default-presets-i18n.ts:203
 msgid "Convert each recorded part to MP4 and generate a preview thumbnail."
 msgstr "Convert each recorded part to MP4 and generate a preview thumbnail."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:200
+#: src/components/pipeline/presets/default-presets-i18n.ts:202
 msgid "Convert each recorded part to MP4 without re-encoding and keep the original file."
 msgstr "Convert each recorded part to MP4 without re-encoding and keep the original file."
 
@@ -5084,7 +5102,7 @@ msgctxt "theme-tagline"
 msgid "Dawn & Soho moon"
 msgstr "Dawn & Soho moon"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:73
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:83
 msgid "Day (01-31)"
 msgstr "Day (01-31)"
 
@@ -5202,7 +5220,7 @@ msgstr "Default settings inherited by platforms, templates, and streamers unless
 msgid "Default topic ID"
 msgstr "Default topic ID"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:179
+#: src/components/pipeline/presets/default-presets-i18n.ts:180
 msgid "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 msgstr "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 
@@ -5653,12 +5671,12 @@ msgstr "Destination folder (optional)"
 msgid "Destination Folder help"
 msgstr "Destination Folder help"
 
-#: src/components/pipeline/presets/processor-schemas.ts:229
+#: src/components/pipeline/presets/processor-schemas.ts:230
 msgid "Destination folder is required"
 msgstr "Destination folder is required"
 
-#: src/components/pipeline/presets/processor-schemas.ts:286
-#: src/components/pipeline/presets/processor-schemas.ts:298
+#: src/components/pipeline/presets/processor-schemas.ts:287
+#: src/components/pipeline/presets/processor-schemas.ts:299
 msgid "Destination is required"
 msgstr "Destination is required"
 
@@ -5798,7 +5816,7 @@ msgstr "Directory holding BaiduPCS-Go's login session (BAIDUPCS_GO_CONFIG_DIR). 
 msgid "Directory path copied"
 msgstr "Directory path copied"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:394
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:491
 msgid "Directory to scan for new files after command execution"
 msgstr "Directory to scan for new files after command execution"
 
@@ -6223,7 +6241,7 @@ msgstr "e.g. /app/config/aliyunpan"
 msgid "e.g. /app/config/BaiduPCS-Go"
 msgstr "e.g. /app/config/BaiduPCS-Go"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:398
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:495
 msgid "e.g. /output/processed/"
 msgstr "e.g. /output/processed/"
 
@@ -6336,7 +6354,7 @@ msgstr "e.g. High Quality Streamlink"
 msgid "e.g. Home NAS or Production VPS"
 msgstr "e.g. Home NAS or Production VPS"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:410
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:507
 msgid "e.g. mp4"
 msgstr "e.g. mp4"
 
@@ -6368,7 +6386,7 @@ msgstr "e.g., process-video"
 msgid "e.g., Standard Processing"
 msgstr "e.g., Standard Processing"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:220
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:317
 msgid "Each box is one argument, in order. Empty arguments, spaces, quotes and line breaks are preserved. Do not add shell quotes. Placeholders below are expanded without shell interpretation."
 msgstr "Each box is one argument, in order. Empty arguments, spaces, quotes and line breaks are preserved. Do not add shell quotes. Placeholders below are expanded without shell interpretation."
 
@@ -6916,12 +6934,12 @@ msgid "Execute Timeout"
 msgstr "Execute Timeout"
 
 #: src/components/config/global/concurrency-card.tsx:85
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:137
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:232
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:123
 msgid "Execution"
 msgstr "Execution"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:142
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:237
 msgid "Execution mode"
 msgstr "Execution mode"
 
@@ -7048,7 +7066,7 @@ msgstr "Extract audio track to AAC format (256kbps). High quality, widely compat
 msgid "Extract audio track to MP3 format (192kbps). Good for podcasts and music."
 msgstr "Extract audio track to MP3 format (192kbps). Good for podcasts and music."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:170
+#: src/components/pipeline/presets/default-presets-i18n.ts:171
 msgid "Extract high-quality audio for podcast distribution and upload."
 msgstr "Extract high-quality audio for podcast distribution and upload."
 
@@ -7725,7 +7743,7 @@ msgstr "Fast"
 msgid "Fast Compression"
 msgstr "Fast Compression"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:171
+#: src/components/pipeline/presets/default-presets-i18n.ts:172
 msgid "Fast encoding for quick sharing on social media or messaging."
 msgstr "Fast encoding for quick sharing on social media or messaging."
 
@@ -7832,7 +7850,7 @@ msgstr "File Configuration"
 msgid "File deleted from disk"
 msgstr "File deleted from disk"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:404
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:501
 msgid "File Extension Filter"
 msgstr "File Extension Filter"
 
@@ -7905,6 +7923,10 @@ msgstr "Files that cannot be known in advance"
 #: src/components/pipeline/jobs/job-skipped-inputs-card.tsx:35
 msgid "Files this step had nothing to do with, and why."
 msgstr "Files this step had nothing to do with, and why."
+
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:125
+msgid "Files to run on"
+msgstr "Files to run on"
 
 #: src/components/danmu/danmu-viewer.tsx:55
 msgid "Filter"
@@ -8020,11 +8042,11 @@ msgstr "First device · Create encryption key"
 msgid "First Fetch Timeout (ms)"
 msgstr "First Fetch Timeout (ms)"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:50
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:60
 msgid "First input file path"
 msgstr "First input file path"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:51
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:61
 msgid "First output file path"
 msgstr "First output file path"
 
@@ -8070,7 +8092,7 @@ msgstr "Fixed delay"
 msgid "Fixed Duration (s)"
 msgstr "Fixed Duration (s)"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:172
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:269
 msgid "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 msgstr "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 
@@ -8353,7 +8375,7 @@ msgstr "Full Day"
 msgid "Full HD Thumbnail"
 msgstr "Full HD Thumbnail"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:176
+#: src/components/pipeline/presets/default-presets-i18n.ts:177
 msgid "Full multimedia processing: Remux video, extract audio and thumbnail in parallel, then upload all."
 msgstr "Full multimedia processing: Remux video, extract audio and thumbnail in parallel, then upload all."
 
@@ -8426,7 +8448,7 @@ msgstr "Generate a thumbnail at native stream resolution (no scaling). Best qual
 msgid "Generate a thumbnail image from the video at 10 seconds (320px width)."
 msgstr "Generate a thumbnail image from the video at 10 seconds (320px width)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:177
+#: src/components/pipeline/presets/default-presets-i18n.ts:178
 msgid "Generate multiple preview images at different timestamps for a gallery view."
 msgstr "Generate multiple preview images at different timestamps for a gallery view."
 
@@ -8592,11 +8614,11 @@ msgstr "GPU-accelerated HEVC/H.265 encoding using AMD AMF (QP 24)."
 msgid "GPU-accelerated HEVC/H.265 encoding using Linux VA-API (QP 24). Works on Intel and AMD GPUs."
 msgstr "GPU-accelerated HEVC/H.265 encoding using Linux VA-API (QP 24). Works on Intel and AMD GPUs."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:181
+#: src/components/pipeline/presets/default-presets-i18n.ts:182
 msgid "GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload."
 msgstr "GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:180
+#: src/components/pipeline/presets/default-presets-i18n.ts:181
 msgid "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation."
 msgstr "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation."
 
@@ -8868,7 +8890,7 @@ msgstr "HLS stream fixing pipeline"
 msgid "Home"
 msgstr "Home"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:74
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:84
 msgid "Hour (00-23)"
 msgstr "Hour (00-23)"
 
@@ -9079,6 +9101,10 @@ msgstr "If enabled, streams matching this pattern will be ignored."
 msgid "If set, stream titles must contain at least one of these keywords."
 msgstr "If set, stream titles must contain at least one of these keywords."
 
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:161
+msgid "If you choose some kinds, the command receives only those files and the others go straight to the next step. It does not run when none of them arrive."
+msgstr "If you choose some kinds, the command receives only those files and the others go straight to the next step. It does not run when none of them arrive."
+
 #: src/components/filters/FilterCard.tsx:182
 msgid "Ignore case"
 msgstr "Ignore case"
@@ -9095,6 +9121,10 @@ msgstr "Ignore streams below this bitrate."
 msgctxt "file kind"
 msgid "image"
 msgstr "image"
+
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:98
+msgid "Images"
+msgstr "Images"
 
 #: src/routes/_authed/_dashboard/player/index.lazy.tsx:533
 msgid "Immersive Mode"
@@ -9530,7 +9560,7 @@ msgstr "Jobs will appear here when recordings are processed."
 msgid "Join all parts into one MP4 when the stream ends"
 msgstr "Join all parts into one MP4 when the stream ends"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:203
+#: src/components/pipeline/presets/default-presets-i18n.ts:205
 msgid "Join all recorded parts into a single MP4 once the stream finishes."
 msgstr "Join all recorded parts into a single MP4 once the stream finishes."
 
@@ -9538,19 +9568,19 @@ msgstr "Join all recorded parts into a single MP4 once the stream finishes."
 msgid "JSON"
 msgstr "JSON"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:52
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:62
 msgid "JSON array of all inputs"
 msgstr "JSON array of all inputs"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:53
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:63
 msgid "JSON array of all outputs"
 msgstr "JSON array of all outputs"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:56
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:66
 msgid "JSON of the recording's pairing (video and chat per segment), or null"
 msgstr "JSON of the recording's pairing (video and chat per segment), or null"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:190
+#: src/components/pipeline/presets/default-presets-i18n.ts:192
 msgid "Just MP4"
 msgstr "Just MP4"
 
@@ -9965,7 +9995,7 @@ msgstr "Link expired"
 msgid "Link Template"
 msgstr "Link Template"
 
-#: src/components/pipeline/presets/processor-schemas.ts:299
+#: src/components/pipeline/presets/processor-schemas.ts:300
 msgid "Link template is required"
 msgstr "Link template is required"
 
@@ -10608,7 +10638,7 @@ msgstr "Maximum attempts (1–10)"
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "Maximum attempts for metadata and App playback requests."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:172
+#: src/components/pipeline/presets/default-presets-i18n.ts:173
 msgid "Maximum compression to minimize storage usage, then delete original."
 msgstr "Maximum compression to minimize storage usage, then delete original."
 
@@ -10624,7 +10654,7 @@ msgstr "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 msgid "Maximum number of retry attempts."
 msgstr "Maximum number of retry attempts."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:169
+#: src/components/pipeline/presets/default-presets-i18n.ts:170
 msgid "Maximum quality compression with HEVC, then upload to cloud storage."
 msgstr "Maximum quality compression with HEVC, then upload to cloud storage."
 
@@ -10674,12 +10704,12 @@ msgstr "Merge"
 msgid "Merge Changes"
 msgstr "Merge Changes"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:193
+#: src/components/pipeline/presets/default-presets-i18n.ts:195
 msgid "Merge into One MP4"
 msgstr "Merge into One MP4"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:7
-#: src/components/pipeline/presets/default-presets-i18n.ts:161
+#: src/components/pipeline/presets/default-presets-i18n.ts:162
 msgid "Merge Parts"
 msgstr "Merge Parts"
 
@@ -10724,7 +10754,7 @@ msgstr "Metadata"
 msgid "Metadata Tags"
 msgstr "Metadata Tags"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:334
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:431
 msgid "Metadata Variables"
 msgstr "Metadata Variables"
 
@@ -10763,7 +10793,7 @@ msgstr "Minimum Refresh Interval (ms)"
 msgid "Mins"
 msgstr "Mins"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:75
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:85
 msgid "Minute (00-59)"
 msgstr "Minute (00-59)"
 
@@ -10844,7 +10874,7 @@ msgstr "Monitoring Stopped"
 msgid "Month"
 msgstr "Month"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:72
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:82
 msgid "Month (01-12)"
 msgstr "Month (01-12)"
 
@@ -10964,7 +10994,7 @@ msgstr "MP4 (fast)"
 msgid "MP4 / fMP4 parser"
 msgstr "MP4 / fMP4 parser"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:191
+#: src/components/pipeline/presets/default-presets-i18n.ts:193
 msgid "MP4 + Thumbnail"
 msgstr "MP4 + Thumbnail"
 
@@ -12048,11 +12078,11 @@ msgstr "now"
 msgid "Now"
 msgstr "Now"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:58
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:68
 msgid "Nth input: {input0}, {input1}..."
 msgstr "Nth input: {input0}, {input1}..."
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:59
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:69
 msgid "Nth output: {output0}, {output1}..."
 msgstr "Nth output: {output0}, {output1}..."
 
@@ -12249,7 +12279,7 @@ msgstr "Only covers public vertical app broadcasts."
 msgid "Only in the desktop app"
 msgstr "Only in the desktop app"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:406
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:503
 msgid "Only include files with this extension (without dot)"
 msgstr "Only include files with this extension (without dot)"
 
@@ -12404,7 +12434,7 @@ msgstr "Operation"
 msgid "Operation Type"
 msgstr "Operation Type"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:123
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:218
 msgid "Optional"
 msgstr "Optional"
 
@@ -12485,6 +12515,10 @@ msgstr "Other file"
 msgid "Other file ({format})"
 msgstr "Other file ({format})"
 
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:100
+msgid "Other files"
+msgstr "Other files"
+
 #: src/components/pipeline/simulation/simulation-result.tsx:699
 msgid "other folder"
 msgstr "other folder"
@@ -12541,7 +12575,7 @@ msgstr "Output cleanup and history retention."
 msgid "Output Configuration"
 msgstr "Output Configuration"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:376
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:473
 msgid "Output Detection"
 msgstr "Output Detection"
 
@@ -12945,7 +12979,7 @@ msgstr "Path to a text file with one KID:KEY or KEY per line. Blank lines and # 
 msgid "Path to rship's config.toml (--config). Uses RSHIP_CONFIG or rship's default location when empty."
 msgstr "Path to rship's config.toml (--config). Uses RSHIP_CONFIG or rship's default location when empty."
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:316
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:413
 msgid "Path Variables"
 msgstr "Path Variables"
 
@@ -13095,7 +13129,7 @@ msgstr "Platform configurations will appear here when available."
 msgid "Platform defaults inherited by streamers on this platform unless overridden."
 msgstr "Platform defaults inherited by streamers on this platform unless overridden."
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:67
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:77
 msgid "Platform name"
 msgstr "Platform name"
 
@@ -13578,11 +13612,11 @@ msgstr "Probe"
 msgid "Problems"
 msgstr "Problems"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:175
+#: src/components/pipeline/presets/default-presets-i18n.ts:176
 msgid "Process locally: Remux to MP4, generate thumbnail, move to archive folder."
 msgstr "Process locally: Remux to MP4, generate thumbnail, move to archive folder."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:178
+#: src/components/pipeline/presets/default-presets-i18n.ts:179
 msgid "Process video and extract podcast audio in parallel, then upload both."
 msgstr "Process video and extract podcast audio in parallel, then upload both."
 
@@ -13614,15 +13648,15 @@ msgid "Profile"
 msgstr "Profile"
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:17
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:170
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:267
 msgid "Program"
 msgstr "Program"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:153
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:248
 msgid "Program and arguments"
 msgstr "Program and arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:335
+#: src/components/pipeline/presets/processor-schemas.ts:336
 msgid "Program is required"
 msgstr "Program is required"
 
@@ -13848,7 +13882,7 @@ msgstr "rclone defaults"
 msgid "Re-detect host hardware encoders"
 msgstr "Re-detect host hardware encoders"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:205
+#: src/components/pipeline/presets/default-presets-i18n.ts:207
 msgid "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 msgstr "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 
@@ -14158,7 +14192,7 @@ msgstr "Recording Filters"
 msgid "Recording finished"
 msgstr "Recording finished"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:64
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:74
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:415
 msgid "Recording ID"
 msgstr "Recording ID"
@@ -14428,7 +14462,7 @@ msgstr "Remove {tag}"
 msgid "Remove account"
 msgstr "Remove account"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:246
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:343
 msgid "Remove argument {number}"
 msgstr "Remove argument {number}"
 
@@ -14581,7 +14615,7 @@ msgstr "Remux to MP4"
 msgid "Remux to MP4 with faststart flag for web streaming optimization."
 msgstr "Remux to MP4 with faststart flag for web streaming optimization."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:174
+#: src/components/pipeline/presets/default-presets-i18n.ts:175
 msgid "Remux to MP4 with recording title, streamer, and date, generate a thumbnail, and upload both without a separate metadata pass."
 msgstr "Remux to MP4 with recording title, streamer, and date, generate a thumbnail, and upload both without a separate metadata pass."
 
@@ -15090,7 +15124,7 @@ msgstr "Runs for each finished video or chat file"
 msgid "Runs for each video or chat file as soon as it is finished."
 msgstr "Runs for each video or chat file as soon as it is finished."
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:296
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:393
 msgid "Runs in the server's shell. With placeholders, use a fixed command name and ordinary arguments or file redirects. Shell expansions, command groups and nested shells are unsupported. Windows servers also reject pipes, multiline templates, batch scripts and builtins with placeholders, such as echo."
 msgstr "Runs in the server's shell. With placeholders, use a fixed command name and ordinary arguments or file redirects. Shell expansions, command groups and nested shells are unsupported. Windows servers also reject pipes, multiline templates, batch scripts and builtins with placeholders, such as echo."
 
@@ -15259,11 +15293,11 @@ msgstr "Sample: {parts} parts with chat"
 msgid "Sample: {parts} parts without chat"
 msgstr "Sample: {parts} parts without chat"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:66
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:76
 msgid "Sanitized recording title"
 msgstr "Sanitized recording title"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:65
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:75
 msgid "Sanitized streamer name"
 msgstr "Sanitized streamer name"
 
@@ -15363,7 +15397,7 @@ msgstr "Save recipe"
 msgid "Save settings to a JSON file"
 msgstr "Save settings to a JSON file"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:195
+#: src/components/pipeline/presets/default-presets-i18n.ts:197
 msgid "Save Space (H.265)"
 msgstr "Save Space (H.265)"
 
@@ -15500,11 +15534,11 @@ msgstr "Saving..."
 msgid "Saving…"
 msgstr "Saving…"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:383
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:480
 msgid "Scan a directory for new files created by the command. Detected files will be passed to the next step."
 msgstr "Scan a directory for new files created by the command. Detected files will be passed to the next step."
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:392
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:489
 msgid "Scan Directory"
 msgstr "Scan Directory"
 
@@ -15676,7 +15710,7 @@ msgstr "Search templates..."
 msgid "Search workflows..."
 msgstr "Search workflows..."
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:76
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:86
 msgid "Second (00-59)"
 msgstr "Second (00-59)"
 
@@ -16086,7 +16120,7 @@ msgctxt "corner-radius"
 msgid "Sharp"
 msgstr "Sharp"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:150
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:245
 msgid "Shell command"
 msgstr "Shell command"
 
@@ -16657,7 +16691,7 @@ msgstr "Start Time"
 msgid "Start when I sign in"
 msgstr "Start when I sign in"
 
-#: src/components/pipeline/presets/processor-schemas.ts:233
+#: src/components/pipeline/presets/processor-schemas.ts:234
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:434
 msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 msgstr "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
@@ -17002,7 +17036,7 @@ msgstr "Streamer checks restored"
 msgid "Streamer deleted"
 msgstr "Streamer deleted"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:63
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:73
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:421
 msgid "Streamer ID"
 msgstr "Streamer ID"
@@ -17158,6 +17192,10 @@ msgstr "Subtitle font name (on Linux/Docker without YaHei, libass falls back to 
 msgid "Subtitle Matching & Cleanup"
 msgstr "Subtitle Matching & Cleanup"
 
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:97
+msgid "Subtitles"
+msgstr "Subtitles"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:191
 msgid "Subtitles (.ass)"
 msgstr "Subtitles (.ass)"
@@ -17234,7 +17272,7 @@ msgstr "Switched default Aliyun Drive space"
 msgid "Switched default drive to {0}"
 msgstr "Switched default drive to {0}"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:158
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:253
 msgid "Switching modes clears the previous command or program and arguments."
 msgstr "Switching modes clears the previous command or program and arguments."
 
@@ -18213,7 +18251,7 @@ msgstr "Time Based"
 msgid "Time offset to take screenshot from"
 msgstr "Time offset to take screenshot from"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:352
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:449
 msgid "Time Placeholders (Local Time)"
 msgstr "Time Placeholders (Local Time)"
 
@@ -18715,7 +18753,7 @@ msgstr "Tuesday"
 msgid "Turn on Record chat"
 msgstr "Turn on Record chat"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:202
+#: src/components/pipeline/presets/default-presets-i18n.ts:204
 msgid "Turn recorded chat into subtitles and burn them directly onto each part."
 msgstr "Turn recorded chat into subtitles and burn them directly onto each part."
 
@@ -18801,7 +18839,7 @@ msgstr "Unit"
 msgid "Units are bytes (default base KiB/s). Use suffixes B, K, M, G, T, P for larger sizes."
 msgstr "Units are bytes (default base KiB/s). Use suffixes B, K, M, G, T, P for larger sizes."
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:77
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:87
 msgid "Unix timestamp"
 msgstr "Unix timestamp"
 
@@ -19021,7 +19059,7 @@ msgstr "Upload (Rclone)"
 msgid "Upload (Rship)"
 msgstr "Upload (Rship)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:162
+#: src/components/pipeline/presets/default-presets-i18n.ts:163
 msgid "Upload and Clean Up"
 msgstr "Upload and Clean Up"
 
@@ -19110,7 +19148,7 @@ msgstr "Upload finished files via BaiduPCS-Go"
 msgid "Upload finished files via Rship"
 msgstr "Upload finished files via Rship"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:186
+#: src/components/pipeline/presets/default-presets-i18n.ts:188
 msgid "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 msgstr "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 
@@ -19538,6 +19576,10 @@ msgstr "Video with chat ({format})"
 msgctxt "io chip"
 msgid "videos"
 msgstr "videos"
+
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:94
+msgid "Videos"
+msgstr "Videos"
 
 #: src/components/pipeline/presets/processors/video-encoding.ts:45
 msgid "VideoToolbox (macOS)"
@@ -19983,7 +20025,7 @@ msgstr "Written into each .strm file, usually the address of the uploaded record
 msgid "WUP"
 msgstr "WUP"
 
-#: src/components/pipeline/presets/processors/execute-config-form.tsx:71
+#: src/components/pipeline/presets/processors/execute-config-form.tsx:81
 msgid "Year (4 digits)"
 msgstr "Year (4 digits)"
 

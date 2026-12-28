@@ -34,6 +34,8 @@
 - Fixed **Merge** joining every part twice when it runs after **Burn chat in** in the same stage. It now joins the version with the chat burned in.
 - Fixed the **Archive** action replacing the archive of a video with that of its chat when both are archived on their own. The archive of the chat now keeps the file type in its name, as in `part.xml.zip`.
 - Fixed the built-in **Custom FFmpeg** preset, which failed on every run, and the **Execute Command** preset, whose sample command could not run on Windows. Presets that you have edited are not changed.
+- **Run command** has a new **Files to run on** option for commands that only suit some files. **Custom FFmpeg** uses it to convert videos and skip chat files, which FFmpeg cannot read.
+- The **Burn Chat & Back Up to Cloud** recipe now also deletes the subtitle files it makes. If you already use this recipe, apply it again to get the change.
 - Fixed **Embed metadata** writing placeholders such as `{title}` and `{streamer}` into the file instead of the values. The date tag of the built-in **Add Metadata** preset now holds the date of the stream.
 - Fixed the built-in **Preview Gallery** workflow keeping only one of its four thumbnails. The new **File name suffix** of the **Thumbnail** action lets you make several thumbnails of one video in your own workflows too.
 - The workflow editor now also warns you about settings that are missing or cannot be read, about two steps that would overwrite each other's files, about a **Burn chat in** step that does not wait for its subtitles, and about files that would be deleted although their upload failed or another step still needs them. See [Warnings while editing](https://docs.srec.rs/en/concepts/pipeline#editing-warnings).

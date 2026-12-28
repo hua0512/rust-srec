@@ -945,6 +945,32 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
                 ),
             ],
         ),
+        // A command set to some kinds of file is checked like any other step.
+        (
+            Some("segment"),
+            vec![
+                inline(
+                    "convert",
+                    "execute",
+                    json!({ "command": "true", "input_kinds": ["video"] }),
+                    &[],
+                ),
+                inline(
+                    "pictures",
+                    "execute",
+                    json!({ "command": "true", "input_kinds": ["image"] }),
+                    &[],
+                ),
+            ],
+            vec![
+                ("skips_other_kind", "convert", json!({ "kinds": ["chat"] })),
+                (
+                    "input_kind_unavailable",
+                    "pictures",
+                    json!({ "kinds": ["image"] }),
+                ),
+            ],
+        ),
         // Two steps date their files alike only from the stream's start, which
         // is what `strm` uses by default and an upload does not.
         (
@@ -4382,10 +4408,7 @@ async fn pipeline_recipes_crud_usage_and_workflow_protection() {
     );
     assert_eq!(outcome["uploaded"][0]["kind"], "remote");
     assert_eq!(outcome["uploaded"][0]["processor"], "rclone");
-    assert_eq!(
-        outcome["kept_local"],
-        json!([{ "kind": "subtitle", "format": "ass", "count": 2 }])
-    );
+    assert_eq!(outcome["kept_local"], json!([]), "nothing fills the disk");
     assert_eq!(
         outcome["removed_local"][0],
         json!({

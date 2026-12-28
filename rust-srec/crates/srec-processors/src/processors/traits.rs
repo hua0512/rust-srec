@@ -693,8 +693,16 @@ pub trait Processor: Send + Sync {
         SkipReason::WrongKind
     }
 
-    /// Whether a job does its work even when it receives no files.
-    fn runs_without_inputs(&self) -> bool {
+    /// The kinds of file a step with `config` works on; empty means any.
+    fn accepted_kinds(&self, config: &serde_json::Value) -> Vec<FileKind> {
+        let _ = config;
+        self.contract().accepts.to_vec()
+    }
+
+    /// Whether a job with `config` does its work even when it receives no
+    /// files.
+    fn runs_without_inputs(&self, config: &serde_json::Value) -> bool {
+        let _ = config;
         false
     }
 

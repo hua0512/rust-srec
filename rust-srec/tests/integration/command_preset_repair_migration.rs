@@ -17,7 +17,7 @@ async fn upgrade_repairs_the_command_presets_that_nobody_changed() {
     let shipped = [
         (
             "custom_ffmpeg",
-            r#"{"program":"ffmpeg","args":["-nostdin","-y","-i","{input}","-c","copy","{input}.mkv"]}"#,
+            r#"{"program":"ffmpeg","args":["-nostdin","-y","-i","{input}","-c","copy","{input}.mkv"],"input_kinds":["video"]}"#,
         ),
         (
             "execute",
