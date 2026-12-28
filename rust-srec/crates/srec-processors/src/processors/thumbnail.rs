@@ -6,9 +6,12 @@ use tokio::process::Command;
 use tracing::debug;
 
 use super::outputs::{OutputBatch, output_size};
-use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
+use super::traits::{
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+};
 use super::utils::{get_extension, is_image, is_video, parse_config_or_default};
 use srec_core::CoreResult as Result;
+use srec_core::domain::filename::sanitize_filename;
 use srec_core::domain::processor::{
     FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
 };
@@ -29,6 +32,21 @@ pub struct ThumbnailConfig {
     /// If true, preserve the original video resolution (no scaling).
     #[serde(default)]
     pub preserve_resolution: bool,
+    /// Added to the video's name in the picture's, such as `_30s`, so several
+    /// thumbnail steps for one video do not overwrite each other's picture.
+    #[serde(default)]
+    pub filename_suffix: Option<String>,
+}
+
+impl ThumbnailConfig {
+    /// What follows the video's name in the name of its picture. The suffix is
+    /// part of a file name, so it cannot lead to another folder.
+    fn name_ending(&self) -> String {
+        match self.filename_suffix.as_deref().map(str::trim) {
+            None | Some("") => ".jpg".to_owned(),
+            Some(suffix) => format!("{}.jpg", sanitize_filename(suffix)),
+        }
+    }
 }
 
 fn default_timestamp() -> f64 {
@@ -50,6 +68,7 @@ impl Default for ThumbnailConfig {
             width: default_width(),
             quality: default_quality(),
             preserve_resolution: false,
+            filename_suffix: None,
         }
     }
 }
@@ -133,7 +152,7 @@ impl ThumbnailProcessor {
         let output_string = if let Some(out) = output_override.filter(|s| !s.is_empty()) {
             out.to_string()
         } else {
-            // Generate dynamic output path: input_filename.jpg
+            // Generate dynamic output path: input_filename[suffix].jpg
             let input_path_obj = std::path::Path::new(input_path);
             let file_stem = input_path_obj
                 .file_stem()
@@ -143,9 +162,8 @@ impl ThumbnailProcessor {
                 .parent()
                 .unwrap_or_else(|| std::path::Path::new("."));
 
-            // Use same directory as input, but with .jpg extension
             parent
-                .join(format!("{}.jpg", file_stem))
+                .join(format!("{file_stem}{}", config.name_ending()))
                 .to_string_lossy()
                 .to_string()
         };
@@ -390,6 +408,15 @@ impl Processor for ThumbnailProcessor {
         }
     }
 
+    fn output_name_ending(&self, config: &serde_json::Value) -> Option<String> {
+        let config: ThumbnailConfig = super::utils::step_config(config);
+        Some(config.name_ending())
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        super::utils::step_config_error::<ThumbnailConfig>(config).map(ConfigProblem::Ignored)
+    }
+
     fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {
         (tool == Tool::Ffmpeg).then(|| self.ffmpeg_path.clone())
     }
@@ -484,6 +511,28 @@ mod tests {
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
         }
         path.to_string_lossy().into_owned()
+    }
+
+    #[test]
+    fn a_filename_suffix_stays_part_of_the_name() {
+        for (suffix, ending) in [
+            (None, ".jpg"),
+            (Some("  "), ".jpg"),
+            (Some("_30s"), "_30s.jpg"),
+        ] {
+            let config = ThumbnailConfig {
+                filename_suffix: suffix.map(str::to_owned),
+                ..Default::default()
+            };
+            assert_eq!(config.name_ending(), ending, "{suffix:?}");
+        }
+        for suffix in ["/../other", r"\..\other"] {
+            let config = ThumbnailConfig {
+                filename_suffix: Some(suffix.to_owned()),
+                ..Default::default()
+            };
+            assert!(!config.name_ending().contains(['/', '\\']), "{suffix}");
+        }
     }
 
     /// A recording shorter than `timestamp_secs` gets its first frame instead

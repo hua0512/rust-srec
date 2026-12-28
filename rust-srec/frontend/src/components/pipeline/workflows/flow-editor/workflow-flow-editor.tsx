@@ -40,7 +40,11 @@ import {
   summarizePresetConfig,
 } from '@/components/pipeline/preset-summary';
 import { Button } from '@/components/ui/button';
-import { addStepDependency, removeStep } from '../step-operations';
+import {
+  addStepDependency,
+  passToNextStage,
+  removeStep,
+} from '../step-operations';
 import { useReferencedPresets, useReferencedWorkflows } from '../preset-lookup';
 import {
   buildPresetProcessorMap,
@@ -51,6 +55,7 @@ import { useStageActions } from '../stage-actions-context';
 import {
   computeDagFileFlow,
   formatEdgeFlowLabel,
+  handsOnVideo,
   START_NODE_ID,
 } from './file-flow';
 import { getInitialNodePosition, getLayoutedElements } from './layout';
@@ -299,6 +304,11 @@ const WorkflowFlowEditorInner = memo(
       [steps, onUpdateSteps],
     );
 
+    const handlePassToNextStage = useCallback(
+      (stepId: string) => onUpdateSteps(passToNextStage(steps, stepId)),
+      [steps, onUpdateSteps],
+    );
+
     const handleMoveToStage = useCallback(
       (stepId: string, target: Stage) => {
         if (!stage || !stageActions?.canEdit(target)) return;
@@ -384,7 +394,7 @@ const WorkflowFlowEditorInner = memo(
             : null;
 
           const nodeData = {
-            step: s.step,
+            dagStep: s,
             id: s.id,
             displayName,
             summary,
@@ -397,6 +407,9 @@ const WorkflowFlowEditorInner = memo(
             stage,
             videoFixSource: flowInfo?.videoFixSource,
             onAddDependency: handleAddDependency,
+            onPassToNextStage: handsOnVideo(flowInfo)
+              ? handlePassToNextStage
+              : undefined,
             canMoveToStage: stageActions ? canMoveToStage : undefined,
             onMoveToStage:
               stage && stageActions ? handleMoveToStage : undefined,
@@ -439,6 +452,7 @@ const WorkflowFlowEditorInner = memo(
       onReplaceStep,
       handleRemoveStep,
       handleAddDependency,
+      handlePassToNextStage,
       handleMoveToStage,
       canMoveToStage,
       stageActions,

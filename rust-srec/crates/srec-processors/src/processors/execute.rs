@@ -8,9 +8,11 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tracing::debug;
 
-use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
+use super::traits::{
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+};
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{Needs, ProcessorContract, Produces};
+use srec_core::domain::processor::{FileFlow, Needs, ProcessorContract, Produces};
 use srec_core::utils::filename::sanitize_filename;
 
 #[cfg(test)]
@@ -469,6 +471,33 @@ impl Processor for ExecuteCommandProcessor {
             tools: &[],
             checked: false,
         }
+    }
+
+    /// A script after an upload or delete, such as a notification, does not
+    /// need `{input}`.
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        // Without a folder to look in, the step hands on what it received,
+        // whatever files the command wrote.
+        let scanned = config["scan_output_dir"].as_str();
+        let mut flow = FileFlow::of(&self.contract());
+        if super::utils::is_blank(scanned) {
+            flow.produces = Produces::Passthrough;
+        }
+        flow
+    }
+
+    fn runs_without_inputs(&self) -> bool {
+        true
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        let input = ProcessorInput {
+            config: (!config.is_null()).then(|| config.to_string()),
+            ..Default::default()
+        };
+        Self::parse_config(&input)
+            .err()
+            .map(|error| ConfigProblem::Invalid(error.to_string()))
     }
 
     fn processor_type(&self) -> ProcessorType {

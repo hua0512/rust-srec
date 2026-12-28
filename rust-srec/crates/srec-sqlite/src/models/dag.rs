@@ -158,6 +158,8 @@ pub struct DagExecutionListSummary {
     pub total_steps: i32,
     pub completed_steps: i32,
     pub failed_steps: i32,
+    /// The failed steps the DAG went on without.
+    pub steps_continued_after_failure: i32,
     /// Steps whose outcome is `nothing_to_do`.
     pub steps_nothing_to_do: i32,
     pub created_at: i64,
@@ -181,14 +183,14 @@ pub fn dag_definition_name(definition: &str) -> Option<String> {
 
 /// A workflow's progress as a percentage (0-100) of its `total_steps`.
 ///
-/// Each completed step counts fully, and each of `running_percents`, the
+/// Each of the `steps_done` counts fully, and each of `running_percents`, the
 /// reported percents of running steps clamped to 0-100, counts as that share
 /// of a step. Every other step counts nothing, including a running step that
 /// has not reported a percent or reported NaN, so a failed or cancelled
 /// workflow shows how much of it completed. A workflow without steps reports 0.
 pub fn dag_progress_percent(
     total_steps: i32,
-    completed_steps: i32,
+    steps_done: i32,
     running_percents: impl IntoIterator<Item = f32>,
 ) -> f64 {
     if total_steps <= 0 {
@@ -201,7 +203,7 @@ pub fn dag_progress_percent(
         .filter(|percent| !percent.is_nan())
         .map(|percent| f64::from(percent.clamp(0.0, 100.0)) / 100.0)
         .sum();
-    (100.0 * (f64::from(completed_steps) + running_steps) / f64::from(total_steps)).min(100.0)
+    (100.0 * (f64::from(steps_done) + running_steps) / f64::from(total_steps)).min(100.0)
 }
 
 // ============================================================================
@@ -224,7 +226,8 @@ pub struct DagStepExecutionDbModel {
     pub status: String,
     /// JSON array of step IDs this step depends on.
     pub depends_on_step_ids: String,
-    /// JSON array of output paths produced by this step.
+    /// JSON array of the paths this step hands on. A FAILED step has one only
+    /// if its workflow went on without it; see [`Self::is_done`].
     pub outputs: Option<String>,
     /// Unix epoch milliseconds (UTC) when the step was created.
     pub created_at: i64,
@@ -288,6 +291,19 @@ impl DagStepExecutionDbModel {
     /// Get the step status as an enum.
     pub fn get_status(&self) -> Option<DagStepStatus> {
         DagStepStatus::parse(&self.status)
+    }
+
+    /// Whether the steps after this one can start: it completed, or it failed
+    /// without stopping the workflow (`DagStep::continue_on_failure`). Such a
+    /// failure is told from any other by its recorded outputs, the files it
+    /// still hands on, which may be none.
+    pub fn is_done(&self) -> bool {
+        self.get_status() == Some(DagStepStatus::Completed) || self.continued_after_failure()
+    }
+
+    /// Whether the step failed and its workflow went on without it.
+    pub fn continued_after_failure(&self) -> bool {
+        self.get_status() == Some(DagStepStatus::Failed) && self.outputs.is_some()
     }
 
     /// Get the dependency step IDs.
@@ -405,8 +421,10 @@ pub struct DagExecutionStats {
     pub processing: u64,
     /// Number of completed steps.
     pub completed: u64,
-    /// Number of failed steps.
+    /// Number of failed steps, with those in `continued_after_failure`.
     pub failed: u64,
+    /// Number of failed steps the DAG went on without.
+    pub continued_after_failure: u64,
     /// Number of cancelled steps.
     pub cancelled: u64,
 }

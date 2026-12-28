@@ -247,6 +247,7 @@ export const ThumbnailConfigSchema = z.object({
   width: z.number().int().positive().default(320), // Match backend default
   quality: z.number().int().min(1).max(31).default(2), // 1-31 for qscale
   preserve_resolution: z.boolean().default(false),
+  filename_suffix: optionalTrimmedString,
 });
 
 // --- Audio Extract Processor ---

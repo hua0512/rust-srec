@@ -140,6 +140,7 @@ export interface PipelineStageColumnProps {
   onResetToInherited: () => void;
   onOpenGraph: () => void;
   onAddDependency?: (targetId: string, sourceId: string) => void;
+  onPassToNextStage?: (stepId: string) => void;
 }
 
 export function PipelineStageColumn({
@@ -168,6 +169,7 @@ export function PipelineStageColumn({
   onResetToInherited,
   onOpenGraph,
   onAddDependency,
+  onPassToNextStage,
 }: PipelineStageColumnProps) {
   const { i18n } = useLingui();
   const visual = STAGE_VISUALS[stage];
@@ -445,6 +447,7 @@ export function PipelineStageColumn({
             presets={presets}
             workflows={workflows}
             onAddDependency={isInheritedView ? undefined : onAddDependency}
+            onPassToNextStage={isInheritedView ? undefined : onPassToNextStage}
           />
         )}
 

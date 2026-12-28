@@ -184,9 +184,11 @@ export function DagGraphView({ steps, className }: DagGraphViewProps) {
           {layout.edges.map((edge, idx) => {
             const from = layout.positions[edge.from];
             const to = layout.positions[edge.to];
-            const fromStatus = stepById.get(edge.from)?.status;
+            const fromStep = stepById.get(edge.from);
             const isActive =
-              fromStatus === 'PROCESSING' || fromStatus === 'COMPLETED';
+              fromStep?.status === 'PROCESSING' ||
+              fromStep?.status === 'COMPLETED' ||
+              fromStep?.continued_after_failure === true;
 
             const startX = from.x + NODE_WIDTH;
             const startY = from.y + NODE_HEIGHT / 2;

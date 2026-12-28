@@ -24,12 +24,13 @@ use tracing::{debug, error, info};
 use super::inputs::input_size_map;
 use super::outputs::TempOutputGuard;
 use super::traits::{
-    Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+    TimeAnchor,
 };
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, JobProgressSnapshot, Needs, ProcessorContract, Produces, ProgressKind,
-    ProgressReporter, SkipReason, SkippedInput, progress_file_name,
+    FileFlow, JobLogEntry, JobProgressSnapshot, Needs, ProcessorContract, Produces, ProgressKind,
+    ProgressReporter, Removal, SkipReason, SkippedInput, progress_file_name,
 };
 use srec_core::utils::text::format_bytes;
 
@@ -325,6 +326,28 @@ impl Processor for CopyMoveProcessor {
             tools: &[],
             checked: true,
         }
+    }
+
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: CopyMoveConfig = super::utils::step_config(config);
+        FileFlow {
+            // Later steps get the files at their new place, moved or copied.
+            removes: if config.operation == CopyMoveOperation::Move {
+                Removal::Always
+            } else {
+                Removal::Never
+            },
+            ..FileFlow::of(&self.contract())
+        }
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        if let Some(error) = super::utils::step_config_error::<CopyMoveConfig>(config) {
+            return Some(ConfigProblem::Invalid(error));
+        }
+        let config: CopyMoveConfig = super::utils::step_config(config);
+        super::utils::is_blank(config.destination.as_deref())
+            .then_some(ConfigProblem::Missing("destination"))
     }
 
     fn processor_type(&self) -> ProcessorType {

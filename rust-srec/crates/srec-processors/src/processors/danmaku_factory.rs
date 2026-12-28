@@ -28,7 +28,9 @@ pub use resolution::DanmakuResolutionMode;
 
 use super::outputs::OutputBatch;
 use super::paths::{CasePolicy, lexical_absolute, spelling_equal};
-use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
+use super::traits::{
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+};
 use super::utils::parse_config_or_default;
 use resolution::{
     VideoResolutionResolver, adapt_default_msgbox_for_canvas, inspect_msgbox_flags,
@@ -36,8 +38,8 @@ use resolution::{
 };
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileKind, JobLogEntry, JobProgressSnapshot, Needs, PipelineInputManifest, ProcessorContract,
-    Produces, ProgressKind, SkipReason, SkippedInput, Tool,
+    FileFlow, FileKind, JobLogEntry, JobProgressSnapshot, Needs, PipelineInputManifest,
+    ProcessorContract, Produces, ProgressKind, SkipReason, SkippedInput, Tool,
 };
 
 fn default_true() -> bool {
@@ -973,6 +975,22 @@ impl Processor for DanmakuFactoryProcessor {
         }
     }
 
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: DanmakuFactoryConfig = super::utils::step_config(config);
+        FileFlow {
+            passes_inputs: config.passthrough_inputs,
+            ..FileFlow::of(&self.contract())
+        }
+        .removing_sources(
+            "delete_source_xml_on_success",
+            config.delete_source_xml_on_success,
+        )
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        super::utils::step_config_error::<DanmakuFactoryConfig>(config).map(ConfigProblem::Ignored)
+    }
+
     fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
         let env_binary = std::env::var("DANMAKU_FACTORY_PATH").ok();
         self.tool_command_with_env(tool, config, env_binary.as_deref())
@@ -1074,6 +1092,7 @@ impl DanmakuFactoryProcessor {
                     })
                     .to_string(),
                 ),
+                logs,
                 skipped_inputs,
                 ..Default::default()
             });

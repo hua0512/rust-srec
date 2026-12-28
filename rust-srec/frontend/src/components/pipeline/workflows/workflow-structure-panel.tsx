@@ -9,7 +9,7 @@ import { StepConfigDialog } from './step-config-dialog';
 import { WorkflowFlowEditor } from './flow-editor/workflow-flow-editor';
 import type { Stage, ValidationIssue } from '@/api/schemas';
 import { StageIssueList } from './stage-issue-list';
-import { addStepDependency } from './step-operations';
+import { addStepDependency, passToNextStage } from './step-operations';
 import type { WorkflowStepsController } from './use-workflow-steps';
 
 interface WorkflowStepLibraryProps {
@@ -79,6 +79,11 @@ export function WorkflowStructurePanel({
       const next = addStepDependency(steps, targetId, sourceId);
       if (next !== steps) updateSteps(next);
     },
+    [steps, updateSteps],
+  );
+
+  const handlePassToNextStage = useCallback(
+    (stepId: string) => updateSteps(passToNextStage(steps, stepId)),
     [steps, updateSteps],
   );
 
@@ -208,6 +213,7 @@ export function WorkflowStructurePanel({
           stage={stage}
           steps={controller.steps}
           onAddDependency={handleAddDependency}
+          onPassToNextStage={handlePassToNextStage}
         />
       )}
 
@@ -242,6 +248,7 @@ export function WorkflowStructurePanel({
         onSave={controller.saveEditedStep}
         allSteps={controller.steps}
         currentStepIndex={controller.editingIndex}
+        stage={stage}
       />
     </div>
   );

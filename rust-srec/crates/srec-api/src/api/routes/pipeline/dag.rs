@@ -12,7 +12,7 @@ use crate::database::models::job::{
     DagExecutionStatus, DagPipelineDefinition, DagStepStatus, JobStatus, PipelineStep,
 };
 use crate::database::repositories::DagListFilter;
-use crate::pipeline::DagScheduler;
+use crate::pipeline::{DagPlacement, DagScheduler};
 
 use super::{
     BatchDagAction, BatchDagItemResult, BatchDagRequest, BatchDagResponse, DagCancelResponse,
@@ -141,6 +141,7 @@ pub async fn get_dag_status(
                 processor,
                 outcome: step.get_outcome(),
                 skip_reason: step.skip_reason(),
+                continued_after_failure: step.continued_after_failure(),
             }
         })
         .collect();
@@ -148,13 +149,10 @@ pub async fn get_dag_status(
     let name = dag_def
         .map(|d| d.name)
         .unwrap_or_else(|| "Unknown".to_string());
-    let completed_steps = steps
-        .iter()
-        .filter(|row| row.step.get_status() == Some(DagStepStatus::Completed))
-        .count();
+    let steps_done = steps.iter().filter(|row| row.step.is_done()).count();
     let progress_percent = dag_progress_percent(
         steps.len() as i32,
-        completed_steps as i32,
+        steps_done as i32,
         step_responses
             .iter()
             .filter_map(|step| step.progress.as_ref()?.percent),
@@ -250,6 +248,7 @@ pub async fn get_dag_graph(
                 job_id: step.job_id.clone(),
                 outcome: step.get_outcome(),
                 skip_reason: step.skip_reason(),
+                continued_after_failure: step.continued_after_failure(),
             }
         })
         .collect();
@@ -400,12 +399,12 @@ pub async fn list_dags(
     let dag_items: Vec<DagListItem> = dags
         .into_iter()
         .map(|dag| {
-            // `completed_steps` is incremented in the transaction that
-            // completes a step and `total_steps` is the number of step rows
-            // published with the DAG, so these match the step rows.
+            // The step counts change in the transaction that settles a step
+            // and `total_steps` is the number of step rows published with the
+            // DAG, so these match the step rows.
             let progress_percent = dag_progress_percent(
                 dag.total_steps,
-                dag.completed_steps,
+                dag.completed_steps + dag.steps_continued_after_failure,
                 running_percents.remove(&dag.id).unwrap_or_default(),
             );
 
@@ -711,8 +710,8 @@ pub async fn get_dag_stats(
     } else {
         Vec::new()
     };
-    let progress_percent =
-        dag_progress_percent(total as i32, stats.completed as i32, running_percents);
+    let steps_done = (stats.completed + stats.continued_after_failure) as i32;
+    let progress_percent = dag_progress_percent(total as i32, steps_done, running_percents);
 
     Ok(Json(DagStatsResponse {
         dag_id,
@@ -916,7 +915,13 @@ pub async fn validate_dag(
     if errors.is_empty() {
         let analysis = state
             .pipeline_manager
-            .analyze_dag_definition(dag.clone(), request.stage)
+            .analyze_dag_definition(
+                dag.clone(),
+                DagPlacement {
+                    stage: request.stage,
+                    feeds_later_stage: request.feeds_later_stage,
+                },
+            )
             .await?;
         errors.extend(analysis.errors);
         warnings.extend(analysis.warnings);

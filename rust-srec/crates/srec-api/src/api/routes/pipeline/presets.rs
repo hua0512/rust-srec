@@ -7,6 +7,8 @@ use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::api::models::PaginationParams;
 use crate::database::models::{Pagination, PipelineStep};
 use crate::database::repositories::preset::{StepRef, users_for_step};
+use crate::pipeline::DagPlacement;
+use srec_core::domain::processor::Stage;
 
 use super::{
     CreatePipelinePresetRequest, LintReportEntry, LintReportResponse, PipelinePresetFilterParams,
@@ -317,13 +319,27 @@ pub async fn get_lint_report(
     State(state): State<PresetRouteState>,
 ) -> ApiResult<Json<LintReportResponse>> {
     let mut entries = Vec::new();
-    for stored in state.queries.list_stored_pipelines().await? {
+    let pipelines = state.queries.list_stored_pipelines().await?;
+    let with_session_steps: HashSet<_> = pipelines
+        .iter()
+        .filter(|stored| stored.stage == Some(Stage::Session))
+        .map(|stored| stored.config_key())
+        .collect();
+    for stored in pipelines {
+        let placement = DagPlacement {
+            stage: stored.stage,
+            // A stage left empty here may be inherited from another layer, so
+            // whether it has steps is not known.
+            feeds_later_stage: with_session_steps
+                .contains(&stored.config_key())
+                .then_some(true),
+        };
         // Missing tools are left to the step and the stage banner: on a
         // machine without one, every built-in workflow using it would be
         // listed here.
         let analysis = match state
             .pipeline_manager
-            .analyze_dag_definition_without_tools(stored.dag, stored.stage)
+            .analyze_dag_definition_without_tools(stored.dag, placement)
             .await
         {
             Ok(analysis) => analysis,
@@ -342,6 +358,12 @@ pub async fn get_lint_report(
             .issues
             .into_iter()
             .filter(|issue| issue.severity == crate::pipeline::IssueSeverity::Warning)
+            // A workflow is a template until a stage uses it, such as the
+            // built-in one that moves files to a folder only the user can name.
+            .filter(|issue| {
+                stored.stage.is_some()
+                    || issue.code != crate::pipeline::ValidationIssueCode::SettingMissing
+            })
             .collect();
         if !issues.is_empty() {
             entries.push(LintReportEntry {

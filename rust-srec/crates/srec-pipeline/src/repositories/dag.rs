@@ -149,6 +149,17 @@ pub trait DagRepository: Send + Sync {
         error: &str,
     ) -> Result<Option<Vec<String>>>;
 
+    /// Atomically fail an active step whose workflow goes on without it, with
+    /// `outputs` as the files it still hands on, and settle its dependents and
+    /// DAG as [`Self::complete_step_and_check_dependents`] does. The failure
+    /// alone does not fail the DAG, whose `error` stays as it is. Returns
+    /// `None` when the step or the DAG was already terminal.
+    async fn fail_step_and_continue(
+        &self,
+        step_id: &str,
+        outputs: &[String],
+    ) -> Result<Option<StepCompletion>>;
+
     /// Atomically fail a whole DAG (a scheduler error, not a step result) and
     /// cancel every step that has not settled, running ones included.
     /// Returns job IDs of steps that had jobs created (for cancellation).
@@ -162,9 +173,11 @@ pub trait DagRepository: Send + Sync {
     ///
     /// This prepares the DAG state so that when retried jobs complete, downstream steps
     /// can be scheduled again:
-    /// - DAG: status -> PROCESSING, clear error/completed_at, failed_steps -> 0
+    /// - DAG: status -> PROCESSING, clear error/completed_at
     /// - Steps: FAILED -> PROCESSING; CANCELLED -> PROCESSING when the step has a
     ///   job, BLOCKED otherwise (job_id is preserved)
+    /// - A FAILED step the workflow went on without stays as it is, and is all
+    ///   that `failed_steps` still counts
     async fn reset_dag_for_retry(&self, dag_id: &str) -> Result<()>;
 
     // ========================================================================
@@ -181,7 +194,7 @@ pub trait DagRepository: Send + Sync {
     async fn list_running_step_jobs(&self, dag_ids: &[&str]) -> Result<Vec<(String, String)>>;
 
     /// Ready steps of a DAG that have no job: BLOCKED or PENDING rows whose
-    /// dependencies have all COMPLETED, with their inputs merged from those
+    /// dependencies are all done (`DagStepExecutionDbModel::is_done`), with their inputs merged from those
     /// dependencies' outputs in dependency order. Root steps are not listed;
     /// publication attaches their jobs. This is the readiness
     /// [`Self::complete_step_and_check_dependents`] computes for the completed
@@ -195,7 +208,7 @@ pub trait DagRepository: Send + Sync {
     ) -> Result<Vec<DagStepExecutionDbModel>>;
 
     /// List non-terminal DAGs containing a ready step whose job has not been
-    /// materialized: one with no job whose dependencies have all COMPLETED. A
+    /// materialized: one with no job whose dependencies are all done. A
     /// step still waiting on a running dependency needs no recovery and is not
     /// a candidate.
     async fn list_dag_ids_with_unmaterialized_steps(&self) -> Result<Vec<String>>;
@@ -362,6 +375,17 @@ impl DagRepository for SqlxDagRepository {
     ) -> Result<StepCompletion> {
         self.complete_step_with_guard(step_id, outputs, CompletionGuard::AttachedJob)
             .await
+            .map(|(completion, _)| completion)
+    }
+
+    async fn fail_step_and_continue(
+        &self,
+        step_id: &str,
+        outputs: &[String],
+    ) -> Result<Option<StepCompletion>> {
+        self.complete_step_with_guard(step_id, outputs, CompletionGuard::ContinuedFailure)
+            .await
+            .map(|(completion, settled)| settled.then_some(completion))
     }
 
     async fn complete_ready_step_without_job(
@@ -371,6 +395,7 @@ impl DagRepository for SqlxDagRepository {
     ) -> Result<StepCompletion> {
         self.complete_step_with_guard(step_id, outputs, CompletionGuard::NoJob)
             .await
+            .map(|(completion, _)| completion)
     }
 
     async fn fail_step_and_cancel_dag(

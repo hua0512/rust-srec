@@ -4,7 +4,10 @@ use std::collections::HashSet;
 
 use tracing::{debug, warn};
 
-use super::{DagJobCompletedUpdate, DagRetryError, DagRetryUpdate, DagScheduler, RetryAction};
+use super::{
+    DagJobCompletedUpdate, DagRetryError, DagRetryUpdate, DagScheduler, RetryAction,
+    StepFailureOutcome,
+};
 use crate::JobStatus;
 use crate::job_queue::{JobStateMeta, parse_job_state};
 use crate::{PipelineError as Error, PipelineResult as Result};
@@ -17,7 +20,9 @@ impl DagScheduler {
     /// restarted; one without (its job creation failed, or it was cancelled
     /// before it was materialized) is materialized again once the reset
     /// unblocks it. A step whose job completed while the run was being
-    /// cancelled has that result replayed instead. Every job is checked
+    /// cancelled has that result replayed instead. An optional step that
+    /// failed stays as it is, since the steps after it went on without it.
+    /// Every job is checked
     /// before any row changes, so a missing or still active job rejects the
     /// retry while the DAG is untouched and still retryable.
     ///
@@ -45,7 +50,7 @@ impl DagScheduler {
                 matches!(
                     step.get_status(),
                     Some(DagStepStatus::Failed | DagStepStatus::Cancelled)
-                )
+                ) && !step.is_done()
             })
             .collect();
         if retryable_steps.is_empty() {
@@ -317,21 +322,28 @@ impl DagScheduler {
                     }
                 },
             };
-            if let Err(e) = self.on_job_failed(&step.id, &reason).await {
-                complete = false;
-                warn!(
-                    dag_id = %step.dag_id,
-                    step_id = %step.step_id,
-                    error = %e,
-                    "Failed to fail DAG step whose job had already failed"
-                );
-            } else {
-                warn!(
-                    dag_id = %step.dag_id,
-                    step_id = %step.step_id,
-                    reason = %reason,
-                    "Failed stranded DAG step during startup reconciliation"
-                );
+            match self.on_job_failed(&step.id, &reason).await {
+                Ok(outcome) => {
+                    if let StepFailureOutcome::Continued(update) = outcome {
+                        materialized_jobs =
+                            materialized_jobs.saturating_add(update.new_job_ids.len());
+                    }
+                    warn!(
+                        dag_id = %step.dag_id,
+                        step_id = %step.step_id,
+                        reason = %reason,
+                        "Failed stranded DAG step during startup reconciliation"
+                    );
+                }
+                Err(e) => {
+                    complete = false;
+                    warn!(
+                        dag_id = %step.dag_id,
+                        step_id = %step.step_id,
+                        error = %e,
+                        "Failed to fail DAG step whose job had already failed"
+                    );
+                }
             }
         }
 
@@ -388,12 +400,7 @@ impl DagScheduler {
             .materialize_ready_steps(dag, &dag_def, ready, &placeholder_meta)
             .await
             .map_err(|(_, error)| error)?;
-        let completion = self
-            .completion_info(
-                &dag,
-                dag.get_status() == Some(DagExecutionStatus::Completed),
-            )
-            .await;
+        let completion = self.completion_info(&dag).await;
 
         Ok(DagJobCompletedUpdate {
             new_job_ids,

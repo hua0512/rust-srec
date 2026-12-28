@@ -60,6 +60,25 @@ A step can also configure an action inline instead of naming an action preset:
 }
 ```
 
+## Step options {#step-options}
+
+Both options are off by default and go next to `depends_on`:
+
+```json
+{
+  "id": "thumbnail",
+  "step": {"type": "preset", "name": "thumbnail"},
+  "depends_on": ["remux"],
+  "continue_on_failure": true,
+  "pass_to_next_stage": true
+}
+```
+
+- `continue_on_failure` lets the workflow go on when the step fails and has no automatic retries left. The steps after it receive the files it was given if it would have handed on a version of them (`remux`, `metadata`, `merge`, `ass_burnin`, or `danmaku_factory` with **Passthrough Inputs** enabled), and nothing from it otherwise. The step ends as `FAILED` with `continued_after_failure: true`, and a retry of the workflow does not run it again.
+- `pass_to_next_stage` hands the step's outputs to the next stage as well as to the steps after it. The outputs of a workflow's last steps go to the next stage without it. Outputs that a later step deleted or moved away are left out.
+
+On a `workflow` step, `continue_on_failure` applies to every step of that workflow and `pass_to_next_stage` to its last steps. See [What the next stage receives](../concepts/pipeline.md#what-the-next-stage-receives) and [Steps that may fail](../concepts/pipeline.md#steps-that-may-fail).
+
 ## Execution States {#execution-states}
 
 ```mermaid
@@ -77,7 +96,7 @@ stateDiagram-v2
     Cancelled --> [*]
 ```
 
-These are the states of a workflow execution (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`, `CANCELLED`). Each step additionally starts as `BLOCKED` until every step it depends on has completed, then becomes `PENDING` until its job is created. A step whose dependency failed, or whose workflow failed or was cancelled, ends as `CANCELLED`.
+These are the states of a workflow execution (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`, `CANCELLED`). Each step additionally starts as `BLOCKED` until every step it depends on has completed (or failed with `continue_on_failure` set), then becomes `PENDING` until its job is created. A step whose dependency failed without it, or whose workflow failed or was cancelled, ends as `CANCELLED`.
 
 On the workflow page, a step whose job is waiting for a free worker shows **Queued**, and a step whose job is running shows **Running**, with a progress bar when the job reports its progress.
 

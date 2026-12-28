@@ -9,14 +9,16 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use srec_core::domain::processor::{
-    FileKind, PartVideo, Produces, SkipReason, Stage, Tool, expand_placeholders_at,
+    FileFlow, FileKind, PartVideo, Produces, Removal, SkipReason, Stage, Tool,
+    expand_placeholders_at,
 };
 use srec_sqlite::models::job::{DagPipelineDefinition, PipelineStep};
 
 use crate::manifest::{ManifestScope, ManifestSegment, PipelineInputManifest};
+use crate::processors::METADATA_EXTENSIONS;
 
 use super::PipelineManager;
-use super::lint::{self, StepProcessor, ValidationIssue, ValidationIssueCode};
+use super::lint::{DagPlacement, StepGraph, StepProcessor, ValidationIssue, ValidationIssueCode};
 
 /// A recorded file from a past session fed into the dry-run simulator.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -157,7 +159,14 @@ pub(crate) struct ResolvedPreviewStep {
     pub preset_name: Option<String>,
     pub config: serde_json::Value,
     pub depends_on: Vec<String>,
+    pub pass_to_next_stage: bool,
     pub info: StepProcessor,
+}
+
+impl ResolvedPreviewStep {
+    fn removes_local(&self) -> bool {
+        self.info.flow.removes != Removal::Never
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -304,26 +313,6 @@ fn config_str<'a>(config: &'a serde_json::Value, key: &str) -> Option<&'a str> {
         .filter(|s| !s.is_empty())
 }
 
-const METADATA_SUPPORTED_EXTENSIONS: &[&str] = &[
-    "mp4", "m4a", "m4v", "mkv", "webm", "mov", "flv", "avi", "mp3", "ogg", "opus", "flac",
-];
-
-fn canonical_processor(name: &str) -> &str {
-    match name {
-        "transcode" | "convert" => "remux",
-        "upload" => "rclone",
-        "concat" | "join" => "merge",
-        "danmu_to_ass" | "danmu" => "danmaku_factory",
-        "burn_ass" | "burn_subtitles" => "ass_burnin",
-        "extract_audio" => "audio_extract",
-        "embed_metadata" => "metadata",
-        "copy" | "move" => "copy_move",
-        "compress" | "archive" | "zip" => "compression",
-        "cleanup" => "delete",
-        other => other,
-    }
-}
-
 fn normalized_stem(stem: &str) -> String {
     let lower = stem.to_ascii_lowercase();
     lower.strip_suffix("_danmaku").unwrap_or(&lower).to_owned()
@@ -390,24 +379,11 @@ fn expand_destination(template: &str, ctx: &PreviewContext) -> String {
     )
 }
 
-/// The folder or remote path a step sends files to, as configured.
+/// The folder or remote path a step of the named processor sends files to, as
+/// configured.
 pub(super) fn destination_template(processor: &str, config: &serde_json::Value) -> Option<String> {
-    match canonical_processor(processor) {
-        "rclone" => {
-            if let Some(root) = config_str(config, "destination_root") {
-                Some(root.to_owned())
-            } else {
-                let remote = config_str(config, "remote");
-                let path = config_str(config, "remote_path");
-                match (remote, path) {
-                    (Some(r), Some(p)) => Some(format!("{r}{p}")),
-                    (Some(r), None) => Some(r.to_owned()),
-                    (None, Some(p)) => Some(p.to_owned()),
-                    (None, None) => None,
-                }
-            }
-        }
-        "rship" | "baidupcs" | "aliyunpan" | "clouddrive2" => {
+    match processor {
+        "rclone" | "rship" | "baidupcs" | "aliyunpan" | "clouddrive2" => {
             config_str(config, "destination_root").map(str::to_owned)
         }
         "copy_move" | "strm" => config_str(config, "destination").map(str::to_owned),
@@ -422,76 +398,24 @@ fn step_destination(
 ) -> Option<String> {
     let raw = destination_template(processor, config)?;
     let expanded = expand_destination(&raw, ctx);
-    Some(if canonical_processor(processor) == "rclone" {
+    Some(if processor == "rclone" {
         redact_rclone_destination(&expanded)
     } else {
         expanded
     })
 }
 
-fn step_removes_local(processor: &str, config: &serde_json::Value) -> bool {
-    match canonical_processor(processor) {
-        "delete" => true,
-        "copy_move" | "rclone" | "rship" => {
-            config_str(config, "operation").is_some_and(|op| op.eq_ignore_ascii_case("move"))
-        }
-        "baidupcs" | "aliyunpan" | "clouddrive2" => {
-            config_bool(config, "remove_source_after_upload") == Some(true)
-        }
-        "remux" | "merge" | "metadata" => {
-            config_bool(config, "remove_input_on_success") == Some(true)
-        }
-        "danmaku_factory" => config_bool(config, "delete_source_xml_on_success") == Some(true),
-        "ass_burnin" => {
-            config_bool(config, "delete_source_videos_on_success") == Some(true)
-                || config_bool(config, "delete_source_ass_on_success") == Some(true)
-        }
-        _ => false,
-    }
-}
-
 /// For a netdisk uploader, whether it uploads a file again that the remote
 /// already holds; `None` for every other processor.
 fn netdisk_replaces_files(processor: &str, config: &serde_json::Value) -> Option<bool> {
     let policy = config_str(config, "policy");
-    match canonical_processor(processor) {
+    match processor {
         "baidupcs" => Some(policy == Some("overwrite")),
         "aliyunpan" => Some(matches!(policy, Some("overwrite" | "auto_rename"))),
         // It skips a file of the same name and size under every policy.
         "clouddrive2" => Some(false),
         _ => None,
     }
-}
-
-fn topo_order(steps: &[ResolvedPreviewStep]) -> Vec<usize> {
-    let index: HashMap<&str, usize> = steps
-        .iter()
-        .enumerate()
-        .map(|(i, s)| (s.id.as_str(), i))
-        .collect();
-    let mut in_degree: Vec<usize> = vec![0; steps.len()];
-    let mut dependents: Vec<Vec<usize>> = vec![Vec::new(); steps.len()];
-    for (i, step) in steps.iter().enumerate() {
-        for dep in &step.depends_on {
-            if let Some(&p) = index.get(dep.as_str()) {
-                dependents[p].push(i);
-                in_degree[i] += 1;
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..steps.len()).filter(|&i| in_degree[i] == 0).collect();
-    let mut head = 0;
-    while head < order.len() {
-        let node = order[head];
-        head += 1;
-        for &child in &dependents[node] {
-            in_degree[child] -= 1;
-            if in_degree[child] == 0 {
-                order.push(child);
-            }
-        }
-    }
-    order
 }
 
 impl StagePreview {
@@ -514,41 +438,28 @@ struct Simulator<'a> {
     uploads: BTreeMap<String, usize>,
     /// Files each netdisk destination holds already.
     netdisk_copies: HashSet<(String, usize)>,
+    /// The file each input got from the steps that name their outputs by it and
+    /// one ending; such steps replace each other's files.
+    named_outputs: HashMap<(usize, String), usize>,
     /// Set for the session stage, where it decides which videos `merge` joins.
     manifest: Option<PipelineInputManifest>,
     ctx: &'a PreviewContext,
 }
 
-/// Precomputed execution order and lookup tables for one stage's DAG.
+/// One stage's steps with the links between them.
 struct StagePlan<'a> {
     steps: &'a [ResolvedPreviewStep],
-    order: Vec<usize>,
-    index: HashMap<&'a str, usize>,
-    has_dependents: Vec<bool>,
+    graph: StepGraph,
 }
 
 impl<'a> StagePlan<'a> {
     fn new(steps: &'a [ResolvedPreviewStep]) -> Self {
-        let order = topo_order(steps);
-        let index: HashMap<&str, usize> = steps
-            .iter()
-            .enumerate()
-            .map(|(i, s)| (s.id.as_str(), i))
-            .collect();
-        let mut has_dependents = vec![false; steps.len()];
-        for step in steps {
-            for dep in &step.depends_on {
-                if let Some(&p) = index.get(dep.as_str()) {
-                    has_dependents[p] = true;
-                }
-            }
-        }
-        Self {
-            steps,
-            order,
-            index,
-            has_dependents,
-        }
+        let graph = StepGraph::new(
+            steps
+                .iter()
+                .map(|step| (step.id.as_str(), step.depends_on.as_slice())),
+        );
+        Self { steps, graph }
     }
 }
 
@@ -558,6 +469,7 @@ impl<'a> Simulator<'a> {
             pool: FilePool::default(),
             uploads: BTreeMap::new(),
             netdisk_copies: HashSet::new(),
+            named_outputs: HashMap::new(),
             manifest: None,
             ctx,
         }
@@ -565,35 +477,29 @@ impl<'a> Simulator<'a> {
 
     fn collect_step_inputs(
         &self,
-        step: &ResolvedPreviewStep,
-        plan: &StagePlan<'_>,
+        parents: &[usize],
         root_inputs: &[usize],
         step_outputs: &[Vec<usize>],
     ) -> Vec<usize> {
-        let mut received = Vec::new();
         let mut seen = HashSet::new();
-        if step.depends_on.is_empty() {
-            for &fid in root_inputs {
-                if !self.pool.get(fid).removed && seen.insert(fid) {
-                    received.push(fid);
-                }
-            }
-        } else {
-            for dep in &step.depends_on {
-                if let Some(&p) = plan.index.get(dep.as_str()) {
-                    for &fid in &step_outputs[p] {
-                        if !self.pool.get(fid).removed && seen.insert(fid) {
-                            received.push(fid);
-                        }
-                    }
-                }
-            }
+        let mut take = |files: &[usize]| -> Vec<usize> {
+            files
+                .iter()
+                .copied()
+                .filter(|&fid| !self.pool.get(fid).removed && seen.insert(fid))
+                .collect()
+        };
+        if parents.is_empty() {
+            return take(root_inputs);
         }
-        received
+        parents
+            .iter()
+            .flat_map(|&parent| take(&step_outputs[parent]))
+            .collect()
     }
 
     /// Simulate one DAG invocation over `root_inputs`, returning the DAG's deduplicated
-    /// live leaf outputs (matching `DagScheduler::collect_leaf_outputs`).
+    /// live outputs for the next stage (matching `DagScheduler::stage_outputs`).
     fn run_invocation(
         &mut self,
         plan: &StagePlan<'_>,
@@ -602,14 +508,15 @@ impl<'a> Simulator<'a> {
     ) -> Vec<usize> {
         let mut step_outputs: Vec<Vec<usize>> = vec![Vec::new(); plan.steps.len()];
 
-        for &i in &plan.order {
+        for &i in &plan.graph.order {
             let step = &plan.steps[i];
             let acc = &mut accumulators[i];
-            let proc_name = canonical_processor(&step.processor);
+            let proc_name = step.info.name;
             let contract = step.info.contract;
-            let effective = lint::effective_produces(&step.processor, &step.config, &contract);
+            let flow = step.info.flow;
 
-            let received = self.collect_step_inputs(step, plan, root_inputs, &step_outputs);
+            let received =
+                self.collect_step_inputs(&plan.graph.parents[i], root_inputs, &step_outputs);
 
             // Opaque custom commands (`execute`) still run with empty inputs after `delete` or move.
             if !contract.checked {
@@ -632,7 +539,7 @@ impl<'a> Simulator<'a> {
             // Suppress sibling WrongKind skips on multi-file bundles (`passthrough_inputs`,
             // or `merge` when at least one video is present), matching processor reporting.
             let suppress_sibling_skips =
-                (effective.passes_inputs || proc_name == "merge") && !accepted.is_empty();
+                (flow.passes_inputs || proc_name == "merge") && !accepted.is_empty();
             // `strm` copies these kinds beside its link files when asked to.
             let copies_companions =
                 proc_name == "strm" && config_bool(&step.config, "copy_companions") == Some(true);
@@ -659,25 +566,20 @@ impl<'a> Simulator<'a> {
             }
 
             if proc_name == "ass_burnin" {
-                step_outputs[i] =
-                    self.apply_ass_burnin(step, &received, &accepted, effective.passes_inputs, acc);
+                step_outputs[i] = self.apply_ass_burnin(step, &received, &accepted, &flow, acc);
                 continue;
             }
 
-            let mut produced =
-                self.apply_processor(proc_name, step, &accepted, effective.produces, acc);
+            let mut produced = self.apply_processor(proc_name, step, &accepted, flow.produces, acc);
 
-            let passes_skipped = effective.passes_on_skipped
-                && !(proc_name == "merge"
-                    && config_bool(&step.config, "passthrough_non_video") == Some(false));
-            if passes_skipped {
+            if flow.passes_on_skipped {
                 for &fid in &unaccepted {
                     if !self.pool.get(fid).removed && !produced.contains(&fid) {
                         produced.push(fid);
                     }
                 }
             }
-            if effective.passes_inputs {
+            if flow.passes_inputs {
                 for &fid in &received {
                     if !self.pool.get(fid).removed && !produced.contains(&fid) {
                         produced.push(fid);
@@ -688,19 +590,19 @@ impl<'a> Simulator<'a> {
             step_outputs[i] = produced;
         }
 
-        let mut leaf_outputs = Vec::new();
-        let mut seen_leaf = HashSet::new();
-        for &i in &plan.order {
-            if plan.has_dependents[i] {
+        let mut outputs = Vec::new();
+        let mut seen = HashSet::new();
+        for (i, step) in plan.steps.iter().enumerate() {
+            if !plan.graph.dependents[i].is_empty() && !step.pass_to_next_stage {
                 continue;
             }
             for &fid in &step_outputs[i] {
-                if !self.pool.get(fid).removed && seen_leaf.insert(fid) {
-                    leaf_outputs.push(fid);
+                if !self.pool.get(fid).removed && seen.insert(fid) {
+                    outputs.push(fid);
                 }
             }
         }
-        leaf_outputs
+        outputs
     }
 
     fn apply_processor(
@@ -759,10 +661,19 @@ impl<'a> Simulator<'a> {
                 }
             }
             "thumbnail" => {
+                let ending = step.info.output_name_ending.clone().unwrap_or_default();
                 for &fid in accepted {
                     acc.run_count += 1;
-                    let stem = self.pool.get(fid).stem.clone();
-                    produced.push(self.pool.insert(stem, FileKind::Image, "jpg"));
+                    let key = (fid, ending.clone());
+                    if let Some(&replaced) = self.named_outputs.get(&key) {
+                        produced.push(replaced);
+                        continue;
+                    }
+                    let name = format!("{}{ending}", self.pool.get(fid).stem);
+                    let stem = name.strip_suffix(".jpg").unwrap_or(&name);
+                    let id = self.pool.insert(stem, FileKind::Image, "jpg");
+                    self.named_outputs.insert(key, id);
+                    produced.push(id);
                 }
             }
             "audio_extract" => {
@@ -809,7 +720,7 @@ impl<'a> Simulator<'a> {
                     config_bool(&step.config, "remove_input_on_success") == Some(true);
                 for &fid in accepted {
                     let src = self.pool.get(fid).clone();
-                    if !METADATA_SUPPORTED_EXTENSIONS.contains(&src.ext.as_str()) {
+                    if !METADATA_EXTENSIONS.contains(&src.ext.as_str()) {
                         acc.record_skip(SkipReason::UnsupportedFormat, Some(src.ext), 1);
                         produced.push(fid);
                         continue;
@@ -846,7 +757,7 @@ impl<'a> Simulator<'a> {
                 acc.run_count += sent.len();
                 *self.uploads.entry(dest.clone()).or_insert(0) += sent.len();
                 acc.destination = Some(dest);
-                if step_removes_local(proc_name, &step.config) {
+                if step.removes_local() {
                     for &fid in &sent {
                         self.pool.mark_removed(fid);
                     }
@@ -860,7 +771,7 @@ impl<'a> Simulator<'a> {
                     *self.uploads.entry(dest.clone()).or_insert(0) += accepted.len();
                     acc.destination = Some(dest);
                 }
-                let is_move = step_removes_local(proc_name, &step.config);
+                let is_move = step.removes_local();
                 for &fid in accepted {
                     let src = self.pool.get(fid).clone();
                     if is_move {
@@ -940,7 +851,7 @@ impl<'a> Simulator<'a> {
         step: &ResolvedPreviewStep,
         received: &[usize],
         accepted: &[usize],
-        passes_inputs: bool,
+        flow: &FileFlow,
         acc: &mut StepAccumulator,
     ) -> Vec<usize> {
         let subtitles: Vec<usize> = received
@@ -954,7 +865,6 @@ impl<'a> Simulator<'a> {
         let delete_videos =
             config_bool(&step.config, "delete_source_videos_on_success") == Some(true);
         let delete_ass = config_bool(&step.config, "delete_source_ass_on_success") == Some(true);
-        let exclude_ass = config_bool(&step.config, "exclude_ass_from_passthrough") == Some(true);
 
         let mut produced = Vec::new();
         for &fid in accepted {
@@ -1000,12 +910,10 @@ impl<'a> Simulator<'a> {
             }
         }
 
-        if passes_inputs {
+        if flow.passes_inputs {
             for &fid in received {
-                if self.pool.get(fid).removed {
-                    continue;
-                }
-                if exclude_ass && self.pool.get(fid).kind == FileKind::Subtitle {
+                let file = self.pool.get(fid);
+                if file.removed || flow.withholds == Some(file.kind) {
                     continue;
                 }
                 if !produced.contains(&fid) {
@@ -1026,7 +934,7 @@ type ResolvedStageTuple = (
 
 /// Pure, synchronous dry-run simulator operating on pre-resolved stage DAGs.
 pub(crate) fn simulate_resolved(
-    resolved_stages: [ResolvedStageTuple; 3],
+    resolved_stages: Vec<ResolvedStageTuple>,
     session: &PreviewSessionFiles,
     ctx: &PreviewContext,
     missing_tools: Vec<Tool>,
@@ -1105,8 +1013,8 @@ pub(crate) fn simulate_resolved(
         let mut accumulators: Vec<StepAccumulator> = steps
             .iter()
             .map(|s| StepAccumulator {
-                destination: step_destination(&s.processor, &s.config, ctx),
-                removes_local: step_removes_local(&s.processor, &s.config),
+                destination: step_destination(s.info.name, &s.config, ctx),
+                removes_local: s.removes_local(),
                 uncertain: !s.info.contract.checked,
                 ..Default::default()
             })
@@ -1124,6 +1032,7 @@ pub(crate) fn simulate_resolved(
             };
             if let Some(reason) = disabled {
                 let idle_steps = plan
+                    .graph
                     .order
                     .iter()
                     .map(|&i| std::mem::take(&mut accumulators[i]).finish(&steps[i]))
@@ -1143,10 +1052,10 @@ pub(crate) fn simulate_resolved(
 
         let invocations = match stage {
             Stage::Segment => {
-                // Record Stage 1's leaf outputs per root file, matching `PipelineCoordinator`.
+                // Record Stage 1's outputs per root file, matching `PipelineCoordinator`.
                 for &fid in &segment_roots {
-                    let leaf_outputs = sim.run_invocation(&plan, &[fid], &mut accumulators);
-                    final_outputs_by_root.insert(fid, leaf_outputs);
+                    let outputs = sim.run_invocation(&plan, &[fid], &mut accumulators);
+                    final_outputs_by_root.insert(fid, outputs);
                 }
                 has_video_output = video_root_ids.is_empty()
                     || video_root_ids
@@ -1156,7 +1065,7 @@ pub(crate) fn simulate_resolved(
             }
             Stage::Paired => {
                 // Stage 2 triggers only for pairs whose video AND chat sides both still have
-                // live leaf outputs from Stage 1 (matching `SessionState::try_trigger_paired`).
+                // live outputs from Stage 1 (matching `SessionState::try_trigger_paired`).
                 let mut count = 0;
                 for &(vid, cid) in &paired_root_ids {
                     let v_outs = sim.live(final_outputs_by_root.get(&vid));
@@ -1171,8 +1080,8 @@ pub(crate) fn simulate_resolved(
                             pair_inputs.push(id);
                         }
                     }
-                    let leaf_outputs = sim.run_invocation(&plan, &pair_inputs, &mut accumulators);
-                    paired_outputs_by_video.insert(vid, leaf_outputs);
+                    let outputs = sim.run_invocation(&plan, &pair_inputs, &mut accumulators);
+                    paired_outputs_by_video.insert(vid, outputs);
                     count += 1;
                 }
                 count
@@ -1227,8 +1136,8 @@ pub(crate) fn simulate_resolved(
             }
         };
 
-        let mut finished_steps = Vec::with_capacity(plan.order.len());
-        for i in plan.order {
+        let mut finished_steps = Vec::with_capacity(plan.graph.order.len());
+        for i in plan.graph.order {
             let acc = std::mem::take(&mut accumulators[i]);
             if acc.uncertain {
                 has_uncertain_steps = true;
@@ -1265,6 +1174,7 @@ impl PipelineManager {
     async fn resolve_stage_for_preview(
         &self,
         stage: Stage,
+        feeds_later_stage: bool,
         maybe_dag: Option<DagPipelineDefinition>,
         missing_tools: &mut Vec<Tool>,
     ) -> ResolvedStageTuple {
@@ -1272,7 +1182,11 @@ impl PipelineManager {
             return (stage, None, Vec::new(), Vec::new());
         };
 
-        let analysis = match self.analyze_dag_definition(dag.clone(), Some(stage)).await {
+        let placement = DagPlacement {
+            stage: Some(stage),
+            feeds_later_stage: Some(feeds_later_stage),
+        };
+        let analysis = match self.analyze_dag_definition(dag.clone(), placement).await {
             Ok(a) => a,
             Err(error) => {
                 return (stage, None, Vec::new(), vec![error.to_string()]);
@@ -1292,49 +1206,56 @@ impl PipelineManager {
             return (stage, None, analysis.issues, analysis.errors);
         }
 
-        let expanded = match self.expand_workflows_in_dag(dag).await {
+        let mut resolved = match self.expand_workflows_in_dag(dag).await {
             Ok(expanded) => expanded,
             Err(error) => {
                 return (stage, None, analysis.issues, vec![error.to_string()]);
             }
         };
 
-        let mut resolved_steps = Vec::with_capacity(expanded.steps.len());
+        let mut preset_names = Vec::with_capacity(resolved.steps.len());
         let mut resolve_errors = Vec::new();
-        for step in expanded.steps {
-            let preset_name = match &step.step {
+        for step in &mut resolved.steps {
+            preset_names.push(match &step.step {
                 PipelineStep::Preset { name } | PipelineStep::Workflow { name } => {
                     Some(name.clone())
                 }
                 PipelineStep::Inline { .. } => None,
-            };
+            });
             match self.resolve_dag_step(&step.step).await {
-                Ok(PipelineStep::Inline { processor, config }) => {
-                    if let Some(info) = self.step_processor(&processor) {
-                        resolved_steps.push(ResolvedPreviewStep {
-                            id: step.id,
-                            processor,
-                            preset_name,
-                            config,
-                            depends_on: step.depends_on,
-                            info,
-                        });
-                    } else {
-                        resolve_errors.push(format!("Unknown processor '{processor}'"));
-                    }
-                }
-                Ok(_) => {
-                    resolve_errors.push(format!("Step '{}' did not resolve to an action", step.id));
-                }
+                Ok(inline) => step.step = inline,
                 Err(error) => resolve_errors.push(error.to_string()),
             }
         }
-
         if !resolve_errors.is_empty() {
-            (stage, None, analysis.issues, resolve_errors)
-        } else {
-            (stage, Some(resolved_steps), analysis.issues, Vec::new())
+            return (stage, None, analysis.issues, resolve_errors);
         }
+        let processors = match self.step_processors(&resolved) {
+            Ok(processors) => processors,
+            Err(error) => return (stage, None, analysis.issues, vec![error.to_string()]),
+        };
+
+        let steps = resolved
+            .steps
+            .into_iter()
+            .zip(preset_names)
+            .zip(processors)
+            .filter_map(|((step, preset_name), info)| {
+                let PipelineStep::Inline { processor, config } = step.step else {
+                    return None;
+                };
+                Some(ResolvedPreviewStep {
+                    id: step.id,
+                    processor,
+                    preset_name,
+                    config,
+                    depends_on: step.depends_on,
+                    pass_to_next_stage: step.pass_to_next_stage,
+                    info,
+                })
+            })
+            .collect();
+        (stage, Some(steps), analysis.issues, Vec::new())
     }
 
     /// Dry-run three-stage pipelines against real recorded files from a past session.
@@ -1345,20 +1266,26 @@ impl PipelineManager {
     pub async fn preview_pipelines(
         &self,
         stages: PreviewStagesInput,
-        session: &PreviewSessionFiles,
+        session_files: &PreviewSessionFiles,
         ctx: &PreviewContext,
     ) -> PipelinePreview {
         let mut missing_tools: Vec<Tool> = Vec::new();
-        let s1 = self
-            .resolve_stage_for_preview(Stage::Segment, stages.segment, &mut missing_tools)
-            .await;
-        let s2 = self
-            .resolve_stage_for_preview(Stage::Paired, stages.paired, &mut missing_tools)
-            .await;
-        let s3 = self
-            .resolve_stage_for_preview(Stage::Session, stages.session, &mut missing_tools)
-            .await;
-        simulate_resolved([s1, s2, s3], session, ctx, missing_tools)
+        let has_steps =
+            |dag: &Option<DagPipelineDefinition>| dag.as_ref().is_some_and(|dag| !dag.is_empty());
+        let session = has_steps(&stages.session);
+        let paired = has_steps(&stages.paired) || session;
+        let mut resolved = Vec::with_capacity(3);
+        for (stage, feeds_later_stage, dag) in [
+            (Stage::Segment, paired, stages.segment),
+            (Stage::Paired, session, stages.paired),
+            (Stage::Session, false, stages.session),
+        ] {
+            resolved.push(
+                self.resolve_stage_for_preview(stage, feeds_later_stage, dag, &mut missing_tools)
+                    .await,
+            );
+        }
+        simulate_resolved(resolved, session_files, ctx, missing_tools)
     }
 }
 
@@ -1366,85 +1293,29 @@ impl PipelineManager {
 mod tests {
     use super::*;
     use serde_json::json;
-    use srec_core::domain::processor::{Needs, ProcessorContract};
 
-    const REMUX: StepProcessor = StepProcessor {
-        contract: ProcessorContract {
-            accepts: &[FileKind::Video, FileKind::Audio],
-            needs: Needs::Single,
-            produces: Produces::SameKind,
-            passes_on_skipped: true,
-            tools: &[Tool::Ffmpeg],
-            checked: true,
-        },
-        uploads: false,
-    };
-    const THUMBNAIL: StepProcessor = StepProcessor {
-        contract: ProcessorContract {
-            accepts: &[FileKind::Video],
-            needs: Needs::Single,
-            produces: Produces::Kinds(&[FileKind::Image]),
-            passes_on_skipped: true,
-            tools: &[Tool::Ffmpeg],
-            checked: true,
-        },
-        uploads: false,
-    };
-    const DANMU: StepProcessor = StepProcessor {
-        contract: ProcessorContract {
-            accepts: &[FileKind::Chat],
-            needs: Needs::Single,
-            produces: Produces::Kinds(&[FileKind::Subtitle]),
-            passes_on_skipped: false,
-            tools: &[Tool::DanmakuFactory],
-            checked: true,
-        },
-        uploads: false,
-    };
-    const BURN: StepProcessor = StepProcessor {
-        contract: ProcessorContract {
-            accepts: &[FileKind::Video],
-            needs: Needs::VideoWithChat,
-            produces: Produces::SameKind,
-            passes_on_skipped: false,
-            tools: &[Tool::Ffmpeg],
-            checked: true,
-        },
-        uploads: false,
-    };
-    const MERGE: StepProcessor = StepProcessor {
-        contract: ProcessorContract {
-            accepts: &[FileKind::Video],
-            needs: Needs::AllParts,
-            produces: Produces::SameKind,
-            passes_on_skipped: true,
-            tools: &[Tool::Ffmpeg],
-            checked: true,
-        },
-        uploads: false,
-    };
-    const RCLONE: StepProcessor = StepProcessor {
-        contract: ProcessorContract {
-            accepts: &[],
-            needs: Needs::Single,
-            produces: Produces::Passthrough,
-            passes_on_skipped: false,
-            tools: &[Tool::Rclone],
-            checked: true,
-        },
-        uploads: true,
-    };
-    const DELETE: StepProcessor = StepProcessor {
-        contract: ProcessorContract {
-            accepts: &[],
-            needs: Needs::Single,
-            produces: Produces::Nothing,
-            passes_on_skipped: false,
-            tools: &[],
-            checked: true,
-        },
-        uploads: false,
-    };
+    /// A step as the processor registered for it describes it.
+    fn step(
+        id: &str,
+        processor: &str,
+        config: serde_json::Value,
+        depends_on: &[&str],
+    ) -> ResolvedPreviewStep {
+        let registered = crate::manager::built_in_processors(60, None);
+        let runner = registered
+            .iter()
+            .find(|runner| runner.can_process(processor))
+            .unwrap();
+        ResolvedPreviewStep {
+            id: id.to_owned(),
+            processor: processor.to_owned(),
+            preset_name: None,
+            info: StepProcessor::of(runner.as_ref(), &config),
+            config,
+            depends_on: depends_on.iter().map(|&id| id.to_owned()).collect(),
+            pass_to_next_stage: false,
+        }
+    }
 
     fn sample_session(n: usize) -> PreviewSessionFiles {
         let mut videos = Vec::new();
@@ -1480,22 +1351,16 @@ mod tests {
 
     #[test]
     fn a_netdisk_upload_keeps_files_that_an_earlier_one_sent_there() {
-        let upload =
-            |id: &str, config: serde_json::Value, depends_on: &[&str]| ResolvedPreviewStep {
-                id: id.to_owned(),
-                processor: "baidupcs".to_owned(),
-                preset_name: None,
-                config,
-                depends_on: depends_on.iter().map(|&dep| dep.to_owned()).collect(),
-                info: RCLONE,
-            };
+        let upload = |id: &str, config: serde_json::Value, depends_on: &[&str]| {
+            step(id, "baidupcs", config, depends_on)
+        };
         let second_upload = |second: serde_json::Value| {
             let steps = vec![
                 upload("first", json!({ "destination_root": "/rec" }), &[]),
                 upload("second", second, &["first"]),
             ];
             let result = simulate_resolved(
-                [
+                vec![
                     (Stage::Segment, None, vec![], vec![]),
                     (Stage::Paired, None, vec![], vec![]),
                     (Stage::Session, Some(steps), vec![], vec![]),
@@ -1533,76 +1398,42 @@ mod tests {
     #[test]
     fn simulates_three_stage_remux_burn_upload_and_delete_accurately() {
         let seg_steps = vec![
-            ResolvedPreviewStep {
-                id: "remux".to_owned(),
-                processor: "remux".to_owned(),
-                preset_name: Some("remux".to_owned()),
-                config: json!({ "format": "mp4", "remove_input_on_success": true }),
-                depends_on: vec![],
-                info: REMUX,
-            },
-            ResolvedPreviewStep {
-                id: "thumb".to_owned(),
-                processor: "thumbnail".to_owned(),
-                preset_name: Some("thumbnail".to_owned()),
-                config: json!({}),
-                depends_on: vec!["remux".to_owned()],
-                info: THUMBNAIL,
-            },
-            ResolvedPreviewStep {
-                id: "meta".to_owned(),
-                processor: "metadata".to_owned(),
-                preset_name: None,
-                config: json!({ "remove_input_on_success": true }),
-                depends_on: vec!["remux".to_owned()],
-                info: StepProcessor {
-                    contract: ProcessorContract {
-                        accepts: &[FileKind::Video, FileKind::Audio],
-                        needs: Needs::Single,
-                        produces: Produces::SameKind,
-                        passes_on_skipped: true,
-                        tools: &[Tool::Ffmpeg],
-                        checked: true,
-                    },
-                    uploads: false,
-                },
-            },
+            step(
+                "remux",
+                "remux",
+                json!({ "format": "mp4", "remove_input_on_success": true }),
+                &[],
+            ),
+            step("thumb", "thumbnail", json!({}), &["remux"]),
+            step(
+                "meta",
+                "metadata",
+                json!({ "remove_input_on_success": true }),
+                &["remux"],
+            ),
         ];
         let paired_steps = vec![
-            ResolvedPreviewStep {
-                id: "danmu".to_owned(),
-                processor: "danmaku_factory".to_owned(),
-                preset_name: Some("danmu_to_ass".to_owned()),
-                config: json!({ "passthrough_inputs": true, "delete_source_xml_on_success": true }),
-                depends_on: vec![],
-                info: DANMU,
-            },
-            ResolvedPreviewStep {
-                id: "burn".to_owned(),
-                processor: "ass_burnin".to_owned(),
-                preset_name: Some("ass_burnin".to_owned()),
-                config: json!({ "output_extension": "mp4", "delete_source_ass_on_success": true }),
-                depends_on: vec!["danmu".to_owned()],
-                info: BURN,
-            },
+            step(
+                "danmu",
+                "danmaku_factory",
+                json!({ "passthrough_inputs": true, "delete_source_xml_on_success": true }),
+                &[],
+            ),
+            step(
+                "burn",
+                "ass_burnin",
+                json!({ "output_extension": "mp4", "delete_source_ass_on_success": true }),
+                &["danmu"],
+            ),
         ];
         let session_steps = vec![
-            ResolvedPreviewStep {
-                id: "upload".to_owned(),
-                processor: "rclone".to_owned(),
-                preset_name: Some("upload".to_owned()),
-                config: json!({ "operation": "copy", "destination_root": "gdrive:/rec/{streamer}/%Y-%m" }),
-                depends_on: vec![],
-                info: RCLONE,
-            },
-            ResolvedPreviewStep {
-                id: "delete".to_owned(),
-                processor: "delete".to_owned(),
-                preset_name: Some("delete_source".to_owned()),
-                config: json!({}),
-                depends_on: vec!["upload".to_owned()],
-                info: DELETE,
-            },
+            step(
+                "upload",
+                "rclone",
+                json!({ "operation": "copy", "destination_root": "gdrive:/rec/{streamer}/%Y-%m" }),
+                &[],
+            ),
+            step("delete", "delete", json!({}), &["upload"]),
         ];
 
         // 3 video parts + 3 chat files.
@@ -1612,7 +1443,7 @@ mod tests {
         // Stage 3: receives Stage 1's live leaf outputs (3 _meta.mp4 + 3 .jpg; .xml was deleted by Stage 2) and the
         // 3 _burnin.mp4 from Stage 2, uploads all 9 and deletes the 6 that Stage 2 did not make.
         let result = simulate_resolved(
-            [
+            vec![
                 (Stage::Segment, Some(seg_steps), vec![], vec![]),
                 (Stage::Paired, Some(paired_steps), vec![], vec![]),
                 (Stage::Session, Some(session_steps), vec![], vec![]),
@@ -1676,23 +1507,13 @@ mod tests {
 
     #[test]
     fn the_session_stage_gets_what_the_paired_stage_made_and_merges_each_part_once() {
-        let step =
-            |id: &str, processor: &str, config, depends_on: &[&str], info| ResolvedPreviewStep {
-                id: id.to_owned(),
-                processor: processor.to_owned(),
-                preset_name: None,
-                config,
-                depends_on: depends_on.iter().map(|id| (*id).to_owned()).collect(),
-                info,
-            };
         let paired_steps = vec![
-            step("danmu", "danmaku_factory", json!({}), &[], DANMU),
+            step("danmu", "danmaku_factory", json!({}), &[]),
             step(
                 "burn",
                 "ass_burnin",
                 json!({ "passthrough_inputs": false }),
                 &["danmu"],
-                BURN,
             ),
         ];
         let session_steps = vec![
@@ -1701,14 +1522,12 @@ mod tests {
                 "merge",
                 json!({ "remove_input_on_success": true }),
                 &[],
-                MERGE,
             ),
             step(
                 "upload",
                 "rclone",
                 json!({ "operation": "move", "destination_root": "gdrive:/rec" }),
                 &["merge"],
-                RCLONE,
             ),
         ];
         // The third part has no chat, so it reaches the merge as recorded.
@@ -1717,7 +1536,7 @@ mod tests {
         session.chats.truncate(2);
 
         let result = simulate_resolved(
-            [
+            vec![
                 (Stage::Segment, None, vec![], vec![]),
                 (Stage::Paired, Some(paired_steps), vec![], vec![]),
                 (Stage::Session, Some(session_steps), vec![], vec![]),
@@ -1744,90 +1563,45 @@ mod tests {
 
     #[test]
     fn handles_single_input_merge_copy_move_chaining_execute_after_delete_and_rclone_redaction() {
-        const COPY_MOVE: StepProcessor = StepProcessor {
-            contract: ProcessorContract {
-                accepts: &[],
-                needs: Needs::Single,
-                produces: Produces::Passthrough,
-                passes_on_skipped: false,
-                tools: &[],
-                checked: true,
-            },
-            uploads: false,
-        };
-        const EXECUTE: StepProcessor = StepProcessor {
-            contract: ProcessorContract {
-                accepts: &[],
-                needs: Needs::Single,
-                produces: Produces::Unknown,
-                passes_on_skipped: false,
-                tools: &[],
-                checked: false,
-            },
-            uploads: false,
-        };
-
         // Stage 1: remux (keep .flv) via alias `transcode` -> Stage 3 receives ONLY the 1 .mp4 leaf,
         // NOT both .flv and .mp4, so `merge` accurately skips with `SingleInput`.
         // Then `copy_move (move)` moves it to `/archive` and hands the moved file to `rclone`
         // (with inline credentials redacted), followed by `cleanup` (`delete` alias) and `execute`
         // which still runs with 0 inputs.
-        let seg_steps = vec![ResolvedPreviewStep {
-            id: "conv".to_owned(),
-            processor: "transcode".to_owned(),
-            preset_name: None,
-            config: json!({ "format": "mp4" }),
-            depends_on: vec![],
-            info: REMUX,
-        }];
+        let seg_steps = vec![step("conv", "transcode", json!({ "format": "mp4" }), &[])];
         let session_steps = vec![
-            ResolvedPreviewStep {
-                id: "merge".to_owned(),
-                processor: "merge".to_owned(),
-                preset_name: Some("merge".to_owned()),
-                config: json!({ "format": "mp4", "passthrough_non_video": false }),
-                depends_on: vec![],
-                info: MERGE,
-            },
-            ResolvedPreviewStep {
-                id: "archive".to_owned(),
-                processor: "copy_move".to_owned(),
-                preset_name: None,
-                config: json!({ "operation": "move", "destination": "/archive/{streamer}" }),
-                depends_on: vec!["merge".to_owned()],
-                info: COPY_MOVE,
-            },
-            ResolvedPreviewStep {
-                id: "upload".to_owned(),
-                processor: "rclone".to_owned(),
-                preset_name: None,
-                config: json!({
+            step(
+                "merge",
+                "merge",
+                json!({ "format": "mp4", "passthrough_non_video": false }),
+                &[],
+            ),
+            step(
+                "archive",
+                "copy_move",
+                json!({ "operation": "move", "destination": "/archive/{streamer}" }),
+                &["merge"],
+            ),
+            step(
+                "upload",
+                "rclone",
+                json!({
                     "operation": "copy",
                     "destination_root": "drive,token=secret123:/rec/{streamer}"
                 }),
-                depends_on: vec!["archive".to_owned()],
-                info: RCLONE,
-            },
-            ResolvedPreviewStep {
-                id: "clean".to_owned(),
-                processor: "cleanup".to_owned(),
-                preset_name: None,
-                config: json!({}),
-                depends_on: vec!["upload".to_owned()],
-                info: DELETE,
-            },
-            ResolvedPreviewStep {
-                id: "notify".to_owned(),
-                processor: "execute".to_owned(),
-                preset_name: None,
-                config: json!({ "command": "echo done" }),
-                depends_on: vec!["clean".to_owned()],
-                info: EXECUTE,
-            },
+                &["archive"],
+            ),
+            step("clean", "cleanup", json!({}), &["upload"]),
+            step(
+                "notify",
+                "execute",
+                json!({ "command": "echo done" }),
+                &["clean"],
+            ),
         ];
 
         let result = simulate_resolved(
-            [
+            vec![
                 (Stage::Segment, Some(seg_steps), vec![], vec![]),
                 (Stage::Paired, None, vec![], vec![]),
                 (Stage::Session, Some(session_steps), vec![], vec![]),

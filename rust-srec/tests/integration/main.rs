@@ -13,6 +13,7 @@ mod credential_profile_migration;
 mod credential_profile_owner_deletion;
 mod database_index_budget;
 mod database_mutation_atomicity;
+mod default_preset_repair_migration;
 mod domain_boundaries;
 mod engine_reference_migration;
 mod filter_timezone_migration;

@@ -38,8 +38,8 @@ pub use job_queue::{
 #[doc(hidden)]
 pub use manager::override_retry_sweep_interval;
 pub use manager::{
-    DagAnalysis, DagRetryResult, FileBucketSummary, IssueSeverity, PipelineCreationResult,
-    PipelineEvent, PipelineManager, PipelineManagerConfig, PipelinePreview,
+    DagAnalysis, DagPlacement, DagRetryResult, FileBucketSummary, IssueSeverity,
+    PipelineCreationResult, PipelineEvent, PipelineManager, PipelineManagerConfig, PipelinePreview,
     PipelineRuntimeDependencies, PipelineStats, PreviewContext, PreviewFile, PreviewSessionFiles,
     PreviewStagesInput, RecoveryReport, RegisteredProcessor, SessionDrain,
     SessionPipelineOutstanding, StageDisabledReason, StagePreview, StepPreview, StepSkipSummary,

@@ -288,6 +288,31 @@ describe('recipe-plan', () => {
     expect(detached![3]?.depends_on).toEqual([detached![2]!.id]);
   });
 
+  it('keeps what a workflow step hands on, and that it may fail, when it is detached', () => {
+    const detached = detachWorkflowStep(
+      [
+        {
+          ...linkedWorkflowStep('Burn Chat into Video'),
+          continue_on_failure: true,
+          pass_to_next_stage: true,
+        },
+      ],
+      'recipe_burn_chat_into_video',
+      workflowsFromRecipes(RECIPES),
+    );
+    // Only the workflow's last step handed files on, so only that one still does.
+    expect(
+      detached!.map((s) => [
+        s.id,
+        s.continue_on_failure ?? false,
+        s.pass_to_next_stage ?? false,
+      ]),
+    ).toEqual([
+      ['danmu_to_ass', true, false],
+      ['ass_burnin', true, true],
+    ]);
+  });
+
   it('generates safe multi-stage wizard plans with proper ordering and danmu side effects', () => {
     // 1. MP4 + burn-in avoids redundant Stage 1 remux and sets requiresDanmu.
     const burnMp4 = buildWizardPlan(

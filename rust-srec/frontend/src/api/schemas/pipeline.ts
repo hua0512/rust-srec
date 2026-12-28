@@ -251,6 +251,9 @@ export const DagStepSchema = z.object({
   outcome: StepOutcomeSchema,
   // Set for a step that completed without a job, such as one that received no files.
   skip_reason: SkipReasonSchema.nullish(),
+  // The step failed and the workflow went on without it; `outputs` are the
+  // files the steps after it still received from it.
+  continued_after_failure: z.boolean().optional(),
 });
 export type DagStep = z.infer<typeof DagStepSchema>;
 
@@ -317,6 +320,10 @@ export const DagStepDefinitionSchema = z.object({
   // `Option`s on the backend `DagStep`, which reads `null` as unset.
   retry: StepRetryPolicySchema.nullish(),
   timeout_secs: z.number().int().min(1).nullish(),
+  /** The workflow goes on when this step fails for good. */
+  continue_on_failure: z.boolean().optional(),
+  /** The next stage also receives this step's files, as it does those of the last steps. */
+  pass_to_next_stage: z.boolean().optional(),
 });
 export type DagStepDefinition = z.infer<typeof DagStepDefinitionSchema>;
 
@@ -394,6 +401,8 @@ export const ValidationIssueSchema = z.object({
       kinds: z.array(FileKindSchema).nullish(),
       tool: z.string().nullish(),
       upstream: z.array(z.string()).nullish(),
+      setting: z.string().nullish(),
+      detail: z.string().nullish(),
     })
     .nullish(),
   message: z.string(),

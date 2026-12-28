@@ -21,6 +21,7 @@ import {
   ProcessorFlagField,
   ProcessorNumberField,
   ProcessorSection,
+  ProcessorTextField,
 } from './processor-form-layout';
 import { ThumbnailConfigSchema } from '../processor-schemas';
 
@@ -113,6 +114,19 @@ export function ThumbnailConfigForm({
             placeholder="2"
           />
         </div>
+
+        <ProcessorTextField
+          control={control}
+          name={fieldPath('filename_suffix')}
+          label={<Trans>File name suffix (Optional)</Trans>}
+          description={
+            <Trans>
+              Added after the video's name. Give each thumbnail step its own
+              when you make several from one video.
+            </Trans>
+          }
+          placeholder="_60s"
+        />
       </ProcessorSection>
     </ProcessorFormRoot>
   );

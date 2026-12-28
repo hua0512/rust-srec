@@ -1,6 +1,5 @@
 //! DAG step completion, failure propagation, retry planning, and cancellation.
 
-use std::collections::{HashMap, HashSet};
 use std::future::Future;
 
 use jiff::Timestamp;
@@ -8,109 +7,15 @@ use tracing::{debug, error, info, warn};
 
 use super::{
     DagCompletionInfo, DagJobCompletedUpdate, DagJobFailedUpdate, DagScheduler, FailedStepAttempt,
-    LeafOutputs, PlannedRetry, StepFailureOutcome, StepRetryState,
+    PlannedRetry, StepFailureOutcome, StepRetryState,
 };
 use crate::JobFailureOutcome;
-use crate::job_queue::JobStateMeta;
+use crate::job_queue::{JobStateMeta, job_inputs, parse_job_state};
 use crate::{PipelineError as Error, PipelineResult as Result};
 use srec_core::CoreError;
-use srec_sqlite::models::{
-    DagExecutionDbModel, DagExecutionStatus, DagPipelineDefinition, DagStepExecutionDbModel,
-};
+use srec_sqlite::models::{DagExecutionDbModel, DagStepExecutionDbModel, ReadyStep};
 
 impl DagScheduler {
-    pub(crate) fn collect_leaf_outputs_from_step_executions(
-        def: &DagPipelineDefinition,
-        step_execs: &[DagStepExecutionDbModel],
-    ) -> LeafOutputs {
-        // `get_steps_by_dag` does not guarantee ordering, but output order matters for
-        // downstream uses (e.g. concat). Collect leaf outputs in the leaf-step order
-        // defined by the DAG definition and de-duplicate while preserving order.
-        let mut exec_by_step_id: HashMap<&str, &DagStepExecutionDbModel> =
-            HashMap::with_capacity(step_execs.len());
-        for exec in step_execs {
-            exec_by_step_id.insert(exec.step_id.as_str(), exec);
-        }
-
-        let mut seen = HashSet::<String>::new();
-        let mut outputs = Vec::new();
-        let mut complete = true;
-
-        for leaf in def.leaf_steps() {
-            let Some(exec) = exec_by_step_id.get(leaf.id.as_str()) else {
-                complete = false;
-                continue;
-            };
-            let step_outputs = match exec.outputs.as_deref() {
-                None => Vec::new(),
-                Some(raw) => match serde_json::from_str::<Vec<String>>(raw) {
-                    Ok(outputs) => outputs,
-                    Err(_) => {
-                        complete = false;
-                        // Keep the model's contextual diagnostic and empty fallback.
-                        exec.get_outputs()
-                    }
-                },
-            };
-            for output in step_outputs {
-                if seen.insert(srec_core::utils::fs::path_dedup_key(&output)) {
-                    outputs.push(output);
-                }
-            }
-        }
-
-        LeafOutputs {
-            paths: outputs,
-            complete,
-        }
-    }
-
-    pub(super) async fn collect_leaf_outputs(
-        &self,
-        dag: &DagExecutionDbModel,
-    ) -> Result<Vec<String>> {
-        let Some(def) = dag.get_dag_definition() else {
-            return Ok(Vec::new());
-        };
-
-        if def.leaf_steps().is_empty() {
-            return Ok(Vec::new());
-        }
-
-        let step_execs = self.dag_repository.get_steps_by_dag(&dag.id).await?;
-        Ok(Self::collect_leaf_outputs_from_step_executions(&def, &step_execs).paths)
-    }
-
-    /// Terminal notifications share one best-effort artifact projection. The
-    /// caller supplies success according to the transition it is reporting.
-    pub(super) async fn completion_info(
-        &self,
-        dag: &DagExecutionDbModel,
-        succeeded: bool,
-    ) -> Option<DagCompletionInfo> {
-        if !dag.get_status().is_some_and(|status| status.is_terminal()) {
-            return None;
-        }
-        let leaf_outputs = self
-            .collect_leaf_outputs(dag)
-            .await
-            .unwrap_or_else(|error| {
-                warn!(
-                    dag_id = %dag.id,
-                    error = %error,
-                    "Failed to collect DAG leaf outputs; reporting completion without them"
-                );
-                Vec::new()
-            });
-        Some(DagCompletionInfo {
-            dag_id: dag.id.clone(),
-            streamer_id: dag.streamer_id.clone(),
-            session_id: dag.session_id.clone(),
-            succeeded,
-            leaf_outputs,
-        })
-    }
-
     pub(super) async fn fail_dag_internal(
         &self,
         dag_id: &str,
@@ -131,12 +36,7 @@ impl DagScheduler {
         }
 
         let dag = self.dag_repository.get_dag(dag_id).await?;
-        Ok(self
-            .completion_info(
-                &dag,
-                dag.get_status() == Some(DagExecutionStatus::Completed),
-            )
-            .await)
+        Ok(self.completion_info(&dag).await)
     }
 
     /// Fail a DAG that is not terminal, cancelling its remaining steps and jobs.
@@ -260,15 +160,8 @@ impl DagScheduler {
             return Ok(StepFailureOutcome::Retried(planned));
         }
 
-        Ok(
-            match self
-                .apply_step_failure(dag_step_execution_id, attempt.error)
-                .await?
-            {
-                Some(update) => StepFailureOutcome::Failed(update),
-                None => StepFailureOutcome::Ignored,
-            },
-        )
+        self.on_job_failed(dag_step_execution_id, attempt.error)
+            .await
     }
 
     /// Handle job completion for a DAG step.
@@ -308,6 +201,28 @@ impl DagScheduler {
             "DAG step completed"
         );
 
+        let meta = JobStateMeta {
+            streamer_name,
+            session_title,
+            platform,
+            session_start,
+            manifest: None,
+            timeout_secs: None,
+            has_step_retry: None,
+            enqueued_at_ms: None,
+        };
+        self.advance_after(&step, dag, ready_steps, &meta).await
+    }
+
+    /// Create the jobs of the steps that `step`, now done, made ready, and
+    /// report the DAG if nothing in it is left to run.
+    async fn advance_after(
+        &self,
+        step: &DagStepExecutionDbModel,
+        dag: DagExecutionDbModel,
+        ready_steps: Vec<ReadyStep>,
+        meta: &JobStateMeta,
+    ) -> Result<DagJobCompletedUpdate> {
         let mut new_job_ids = Vec::new();
 
         if !ready_steps.is_empty() {
@@ -315,19 +230,9 @@ impl DagScheduler {
             let dag_def = dag
                 .get_dag_definition()
                 .ok_or_else(|| Error::validation("Failed to parse DAG definition"))?;
-            let meta = JobStateMeta {
-                streamer_name,
-                session_title,
-                platform,
-                session_start,
-                manifest: None,
-                timeout_secs: None,
-                has_step_retry: None,
-                enqueued_at_ms: None,
-            };
 
             match self
-                .materialize_ready_steps(dag, &dag_def, ready_steps, &meta)
+                .materialize_ready_steps(dag, &dag_def, ready_steps, meta)
                 .await
             {
                 Ok((job_ids, _)) => new_job_ids = job_ids,
@@ -355,16 +260,9 @@ impl DagScheduler {
 
         // Check if DAG reached a terminal state.
         let updated_dag = self.dag_repository.get_dag(&step.dag_id).await?;
-        let completion = self
-            .completion_info(
-                &updated_dag,
-                updated_dag.get_status() == Some(DagExecutionStatus::Completed),
-            )
-            .await;
-
         Ok(DagJobCompletedUpdate {
             new_job_ids,
-            completion,
+            completion: self.completion_info(&updated_dag).await,
         })
     }
 
@@ -377,31 +275,23 @@ impl DagScheduler {
     /// 4. Finalizes the DAG as FAILED once no step is active; independent
     ///    branches keep running and the last one to settle finalizes it
     ///
-    /// Returns the count of cancelled jobs and, when the DAG became terminal
-    /// through this failure, its completion. A failure reported for a step
-    /// that has already settled changes nothing and returns an empty update.
+    /// A step with `continue_on_failure` stops nothing: it is marked as failed
+    /// and the steps after it go on with what it still hands on.
+    ///
+    /// The outcome carries the completion when the DAG became terminal through
+    /// this failure. A failure reported for a step that has already settled
+    /// changes nothing and is ignored.
     pub async fn on_job_failed(
         &self,
         dag_step_execution_id: &str,
         error: &str,
-    ) -> Result<DagJobFailedUpdate> {
-        Ok(self
-            .apply_step_failure(dag_step_execution_id, error)
-            .await?
-            .unwrap_or(DagJobFailedUpdate {
-                cancelled_count: 0,
-                completion: None,
-            }))
-    }
-
-    /// [`Self::on_job_failed`], returning `None` for a step that had already
-    /// settled.
-    pub(super) async fn apply_step_failure(
-        &self,
-        dag_step_execution_id: &str,
-        error: &str,
-    ) -> Result<Option<DagJobFailedUpdate>> {
+    ) -> Result<StepFailureOutcome> {
         let step = self.dag_repository.get_step(dag_step_execution_id).await?;
+        if let Some((handed_on, meta)) = self.handed_on_after_failure(&step).await? {
+            return self
+                .continue_after_failure(&step, &handed_on, &meta, error)
+                .await;
+        }
 
         let failure_error = format!("Step '{}' failed: {}", step.step_id, error);
         let Some(processing_job_ids) = self
@@ -414,7 +304,7 @@ impl DagScheduler {
                 step_id = %step.step_id,
                 "Ignoring failure for terminal DAG step"
             );
-            return Ok(None);
+            return Ok(StepFailureOutcome::Ignored);
         };
 
         error!(
@@ -446,7 +336,7 @@ impl DagScheduler {
             }
         };
         let completion = match &updated_dag {
-            Some(dag) => self.completion_info(dag, false).await,
+            Some(dag) => self.completion_info(dag).await,
             None => None,
         };
         if completion.is_some() {
@@ -463,10 +353,80 @@ impl DagScheduler {
             );
         }
 
-        Ok(Some(DagJobFailedUpdate {
+        Ok(StepFailureOutcome::Failed(DagJobFailedUpdate {
             cancelled_count,
             completion,
         }))
+    }
+
+    /// What the failed `step` hands on when its workflow goes on without it,
+    /// and the metadata of its job; `None` when the failure stops the steps
+    /// after it. A step whose job is gone is such a one, as the files it was
+    /// given are not known.
+    async fn handed_on_after_failure(
+        &self,
+        step: &DagStepExecutionDbModel,
+    ) -> Result<Option<(Vec<String>, JobStateMeta)>> {
+        let dag = self.dag_repository.get_dag(&step.dag_id).await?;
+        let Some(definition) = dag.get_dag_definition() else {
+            return Ok(None);
+        };
+        let Some(dag_step) = definition
+            .get_step(&step.step_id)
+            .filter(|dag_step| dag_step.continue_on_failure)
+        else {
+            return Ok(None);
+        };
+        let Some(job_id) = step.job_id.as_deref() else {
+            return Ok(None);
+        };
+        let job = self.job_repository.get_job(job_id).await?;
+        let hands_on_inputs =
+            self.processor_of(&dag_step.step)
+                .is_some_and(|(processor, config)| {
+                    processor.file_flow(config).hands_on_inputs_after_failure()
+                });
+        let handed_on = if hands_on_inputs {
+            job_inputs(job.input.as_deref())
+        } else {
+            Vec::new()
+        };
+        Ok(Some((handed_on, parse_job_state(&job.state))))
+    }
+
+    async fn continue_after_failure(
+        &self,
+        step: &DagStepExecutionDbModel,
+        handed_on: &[String],
+        meta: &JobStateMeta,
+        error: &str,
+    ) -> Result<StepFailureOutcome> {
+        let Some(crate::repositories::StepCompletion {
+            step,
+            dag,
+            ready_steps,
+        }) = self
+            .dag_repository
+            .fail_step_and_continue(&step.id, handed_on)
+            .await?
+        else {
+            debug!(
+                dag_id = %step.dag_id,
+                step_id = %step.step_id,
+                "Ignoring failure for terminal DAG step"
+            );
+            return Ok(StepFailureOutcome::Ignored);
+        };
+        warn!(
+            dag_id = %step.dag_id,
+            step_id = %step.step_id,
+            handed_on = handed_on.len(),
+            %error,
+            "Optional DAG step failed; the workflow goes on"
+        );
+        Ok(StepFailureOutcome::Continued(
+            self.advance_after(&step, dag, ready_steps, meta).await?,
+        ))
     }
 
     /// Whether the failed job of `dag_step_execution_id` gets another attempt
@@ -591,7 +551,7 @@ impl DagScheduler {
             }
         };
         let completion = match updated_dag {
-            Some(dag) => self.completion_info(&dag, false).await,
+            Some(dag) => self.completion_info(&dag).await,
             None => None,
         };
 

@@ -12,13 +12,19 @@ use tokio::process::Command;
 use tracing::debug;
 
 use super::outputs::{OutputBatch, output_size};
-use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
+use super::traits::{
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+    TimeAnchor,
+};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
+    FileFlow, FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
 };
 
 /// Configuration for metadata embedding operations.
+///
+/// Every value may contain the placeholders of a destination, such as
+/// `{streamer}`, `{title}` or `%Y-%m-%d`; time tokens use the stream's start.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MetadataConfig {
     /// Artist/streamer name.
@@ -76,8 +82,31 @@ impl Default for MetadataConfig {
     }
 }
 
+impl MetadataConfig {
+    /// This config with the placeholders of its values filled in for `input`.
+    fn expanded(mut self, input: &ProcessorInput) -> Self {
+        let reference_ms = TimeAnchor::SessionStart
+            .reference_time(input)
+            .as_millisecond();
+        for value in [
+            &mut self.artist,
+            &mut self.title,
+            &mut self.date,
+            &mut self.album,
+            &mut self.comment,
+        ]
+        .into_iter()
+        .flatten()
+        .chain(self.custom.values_mut())
+        {
+            *value = input.expand_text(value, reference_ms);
+        }
+        self
+    }
+}
+
 /// Formats that support metadata embedding.
-const SUPPORTED_EXTENSIONS: &[&str] = &[
+pub const METADATA_EXTENSIONS: &[&str] = &[
     "mp4", "m4a", "m4v", "mkv", "webm", "mov", "flv", "avi", "mp3", "ogg", "opus", "flac",
 ];
 
@@ -195,7 +224,7 @@ impl MetadataProcessor {
     fn supports_metadata(&self, input_path: &str) -> bool {
         let path = Path::new(input_path);
         if let Some(ext) = path.extension().and_then(|s| s.to_str()) {
-            SUPPORTED_EXTENSIONS.contains(&ext.to_lowercase().as_str())
+            METADATA_EXTENSIONS.contains(&ext.to_lowercase().as_str())
         } else {
             false
         }
@@ -389,6 +418,16 @@ impl Processor for MetadataProcessor {
         }
     }
 
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let config: MetadataConfig = super::utils::step_config(config);
+        FileFlow::of(&self.contract())
+            .removing_sources("remove_input_on_success", config.remove_input_on_success)
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        super::utils::step_config_error::<MetadataConfig>(config).map(ConfigProblem::Ignored)
+    }
+
     fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {
         (tool == Tool::Ffmpeg).then(|| self.ffmpeg_path.clone())
     }
@@ -412,6 +451,7 @@ impl Processor for MetadataProcessor {
     ) -> Result<ProcessorOutput> {
         let config: MetadataConfig =
             super::utils::parse_config_or_default(input.config.as_deref(), ctx, "metadata", None);
+        let config = config.expanded(input);
         if input.inputs.is_empty() {
             return Err(srec_core::CoreError::PipelineError(
                 "No input file specified for metadata embedding".to_owned(),
@@ -485,6 +525,34 @@ mod tests {
         assert!(args.contains(&"date=2024-01-15".to_string()));
         assert!(args.contains(&"album=Streams 2024".to_string()));
         assert!(args.contains(&"comment=Recorded live".to_string()));
+    }
+
+    /// Names go in as they are: they keep what a file name could not hold, and
+    /// a title that looks like a placeholder is not filled in again.
+    #[test]
+    fn tags_are_filled_in_from_the_stream() {
+        let input = ProcessorInput {
+            streamer_name: Some("A/B".to_string()),
+            session_title: Some("Q: 50% {streamer}?".to_string()),
+            session_start: Some("2024-01-15T12:00:00Z".parse().unwrap()),
+            ..Default::default()
+        };
+        let config = MetadataConfig {
+            artist: Some("{streamer}".to_string()),
+            title: Some("{title} {unknown}".to_string()),
+            date: Some("%Y-%m-%d".to_string()),
+            custom: HashMap::from([("show".to_string(), "By {streamer}".to_string())]),
+            ..Default::default()
+        }
+        .expanded(&input);
+
+        assert_eq!(config.artist.as_deref(), Some("A/B"));
+        assert_eq!(
+            config.title.as_deref(),
+            Some("Q: 50% {streamer}? {unknown}")
+        );
+        assert_eq!(config.date.as_deref(), Some("2024-01-15"));
+        assert_eq!(config.custom["show"], "By A/B");
     }
 
     #[test]

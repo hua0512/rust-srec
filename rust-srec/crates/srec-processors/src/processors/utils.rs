@@ -140,6 +140,35 @@ pub(super) fn parse_config_strict<T: DeserializeOwned + Default>(
     }
 }
 
+/// `config` as a step's job will read it: the default when the step has none,
+/// or when it cannot be read, as [`parse_config_or_default`] does.
+pub(super) fn step_config<T: DeserializeOwned + Default>(config: &serde_json::Value) -> T {
+    read_step_config(config).unwrap_or_default()
+}
+
+/// Why a job could not read `config`, if it cannot.
+pub(super) fn step_config_error<T: DeserializeOwned + Default>(
+    config: &serde_json::Value,
+) -> Option<String> {
+    read_step_config::<T>(config)
+        .err()
+        .map(|error| error.to_string())
+}
+
+/// Whether an optional text setting is missing or empty.
+pub(super) fn is_blank(value: Option<&str>) -> bool {
+    value.is_none_or(|value| value.trim().is_empty())
+}
+
+fn read_step_config<T: DeserializeOwned + Default>(
+    config: &serde_json::Value,
+) -> serde_json::Result<T> {
+    if config.is_null() {
+        return Ok(T::default());
+    }
+    T::deserialize(config)
+}
+
 /// Fail with a validation error naming the first input that does not exist.
 pub(super) async fn ensure_inputs_exist(inputs: &[String]) -> srec_core::CoreResult<()> {
     for input_path in inputs {

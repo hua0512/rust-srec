@@ -356,7 +356,7 @@ const StepCard = memo(function StepCard({ step }: { step: DagStep }) {
   const { percent } = stepProgress(step, i18n);
   // Only a run that did its work gets the check; a completed run that skipped stays muted.
   const isCompleted = status === 'COMPLETED';
-  const isFailed = step.status === 'FAILED';
+  const isFailed = status === 'FAILED';
 
   const StatusIcon = jobConfig.icon;
 

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRightLeft,
+  FastForward,
   GitBranchPlus,
   Info,
   TriangleAlert,
@@ -26,7 +27,7 @@ import {
 } from '@/components/ui/tooltip';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { cn } from '@/lib/utils';
-import { computeDagFileFlow } from './flow-editor/file-flow';
+import { computeDagFileFlow, handsOnVideo } from './flow-editor/file-flow';
 import { issueText } from './issue-text';
 import { useReferencedPresets, useReferencedWorkflows } from './preset-lookup';
 import { useStageActions } from './stage-actions-context';
@@ -50,8 +51,9 @@ function moveButton(onClick: () => void) {
 
 /**
  * The validation issues of one stage's steps, above its step list. Warnings never block saving;
- * a step that fits another stage better offers **Move there**, and an upload step that only
- * receives derivatives offers **Also send …** to wire the nearest video ancestor directly. An
+ * a step that fits another stage better offers **Move there**, an upload step that only
+ * receives derivatives offers **Also send …** to wire the nearest video ancestor directly, and a
+ * step whose video stays behind offers to send it to the next stage. An
  * embedded workflow is reported as a whole although only some of its steps may not fit, so it is
  * not offered the move.
  */
@@ -62,6 +64,7 @@ export function StageIssueList({
   presets: providedPresets,
   workflows: providedWorkflows,
   onAddDependency,
+  onPassToNextStage,
 }: {
   issues: ValidationIssue[];
   stage?: Stage;
@@ -69,6 +72,7 @@ export function StageIssueList({
   presets?: readonly JobPreset[];
   workflows?: readonly PipelinePreset[];
   onAddDependency?: (targetId: string, sourceId: string) => void;
+  onPassToNextStage?: (stepId: string) => void;
 }) {
   const { i18n } = useLingui();
   const stageActions = useStageActions();
@@ -77,9 +81,11 @@ export function StageIssueList({
   // the step rows still mark each step that needs one.
   const listed = issues.filter((issue) => issue.code !== 'tool_not_found');
 
-  const needsVideoFixLookup =
-    Boolean(onAddDependency) &&
-    listed.some((issue) => issue.code === 'upload_receives_derivative_only');
+  const needsVideoFixLookup = listed.some(
+    ({ code }) =>
+      (code === 'upload_receives_derivative_only' && onAddDependency) ||
+      (code === 'video_not_handed_on' && onPassToNextStage),
+  );
   const lookedUpWorkflows = useReferencedWorkflows(
     steps,
     needsVideoFixLookup && !providedWorkflows,
@@ -155,6 +161,13 @@ export function StageIssueList({
       onAddDependency
         ? fileFlow?.byStepId.get(stepId)?.videoFixSource
         : undefined;
+    const passOn =
+      issue.code === 'video_not_handed_on' &&
+      stepId &&
+      onPassToNextStage &&
+      handsOnVideo(fileFlow?.byStepId.get(stepId))
+        ? () => onPassToNextStage(stepId)
+        : undefined;
     return (
       <motion.li
         key={`${issue.code}:${issue.step_id ?? ''}:${issue.message}`}
@@ -207,6 +220,18 @@ export function StageIssueList({
             ) : (
               <Trans>Also send video</Trans>
             )}
+          </Button>
+        )}
+        {passOn && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1.5 text-xs"
+            onClick={passOn}
+          >
+            <FastForward className="h-3 w-3" />
+            <Trans>Also send to next stage</Trans>
           </Button>
         )}
         {move &&

@@ -305,6 +305,15 @@ pub struct DagStep {
     /// Timeout for one attempt of this step's job, in seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_secs: Option<u64>,
+    /// Whether the workflow goes on when this step's job fails for good. The
+    /// steps after it then receive the files it was given if it was to change
+    /// them, and otherwise nothing from it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub continue_on_failure: bool,
+    /// Whether the next stage also receives this step's files. It always
+    /// receives those of a step that no other step depends on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pass_to_next_stage: bool,
 }
 
 /// DAG pipeline definition with named steps and explicit dependencies.
@@ -493,6 +502,14 @@ pub enum ValidationIssueCode {
     ToolNotFound,
     DeletesWhileRead,
     LinkDateMismatch,
+    SettingsInvalid,
+    SettingsIgnored,
+    SettingMissing,
+    VideoNotHandedOn,
+    RecordingNotHandedOn,
+    HandedOnFileRemoved,
+    RemovesAfterFailedCopy,
+    OutputNameClash,
 }
 
 /// `info` issues are muted notes and do not count as warnings.
@@ -516,9 +533,16 @@ pub struct ValidationIssueParams {
     /// The missing program.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool: Option<Tool>,
-    /// The steps whose outputs the step receives.
+    /// The other steps the issue is about, such as those whose outputs the
+    /// step receives.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub upstream: Vec<String>,
+    /// The name of the missing setting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setting: Option<String>,
+    /// Why the settings cannot be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 /// A problem in a workflow definition that does not stop it from running.

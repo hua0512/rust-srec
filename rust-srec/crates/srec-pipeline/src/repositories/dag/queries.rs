@@ -147,6 +147,7 @@ struct DagSummaryRow {
     total_steps: i32,
     completed_steps: i32,
     failed_steps: i32,
+    steps_continued_after_failure: i32,
     steps_nothing_to_do: i32,
     created_at: i64,
     updated_at: i64,
@@ -206,6 +207,9 @@ impl SqlxDagRepository {
              dag.streamer_id, dag.session_id, dag.total_steps, dag.completed_steps, \
              dag.failed_steps, dag.created_at, dag.updated_at, \
              (SELECT COUNT(*) FROM dag_step_execution AS step \
+              WHERE step.dag_id = dag.id AND step.status = 'FAILED' \
+                AND step.outputs IS NOT NULL) AS steps_continued_after_failure, \
+             (SELECT COUNT(*) FROM dag_step_execution AS step \
               WHERE step.dag_id = dag.id AND step.outcome = 'nothing_to_do') AS steps_nothing_to_do \
              FROM dag_execution AS dag"
         ));
@@ -232,6 +236,7 @@ impl SqlxDagRepository {
                     total_steps: row.total_steps,
                     completed_steps: row.completed_steps,
                     failed_steps: row.failed_steps,
+                    steps_continued_after_failure: row.steps_continued_after_failure,
                     steps_nothing_to_do: row.steps_nothing_to_do,
                     created_at: row.created_at,
                     updated_at: row.updated_at,
@@ -382,11 +387,12 @@ impl SqlxDagRepository {
         struct StatusCount {
             status: String,
             count: i64,
+            with_outputs: i64,
         }
 
         let counts: Vec<StatusCount> = sqlx::query_as(
             r#"
-            SELECT status, COUNT(*) as count
+            SELECT status, COUNT(*) AS count, COUNT(outputs) AS with_outputs
             FROM dag_step_execution
             WHERE dag_id = ?
             GROUP BY status
@@ -397,13 +403,21 @@ impl SqlxDagRepository {
         .await?;
 
         let mut stats = DagExecutionStats::default();
-        for StatusCount { status, count } in counts {
+        for StatusCount {
+            status,
+            count,
+            with_outputs,
+        } in counts
+        {
             match status.as_str() {
                 "BLOCKED" => stats.blocked = count as u64,
                 "PENDING" => stats.pending = count as u64,
                 "PROCESSING" => stats.processing = count as u64,
                 "COMPLETED" => stats.completed = count as u64,
-                "FAILED" => stats.failed = count as u64,
+                "FAILED" => {
+                    stats.failed = count as u64;
+                    stats.continued_after_failure = with_outputs as u64;
+                }
                 "CANCELLED" => stats.cancelled = count as u64,
                 _ => {}
             }

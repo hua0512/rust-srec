@@ -57,7 +57,9 @@ mod recovery;
 mod runtime;
 
 pub use drain::{SessionDrain, SessionPipelineOutstanding, StreamerDrain};
-pub use lint::{IssueSeverity, ValidationIssue, ValidationIssueCode, ValidationIssueParams};
+pub use lint::{
+    DagPlacement, IssueSeverity, ValidationIssue, ValidationIssueCode, ValidationIssueParams,
+};
 pub use preview::{
     FileBucketSummary, PipelinePreview, PreviewContext, PreviewFile, PreviewSessionFiles,
     PreviewStagesInput, StageDisabledReason, StagePreview, StepPreview, StepSkipSummary,
@@ -267,6 +269,45 @@ pub struct PipelineManager {
     tool_checks: DashMap<String, (std::time::Instant, bool)>,
 }
 
+/// Every processor a pipeline can run. Without `routes` the upload processors
+/// keep the server's proxy environment.
+pub(crate) fn built_in_processors(
+    execute_timeout_secs: u64,
+    routes: Option<Arc<dyn ProxyRouteResolver>>,
+) -> Vec<Arc<dyn Processor>> {
+    let mut rclone = RcloneProcessor::new();
+    let mut rship = RshipProcessor::new();
+    let mut baidupcs = BaiduPcsProcessor::new();
+    let mut aliyunpan = AliyunPanProcessor::new();
+    if let Some(routes) = routes {
+        rclone = rclone.with_routes(routes.clone());
+        rship = rship.with_routes(routes.clone());
+        baidupcs = baidupcs.with_routes(routes.clone());
+        aliyunpan = aliyunpan.with_routes(routes);
+    }
+    vec![
+        Arc::new(RemuxProcessor::new()),
+        Arc::new(MergeProcessor::new()),
+        Arc::new(DanmakuFactoryProcessor::new()),
+        Arc::new(AssBurnInProcessor::new()),
+        Arc::new(rclone),
+        Arc::new(rship),
+        Arc::new(baidupcs),
+        Arc::new(aliyunpan),
+        // CloudDrive2 runs on the LAN or the same host and always connects
+        // directly, so it takes no proxy routes.
+        Arc::new(CloudDrive2Processor::new()),
+        Arc::new(ExecuteCommandProcessor::new().with_timeout(execute_timeout_secs)),
+        Arc::new(ThumbnailProcessor::new()),
+        Arc::new(CopyMoveProcessor::new()),
+        Arc::new(StrmProcessor::new()),
+        Arc::new(AudioExtractProcessor::new()),
+        Arc::new(CompressionProcessor::new()),
+        Arc::new(MetadataProcessor::new()),
+        Arc::new(DeleteProcessor::new()),
+    ]
+}
+
 /// Dependencies that every production pipeline runtime requires.
 pub struct PipelineRuntimeDependencies {
     pub job_repository: Arc<dyn JobRepository>,
@@ -342,39 +383,7 @@ impl PipelineManager {
 
         let execute_timeout_secs = config.execute_timeout_secs;
 
-        // Create default processors. Without `routes` the upload processors
-        // keep the server's proxy environment.
-        let mut rclone = RcloneProcessor::new();
-        let mut rship = RshipProcessor::new();
-        let mut baidupcs = BaiduPcsProcessor::new();
-        let mut aliyunpan = AliyunPanProcessor::new();
-        if let Some(routes) = routes {
-            rclone = rclone.with_routes(routes.clone());
-            rship = rship.with_routes(routes.clone());
-            baidupcs = baidupcs.with_routes(routes.clone());
-            aliyunpan = aliyunpan.with_routes(routes);
-        }
-        let processors: Vec<Arc<dyn Processor>> = vec![
-            Arc::new(RemuxProcessor::new()),
-            Arc::new(MergeProcessor::new()),
-            Arc::new(DanmakuFactoryProcessor::new()),
-            Arc::new(AssBurnInProcessor::new()),
-            Arc::new(rclone),
-            Arc::new(rship),
-            Arc::new(baidupcs),
-            Arc::new(aliyunpan),
-            // CloudDrive2 runs on the LAN or the same host and always connects
-            // directly, so it takes no proxy routes.
-            Arc::new(CloudDrive2Processor::new()),
-            Arc::new(ExecuteCommandProcessor::new().with_timeout(execute_timeout_secs)),
-            Arc::new(ThumbnailProcessor::new()),
-            Arc::new(CopyMoveProcessor::new()),
-            Arc::new(StrmProcessor::new()),
-            Arc::new(AudioExtractProcessor::new()),
-            Arc::new(CompressionProcessor::new()),
-            Arc::new(MetadataProcessor::new()),
-            Arc::new(DeleteProcessor::new()),
-        ];
+        let processors = built_in_processors(execute_timeout_secs, routes);
 
         Self {
             cpu_pool: WorkerPool::with_config(WorkerType::Cpu, config.cpu_pool.clone()),
@@ -498,11 +507,14 @@ impl PipelineManager {
     /// This also creates the DAG scheduler.
     pub fn with_dag_repository(mut self, dag_repository: Arc<dyn DagRepository>) -> Self {
         self.dag_repository = Some(dag_repository.clone());
-        self.dag_scheduler = Some(Arc::new(DagScheduler::new(
-            self.job_queue.clone(),
-            dag_repository,
-            self.job_repository.clone(),
-        )));
+        self.dag_scheduler = Some(Arc::new(
+            DagScheduler::new(
+                self.job_queue.clone(),
+                dag_repository,
+                self.job_repository.clone(),
+            )
+            .with_processors(self.processors.clone()),
+        ));
         self
     }
 

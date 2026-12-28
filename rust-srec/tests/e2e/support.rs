@@ -565,10 +565,13 @@ impl TestApp {
     }
 
     /// The absolute path of `relative` under [`Self::output_dir`], as the
-    /// backend receives it.
+    /// backend receives it. Its separators are the platform's, as in the paths
+    /// the backend reports.
     pub fn output_path(&self, relative: &str) -> String {
         self.output_dir
             .join(relative)
+            .components()
+            .collect::<PathBuf>()
             .to_string_lossy()
             .into_owned()
     }

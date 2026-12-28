@@ -9,7 +9,7 @@ use tokio_util::sync::CancellationToken;
 
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, PipelineInputManifest, ProcessorContract, ProgressReporter, SkipReason,
+    FileFlow, JobLogEntry, PipelineInputManifest, ProcessorContract, ProgressReporter, SkipReason,
     SkippedInput, StagedOutputTracker, Tool, expand_placeholders_at,
 };
 use srec_core::domain::proxy::OutputScrubber;
@@ -146,6 +146,36 @@ impl ProcessorInput {
             self.platform.as_deref(),
             reference_timestamp_ms,
         )
+    }
+
+    /// Fill in the placeholders of `template`, a text that is not a path, such
+    /// as a title tag. Names keep the characters a file name could not have.
+    pub(super) fn expand_text(&self, template: &str, reference_timestamp_ms: i64) -> String {
+        // Time tokens go first, so that a name containing one stays as it is.
+        let template =
+            pipeline_common::expand_path_template_at(template, Some(reference_timestamp_ms));
+        let mut text = String::with_capacity(template.len());
+        let mut rest = template.as_str();
+        while let Some(open) = rest.find('{') {
+            text.push_str(&rest[..open]);
+            rest = &rest[open..];
+            let known = rest.find('}').and_then(|close| {
+                let value = match &rest[1..close] {
+                    "streamer" => self.streamer_name.as_deref().unwrap_or(&self.streamer_id),
+                    "title" => self.session_title.as_deref().unwrap_or_default(),
+                    "platform" => self.platform.as_deref().unwrap_or_default(),
+                    "streamer_id" => &self.streamer_id,
+                    "session_id" => &self.session_id,
+                    _ => return None,
+                };
+                Some((value, close + 1))
+            });
+            let (value, end) = known.unwrap_or(("{", 1));
+            text.push_str(value);
+            rest = &rest[end..];
+        }
+        text.push_str(rest);
+        text
     }
 
     /// Set the streamer name.
@@ -298,10 +328,6 @@ impl ProcessorContext {
         self
     }
 
-    /// A context for a command whose output must not reach the job log, such
-    /// as a probe that prints account details. Progress, cancellation and the
-    /// retry flag are shared with `self`; entries sent to the returned
-    /// context's log sink are discarded without counting as dropped for the job.
     /// This context with `scrubber` applied to the job log, for a tool
     /// that may print a proxy login.
     pub fn scrubbing(&self, scrubber: &OutputScrubber) -> Self {
@@ -310,6 +336,10 @@ impl ProcessorContext {
         context
     }
 
+    /// A context for a command whose output must not reach the job log, such
+    /// as a probe that prints account details. Progress, cancellation and the
+    /// retry flag are shared with `self`; entries sent to the returned
+    /// context's log sink are discarded without counting as dropped for the job.
     pub fn without_job_log(&self) -> Self {
         let (log_tx, _discarded) = tokio::sync::mpsc::channel(1);
         Self {
@@ -577,6 +607,17 @@ impl ProcessorOutput {
     }
 }
 
+/// What is wrong with a step's settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConfigProblem {
+    /// They cannot be read, so the job runs with the default settings.
+    Ignored(String),
+    /// They cannot be read, so the job fails.
+    Invalid(String),
+    /// The named setting is needed and missing, so the job fails.
+    Missing(&'static str),
+}
+
 /// Trait for pipeline processors.
 #[async_trait]
 pub trait Processor: Send + Sync {
@@ -622,6 +663,34 @@ pub trait Processor: Send + Sync {
     /// definition against it before a recording reaches the step; every
     /// processor declares one so a new processor cannot skip those checks.
     fn contract(&self) -> ProcessorContract;
+
+    /// What a step with `config`, its JSON config or null, does with the files
+    /// it receives. Every option that changes it is read the way the job
+    /// reads it.
+    fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
+        let _ = config;
+        FileFlow::of(&self.contract())
+    }
+
+    /// Whether a job does its work even when it receives no files.
+    fn runs_without_inputs(&self) -> bool {
+        false
+    }
+
+    /// What is wrong with a step's `config`, its JSON config or null, as far
+    /// as that shows before the job runs.
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        let _ = config;
+        None
+    }
+
+    /// The part of an output's file name after the input's own name, for a
+    /// processor that names every output that way whatever the input is. Two
+    /// steps with the same one overwrite each other's files.
+    fn output_name_ending(&self, config: &serde_json::Value) -> Option<String> {
+        let _ = config;
+        None
+    }
 
     /// The command a job with `config` (the step's JSON config, if any) would
     /// run for `tool`, resolved the way the job resolves it: the step's own

@@ -624,10 +624,11 @@ pub struct DagStatusResponse {
     pub total_steps: i32,
     /// Number of completed steps.
     pub completed_steps: i32,
-    /// Number of failed steps.
+    /// Number of failed steps, with those the DAG went on without.
     pub failed_steps: i32,
-    /// Progress percentage (0-100): completed steps count fully, running steps
-    /// by their reported progress, and every other step not at all.
+    /// Progress percentage (0-100): completed steps, and failed ones the DAG
+    /// went on without, count fully, running steps by their reported progress,
+    /// and every other step not at all.
     pub progress_percent: f64,
     /// All steps in the DAG with their status.
     pub steps: Vec<DagStepStatusResponse>,
@@ -687,6 +688,10 @@ pub struct DagStepStatusResponse {
     /// reasons of a step with a job are on the job.
     #[schema(value_type = Option<crate::api::schemas::SkipReason>)]
     pub skip_reason: Option<SkipReason>,
+    /// Whether the step failed and the workflow went on without it, which the
+    /// step's `continue_on_failure` setting allows. `outputs` then lists the
+    /// files the steps after it received from it.
+    pub continued_after_failure: bool,
 }
 
 /// Response for DAG graph visualization.
@@ -721,6 +726,8 @@ pub struct DagGraphNode {
     /// As on the step status.
     #[schema(value_type = Option<crate::api::schemas::SkipReason>)]
     pub skip_reason: Option<SkipReason>,
+    /// As on the step status.
+    pub continued_after_failure: bool,
 }
 
 /// An edge in the DAG graph (dependency relationship).
@@ -757,6 +764,11 @@ pub struct ValidateDagRequest {
     #[serde(default)]
     #[schema(value_type = Option<crate::api::schemas::Stage>)]
     pub stage: Option<Stage>,
+    /// Whether a later stage has steps that use the files this one hands on.
+    /// Findings about files that do not reach the next stage are warnings if
+    /// it does, notes if that is not known, and left out if it does not.
+    #[serde(default)]
+    pub feeds_later_stage: Option<bool>,
 }
 
 /// `nothing_to_do` for a completed DAG whose `total_steps` steps all had
@@ -985,10 +997,11 @@ pub struct DagListItem {
     pub total_steps: i32,
     /// Number of completed steps.
     pub completed_steps: i32,
-    /// Number of failed steps.
+    /// Number of failed steps, with those the DAG went on without.
     pub failed_steps: i32,
-    /// Progress percentage (0-100): completed steps count fully, running steps
-    /// by their reported progress, and every other step not at all.
+    /// Progress percentage (0-100): completed steps, and failed ones the DAG
+    /// went on without, count fully, running steps by their reported progress,
+    /// and every other step not at all.
     pub progress_percent: f64,
     /// When the DAG was created.
     pub created_at: i64,
@@ -1040,14 +1053,15 @@ pub struct DagStatsResponse {
     pub processing: u64,
     /// Number of completed steps.
     pub completed: u64,
-    /// Number of failed steps.
+    /// Number of failed steps, with those the DAG went on without.
     pub failed: u64,
     /// Number of cancelled steps.
     pub cancelled: u64,
     /// Total number of steps.
     pub total: u64,
-    /// Progress percentage (0-100): completed steps count fully, running steps
-    /// by their reported progress, and every other step not at all.
+    /// Progress percentage (0-100): completed steps, and failed ones the DAG
+    /// went on without, count fully, running steps by their reported progress,
+    /// and every other step not at all.
     pub progress_percent: f64,
 }
 

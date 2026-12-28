@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use super::handover::{collect_outputs, executions_by_step};
 use super::*;
 use crate::JobFailureOutcome;
 use crate::job_queue::{AttemptToken, parse_job_state};
@@ -91,7 +92,7 @@ async fn completion_reuses_atomic_snapshots_and_keeps_guarded_downstream_publica
         let completion = update.completion.unwrap();
         assert!(completion.succeeded);
         assert_eq!(completion.dag_id, created.dag_id);
-        assert_eq!(completion.leaf_outputs, vec!["final.mp4"]);
+        assert_eq!(completion.outputs, vec!["final.mp4"]);
     }
     assert_eq!(
         dags.get_dag(&created.dag_id).await.unwrap().completed_steps,
@@ -143,8 +144,8 @@ fn leaf_collection_is_ordered_deduped_and_reports_incomplete_data() {
     exec_b.set_outputs(&["x".to_string(), "y".to_string()]);
     let mut exec_c = DagStepExecutionDbModel::new("dag1", "C", &["A".to_string()]);
     exec_c.set_outputs(&["y".to_string(), "z".to_string()]);
-    let collected =
-        DagScheduler::collect_leaf_outputs_from_step_executions(&def, &[exec_c, exec_b]);
+    let executions = [exec_c, exec_b];
+    let collected = collect_outputs(def.output_steps(), &executions_by_step(&executions));
     assert!(collected.complete);
     assert_eq!(collected.paths, vec!["x", "y", "z"]);
 
@@ -170,8 +171,8 @@ fn leaf_collection_is_ordered_deduped_and_reports_incomplete_data() {
         "a.mp4".to_owned(),
         "last.mp4".to_owned(),
     ]);
-    let collected =
-        DagScheduler::collect_leaf_outputs_from_step_executions(&definition, &[good, corrupt]);
+    let executions = [good, corrupt];
+    let collected = collect_outputs(definition.output_steps(), &executions_by_step(&executions));
     assert!(!collected.complete);
     // Windows and the default macOS file systems fold case, so the two
     // spellings are one file there (see `utils::fs::path_dedup_key`).
@@ -205,13 +206,10 @@ async fn test_delete_dag_stands_down_active_jobs() {
     let scheduler = DagScheduler::new(job_queue.clone(), dag_repo, job_repo.clone());
     let dag_def = DagPipelineDefinition::new(
         "delete stands down jobs",
-        vec![DagStep {
-            id: "A".to_string(),
-            step: PipelineStep::inline("noop", serde_json::json!({})),
-            depends_on: vec![],
-            retry: None,
-            timeout_secs: None,
-        }],
+        vec![DagStep::new(
+            "A",
+            PipelineStep::inline("noop", serde_json::json!({})),
+        )],
     );
 
     let created = scheduler
@@ -484,26 +482,17 @@ async fn already_materialized_step_does_not_fail_the_dag() {
     );
 }
 
+/// The update of a failure that reached the workflow.
+#[track_caller]
+fn failed(outcome: StepFailureOutcome) -> DagJobFailedUpdate {
+    match outcome {
+        StepFailureOutcome::Failed(update) => update,
+        other => panic!("expected the workflow to take the failure, got {other:?}"),
+    }
+}
+
 fn two_step_pipeline(name: &str) -> DagPipelineDefinition {
-    DagPipelineDefinition::new(
-        name,
-        vec![
-            DagStep {
-                id: "A".to_string(),
-                step: PipelineStep::inline("noop", serde_json::json!({})),
-                depends_on: vec![],
-                retry: None,
-                timeout_secs: None,
-            },
-            DagStep {
-                id: "B".to_string(),
-                step: PipelineStep::inline("noop", serde_json::json!({})),
-                depends_on: vec!["A".to_string()],
-                retry: None,
-                timeout_secs: None,
-            },
-        ],
-    )
+    noop_pipeline(name, &[("A", &[]), ("B", &["A"])])
 }
 
 /// `noop` steps wired as given: `(id, dependencies)`.
@@ -759,12 +748,11 @@ async fn late_failure_cannot_flip_completed_step_or_dag() {
         .await
         .unwrap();
 
-    let update = scheduler
+    let outcome = scheduler
         .on_job_failed(&step.id, "late failure")
         .await
         .unwrap();
-    assert_eq!(update.cancelled_count, 0);
-    assert!(update.completion.is_none());
+    assert!(matches!(outcome, StepFailureOutcome::Ignored));
     assert_eq!(
         dag_repo.get_step(&step.id).await.unwrap().get_status(),
         Some(DagStepStatus::Completed)
@@ -827,10 +815,12 @@ async fn failed_step_cancels_only_its_dependents_and_the_dag_settles_after_sibli
         "D waits on running steps and is not a recovery candidate"
     );
 
-    let update = scheduler
-        .on_job_failed(&step_id("B"), "boom")
-        .await
-        .unwrap();
+    let update = failed(
+        scheduler
+            .on_job_failed(&step_id("B"), "boom")
+            .await
+            .unwrap(),
+    );
     assert_eq!(update.cancelled_count, 0, "D had no job to cancel");
     assert!(update.completion.is_none(), "C is still running");
     let dag = dag_repo.get_dag(&created.dag_id).await.unwrap();
@@ -1719,7 +1709,7 @@ async fn retry_dag_runs_the_reset_hook_between_reset_and_restart() {
             .await
             .unwrap();
             // Nothing else is active, so the failure settles the DAG in the same call.
-            let update = scheduler.on_job_failed(&root.id, "boom").await.unwrap();
+            let update = failed(scheduler.on_job_failed(&root.id, "boom").await.unwrap());
             assert!(
                 update
                     .completion
@@ -1852,4 +1842,240 @@ async fn retry_dag_runs_the_reset_hook_between_reset_and_restart() {
         JobStatus::Failed.as_str(),
         "the job was never restarted"
     );
+}
+
+/// A scheduler that knows the built-in processors, over a fresh database.
+async fn scheduler_with_processors() -> (
+    DagScheduler,
+    Arc<crate::repositories::SqlxDagRepository>,
+    Arc<crate::repositories::SqlxJobRepository>,
+    sqlx::SqlitePool,
+) {
+    use crate::repositories::{SqlxDagRepository, SqlxJobRepository};
+    let pool = setup_test_pool().await;
+    let dags = Arc::new(SqlxDagRepository::new(pool.clone(), pool.clone()));
+    let jobs = Arc::new(SqlxJobRepository::new(pool.clone(), pool.clone()));
+    let queue = Arc::new(JobQueue::with_repository(Default::default(), jobs.clone()));
+    let scheduler = DagScheduler::new(queue, dags.clone(), jobs.clone())
+        .with_processors(crate::manager::built_in_processors(60, None));
+    (scheduler, dags, jobs, pool)
+}
+
+fn processor_step(id: &str, processor: &str, depends_on: &[&str]) -> DagStep {
+    DagStep::with_dependencies(
+        id,
+        PipelineStep::inline(processor, serde_json::Value::Null),
+        depends_on.iter().map(|&id| id.to_owned()).collect(),
+    )
+}
+
+/// The step executions of a DAG by step id.
+async fn steps_by_id(
+    dags: &crate::repositories::SqlxDagRepository,
+    dag_id: &str,
+) -> HashMap<String, DagStepExecutionDbModel> {
+    let steps = dags.get_steps_by_dag(dag_id).await.unwrap();
+    steps
+        .into_iter()
+        .map(|step| (step.step_id.clone(), step))
+        .collect()
+}
+
+/// A failed conversion hands on the file it was given and a failed upload
+/// hands on nothing, so the delete after it removes nothing. The workflow
+/// completes, still counting both failures.
+#[tokio::test]
+async fn optional_steps_fail_without_stopping_the_workflow() {
+    let (scheduler, dags, jobs, _pool) = scheduler_with_processors().await;
+    let created = scheduler
+        .create_dag_pipeline(
+            DagPipelineDefinition::new(
+                "optional",
+                vec![
+                    processor_step("remux", "remux", &[]).continuing_on_failure(),
+                    processor_step("upload", "rclone", &["remux"]).continuing_on_failure(),
+                    processor_step("delete", "delete", &["upload"]),
+                    processor_step("thumb", "thumbnail", &["remux"]),
+                ],
+            ),
+            &["/rec/a.flv".to_owned()],
+            DagRunContext::default(),
+        )
+        .await
+        .unwrap();
+    let steps = steps_by_id(&dags, &created.dag_id).await;
+    let remux_job = steps["remux"].job_id.as_deref().unwrap();
+    assert_eq!(jobs.get_job(remux_job).await.unwrap().config, "{}");
+
+    let outcome = scheduler
+        .on_job_failed(&steps["remux"].id, "bad codec")
+        .await
+        .unwrap();
+    let StepFailureOutcome::Continued(update) = outcome else {
+        panic!("the workflow goes on, got {outcome:?}");
+    };
+    assert_eq!(update.new_job_ids.len(), 2);
+    for job_id in &update.new_job_ids {
+        assert_eq!(
+            jobs.get_job(job_id).await.unwrap().input.as_deref(),
+            Some(r#"["/rec/a.flv"]"#)
+        );
+    }
+
+    let outcome = scheduler
+        .on_job_failed(&steps["upload"].id, "remote is full")
+        .await
+        .unwrap();
+    assert!(
+        matches!(&outcome, StepFailureOutcome::Continued(update) if update.new_job_ids.is_empty()),
+        "{outcome:?}"
+    );
+    let update = complete(&scheduler, &steps["thumb"].id, &["/rec/a.jpg"]).await;
+    let completion = update.completion.unwrap();
+    assert!(completion.succeeded);
+    assert_eq!(completion.outputs, ["/rec/a.jpg"]);
+
+    let dag = dags.get_dag(&created.dag_id).await.unwrap();
+    assert_eq!(dag.get_status(), Some(DagExecutionStatus::Completed));
+    assert_eq!((dag.completed_steps, dag.failed_steps), (2, 2));
+    assert_eq!(dag.error, None);
+    let steps = steps_by_id(&dags, &created.dag_id).await;
+    assert!(steps["delete"].job_id.is_none(), "nothing was deleted");
+}
+
+/// Startup recovery and a retry both take a failed optional step as done: they
+/// start the step after it, with the files it handed on, and not the failed
+/// step itself.
+#[tokio::test]
+async fn recovery_and_retry_go_on_after_a_failed_optional_step() {
+    let (scheduler, dags, jobs, pool) = scheduler_with_processors().await;
+    let created = scheduler
+        .create_dag_pipeline(
+            DagPipelineDefinition::new(
+                "optional",
+                vec![
+                    processor_step("remux", "remux", &[]).continuing_on_failure(),
+                    processor_step("thumb", "thumbnail", &["remux"]),
+                ],
+            ),
+            &["/rec/a.flv".to_owned()],
+            DagRunContext::default(),
+        )
+        .await
+        .unwrap();
+    let steps = steps_by_id(&dags, &created.dag_id).await;
+    let remux_job = steps["remux"].job_id.as_deref().unwrap();
+    jobs.mark_job_failed(remux_job, "bad codec", None)
+        .await
+        .unwrap();
+    scheduler
+        .on_job_failed(&steps["remux"].id, "bad codec")
+        .await
+        .unwrap();
+
+    // A restart between the failure and the next step's job.
+    sqlx::query(
+        "UPDATE dag_step_execution SET status = 'BLOCKED', job_id = NULL WHERE step_id = 'thumb'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM job WHERE job_type = 'thumbnail'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(scheduler.recover_dag_jobs().await.unwrap(), 1);
+    let steps = steps_by_id(&dags, &created.dag_id).await;
+    let thumb_job = steps["thumb"].job_id.as_deref().unwrap();
+    assert_eq!(
+        jobs.get_job(thumb_job).await.unwrap().input.as_deref(),
+        Some(r#"["/rec/a.flv"]"#)
+    );
+
+    jobs.mark_job_failed(thumb_job, "no frames", None)
+        .await
+        .unwrap();
+    failed(
+        scheduler
+            .on_job_failed(&steps["thumb"].id, "no frames")
+            .await
+            .unwrap(),
+    );
+    let retried = scheduler.retry_dag(&created.dag_id, || {}).await.unwrap();
+    assert_eq!(retried.job_ids, [thumb_job]);
+    assert_eq!(
+        step_statuses(&dags, &created.dag_id).await,
+        ["remux=FAILED", "thumb=PROCESSING"]
+    );
+    let update = complete(&scheduler, &steps["thumb"].id, &["/rec/a.jpg"]).await;
+    assert!(update.completion.unwrap().succeeded);
+    let dag = dags.get_dag(&created.dag_id).await.unwrap();
+    assert_eq!((dag.completed_steps, dag.failed_steps), (1, 1));
+}
+
+/// A completed DAG hands on its last steps' files and those of the steps set
+/// to pass theirs on, unless a later step took them away. A failed one hands
+/// on what its finished steps left, but only once its source is gone.
+#[tokio::test]
+async fn a_settled_dag_hands_on_the_files_that_are_left() {
+    let (scheduler, dags, _jobs, _pool) = scheduler_with_processors().await;
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
+    let source = path("a.flv");
+    for name in ["a.flv", "a.mp4", "a.jpg"] {
+        std::fs::write(path(name), name).unwrap();
+    }
+    let start = |remux: DagStep| {
+        let definition = DagPipelineDefinition::new(
+            "stage",
+            vec![
+                remux,
+                processor_step("thumb", "thumbnail", &["remux"]),
+                processor_step("tag", "metadata", &["remux"]),
+                processor_step("clean", "delete", &["thumb", "tag"]),
+            ],
+        );
+        let (scheduler, dags, source) = (&scheduler, &dags, &source);
+        async move {
+            let created = scheduler
+                .create_dag_pipeline(
+                    definition,
+                    std::slice::from_ref(source),
+                    DagRunContext::default(),
+                )
+                .await
+                .unwrap();
+            steps_by_id(dags, &created.dag_id).await
+        }
+    };
+
+    for (gone, handed_on) in [("nothing", vec![path("a.mp4")]), ("a.mp4", Vec::new())] {
+        let steps = start(processor_step("remux", "remux", &[]).passing_to_next_stage()).await;
+        complete(&scheduler, &steps["remux"].id, &[&path("a.mp4")]).await;
+        complete(&scheduler, &steps["thumb"].id, &[&path("a.jpg")]).await;
+        complete(&scheduler, &steps["tag"].id, &[&path("a_meta.mp4")]).await;
+        let _ = std::fs::remove_file(path(gone));
+        let update = complete(&scheduler, &steps["clean"].id, &[]).await;
+        assert_eq!(update.completion.unwrap().outputs, handed_on, "{gone} gone");
+    }
+
+    std::fs::write(path("a.mp4"), "remuxed").unwrap();
+    for (gone, handed_on) in [
+        ("nothing", Vec::new()),
+        ("a.flv", vec![path("a.mp4"), path("a.jpg")]),
+    ] {
+        let steps = start(processor_step("remux", "remux", &[])).await;
+        complete(&scheduler, &steps["remux"].id, &[&path("a.mp4")]).await;
+        complete(&scheduler, &steps["thumb"].id, &[&path("a.jpg")]).await;
+        let _ = std::fs::remove_file(path(gone));
+        let update = failed(
+            scheduler
+                .on_job_failed(&steps["tag"].id, "disk is full")
+                .await
+                .unwrap(),
+        );
+        let completion = update.completion.unwrap();
+        assert!(!completion.succeeded);
+        assert_eq!(completion.outputs, handed_on, "{gone} gone");
+    }
 }

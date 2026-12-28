@@ -53,6 +53,7 @@ import {
   type RecordDanmuSource,
 } from './use-effective-record-danmu';
 import {
+  feedsLaterStage,
   useEffectivePipelines,
   type PipelineInheritLayer,
 } from './use-effective-pipelines';
@@ -637,6 +638,11 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
                     form={form}
                     name={names.perSegment}
                     stage="segment"
+                    feedsLaterStage={feedsLaterStage(
+                      'segment',
+                      effective,
+                      pairedIdle,
+                    )}
                     dagName={dagNames?.perSegment}
                     mode={mode}
                     emptyValue={emptyValue}
@@ -673,6 +679,11 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
                       form={form}
                       name={names.paired}
                       stage="paired"
+                      feedsLaterStage={feedsLaterStage(
+                        'paired',
+                        effective,
+                        pairedIdle,
+                      )}
                       dagName={dagNames?.paired}
                       mode={mode}
                       emptyValue={emptyValue}
@@ -742,11 +753,13 @@ function PipelineEditor<TFieldValues extends FieldValues>({
   mode,
   emptyValue,
   stage,
+  feedsLaterStage: feedsLater,
   defaultViewMode,
 }: {
   form: UseFormReturn<TFieldValues>;
   name: Path<TFieldValues>;
   stage: Stage;
+  feedsLaterStage?: boolean;
   dagName?: string;
   mode: 'json' | 'object';
   emptyValue: 'null' | 'dag';
@@ -761,6 +774,7 @@ function PipelineEditor<TFieldValues extends FieldValues>({
         dagName={dagName}
         emptyValue={emptyValue}
         stage={stage}
+        feedsLaterStage={feedsLater}
         defaultViewMode={defaultViewMode}
       />
     </Suspense>

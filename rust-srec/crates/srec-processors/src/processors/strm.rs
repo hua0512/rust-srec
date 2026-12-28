@@ -18,7 +18,8 @@ use tracing::debug;
 
 use super::outputs::OutputBatch;
 use super::traits::{
-    Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
+    ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+    TimeAnchor,
 };
 use crate::openlist;
 use srec_core::CoreResult as Result;
@@ -209,6 +210,20 @@ impl Processor for StrmProcessor {
             tools: &[],
             checked: true,
         }
+    }
+
+    fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
+        if let Some(error) = super::utils::step_config_error::<StrmConfig>(config) {
+            return Some(ConfigProblem::Invalid(error));
+        }
+        let config: StrmConfig = super::utils::step_config(config);
+        [
+            ("destination", config.destination),
+            ("content", config.content),
+        ]
+        .into_iter()
+        .find(|(_, value)| super::utils::is_blank(value.as_deref()))
+        .map(|(setting, _)| ConfigProblem::Missing(setting))
     }
 
     fn processor_type(&self) -> ProcessorType {

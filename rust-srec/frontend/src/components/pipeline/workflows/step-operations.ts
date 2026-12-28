@@ -119,6 +119,16 @@ export function addStepDependency(
   return changed ? next : steps;
 }
 
+/** Sends the files of step `id` to the next stage as well. */
+export function passToNextStage(
+  steps: DagStepDefinition[],
+  id: string,
+): DagStepDefinition[] {
+  return steps.map((step) =>
+    step.id === id ? { ...step, pass_to_next_stage: true } : step,
+  );
+}
+
 export function removeStep(
   steps: DagStepDefinition[],
   id: string,

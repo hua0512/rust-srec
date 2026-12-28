@@ -14,6 +14,7 @@ import type { PipelineFile } from '@/components/pipeline/processor-file-effects'
 import {
   appendStep,
   createStepId,
+  passToNextStage,
 } from '@/components/pipeline/workflows/step-operations';
 
 export type StageStepsMap = Record<Stage, DagStepDefinition[]>;
@@ -202,6 +203,7 @@ export function detachWorkflowStep(
       ...inner,
       id: idMap.get(inner.id) ?? inner.id,
       depends_on: innerDeps.length > 0 ? innerDeps : [...upstream],
+      ...(target.continue_on_failure ? { continue_on_failure: true } : {}),
     };
   });
 
@@ -211,6 +213,9 @@ export function detachWorkflowStep(
   const leaves = expanded
     .filter((inner) => !dependedOnInside.has(inner.id))
     .map((inner) => inner.id);
+  const detached = target.pass_to_next_stage
+    ? leaves.reduce(passToNextStage, expanded)
+    : expanded;
 
   const rewiredRemaining = remaining.map((step) => {
     if (!step.depends_on?.includes(stepId)) return step;
@@ -222,7 +227,7 @@ export function detachWorkflowStep(
 
   return [
     ...rewiredRemaining.slice(0, targetIndex),
-    ...expanded,
+    ...detached,
     ...rewiredRemaining.slice(targetIndex),
   ];
 }

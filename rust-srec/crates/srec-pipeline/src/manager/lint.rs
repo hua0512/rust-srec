@@ -1,19 +1,22 @@
-//! Stage-fit and data-routing checks for a resolved workflow definition.
+//! Stage-fit, settings and data-routing checks for a resolved workflow
+//! definition.
 //!
 //! The checks compare each step's [`ProcessorContract`] with the kinds of
 //! file that can reach it: a root step gets what its stage delivers, and every
-//! other step gets what its parents hand on. They only warn or inform; DAG
-//! creation never refuses a definition because of them.
+//! other step gets what its parents hand on, as their [`FileFlow`] says. They
+//! only warn or inform; DAG creation never refuses a definition because of them.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use srec_core::domain::processor::{
-    FileKind, Needs, ProcessorContract, Produces, Stage, Tool, expand_placeholders_at,
+    FileFlow, FileKind, Needs, ProcessorContract, Produces, Removal, Stage, Tool,
+    expand_placeholders_at,
 };
-use srec_sqlite::models::job::{DagPipelineDefinition, PipelineStep};
+use srec_sqlite::models::job::{DagPipelineDefinition, DagStep, PipelineStep};
 
 use super::preview::destination_template;
+use crate::processors::{ConfigProblem, Processor, ProcessorType};
 
 /// What a validation issue is about. Clients key their localised text on it
 /// and fall back to the issue's English `message` for codes they do not know.
@@ -40,6 +43,26 @@ pub enum ValidationIssueCode {
     /// A `strm` step's link has a date in it that can differ from the one in
     /// the folder the upload writes to.
     LinkDateMismatch,
+    /// The step's settings cannot be read, so its job will fail.
+    SettingsInvalid,
+    /// The step's settings cannot be read, so it runs with the defaults.
+    SettingsIgnored,
+    /// A setting the step cannot work without is missing.
+    SettingMissing,
+    /// The step makes a video, but the stage hands only other files to the
+    /// next one.
+    VideoNotHandedOn,
+    /// The stage takes the recording in and hands only files made from it to
+    /// the next one.
+    RecordingNotHandedOn,
+    /// The step also sends its files to the next stage, but a step after it
+    /// deletes or moves them away.
+    HandedOnFileRemoved,
+    /// The step deletes or moves files away even when the optional upload or
+    /// copy before it failed.
+    RemovesAfterFailedCopy,
+    /// Another step gives its outputs the same names and replaces them.
+    OutputNameClash,
 }
 
 /// Whether an issue counts as a warning or is a muted note.
@@ -63,10 +86,20 @@ pub struct ValidationIssueParams {
     /// The missing program.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool: Option<Tool>,
-    /// The steps whose outputs the step receives, or sibling steps reading the
-    /// same inputs concurrently for `deletes_while_read`.
+    /// The other steps the issue is about: those whose outputs the step
+    /// receives, the siblings reading the same inputs for
+    /// `deletes_while_read`, the step that removes the files for
+    /// `handed_on_file_removed`, the optional step for
+    /// `removes_after_failed_copy`, and the clashing step for
+    /// `output_name_clash`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub upstream: Vec<String>,
+    /// The name of the missing setting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setting: Option<String>,
+    /// Why the settings cannot be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 /// A problem found in a workflow definition that does not stop it from
@@ -100,76 +133,126 @@ impl ValidationIssue {
     }
 }
 
-/// The processor behind a resolved step, as the checks need it.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct StepProcessor {
+/// What the processor behind a resolved step says about it, with the step's
+/// config applied.
+#[derive(Debug, Clone)]
+pub(crate) struct StepProcessor {
+    /// The processor's own name, whichever of its job types the step uses.
+    pub name: &'static str,
     pub contract: ProcessorContract,
-    /// Whether it uploads to a remote (rclone, Rship, Baidu Netdisk).
+    /// Whether it uploads to a remote (rclone, Rship, a netdisk).
     pub uploads: bool,
+    pub flow: FileFlow,
+    pub config_problem: Option<ConfigProblem>,
+    pub output_name_ending: Option<String>,
 }
 
-/// What a step hands on once its config options are applied.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct EffectiveProduces {
-    pub produces: Produces,
-    /// Whether every file it received also goes downstream
-    /// (`passthrough_inputs` of `danmaku_factory` and `ass_burnin`).
-    pub passes_inputs: bool,
-    /// Whether unaccepted kinds pass through unchanged (`passthrough_non_video`
-    /// of `merge`, else `contract.passes_on_skipped`).
-    pub passes_on_skipped: bool,
-}
-
-/// `contract.produces` with the step's config applied: uploads in `move`
-/// mode and a Baidu Netdisk upload that removes its sources hand nothing on,
-/// `passthrough_inputs` (on by default) hands the received files on, and
-/// `merge`'s `passthrough_non_video` controls whether non-video files continue
-/// downstream.
-pub(super) fn effective_produces(
-    processor: &str,
-    config: &serde_json::Value,
-    contract: &ProcessorContract,
-) -> EffectiveProduces {
-    let flag = |key: &str| config.get(key).and_then(serde_json::Value::as_bool);
-    let operation_is_move = || {
-        config
-            .get("operation")
-            .and_then(serde_json::Value::as_str)
-            .is_some_and(|operation| operation.eq_ignore_ascii_case("move"))
-    };
-    let produces = match processor {
-        "rclone" | "upload" | "rship" if operation_is_move() => Produces::Nothing,
-        "baidupcs" | "aliyunpan" | "clouddrive2"
-            if flag("remove_source_after_upload") == Some(true) =>
-        {
-            Produces::Nothing
+impl StepProcessor {
+    pub(super) fn of(processor: &dyn Processor, config: &serde_json::Value) -> Self {
+        Self {
+            name: canonical_name(processor),
+            contract: processor.contract(),
+            uploads: processor.processor_type() == ProcessorType::Upload,
+            flow: processor.file_flow(config),
+            config_problem: processor.config_problem(config),
+            output_name_ending: processor.output_name_ending(config),
         }
-        _ => contract.produces,
-    };
-    let passes_inputs = match processor {
-        "danmaku_factory" | "danmu_to_ass" | "danmu" | "ass_burnin" | "burn_ass"
-        | "burn_subtitles" => flag("passthrough_inputs").unwrap_or(true),
-        _ => false,
-    };
-    let passes_on_skipped = match processor {
-        "merge" | "concat" | "join" => flag("passthrough_non_video").unwrap_or(true),
-        _ => contract.passes_on_skipped,
-    };
-    EffectiveProduces {
-        produces,
-        passes_inputs,
-        passes_on_skipped,
+    }
+
+    /// Whether it puts copies of its inputs somewhere else.
+    fn copies_away(&self) -> bool {
+        self.uploads || self.name == "copy_move"
+    }
+}
+
+/// A processor's first job type is its name; the rest are aliases.
+pub(super) fn canonical_name(processor: &dyn Processor) -> &'static str {
+    processor
+        .job_types()
+        .first()
+        .copied()
+        .unwrap_or_else(|| processor.name())
+}
+
+/// The links between a definition's steps, by their position in its step list.
+pub(super) struct StepGraph {
+    pub parents: Vec<Vec<usize>>,
+    pub dependents: Vec<Vec<usize>>,
+    /// Every step, each after all of its parents.
+    pub order: Vec<usize>,
+}
+
+impl StepGraph {
+    pub(super) fn of(dag: &DagPipelineDefinition) -> Self {
+        Self::new(
+            dag.steps
+                .iter()
+                .map(|step| (step.id.as_str(), step.depends_on.as_slice())),
+        )
+    }
+
+    /// Build the graph of `steps`, given as their ids and dependencies. A
+    /// dependency on a step that is not listed is left out.
+    pub(super) fn new<'a>(steps: impl Iterator<Item = (&'a str, &'a [String])>) -> Self {
+        let steps: Vec<(&str, &[String])> = steps.collect();
+        let index: HashMap<&str, usize> = steps
+            .iter()
+            .enumerate()
+            .map(|(i, (id, _))| (*id, i))
+            .collect();
+        let parents: Vec<Vec<usize>> = steps
+            .iter()
+            .map(|(_, depends_on)| {
+                depends_on
+                    .iter()
+                    .filter_map(|parent| index.get(parent.as_str()).copied())
+                    .collect()
+            })
+            .collect();
+        let mut dependents = vec![Vec::new(); steps.len()];
+        for (i, parents) in parents.iter().enumerate() {
+            for &parent in parents {
+                dependents[parent].push(i);
+            }
+        }
+        let mut remaining: Vec<usize> = parents.iter().map(Vec::len).collect();
+        let mut order: Vec<usize> = (0..steps.len()).filter(|&i| remaining[i] == 0).collect();
+        let mut head = 0;
+        while head < order.len() {
+            let node = order[head];
+            head += 1;
+            for &child in &dependents[node] {
+                remaining[child] -= 1;
+                if remaining[child] == 0 {
+                    order.push(child);
+                }
+            }
+        }
+        Self {
+            parents,
+            dependents,
+            order,
+        }
+    }
+
+    /// Every step that finishes before step `i` may start.
+    pub(super) fn ancestors(&self, i: usize) -> HashSet<usize> {
+        let mut ancestors = HashSet::new();
+        let mut queue = self.parents[i].clone();
+        while let Some(current) = queue.pop() {
+            if ancestors.insert(current) {
+                queue.extend(&self.parents[current]);
+            }
+        }
+        ancestors
     }
 }
 
 type Kinds = BTreeSet<FileKind>;
 
 /// The kinds a step hands on when it receives `received`.
-fn output_kinds(
-    contract: &ProcessorContract,
-    effective: EffectiveProduces,
-    received: &Kinds,
-) -> Kinds {
+fn output_kinds(processor: &StepProcessor, received: &Kinds) -> Kinds {
+    let StepProcessor { contract, flow, .. } = processor;
     let accepted: Kinds = received
         .iter()
         .copied()
@@ -177,18 +260,22 @@ fn output_kinds(
         .collect();
     let mut out = Kinds::new();
     if !accepted.is_empty() {
-        match effective.produces {
+        match flow.produces {
             Produces::SameKind | Produces::Passthrough => out.extend(&accepted),
             Produces::Kinds(kinds) => out.extend(kinds),
             Produces::Nothing => {}
             Produces::Unknown => out.extend(FileKind::ALL),
         }
     }
-    if effective.passes_on_skipped {
+    if flow.passes_on_skipped {
         out.extend(received.difference(&accepted));
     }
-    if effective.passes_inputs {
-        out.extend(received);
+    if flow.passes_inputs {
+        out.extend(
+            received
+                .iter()
+                .filter(|&&kind| flow.withholds != Some(kind)),
+        );
     }
     out
 }
@@ -236,20 +323,14 @@ impl SubmittedIds {
     }
 }
 
-/// The stages every checked step of `dag` fits, in [`Stage::ALL`] order.
-pub(super) fn compatible_stages(
-    dag: &DagPipelineDefinition,
-    lookup: &dyn Fn(&str) -> Option<StepProcessor>,
-) -> Vec<Stage> {
+/// The stages every checked step fits, in [`Stage::ALL`] order.
+pub(super) fn compatible_stages(processors: &[StepProcessor]) -> Vec<Stage> {
     Stage::ALL
         .into_iter()
         .filter(|stage| {
-            dag.steps.iter().all(|step| match &step.step {
-                PipelineStep::Inline { processor, .. } => {
-                    lookup(processor).is_none_or(|p| !p.contract.checked || p.contract.fits(*stage))
-                }
-                _ => true,
-            })
+            processors
+                .iter()
+                .all(|p| !p.contract.checked || p.contract.fits(*stage))
         })
         .collect()
 }
@@ -267,7 +348,7 @@ fn has_time_tokens(template: &str) -> bool {
 /// their time tokens alike only when both use the session's start.
 fn link_date_issues(
     dag: &DagPipelineDefinition,
-    lookup: &dyn Fn(&str) -> Option<StepProcessor>,
+    processors: &[StepProcessor],
     ids: &SubmittedIds,
 ) -> Vec<ValidationIssue> {
     let text = |config: &serde_json::Value, key: &str| {
@@ -278,18 +359,19 @@ fn link_date_issues(
     };
     let mut dated_uploads = Vec::new();
     let mut dated_links = Vec::new();
-    for step in &dag.steps {
-        let PipelineStep::Inline { processor, config } = &step.step else {
+    for (step, processor) in dag.steps.iter().zip(processors) {
+        let PipelineStep::Inline { config, .. } = &step.step else {
             continue;
         };
         let anchor = text(config, "time_anchor");
-        if processor == "strm" {
+        if processor.name == "strm" {
             if text(config, "content").is_some_and(|content| has_time_tokens(&content)) {
                 let from_start = anchor.is_none_or(|anchor| anchor == "session_start");
                 dated_links.push((&step.id, from_start));
             }
-        } else if lookup(processor).is_some_and(|found| found.uploads)
-            && destination_template(processor, config).is_some_and(|root| has_time_tokens(&root))
+        } else if processor.uploads
+            && destination_template(processor.name, config)
+                .is_some_and(|root| has_time_tokens(&root))
         {
             let from_start = anchor.is_some_and(|anchor| anchor == "session_start");
             dated_uploads.push((step.id.clone(), from_start));
@@ -317,83 +399,418 @@ fn link_date_issues(
         .collect()
 }
 
-/// Check how files flow through `dag` at `stage` (every kind arrives when no
-/// stage is given). `dag` has been resolved to inline steps and passed the
-/// structural checks, so it has no cycles and every dependency exists.
-pub(super) fn lint(
+/// Where a definition runs, as far as its caller knows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DagPlacement {
+    pub stage: Option<Stage>,
+    /// Whether a later stage has steps that use what this one hands on.
+    pub feeds_later_stage: Option<bool>,
+}
+
+impl From<Option<Stage>> for DagPlacement {
+    fn from(stage: Option<Stage>) -> Self {
+        Self {
+            stage,
+            feeds_later_stage: None,
+        }
+    }
+}
+
+/// The kinds of file that reach and leave every step.
+struct KindFlow {
+    received: Vec<Kinds>,
+    outputs: Vec<Kinds>,
+    /// Steps that are not checked or follow one, which could receive anything.
+    exempt: Vec<bool>,
+}
+
+impl KindFlow {
+    /// Follow `arrivals` through the steps, with the step at `failed` failing
+    /// and the workflow going on without it.
+    fn trace(
+        graph: &StepGraph,
+        processors: &[StepProcessor],
+        arrivals: &Kinds,
+        failed: Option<usize>,
+    ) -> Self {
+        let mut flow = Self {
+            received: vec![Kinds::new(); processors.len()],
+            outputs: vec![Kinds::new(); processors.len()],
+            exempt: vec![false; processors.len()],
+        };
+        for &i in &graph.order {
+            let parents = &graph.parents[i];
+            let processor = &processors[i];
+            let received: Kinds = if parents.is_empty() {
+                arrivals.clone()
+            } else {
+                parents
+                    .iter()
+                    .flat_map(|&parent| flow.outputs[parent].iter().copied())
+                    .collect()
+            };
+            flow.exempt[i] =
+                !processor.contract.checked || parents.iter().any(|&parent| flow.exempt[parent]);
+            flow.outputs[i] = if failed == Some(i) {
+                if processor.flow.hands_on_inputs_after_failure() {
+                    received.clone()
+                } else {
+                    Kinds::new()
+                }
+            } else if flow.exempt[i] {
+                FileKind::ALL.into_iter().collect()
+            } else {
+                output_kinds(processor, &received)
+            };
+            flow.received[i] = received;
+        }
+        flow
+    }
+}
+
+/// The steps that get the files of `kinds` step `from` hands on: its
+/// dependents, and those of every step that hands such a file on unchanged.
+fn receivers(
+    graph: &StepGraph,
+    processors: &[StepProcessor],
+    from: usize,
+    kinds: &Kinds,
+) -> Vec<usize> {
+    let mut found = Vec::new();
+    let mut queue = vec![from];
+    while let Some(step) = queue.pop() {
+        for &dependent in &graph.dependents[step] {
+            if found.contains(&dependent) {
+                continue;
+            }
+            found.push(dependent);
+            let StepProcessor { contract, flow, .. } = &processors[dependent];
+            let unchanged = |kind: &FileKind| {
+                flow.passes_inputs
+                    || if contract.accepts_kind(*kind) {
+                        flow.produces == Produces::Passthrough
+                    } else {
+                        flow.passes_on_skipped
+                    }
+            };
+            if kinds.iter().any(unchanged) {
+                queue.push(dependent);
+            }
+        }
+    }
+    found.sort_unstable();
+    found
+}
+
+/// Whether the step takes files of one of `kinds` away.
+fn removes_any(processor: &StepProcessor, kinds: &Kinds) -> bool {
+    processor.flow.removes == Removal::Always
+        && kinds
+            .iter()
+            .any(|kind| processor.contract.accepts_kind(*kind))
+}
+
+/// The settings of each step that its job cannot use.
+fn settings_issues(
     dag: &DagPipelineDefinition,
-    stage: Option<Stage>,
-    lookup: &dyn Fn(&str) -> Option<StepProcessor>,
+    processors: &[StepProcessor],
     ids: &SubmittedIds,
 ) -> Vec<ValidationIssue> {
+    dag.steps
+        .iter()
+        .zip(processors)
+        .filter_map(|(step, processor)| {
+            let (code, params, message) = match processor.config_problem.clone()? {
+                ConfigProblem::Invalid(detail) => (
+                    ValidationIssueCode::SettingsInvalid,
+                    ValidationIssueParams {
+                        detail: Some(detail.clone()),
+                        ..Default::default()
+                    },
+                    format!(
+                        "Step '{}' will fail: its settings cannot be read ({detail})",
+                        step.id
+                    ),
+                ),
+                ConfigProblem::Ignored(detail) => (
+                    ValidationIssueCode::SettingsIgnored,
+                    ValidationIssueParams {
+                        detail: Some(detail.clone()),
+                        ..Default::default()
+                    },
+                    format!(
+                        "Step '{}' runs with the default settings: its own cannot be read ({detail})",
+                        step.id
+                    ),
+                ),
+                ConfigProblem::Missing(setting) => (
+                    ValidationIssueCode::SettingMissing,
+                    ValidationIssueParams {
+                        setting: Some(setting.to_owned()),
+                        ..Default::default()
+                    },
+                    format!("Step '{}' will fail: it has no '{setting}'", step.id),
+                ),
+            };
+            Some(ValidationIssue::warning(
+                code,
+                &ids.of(&step.id),
+                params,
+                message,
+            ))
+        })
+        .collect()
+}
+
+/// Warn about steps that read the same files and give their outputs the same
+/// names, so the one that finishes last replaces the other's.
+fn output_name_issues(
+    dag: &DagPipelineDefinition,
+    graph: &StepGraph,
+    processors: &[StepProcessor],
+    ids: &SubmittedIds,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    for (i, processor) in processors.iter().enumerate() {
+        let Some(ending) = &processor.output_name_ending else {
+            continue;
+        };
+        let clashing = (0..i).find(|&other| {
+            processors[other].output_name_ending.as_ref() == Some(ending)
+                && if graph.parents[i].is_empty() {
+                    graph.parents[other].is_empty()
+                } else {
+                    graph.parents[i]
+                        .iter()
+                        .any(|parent| graph.parents[other].contains(parent))
+                }
+        });
+        if let Some(other) = clashing {
+            issues.push(ValidationIssue::warning(
+                ValidationIssueCode::OutputNameClash,
+                &ids.of(&dag.steps[i].id),
+                ValidationIssueParams {
+                    upstream: vec![ids.of(&dag.steps[other].id)],
+                    ..Default::default()
+                },
+                format!(
+                    "Steps '{}' and '{}' name their files alike ('…{ending}'), so one replaces the other's",
+                    dag.steps[other].id, dag.steps[i].id
+                ),
+            ));
+        }
+    }
+    issues
+}
+
+/// Warn about a step that deletes or moves files an optional upload or copy
+/// before it was to save, when it gets them even after that step failed.
+fn failed_copy_issues(
+    dag: &DagPipelineDefinition,
+    graph: &StepGraph,
+    processors: &[StepProcessor],
+    arrivals: &Kinds,
+    normal: &KindFlow,
+    ids: &SubmittedIds,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    for (copy, step) in dag.steps.iter().enumerate() {
+        if !step.continue_on_failure || !processors[copy].copies_away() {
+            continue;
+        }
+        let failed = KindFlow::trace(graph, processors, arrivals, Some(copy));
+        for (remover, processor) in processors.iter().enumerate() {
+            let still_received: Kinds = failed.received[remover]
+                .intersection(&normal.received[copy])
+                .copied()
+                .collect();
+            if !failed.exempt[remover]
+                && removes_any(processor, &still_received)
+                && graph.ancestors(remover).contains(&copy)
+            {
+                let remover = &dag.steps[remover].id;
+                issues.push(ValidationIssue::warning(
+                    ValidationIssueCode::RemovesAfterFailedCopy,
+                    &ids.of(remover),
+                    ValidationIssueParams {
+                        upstream: vec![ids.of(&step.id)],
+                        ..Default::default()
+                    },
+                    format!(
+                        "Step '{remover}' removes files even when '{}' failed to save them; let it take its files from '{}' alone, or do not let that step fail quietly",
+                        step.id, step.id
+                    ),
+                ));
+            }
+        }
+    }
+    issues
+}
+
+/// Check what `dag` hands to the stage after it: a video that stays behind,
+/// and files sent on that a later step takes away.
+fn handover_issues(
+    dag: &DagPipelineDefinition,
+    graph: &StepGraph,
+    processors: &[StepProcessor],
+    placement: DagPlacement,
+    flow: &KindFlow,
+    ids: &SubmittedIds,
+) -> Vec<ValidationIssue> {
+    let Some(stage @ (Stage::Segment | Stage::Paired)) = placement.stage else {
+        return Vec::new();
+    };
+    let severity = match placement.feeds_later_stage {
+        Some(false) => return Vec::new(),
+        Some(true) => IssueSeverity::Warning,
+        // Nothing may be waiting for these files.
+        None => IssueSeverity::Info,
+    };
+    let step_id = |i: usize| dag.steps[i].id.as_str();
+    let is_output: Vec<bool> = (0..dag.steps.len())
+        .map(|i| graph.dependents[i].is_empty() || dag.steps[i].pass_to_next_stage)
+        .collect();
+    let mut issues = Vec::new();
+
+    for i in 0..dag.steps.len() {
+        if !dag.steps[i].pass_to_next_stage || flow.exempt[i] {
+            continue;
+        }
+        let remover = receivers(graph, processors, i, &flow.outputs[i])
+            .into_iter()
+            .find(|&step| {
+                let StepProcessor {
+                    contract, flow: f, ..
+                } = &processors[step];
+                f.removes != Removal::Never
+                    && flow.outputs[i]
+                        .iter()
+                        .any(|kind| contract.accepts_kind(*kind))
+            });
+        if let Some(remover) = remover {
+            issues.push(ValidationIssue {
+                code: ValidationIssueCode::HandedOnFileRemoved,
+                severity,
+                step_id: Some(ids.of(step_id(i))),
+                params: ValidationIssueParams {
+                    upstream: vec![ids.of(step_id(remover))],
+                    ..Default::default()
+                },
+                message: format!(
+                    "Step '{}' also sends its files to the next stage, but '{}' removes them first",
+                    step_id(i),
+                    step_id(remover)
+                ),
+            });
+        }
+    }
+
+    let handed_on: Kinds = (0..dag.steps.len())
+        .filter(|&i| is_output[i])
+        .flat_map(|i| flow.outputs[i].iter().copied())
+        .collect();
+    let has_video = |i: usize| flow.outputs[i].contains(&FileKind::Video);
+    if handed_on.is_empty() || handed_on.contains(&FileKind::Video) {
+        return issues;
+    }
+    let handed_on: Vec<FileKind> = handed_on.into_iter().collect();
+    let video = Kinds::from([FileKind::Video]);
+
+    // Whether a video the step hands on was made in this stage.
+    let mut makes_video = vec![false; dag.steps.len()];
+    for &i in &graph.order {
+        let new = match processors[i].flow.produces {
+            Produces::SameKind => true,
+            Produces::Kinds(kinds) => kinds.contains(&FileKind::Video),
+            Produces::Passthrough | Produces::Nothing | Produces::Unknown => false,
+        };
+        makes_video[i] =
+            has_video(i) && (new || graph.parents[i].iter().any(|&parent| makes_video[parent]));
+    }
+    let mut takes_video = false;
+    for i in 0..dag.steps.len() {
+        if graph.parents[i].is_empty() && removes_any(&processors[i], &video) {
+            takes_video = true;
+        }
+        // A stage after the paired one has the recording already.
+        if !has_video(i)
+            || (stage == Stage::Paired && !makes_video[i])
+            || graph.dependents[i].iter().any(|&next| has_video(next))
+        {
+            continue;
+        }
+        takes_video = true;
+        let removed = receivers(graph, processors, i, &video)
+            .into_iter()
+            .any(|step| removes_any(&processors[step], &video));
+        if !removed {
+            issues.push(ValidationIssue {
+                code: ValidationIssueCode::VideoNotHandedOn,
+                severity,
+                step_id: Some(ids.of(step_id(i))),
+                params: ValidationIssueParams {
+                    kinds: handed_on.clone(),
+                    ..Default::default()
+                },
+                message: format!(
+                    "The video of step '{}' does not reach the next stage, which gets only {} files; turn on pass_to_next_stage for the step to send it too",
+                    step_id(i),
+                    kind_list(&handed_on)
+                ),
+            });
+        }
+    }
+    if stage == Stage::Segment
+        && !takes_video
+        && let Some(last) = (0..dag.steps.len()).rev().find(|&i| is_output[i])
+    {
+        issues.push(ValidationIssue {
+            code: ValidationIssueCode::RecordingNotHandedOn,
+            severity,
+            step_id: Some(ids.of(step_id(last))),
+            params: ValidationIssueParams {
+                kinds: handed_on.clone(),
+                ..Default::default()
+            },
+            message: format!(
+                "The recording does not reach the next stage, which gets only the {} files made here",
+                kind_list(&handed_on)
+            ),
+        });
+    }
+    issues
+}
+
+/// Check how files flow through `dag` at `placement` (every kind arrives when
+/// its stage is not known). `dag` has been resolved to inline steps, whose
+/// processors are `processors`, and passed the structural checks, so it has no
+/// cycles and every dependency exists.
+pub(super) fn lint(
+    dag: &DagPipelineDefinition,
+    processors: &[StepProcessor],
+    placement: DagPlacement,
+    ids: &SubmittedIds,
+) -> Vec<ValidationIssue> {
+    let stage = placement.stage;
     let arrivals: Kinds = match stage {
         Some(stage) => stage.arrival_kinds().iter().copied().collect(),
         None => FileKind::ALL.into_iter().collect(),
     };
-    let index: HashMap<&str, usize> = dag
-        .steps
-        .iter()
-        .enumerate()
-        .map(|(i, step)| (step.id.as_str(), i))
-        .collect();
+    let graph = StepGraph::of(dag);
+    let flow = KindFlow::trace(&graph, processors, &arrivals, None);
+    let hands_on_nothing = |i: usize| {
+        let flow = &processors[i].flow;
+        flow.produces == Produces::Nothing && !flow.passes_inputs
+    };
 
-    // Kahn order, so a step is visited after all of its parents.
-    let mut remaining: Vec<usize> = dag.steps.iter().map(|s| s.depends_on.len()).collect();
-    let mut dependents: Vec<Vec<usize>> = vec![Vec::new(); dag.steps.len()];
-    for (i, step) in dag.steps.iter().enumerate() {
-        for parent in &step.depends_on {
-            if let Some(&p) = index.get(parent.as_str()) {
-                dependents[p].push(i);
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..dag.steps.len())
-        .filter(|&i| remaining[i] == 0)
-        .collect();
-    let mut head = 0;
-    while head < order.len() {
-        let node = order[head];
-        head += 1;
-        for &child in &dependents[node] {
-            remaining[child] -= 1;
-            if remaining[child] == 0 {
-                order.push(child);
-            }
-        }
-    }
-
-    let mut outputs: Vec<Kinds> = vec![Kinds::new(); dag.steps.len()];
-    let mut hands_on_nothing = vec![false; dag.steps.len()];
-    // A step that is not checked, or follows one, could receive anything.
-    let mut exempt = vec![false; dag.steps.len()];
-    let mut issues = Vec::new();
-
-    for i in order {
+    let mut issues = settings_issues(dag, processors, ids);
+    for &i in &graph.order {
         let step = &dag.steps[i];
-        let PipelineStep::Inline { processor, config } = &step.step else {
-            continue;
-        };
-        let Some(found) = lookup(processor) else {
-            continue;
-        };
-        let contract = found.contract;
-        let effective = effective_produces(processor, config, &contract);
-        let parents: Vec<usize> = step
-            .depends_on
-            .iter()
-            .filter_map(|parent| index.get(parent.as_str()).copied())
-            .collect();
-        let received: Kinds = if parents.is_empty() {
-            arrivals.clone()
-        } else {
-            parents.iter().flat_map(|&p| outputs[p].clone()).collect()
-        };
-        exempt[i] = !contract.checked || parents.iter().any(|&p| exempt[p]);
-        hands_on_nothing[i] = effective.produces == Produces::Nothing && !effective.passes_inputs;
-        outputs[i] = output_kinds(&contract, effective, &received);
-        if exempt[i] {
-            outputs[i] = FileKind::ALL.into_iter().collect();
-        }
+        let StepProcessor {
+            contract, uploads, ..
+        } = &processors[i];
+        let parents = &graph.parents[i];
+        let received = &flow.received[i];
 
         let step_id = ids.of(&step.id);
         if let Some(stage) = stage
@@ -438,26 +855,17 @@ pub(super) fn lint(
                 });
             }
         }
-        if exempt[i] {
+        if flow.exempt[i] {
             continue;
         }
 
-        let upstream: Vec<String> = {
-            let mut upstream: Vec<String> = Vec::new();
-            for parent in &step.depends_on {
-                let id = ids.of(parent);
-                if id != step_id && !upstream.contains(&id) {
-                    upstream.push(id);
-                }
-            }
-            upstream
-        };
-        if !parents.is_empty() && parents.iter().all(|&p| hands_on_nothing[p]) {
+        let upstream = upstream_ids(step, &step_id, ids);
+        if !parents.is_empty() && parents.iter().all(|&p| hands_on_nothing(p)) {
             issues.push(ValidationIssue::warning(
                 ValidationIssueCode::ReceivesNothing,
                 &step_id,
                 ValidationIssueParams {
-                    upstream: upstream.clone(),
+                    upstream,
                     ..Default::default()
                 },
                 format!(
@@ -497,7 +905,7 @@ pub(super) fn lint(
             continue;
         }
         let media = |kind: &FileKind| matches!(kind, FileKind::Video | FileKind::Audio);
-        if found.uploads && arrivals.contains(&FileKind::Video) && !received.iter().any(media) {
+        if *uploads && arrivals.contains(&FileKind::Video) && !received.iter().any(media) {
             let derived: Vec<FileKind> = received
                 .iter()
                 .copied()
@@ -526,116 +934,332 @@ pub(super) fn lint(
             }
         }
     }
-    issues.extend(link_date_issues(dag, lookup, ids));
+    issues.extend(link_date_issues(dag, processors, ids));
+    issues.extend(output_name_issues(dag, &graph, processors, ids));
+    issues.extend(failed_copy_issues(
+        dag, &graph, processors, &arrivals, &flow, ids,
+    ));
+    issues.extend(handover_issues(
+        dag, &graph, processors, placement, &flow, ids,
+    ));
     issues
+}
+
+/// The submitted steps `step` depends on, without the one it belongs to.
+fn upstream_ids(step: &DagStep, step_id: &str, ids: &SubmittedIds) -> Vec<String> {
+    let mut upstream: Vec<String> = Vec::new();
+    for parent in &step.depends_on {
+        let id = ids.of(parent);
+        if id != step_id && !upstream.contains(&id) {
+            upstream.push(id);
+        }
+    }
+    upstream
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
-    use srec_core::domain::processor::Needs;
+    use crate::manager::built_in_processors;
+    use serde_json::{Value, json};
 
-    const PASSES_ON: ProcessorContract = ProcessorContract {
-        accepts: &[FileKind::Chat],
-        needs: Needs::Single,
-        produces: Produces::Kinds(&[FileKind::Subtitle]),
-        passes_on_skipped: false,
-        tools: &[],
-        checked: true,
-    };
+    fn processors_of(dag: &DagPipelineDefinition) -> Vec<StepProcessor> {
+        let registered = built_in_processors(60, None);
+        dag.steps
+            .iter()
+            .map(|step| {
+                let PipelineStep::Inline { processor, config } = &step.step else {
+                    panic!("only inline steps are used here");
+                };
+                let runner = registered
+                    .iter()
+                    .find(|runner| runner.can_process(processor))
+                    .unwrap();
+                StepProcessor::of(runner.as_ref(), config)
+            })
+            .collect()
+    }
 
+    fn step(id: &str, processor: &str, config: Value, depends_on: &[&str]) -> DagStep {
+        DagStep::with_dependencies(
+            id,
+            PipelineStep::inline(processor, config),
+            depends_on.iter().map(|&id| id.to_owned()).collect(),
+        )
+    }
+
+    /// The findings among `codes`, as `(code, step, other steps)`.
+    fn findings(
+        steps: Vec<DagStep>,
+        placement: DagPlacement,
+        codes: &[ValidationIssueCode],
+    ) -> Vec<(ValidationIssueCode, String, Vec<String>)> {
+        let dag = DagPipelineDefinition::new("test", steps);
+        lint(
+            &dag,
+            &processors_of(&dag),
+            placement,
+            &SubmittedIds::new(&dag),
+        )
+        .into_iter()
+        .filter(|issue| codes.contains(&issue.code))
+        .map(|issue| {
+            (
+                issue.code,
+                issue.step_id.unwrap_or_default(),
+                issue.params.upstream,
+            )
+        })
+        .collect()
+    }
+
+    /// The frontend checks its own simulation against the same cases, so the
+    /// editor and the server agree on what every processor does with files.
     #[test]
-    fn effective_produces_applies_move_removal_and_passthrough_options() {
-        let upload = ProcessorContract {
-            accepts: &[],
-            produces: Produces::Passthrough,
-            ..PASSES_ON
-        };
-        let merge = ProcessorContract {
-            accepts: &[FileKind::Video],
-            needs: Needs::AllParts,
-            produces: Produces::SameKind,
-            passes_on_skipped: true,
-            ..PASSES_ON
-        };
-        let cases = [
-            (
-                "rclone",
-                json!({ "operation": "Move" }),
-                &upload,
-                Produces::Nothing,
-                false,
-                false,
-            ),
-            // copy_move hands on the moved paths.
-            (
-                "copy_move",
-                json!({ "operation": "move" }),
-                &upload,
-                Produces::Passthrough,
-                false,
-                false,
-            ),
-            (
-                "baidupcs",
-                json!({ "remove_source_after_upload": true }),
-                &upload,
-                Produces::Nothing,
-                false,
-                false,
-            ),
-            (
-                "baidupcs",
-                json!({}),
-                &upload,
-                Produces::Passthrough,
-                false,
-                false,
-            ),
-            (
-                "aliyunpan",
-                json!({ "remove_source_after_upload": true }),
-                &upload,
-                Produces::Nothing,
-                false,
-                false,
-            ),
-            (
-                "clouddrive2",
-                json!({ "remove_source_after_upload": true }),
-                &upload,
-                Produces::Nothing,
-                false,
-                false,
-            ),
-            (
-                "burn_ass",
-                json!({ "passthrough_inputs": true }),
-                &PASSES_ON,
-                PASSES_ON.produces,
-                true,
-                false,
-            ),
-            (
-                "concat",
-                json!({ "passthrough_non_video": false }),
-                &merge,
-                Produces::SameKind,
-                false,
-                false,
-            ),
-        ];
-        for (processor, config, contract, produces, passes_inputs, passes_on_skipped) in cases {
+    fn processors_hand_on_and_remove_files_as_the_shared_cases_say() {
+        #[derive(Deserialize)]
+        struct Case {
+            processor: String,
+            config: Value,
+            received: Vec<FileKind>,
+            hands_on: Vec<FileKind>,
+            removes: bool,
+        }
+        let cases: Vec<Case> = serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/step_file_flow.json"
+        ))
+        .unwrap();
+        for case in &cases {
+            let dag = DagPipelineDefinition::new(
+                "case",
+                vec![step("step", &case.processor, case.config.clone(), &[])],
+            );
+            let processor = processors_of(&dag).remove(0);
+            let label = format!("{} {}", case.processor, case.config);
+            assert_eq!(processor.config_problem, None, "{label}");
             assert_eq!(
-                effective_produces(processor, &config, contract),
-                EffectiveProduces {
-                    produces,
-                    passes_inputs,
-                    passes_on_skipped,
-                },
-                "{processor} {config}"
+                output_kinds(&processor, &case.received.iter().copied().collect()),
+                case.hands_on.iter().copied().collect::<Kinds>(),
+                "{label}"
+            );
+            assert_eq!(
+                processor.flow.removes != Removal::Never,
+                case.removes,
+                "{label}"
             );
         }
+        for processor in built_in_processors(60, None) {
+            for name in processor.job_types() {
+                assert!(
+                    cases.iter().any(|case| case.processor == name),
+                    "no case covers '{name}'"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_video_that_stays_behind_is_reported_where_it_can_be_sent_on() {
+        use ValidationIssueCode::{HandedOnFileRemoved, RecordingNotHandedOn, VideoNotHandedOn};
+        let codes = [HandedOnFileRemoved, RecordingNotHandedOn, VideoNotHandedOn];
+        let remux = || step("remux", "remux", json!({}), &[]);
+        let thumb = |parent: &str| step("thumb", "thumbnail", json!({}), &[parent]);
+        let lone_thumb = || step("thumb", "thumbnail", json!({}), &[]);
+        let burn = |config: Value| step("burn", "ass_burnin", config, &[]);
+        let clean = || step("clean", "delete", json!({}), &["thumb"]);
+        let tag = || {
+            step(
+                "tag",
+                "metadata",
+                json!({ "remove_input_on_success": true }),
+                &["remux"],
+            )
+        };
+        let moved = |parents: &[&str]| {
+            step(
+                "move",
+                "rclone",
+                json!({ "operation": "move", "destination_root": "r:/" }),
+                parents,
+            )
+        };
+        let (segment, paired) = (Stage::Segment, Stage::Paired);
+        let cases = vec![
+            // The converted video ends at a thumbnail.
+            (
+                segment,
+                vec![remux(), thumb("remux")],
+                vec![(VideoNotHandedOn, "remux", vec![])],
+            ),
+            (
+                segment,
+                vec![remux().passing_to_next_stage(), thumb("remux")],
+                vec![],
+            ),
+            // A second branch, or the step itself, hands the video on.
+            (segment, vec![remux(), thumb("remux"), tag()], vec![]),
+            (segment, vec![remux()], vec![]),
+            // Moving the video away is what the workflow is for.
+            (
+                segment,
+                vec![remux(), thumb("remux"), moved(&["remux", "thumb"])],
+                vec![],
+            ),
+            (segment, vec![moved(&[])], vec![]),
+            // Only the picture is deleted.
+            (segment, vec![remux(), thumb("remux"), clean()], vec![]),
+            // No step made a video that could be sent on.
+            (
+                segment,
+                vec![lone_thumb()],
+                vec![(RecordingNotHandedOn, "thumb", vec![])],
+            ),
+            // The stage after a paired one already has the recording.
+            (paired, vec![lone_thumb()], vec![]),
+            (
+                paired,
+                vec![burn(json!({ "passthrough_inputs": false })), thumb("burn")],
+                vec![(VideoNotHandedOn, "burn", vec![])],
+            ),
+            (
+                segment,
+                vec![remux().passing_to_next_stage(), tag()],
+                vec![(HandedOnFileRemoved, "remux", vec!["tag"])],
+            ),
+            (Stage::Session, vec![remux(), thumb("remux")], vec![]),
+        ];
+        for (stage, steps, expected) in cases {
+            let label = format!(
+                "{stage:?} {:?}",
+                steps.iter().map(|s| &s.id).collect::<Vec<_>>()
+            );
+            let expected: Vec<_> = expected
+                .into_iter()
+                .map(|(code, id, other): (_, &str, Vec<&str>)| {
+                    (
+                        code,
+                        id.to_owned(),
+                        other.into_iter().map(str::to_owned).collect(),
+                    )
+                })
+                .collect();
+            assert_eq!(
+                findings(steps.clone(), Some(stage).into(), &codes),
+                expected,
+                "{label}"
+            );
+            let unused = DagPlacement {
+                stage: Some(stage),
+                feeds_later_stage: Some(false),
+            };
+            assert_eq!(
+                findings(steps, unused, &codes),
+                [],
+                "{label}, nothing follows"
+            );
+        }
+    }
+
+    #[test]
+    fn a_step_that_removes_files_after_a_failed_optional_copy_is_reported() {
+        let code = ValidationIssueCode::RemovesAfterFailedCopy;
+        let remux = || step("remux", "remux", json!({}), &[]);
+        let upload = || {
+            step(
+                "upload",
+                "rclone",
+                json!({ "destination_root": "r:/" }),
+                &["remux"],
+            )
+        };
+        let pack = || step("pack", "compression", json!({}), &["remux"]);
+        let delete = |parents: &[&str]| step("delete", "delete", json!({}), parents);
+        for (steps, reported) in [
+            // The delete gets nothing from the failed upload.
+            (
+                vec![
+                    remux(),
+                    upload().continuing_on_failure(),
+                    delete(&["upload"]),
+                ],
+                false,
+            ),
+            (
+                vec![
+                    remux(),
+                    upload().continuing_on_failure(),
+                    delete(&["remux", "upload"]),
+                ],
+                true,
+            ),
+            // A failed upload that stops the workflow stops the delete too.
+            (vec![remux(), upload(), delete(&["remux", "upload"])], false),
+            // Only the archive, which was not to be uploaded, is deleted.
+            (
+                vec![
+                    remux(),
+                    pack(),
+                    upload().continuing_on_failure(),
+                    delete(&["pack", "upload"]),
+                ],
+                false,
+            ),
+        ] {
+            let expected = if reported {
+                vec![(code, "delete".to_owned(), vec!["upload".to_owned()])]
+            } else {
+                Vec::new()
+            };
+            assert_eq!(
+                findings(steps, Some(Stage::Segment).into(), &[code]),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn settings_a_job_cannot_use_and_clashing_names_are_reported() {
+        use ValidationIssueCode::{
+            OutputNameClash, SettingMissing, SettingsIgnored, SettingsInvalid,
+        };
+        let codes = [
+            OutputNameClash,
+            SettingMissing,
+            SettingsIgnored,
+            SettingsInvalid,
+        ];
+        let thumb = |id: &str, config| step(id, "thumbnail", config, &[]);
+        let expected = |code, id: &str, other: &[&str]| {
+            (
+                code,
+                id.to_owned(),
+                other.iter().map(|&id| id.to_owned()).collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(
+            findings(
+                vec![
+                    step("remux", "remux", json!({ "crf": "high" }), &[]),
+                    step("upload", "rclone", json!({}), &["remux"]),
+                    step("copy", "copy_move", json!({}), &["remux"]),
+                    step("notify", "execute", json!({ "command": 1 }), &["remux"]),
+                    thumb("early", json!({ "timestamp_secs": 10 })),
+                    thumb("late", json!({ "timestamp_secs": 60 })),
+                    thumb(
+                        "last",
+                        json!({ "timestamp_secs": 90, "filename_suffix": "_90s" })
+                    ),
+                ],
+                None.into(),
+                &codes,
+            ),
+            [
+                expected(SettingsIgnored, "remux", &[]),
+                expected(SettingMissing, "upload", &[]),
+                expected(SettingMissing, "copy", &[]),
+                expected(SettingsInvalid, "notify", &[]),
+                expected(OutputNameClash, "late", &["early"]),
+            ]
+        );
     }
 }
