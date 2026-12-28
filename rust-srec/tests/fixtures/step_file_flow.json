@@ -7,6 +7,7 @@
   {"processor": "concat", "config": {}, "received": ["video", "chat", "image"], "hands_on": ["video", "chat", "image"], "removes": false},
   {"processor": "join", "config": {}, "received": ["video", "chat", "image"], "hands_on": ["video", "chat", "image"], "removes": false},
   {"processor": "merge", "config": {"passthrough_non_video": false}, "received": ["video", "chat"], "hands_on": ["video"], "removes": false},
+  {"processor": "merge", "config": {"delete_source_xml_on_success": true}, "received": ["video", "chat"], "hands_on": ["video", "chat"], "removes": true},
   {"processor": "concat", "config": {"remove_input_on_success": true}, "received": ["video"], "hands_on": ["video"], "removes": true},
   {"processor": "thumbnail", "config": {}, "received": ["video"], "hands_on": ["image"], "removes": false},
   {"processor": "thumbnail", "config": {}, "received": ["video", "chat"], "hands_on": ["chat", "image"], "removes": false},

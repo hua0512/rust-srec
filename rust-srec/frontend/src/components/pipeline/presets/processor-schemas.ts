@@ -95,6 +95,8 @@ export const MergeConfigSchema = z
     faststart: z.boolean().default(true),
     overwrite: z.boolean().default(true),
     remove_input_on_success: z.boolean().default(false),
+    merge_chat: z.boolean().default(true),
+    delete_source_xml_on_success: z.boolean().default(false),
     passthrough_non_video: z.boolean().default(true),
     extra_args: z.array(z.string()).default([]),
   })

@@ -514,7 +514,7 @@ msgid "{count} changed"
 msgstr "{count} changed"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:116
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:54
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:59
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:370
 msgid "{count} custom flags"
 msgstr "{count} custom flags"
@@ -1393,7 +1393,7 @@ msgid "Add exclude regex pattern"
 msgstr "Add exclude regex pattern"
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1404
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:176
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:206
 msgid "Add extra argument"
 msgstr "Add extra argument"
 
@@ -1544,7 +1544,7 @@ msgstr "Additional CLI Flags"
 msgid "Additional CLI flags appended last (overrides visual fields above, e.g. --blacklist)."
 msgstr "Additional CLI flags appended last (overrides visual fields above, e.g. --blacklist)."
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:172
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:202
 msgid "Additional FFmpeg arguments appended before the output."
 msgstr "Additional FFmpeg arguments appended before the output."
 
@@ -1781,6 +1781,10 @@ msgstr "Also delete files on disk"
 #: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:43
 msgid "Also detects when the streamer starts a new broadcast."
 msgstr "Also detects when the streamer starts a new broadcast."
+
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:141
+msgid "Also join the parts' chat and gifts into one XML file with the times of the merged video"
+msgstr "Also join the parts' chat and gifts into one XML file with the times of the merged video"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:145
 msgid "Also removes replays whose timestamps were shifted."
@@ -2103,7 +2107,7 @@ msgstr "Argument {number}"
 msgid "Arguments"
 msgstr "Arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:361
+#: src/components/pipeline/presets/processor-schemas.ts:363
 msgid "Arguments require program mode"
 msgstr "Arguments require program mode"
 
@@ -3477,7 +3481,7 @@ msgstr "Choose an action preset or workflow to add as a step."
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "Choose an action preset or workflow to use for this step."
 
-#: src/components/pipeline/presets/processor-schemas.ts:354
+#: src/components/pipeline/presets/processor-schemas.ts:356
 msgid "Choose either a command or a program"
 msgstr "Choose either a command or a program"
 
@@ -4937,7 +4941,7 @@ msgstr "Custom FFmpeg output arguments are set. Remove them to record with lossl
 msgid "Custom filters"
 msgstr "Custom filters"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:161
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:191
 msgid "Custom Flags"
 msgstr "Custom Flags"
 
@@ -4971,7 +4975,7 @@ msgstr "Custom here"
 msgid "Custom imported CSS theme is active."
 msgstr "Custom imported CSS theme is active."
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:90
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:95
 msgid "Custom output file template (supports {STREAMER_TOKEN}, {TITLE_TOKEN}, %Y%m%d). Defaults to *_merged next to the first part."
 msgstr "Custom output file template (supports {STREAMER_TOKEN}, {TITLE_TOKEN}, %Y%m%d). Defaults to *_merged next to the first part."
 
@@ -5374,6 +5378,10 @@ msgstr "Delete local copy after upload"
 msgid "Delete local files after upload"
 msgstr "Delete local files after upload"
 
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:176
+msgid "Delete Merged Chat Files"
+msgstr "Delete Merged Chat Files"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:591
 msgid "Delete original file after successful remux"
 msgstr "Delete original file after successful remux"
@@ -5468,9 +5476,13 @@ msgstr "Delete Template"
 msgid "Delete the converted result?"
 msgstr "Delete the converted result?"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:148
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:164
 msgid "Delete the merged source video parts after the merged video is written"
 msgstr "Delete the merged source video parts after the merged video is written"
+
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:178
+msgid "Delete the parts' chat files once the merged one has all of their content"
+msgstr "Delete the parts' chat files once the merged one has all of their content"
 
 #: src/components/config/engines/engines-panel.tsx:299
 msgid "Delete this engine?"
@@ -5671,12 +5683,12 @@ msgstr "Destination folder (optional)"
 msgid "Destination Folder help"
 msgstr "Destination Folder help"
 
-#: src/components/pipeline/presets/processor-schemas.ts:230
+#: src/components/pipeline/presets/processor-schemas.ts:232
 msgid "Destination folder is required"
 msgstr "Destination folder is required"
 
-#: src/components/pipeline/presets/processor-schemas.ts:287
-#: src/components/pipeline/presets/processor-schemas.ts:299
+#: src/components/pipeline/presets/processor-schemas.ts:289
+#: src/components/pipeline/presets/processor-schemas.ts:301
 msgid "Destination is required"
 msgstr "Destination is required"
 
@@ -7032,7 +7044,7 @@ msgstr "External process execution"
 #: src/components/config/engines/forms/streamlink-form.tsx:30
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:389
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1397
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:170
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:200
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:568
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:511
 msgid "Extra Arguments"
@@ -8203,7 +8215,7 @@ msgstr "Force Mobile API"
 msgid "Force Origin Quality"
 msgstr "Force Origin Quality"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:129
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:134
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:572
 msgid "Force overwrite if output exists"
 msgstr "Force overwrite if output exists"
@@ -8235,7 +8247,7 @@ msgstr "Formatted styles use Telegram entities so titles stay literal."
 msgid "Forum topic routing (optional)"
 msgstr "Forum topic routing (optional)"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:136
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:152
 msgid "Forward companion chat, subtitle, and thumbnail files to later steps"
 msgstr "Forward companion chat, subtitle, and thumbnail files to later steps"
 
@@ -9836,7 +9848,7 @@ msgstr "Leave"
 msgid "Leave attempts empty or at 1 for no automatic retry; the backoff doubles after each failed attempt and takes over retries from upload processors. Failure notifications are sent only once all attempts are spent or on a non-retryable error. Leave the timeout empty to use the worker pool default."
 msgstr "Leave attempts empty or at 1 for no automatic retry; the backoff doubles after each failed attempt and takes over retries from upload processors. Failure notifications are sent only once all attempts are spent or on a non-retryable error. Leave the timeout empty to use the worker pool default."
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:96
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:101
 msgid "Leave empty for automatic naming"
 msgstr "Leave empty for automatic naming"
 
@@ -9853,7 +9865,7 @@ msgstr "Leave empty to auto-detect; entering a value uses fixed resolution unles
 msgid "Leave empty to keep the current password."
 msgstr "Leave empty to keep the current password."
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:76
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:81
 msgid "Leave empty to keep the first video part's container format."
 msgstr "Leave empty to keep the first video part's container format."
 
@@ -9995,7 +10007,7 @@ msgstr "Link expired"
 msgid "Link Template"
 msgstr "Link Template"
 
-#: src/components/pipeline/presets/processor-schemas.ts:300
+#: src/components/pipeline/presets/processor-schemas.ts:302
 msgid "Link template is required"
 msgstr "Link template is required"
 
@@ -10703,6 +10715,10 @@ msgstr "Merge"
 #: src/components/config/global/import-mode-radio-group.tsx:90
 msgid "Merge Changes"
 msgstr "Merge Changes"
+
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:139
+msgid "Merge Chat Files"
+msgstr "Merge Chat Files"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:195
 msgid "Merge into One MP4"
@@ -11780,7 +11796,7 @@ msgstr "Nobody chatted during this part, so there was nothing to turn into subti
 #: src/components/downloads/quick-download-bar.tsx:844
 #: src/components/notifications/forms/webhook-form.tsx:184
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:54
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:55
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:60
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:171
 msgid "None"
 msgstr "None"
@@ -12311,7 +12327,7 @@ msgstr "Only one video part was recorded, so there was nothing to merge."
 msgid "Only streams in at least one of these categories are recorded. Enter the full name as the platform shows it, then press Enter to add it."
 msgstr "Only streams in at least one of these categories are recorded. Enter the full name as the platform shows it, then press Enter to add it."
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:119
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:124
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:561
 msgid "Only supported for MP4/MOV/M4V"
 msgstr "Only supported for MP4/MOV/M4V"
@@ -12467,7 +12483,7 @@ msgstr "Optional."
 #: src/components/downloads/quick-download-bar.tsx:477
 #: src/components/pipeline/presets/processors/compression-config-form.tsx:67
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:107
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:104
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:109
 #: src/components/pipeline/presets/processors/strm-config-form.tsx:88
 msgid "Options"
 msgstr "Options"
@@ -12594,7 +12610,7 @@ msgstr "Output folder unavailable"
 
 #: src/components/config/shared/output-settings-card.tsx:115
 #: src/components/downloads/quick-download-bar.tsx:738
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:74
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:79
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:397
 msgid "Output Format"
 msgstr "Output Format"
@@ -12612,7 +12628,7 @@ msgstr "Output Options"
 msgid "Output Path"
 msgstr "Output Path"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:86
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:91
 msgid "Output Path (Optional)"
 msgstr "Output Path (Optional)"
 
@@ -12626,7 +12642,7 @@ msgid "Output retention (days)"
 msgstr "Output retention (days)"
 
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:47
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:69
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:74
 msgid "Output Settings"
 msgstr "Output Settings"
 
@@ -12723,7 +12739,7 @@ msgid "Overwrite existing key…"
 msgstr "Overwrite existing key…"
 
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:93
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:128
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:133
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:571
 msgid "Overwrite Files"
 msgstr "Overwrite Files"
@@ -12824,7 +12840,7 @@ msgstr "Partial file deleted"
 msgid "Partially skipped"
 msgstr "Partially skipped"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:134
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:150
 msgid "Pass Non-Video Files On"
 msgstr "Pass Non-Video Files On"
 
@@ -13656,7 +13672,7 @@ msgstr "Program"
 msgid "Program and arguments"
 msgstr "Program and arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:336
+#: src/components/pipeline/presets/processor-schemas.ts:338
 msgid "Program is required"
 msgstr "Program is required"
 
@@ -14488,7 +14504,7 @@ msgstr "Remove global default"
 msgid "Remove header"
 msgstr "Remove header"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:146
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:162
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:589
 msgid "Remove Input on Success"
 msgstr "Remove Input on Success"
@@ -16691,7 +16707,7 @@ msgstr "Start Time"
 msgid "Start when I sign in"
 msgstr "Start when I sign in"
 
-#: src/components/pipeline/presets/processor-schemas.ts:234
+#: src/components/pipeline/presets/processor-schemas.ts:236
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:434
 msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 msgstr "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
@@ -19219,7 +19235,7 @@ msgstr "URL is required"
 msgid "Use “{conflictName}” instead"
 msgstr "Use “{conflictName}” instead"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:114
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:119
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:556
 msgid "Use <0>-movflags +faststart</0>"
 msgstr "Use <0>-movflags +faststart</0>"
@@ -19766,7 +19782,7 @@ msgstr "Web API"
 msgid "Web API, WebSocket & MCP server"
 msgstr "Web API, WebSocket & MCP server"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:111
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:116
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:553
 msgid "Web Optimize"
 msgstr "Web Optimize"

@@ -9,7 +9,7 @@ use std::path::Path;
 
 use srec_core::domain::processor::{
     FileKind, MadeFrom, PartVideo, Partner, Produces, Removal, SkipReason, Stage, StepDestination,
-    Tool, VideoRole, WrittenFile, expand_placeholders_at,
+    Tool, VideoRole, WrittenFile, expand_placeholders_at, parts_of_danmu,
 };
 use srec_core::utils::fs::path_dedup_key;
 
@@ -415,6 +415,9 @@ struct WritePlan {
     run_count: usize,
     /// The files the written ones are made from.
     sources: Vec<usize>,
+    /// The chat file that goes with a merged video, and the ones it is made
+    /// from.
+    joined_chat: Option<(SimFile, Vec<usize>)>,
 }
 
 /// One run of a stage.
@@ -566,11 +569,20 @@ impl<'a> Simulator<'a> {
             .destination
             .as_ref()
             .map_or(&[][..], |destination| destination.companions);
+        let mut joined_chat = None;
         let made = if accepted.is_empty() {
             Vec::new()
         } else if let Some(written) = &info.written {
-            let writes = self.plan_files(info, written, received, &accepted)?;
-            self.write_files(info, writes, &by, acc)
+            let mut writes = self.plan_files(info, written, received, &accepted)?;
+            if let Some((file, sources)) = writes.joined_chat.take() {
+                joined_chat = Some((self.write_file(file, &by), sources.clone()));
+                writes.sources.extend(sources);
+            }
+            let made = self.write_files(info, writes, &by, acc);
+            acc.files
+                .written
+                .extend(joined_chat.iter().map(|(chat, _)| chat));
+            made
         } else if let Some(destination) = &info.destination {
             let accompanying: Vec<usize> = unaccepted
                 .iter()
@@ -626,7 +638,10 @@ impl<'a> Simulator<'a> {
         } else {
             handed_on.extend(made.iter().map(|(_, to)| to));
             if flow.passes_on_skipped {
-                handed_on.extend(unaccepted);
+                let (chat, replaced) = joined_chat.unzip();
+                let replaced = replaced.unwrap_or_default();
+                handed_on.extend(chat);
+                handed_on.extend(unaccepted.iter().filter(|id| !replaced.contains(id)));
             }
         }
         Ok(self.pool.live(&handed_on))
@@ -782,7 +797,11 @@ impl<'a> Simulator<'a> {
                     }
                     [first, ..] => {
                         plan.run_count += videos.len();
-                        plan.files.push(write(*first, &written.suffix));
+                        let video = self.made_from(info, written, *first, &written.suffix);
+                        if written.joins_danmu {
+                            plan.joined_chat = self.joined_chat(written, &video, &videos, received);
+                        }
+                        plan.files.push(Planned::Write(*first, video));
                         plan.sources = videos;
                     }
                 }
@@ -846,12 +865,7 @@ impl<'a> Simulator<'a> {
         for planned in plan.files {
             handed_on.push(match planned {
                 Planned::Write(source, file) => {
-                    let id = self.pool.at(&file.path()).unwrap_or_else(|| {
-                        self.pool.insert(SimFile {
-                            made_by: Some(by.clone()),
-                            ..file
-                        })
-                    });
+                    let id = self.write_file(file, by);
                     acc.files.written.push(id);
                     (source, id)
                 }
@@ -868,6 +882,68 @@ impl<'a> Simulator<'a> {
             }
         }
         handed_on
+    }
+
+    fn write_file(&mut self, file: SimFile, by: &StepRef) -> usize {
+        self.pool.at(&file.path()).unwrap_or_else(|| {
+            self.pool.insert(SimFile {
+                made_by: Some(by.clone()),
+                ..file
+            })
+        })
+    }
+
+    /// The chat file that a merge writes for `video`, and the ones among
+    /// `received` it is made from. It has the name of the video, unless that is
+    /// the name of a part's chat file.
+    fn joined_chat(
+        &self,
+        written: &WrittenFile,
+        video: &SimFile,
+        parts: &[usize],
+        received: &[usize],
+    ) -> Option<(SimFile, Vec<usize>)> {
+        let chats: Vec<usize> = received
+            .iter()
+            .copied()
+            .filter(|&id| self.pool.get(id).kind == FileKind::Chat)
+            .collect();
+        let sources: Vec<usize> = parts_of_danmu(
+            self.manifest.as_ref(),
+            &self.pool.paths(parts),
+            &self.pool.paths(&chats),
+        )
+        .into_iter()
+        .zip(&chats)
+        .filter_map(|(part, &chat)| part.map(|_| chat))
+        .collect();
+        if sources.is_empty() {
+            return None;
+        }
+        let mut chat = SimFile {
+            kind: FileKind::Chat,
+            ext: "xml".to_owned(),
+            role: None,
+            ..video.clone()
+        };
+        let path = path_dedup_key(&chat.path());
+        let recorded = self
+            .manifest
+            .iter()
+            .flat_map(PipelineInputManifest::danmu_inputs)
+            .map(path_dedup_key);
+        if self
+            .pool
+            .paths(&chats)
+            .iter()
+            .map(|path| path_dedup_key(path))
+            .chain(recorded)
+            .any(|taken| taken == path)
+        {
+            chat.stem.push_str("_merged");
+        }
+        let replaces = self.pool.at(&chat.path()).is_some();
+        (written.overwrites || !replaces).then_some((chat, sources))
     }
 
     /// Send `accepted` to `destination`, along with the files `accompanying`

@@ -20,6 +20,7 @@
 //!   and whether it had anything to do.
 
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -228,72 +229,11 @@ impl PipelineInputManifest {
     /// name that several segments use only counts next to the listed video.
     /// Videos no segment lists follow in the given order.
     pub fn merge_parts(&self, videos: Vec<String>, prefer: PartVideo) -> MergeParts {
-        #[derive(Clone, Copy)]
-        struct Place {
-            segment: usize,
-            paired: bool,
-            position: usize,
-        }
-
-        /// `None` marks a key that several segments use.
-        fn claim<K: Eq + std::hash::Hash>(
-            places: &mut HashMap<K, Option<Place>>,
-            key: K,
-            place: Place,
-        ) {
-            places
-                .entry(key)
-                .and_modify(|held| *held = held.filter(|held| held.segment == place.segment))
-                .or_insert(Some(place));
-        }
-
-        let mut by_path: HashMap<&str, Place> = HashMap::new();
-        let mut by_sibling: HashMap<(Option<&Path>, String), Option<Place>> = HashMap::new();
-        let mut by_stem: HashMap<String, Option<Place>> = HashMap::new();
-        for (segment, listed) in self.segments.iter().enumerate() {
-            for (paired, paths) in [(true, &listed.paired), (false, &listed.video)] {
-                for (position, path) in paths.iter().enumerate() {
-                    if paired && FileKind::of_path(path) != FileKind::Video {
-                        continue;
-                    }
-                    let place = Place {
-                        segment,
-                        paired,
-                        position,
-                    };
-                    by_path.entry(path.as_str()).or_insert(place);
-                    if let Some(stem) = file_stem(path) {
-                        let folder = Path::new(path).parent();
-                        claim(&mut by_sibling, (folder, stem.clone()), place);
-                        claim(&mut by_stem, stem, place);
-                    }
-                }
-            }
-        }
-
+        let places = self.video_places();
         let mut placed = Vec::with_capacity(videos.len());
         let mut unlisted = Vec::new();
         for video in videos {
-            // How many suffixes the video has more than the listed one, counting
-            // from 1 when only its name leads there.
-            let found = by_path
-                .get(video.as_str())
-                .map(|&place| (place, 0))
-                .or_else(|| {
-                    let folder = Path::new(&video).parent();
-                    let stem = file_stem(&video)?;
-                    original_stems(&stem)
-                        .zip(1_isize..)
-                        .find_map(|(stem, distance)| {
-                            let place = by_sibling
-                                .get(&(folder, stem.to_owned()))
-                                .copied()
-                                .flatten()
-                                .or_else(|| by_stem.get(stem).copied().flatten())?;
-                            Some((place, distance))
-                        })
-                });
-            match found {
+            match places.find(&video) {
                 Some((place, distance)) => placed.push((place, distance, video)),
                 None => unlisted.push(video),
             }
@@ -310,7 +250,7 @@ impl PipelineInputManifest {
         });
 
         let mut parts = MergeParts::default();
-        let mut last: Option<Place> = None;
+        let mut last: Option<VideoPlace> = None;
         for (place, _, video) in placed {
             // A recording can have several videos of its own, each at another
             // position, but a paired one already covers the whole segment.
@@ -327,6 +267,44 @@ impl PipelineInputManifest {
         }
         parts.joined.extend(unlisted);
         parts
+    }
+
+    /// Which segment each listed video belongs to.
+    fn video_places(&self) -> VideoPlaces<'_> {
+        /// `None` marks a key that several segments use.
+        fn claim<K: Eq + std::hash::Hash>(
+            places: &mut HashMap<K, Option<VideoPlace>>,
+            key: K,
+            place: VideoPlace,
+        ) {
+            places
+                .entry(key)
+                .and_modify(|held| *held = held.filter(|held| held.segment == place.segment))
+                .or_insert(Some(place));
+        }
+
+        let mut places = VideoPlaces::default();
+        for (segment, listed) in self.segments.iter().enumerate() {
+            for (paired, paths) in [(true, &listed.paired), (false, &listed.video)] {
+                for (position, path) in paths.iter().enumerate() {
+                    if paired && FileKind::of_path(path) != FileKind::Video {
+                        continue;
+                    }
+                    let place = VideoPlace {
+                        segment,
+                        paired,
+                        position,
+                    };
+                    places.by_path.entry(path.as_str()).or_insert(place);
+                    if let Some(stem) = file_stem(path) {
+                        let folder = Path::new(path).parent();
+                        claim(&mut places.by_sibling, (folder, stem.clone()), place);
+                        claim(&mut places.by_stem, stem, place);
+                    }
+                }
+            }
+        }
+        places
     }
 
     /// Danmu paths recorded for the segment that produced `video`.
@@ -379,45 +357,135 @@ impl PipelineInputManifest {
     /// suffix stripped so relocated or renamed danmu files still resolve.
     /// Returns an empty slice when no segment lists the danmu file.
     pub fn video_for_danmu(&self, danmu: &str) -> &[String] {
-        if let Some(segment) = self.segments.iter().find(|segment| {
-            segment
-                .danmu
-                .iter()
-                .any(|candidate| paths_match(candidate, danmu))
-        }) {
-            return &segment.video;
-        }
-        let Some(stem) = file_stem(danmu) else {
-            return &[];
-        };
-        if let Some(segment) = self.segments.iter().find(|segment| {
-            segment
-                .danmu
-                .iter()
-                .any(|candidate| file_stem(candidate).is_some_and(|other| other == stem))
-        }) {
-            return &segment.video;
-        }
-        let Some(stripped) = stem.strip_suffix("_danmaku").filter(|s| !s.is_empty()) else {
-            return &[];
-        };
-        self.segments
-            .iter()
-            .find(|segment| {
-                segment.danmu.iter().any(|candidate| {
-                    file_stem(candidate).is_some_and(|other| {
-                        other == stripped || other.strip_suffix("_danmaku") == Some(stripped)
-                    })
-                })
-            })
-            .map(|segment| segment.video.as_slice())
+        self.segment_of_danmu(danmu)
+            .map(|segment| self.segments[segment].video.as_slice())
             .unwrap_or(&[])
+    }
+
+    /// Position of the segment that `danmu` belongs to, found by the rules of
+    /// [`Self::video_for_danmu`].
+    fn segment_of_danmu(&self, danmu: &str) -> Option<usize> {
+        let listing = |matches: &dyn Fn(&str) -> bool| {
+            self.segments
+                .iter()
+                .position(|segment| segment.danmu.iter().any(|listed| matches(listed)))
+        };
+        if let Some(segment) = listing(&|listed| paths_match(listed, danmu)) {
+            return Some(segment);
+        }
+        let stem = file_stem(danmu)?;
+        if let Some(segment) = listing(&|listed| file_stem(listed).as_ref() == Some(&stem)) {
+            return Some(segment);
+        }
+        let stripped = stem.strip_suffix("_danmaku").filter(|s| !s.is_empty())?;
+        listing(&|listed| {
+            file_stem(listed).is_some_and(|other| {
+                other == stripped || other.strip_suffix("_danmaku") == Some(stripped)
+            })
+        })
     }
 
     pub fn is_empty(&self) -> bool {
         self.segments.iter().all(|segment| {
             segment.video.is_empty() && segment.danmu.is_empty() && segment.paired.is_empty()
         })
+    }
+}
+
+/// The danmu files that go with the videos a merge joins: the positions in
+/// `videos`, usually just one, of the part that each of `danmu` was recorded
+/// with, or `None` when that part is not among them.
+///
+/// `manifest` settles it for the files it lists. Any other goes with the video
+/// that is named like it or after it, unless several are.
+pub fn parts_of_danmu(
+    manifest: Option<&PipelineInputManifest>,
+    videos: &[String],
+    danmu: &[String],
+) -> Vec<Option<Range<usize>>> {
+    let segments: Vec<Option<usize>> = match manifest {
+        Some(manifest) => {
+            let places = manifest.video_places();
+            let segment = |video: &String| places.find(video).map(|(place, _)| place.segment);
+            videos.iter().map(segment).collect()
+        }
+        None => vec![None; videos.len()],
+    };
+    danmu
+        .iter()
+        .map(|danmu| {
+            if let Some(segment) = manifest.and_then(|manifest| manifest.segment_of_danmu(danmu)) {
+                let of_part = |other: &Option<usize>| *other == Some(segment);
+                let first = segments.iter().position(of_part)?;
+                let last = segments.iter().rposition(of_part)?;
+                return Some(first..last + 1);
+            }
+            let stem = file_stem(danmu)?;
+            let stem = stem.strip_suffix("_danmaku").unwrap_or(&stem);
+            let folder = Path::new(danmu).parent();
+            let mut closest = None;
+            let mut shared = false;
+            for (part, video) in videos.iter().enumerate() {
+                let Some(name) = file_stem(video) else {
+                    continue;
+                };
+                let Some(suffixes) = original_stems(&name).position(|name| name == stem) else {
+                    continue;
+                };
+                let rank = (suffixes, Path::new(video).parent() != folder);
+                match closest {
+                    Some((_, best)) if rank > best => {}
+                    Some((_, best)) if rank == best => shared = true,
+                    _ => {
+                        closest = Some((part, rank));
+                        shared = false;
+                    }
+                }
+            }
+            closest.filter(|_| !shared).map(|(part, _)| part..part + 1)
+        })
+        .collect()
+}
+
+/// Where a manifest lists a video.
+#[derive(Clone, Copy)]
+struct VideoPlace {
+    /// Position of the segment.
+    segment: usize,
+    paired: bool,
+    /// Position among the videos of the segment.
+    position: usize,
+}
+
+/// The listed videos by path, by folder and name, and by name alone.
+#[derive(Default)]
+struct VideoPlaces<'a> {
+    by_path: HashMap<&'a str, VideoPlace>,
+    by_sibling: HashMap<(Option<&'a Path>, String), Option<VideoPlace>>,
+    by_stem: HashMap<String, Option<VideoPlace>>,
+}
+
+impl VideoPlaces<'_> {
+    /// The listed video that `video` is or was made from, and how many suffixes
+    /// `video` has more than that one, counting from 1 when only its name leads
+    /// there.
+    fn find(&self, video: &str) -> Option<(VideoPlace, isize)> {
+        if let Some(&place) = self.by_path.get(video) {
+            return Some((place, 0));
+        }
+        let folder = Path::new(video).parent();
+        let stem = file_stem(video)?;
+        original_stems(&stem)
+            .zip(1_isize..)
+            .find_map(|(stem, distance)| {
+                let place = self
+                    .by_sibling
+                    .get(&(folder, stem.to_owned()))
+                    .copied()
+                    .flatten()
+                    .or_else(|| self.by_stem.get(stem).copied().flatten())?;
+                Some((place, distance))
+            })
     }
 }
 
@@ -1265,6 +1333,9 @@ pub struct WrittenFile {
     pub from_exts: &'static [&'static str],
     /// What a video becomes.
     pub role: VideoRole,
+    /// Whether the danmu files of the parts it joins are joined too, into a file
+    /// that is named like it.
+    pub joins_danmu: bool,
     /// Whether it takes the place of a file that has its name already. If not,
     /// the step fails.
     pub overwrites: bool,
@@ -1286,6 +1357,7 @@ impl WrittenFile {
             keeps_companion_ending: false,
             from_exts: &[],
             role: VideoRole::Converted,
+            joins_danmu: false,
             overwrites: true,
             distinct_sources: false,
         }
@@ -1857,6 +1929,78 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn danmu_goes_with_the_part_it_was_recorded_with() {
+        fn strings(paths: &[&str]) -> Vec<String> {
+            paths.iter().map(|path| (*path).to_owned()).collect()
+        }
+        let segment = |segment_index, day: &str| ManifestSegment {
+            segment_index,
+            video: vec![format!("/rec/{day}/001.mp4")],
+            danmu: vec![format!("/rec/{day}/001.xml")],
+            paired: vec![format!("/rec/{day}/001_burnin.mp4")],
+        };
+        let manifest = PipelineInputManifest::new(
+            "session",
+            "streamer",
+            ManifestScope::Session,
+            vec![segment(0, "day1"), segment(1, "day2"), segment(2, "day3")],
+        );
+        // The second part is not joined, so its danmu has no place either.
+        assert_eq!(
+            parts_of_danmu(
+                Some(&manifest),
+                &strings(&["/rec/day1/001_burnin.mp4", "/rec/day3/001_meta.mp4"]),
+                &strings(&[
+                    "/rec/day3/001.xml",
+                    "/rec/day2/001.xml",
+                    "/rec/day1/001.xml"
+                ]),
+            ),
+            [Some(1..2), None, Some(0..1)]
+        );
+
+        // An earlier step cut the first part in two.
+        let mut cut = manifest.clone();
+        cut.segments[0].video.push("/rec/day1/002.mp4".to_owned());
+        assert_eq!(
+            parts_of_danmu(
+                Some(&cut),
+                &strings(&[
+                    "/rec/day1/001.mp4",
+                    "/rec/day1/002.mp4",
+                    "/rec/day2/001.mp4"
+                ]),
+                &strings(&["/rec/day1/001.xml", "/rec/day2/001.xml"]),
+            ),
+            [Some(0..2), Some(2..3)]
+        );
+
+        // Without a list the names decide, unless two videos fit equally well.
+        let videos = strings(&["/rec/a.mp4", "/rec/a_1.mp4", "/rec/b_1.mp4", "/rec/b_2.mp4"]);
+        assert_eq!(
+            parts_of_danmu(
+                None,
+                &videos,
+                &strings(&[
+                    "/rec/a.xml",
+                    "/rec/A_1_danmaku.xml",
+                    "/rec/b.xml",
+                    "/rec/c.xml"
+                ]),
+            ),
+            [Some(0..1), Some(1..2), None, None]
+        );
+        assert_eq!(
+            parts_of_danmu(
+                None,
+                &strings(&["/rec/day1/001.mp4", "/rec/day2/001.mp4"]),
+                &strings(&["/rec/day2/001.xml", "/rec/day1/001.xml", "/other/001.xml"]),
+            ),
+            [Some(1..2), Some(0..1), None]
+        );
     }
 
     #[test]

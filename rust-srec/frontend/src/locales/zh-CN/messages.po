@@ -514,7 +514,7 @@ msgid "{count} changed"
 msgstr "{count} 项已更改"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:116
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:54
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:59
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:370
 msgid "{count} custom flags"
 msgstr "{count} 个自定义参数"
@@ -1393,7 +1393,7 @@ msgid "Add exclude regex pattern"
 msgstr "添加排除正则模式"
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1404
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:176
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:206
 msgid "Add extra argument"
 msgstr "添加额外参数"
 
@@ -1544,7 +1544,7 @@ msgstr "额外命令行参数"
 msgid "Additional CLI flags appended last (overrides visual fields above, e.g. --blacklist)."
 msgstr "追加在最后的额外命令行标志（优先级高于上方可视化字段，如 --blacklist）。"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:172
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:202
 msgid "Additional FFmpeg arguments appended before the output."
 msgstr "附加在输出路径之前的额外 FFmpeg 参数。"
 
@@ -1781,6 +1781,10 @@ msgstr "同时删除磁盘上的文件"
 #: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:43
 msgid "Also detects when the streamer starts a new broadcast."
 msgstr "同时可在主播重新开播时自动发现新直播。"
+
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:141
+msgid "Also join the parts' chat and gifts into one XML file with the times of the merged video"
+msgstr "同时将各分段的弹幕和礼物合并为一个 XML 文件，时间与合并后的视频对应"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:145
 msgid "Also removes replays whose timestamps were shifted."
@@ -2103,7 +2107,7 @@ msgstr "参数 {number}"
 msgid "Arguments"
 msgstr "参数列表"
 
-#: src/components/pipeline/presets/processor-schemas.ts:361
+#: src/components/pipeline/presets/processor-schemas.ts:363
 msgid "Arguments require program mode"
 msgstr "只有程序模式才能设置参数"
 
@@ -3477,7 +3481,7 @@ msgstr "选择要添加为步骤的操作预设或工作流。"
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "选择这个步骤要使用的操作预设或工作流。"
 
-#: src/components/pipeline/presets/processor-schemas.ts:354
+#: src/components/pipeline/presets/processor-schemas.ts:356
 msgid "Choose either a command or a program"
 msgstr "请选择命令或程序其中之一"
 
@@ -4937,7 +4941,7 @@ msgstr "已设置自定义 FFmpeg 输出参数。移除这些参数后才能使�
 msgid "Custom filters"
 msgstr "自定义滤镜"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:161
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:191
 msgid "Custom Flags"
 msgstr "自定义标志"
 
@@ -4971,7 +4975,7 @@ msgstr "此处自定义"
 msgid "Custom imported CSS theme is active."
 msgstr "当前正在使用导入的自定义 CSS 主题。"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:90
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:95
 msgid "Custom output file template (supports {STREAMER_TOKEN}, {TITLE_TOKEN}, %Y%m%d). Defaults to *_merged next to the first part."
 msgstr "自定义输出文件路径模板（支持 {STREAMER_TOKEN}、{TITLE_TOKEN}、%Y%m%d）。留空则在首个分段旁生成 *_merged 文件。"
 
@@ -5374,6 +5378,10 @@ msgstr "上传后删除本地副本"
 msgid "Delete local files after upload"
 msgstr "上传后删除本地文件"
 
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:176
+msgid "Delete Merged Chat Files"
+msgstr "删除已合并的弹幕文件"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:591
 msgid "Delete original file after successful remux"
 msgstr "成功重封装后删除原始文件"
@@ -5468,9 +5476,13 @@ msgstr "删除模板"
 msgid "Delete the converted result?"
 msgstr "删除转码后的结果文件？"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:148
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:164
 msgid "Delete the merged source video parts after the merged video is written"
 msgstr "合并后的视频写入成功后，删除被合并的源视频分段"
+
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:178
+msgid "Delete the parts' chat files once the merged one has all of their content"
+msgstr "合并后的弹幕文件包含全部内容后，删除各分段的弹幕文件"
 
 #: src/components/config/engines/engines-panel.tsx:299
 msgid "Delete this engine?"
@@ -5671,12 +5683,12 @@ msgstr "目标文件夹（可选）"
 msgid "Destination Folder help"
 msgstr "目标文件夹说明"
 
-#: src/components/pipeline/presets/processor-schemas.ts:230
+#: src/components/pipeline/presets/processor-schemas.ts:232
 msgid "Destination folder is required"
 msgstr "必须填写目标文件夹"
 
-#: src/components/pipeline/presets/processor-schemas.ts:287
-#: src/components/pipeline/presets/processor-schemas.ts:299
+#: src/components/pipeline/presets/processor-schemas.ts:289
+#: src/components/pipeline/presets/processor-schemas.ts:301
 msgid "Destination is required"
 msgstr "必须填写目标文件夹"
 
@@ -7032,7 +7044,7 @@ msgstr "外部进程调用"
 #: src/components/config/engines/forms/streamlink-form.tsx:30
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:389
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1397
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:170
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:200
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:568
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:511
 msgid "Extra Arguments"
@@ -8203,7 +8215,7 @@ msgstr "强制使用移动端 API"
 msgid "Force Origin Quality"
 msgstr "强制原画质量"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:129
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:134
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:572
 msgid "Force overwrite if output exists"
 msgstr "若输出已存在则强制覆盖"
@@ -8235,7 +8247,7 @@ msgstr "富文本样式使用 Telegram 显式实体渲染，动态标题始终�
 msgid "Forum topic routing (optional)"
 msgstr "群组话题分流（可选）"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:136
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:152
 msgid "Forward companion chat, subtitle, and thumbnail files to later steps"
 msgstr "将附带的弹幕、字幕和缩略图文件一并传给后续步骤"
 
@@ -9836,7 +9848,7 @@ msgstr "离开"
 msgid "Leave attempts empty or at 1 for no automatic retry; the backoff doubles after each failed attempt and takes over retries from upload processors. Failure notifications are sent only once all attempts are spent or on a non-retryable error. Leave the timeout empty to use the worker pool default."
 msgstr "尝试次数留空或设为 1 表示不自动重试；每次失败后等待时间翻倍，并接管上传处理器自身的重试。仅在所有尝试用完或遇到不可重试错误时才会发送失败通知。超时留空则使用工作池默认值。"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:96
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:101
 msgid "Leave empty for automatic naming"
 msgstr "留空则自动命名"
 
@@ -9853,7 +9865,7 @@ msgstr "留空则自动识别；填写后将使用固定分辨率，除非上方
 msgid "Leave empty to keep the current password."
 msgstr "留空则保留当前密码。"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:76
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:81
 msgid "Leave empty to keep the first video part's container format."
 msgstr "留空则沿用首个视频分段的封装格式。"
 
@@ -9995,7 +10007,7 @@ msgstr "链接已过期"
 msgid "Link Template"
 msgstr "链接模板"
 
-#: src/components/pipeline/presets/processor-schemas.ts:300
+#: src/components/pipeline/presets/processor-schemas.ts:302
 msgid "Link template is required"
 msgstr "必须填写链接模板"
 
@@ -10703,6 +10715,10 @@ msgstr "合并"
 #: src/components/config/global/import-mode-radio-group.tsx:90
 msgid "Merge Changes"
 msgstr "合并更改"
+
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:139
+msgid "Merge Chat Files"
+msgstr "合并弹幕文件"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:195
 msgid "Merge into One MP4"
@@ -11780,7 +11796,7 @@ msgstr "这个分段里没有人发弹幕，所以没有可转成字幕的内容
 #: src/components/downloads/quick-download-bar.tsx:844
 #: src/components/notifications/forms/webhook-form.tsx:184
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:54
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:55
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:60
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:171
 msgid "None"
 msgstr "无"
@@ -12311,7 +12327,7 @@ msgstr "本场只录到了一个视频分段，无需合并。"
 msgid "Only streams in at least one of these categories are recorded. Enter the full name as the platform shows it, then press Enter to add it."
 msgstr "仅录制至少属于其中一个分类的直播。请按平台显示的写法输入完整名称，然后按 Enter 添加。"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:119
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:124
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:561
 msgid "Only supported for MP4/MOV/M4V"
 msgstr "仅支持 MP4/MOV/M4V"
@@ -12467,7 +12483,7 @@ msgstr "可选。"
 #: src/components/downloads/quick-download-bar.tsx:477
 #: src/components/pipeline/presets/processors/compression-config-form.tsx:67
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:107
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:104
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:109
 #: src/components/pipeline/presets/processors/strm-config-form.tsx:88
 msgid "Options"
 msgstr "选项"
@@ -12594,7 +12610,7 @@ msgstr "输出目录不可用"
 
 #: src/components/config/shared/output-settings-card.tsx:115
 #: src/components/downloads/quick-download-bar.tsx:738
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:74
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:79
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:397
 msgid "Output Format"
 msgstr "输出格式"
@@ -12612,7 +12628,7 @@ msgstr "输出选项"
 msgid "Output Path"
 msgstr "输出路径"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:86
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:91
 msgid "Output Path (Optional)"
 msgstr "输出路径（可选）"
 
@@ -12626,7 +12642,7 @@ msgid "Output retention (days)"
 msgstr "输出保留时间（天）"
 
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:47
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:69
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:74
 msgid "Output Settings"
 msgstr "输出设置"
 
@@ -12723,7 +12739,7 @@ msgid "Overwrite existing key…"
 msgstr "覆盖现有密钥…"
 
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:93
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:128
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:133
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:571
 msgid "Overwrite Files"
 msgstr "覆盖文件"
@@ -12824,7 +12840,7 @@ msgstr "残留文件已删除"
 msgid "Partially skipped"
 msgstr "部分跳过"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:134
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:150
 msgid "Pass Non-Video Files On"
 msgstr "透传非视频文件"
 
@@ -13656,7 +13672,7 @@ msgstr "程序"
 msgid "Program and arguments"
 msgstr "程序和参数"
 
-#: src/components/pipeline/presets/processor-schemas.ts:336
+#: src/components/pipeline/presets/processor-schemas.ts:338
 msgid "Program is required"
 msgstr "必须填写程序"
 
@@ -14488,7 +14504,7 @@ msgstr "移除全局默认"
 msgid "Remove header"
 msgstr "移除请求头"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:146
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:162
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:589
 msgid "Remove Input on Success"
 msgstr "成功后移除输入"
@@ -16691,7 +16707,7 @@ msgstr "开始时间"
 msgid "Start when I sign in"
 msgstr "登录电脑时启动"
 
-#: src/components/pipeline/presets/processor-schemas.ts:234
+#: src/components/pipeline/presets/processor-schemas.ts:236
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:434
 msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 msgstr "请以 / 加 CloudDrive2 中的云盘名称开头，例如 /115/Recordings"
@@ -19219,7 +19235,7 @@ msgstr "必须填写 URL"
 msgid "Use “{conflictName}” instead"
 msgstr "改用“{conflictName}”"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:114
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:119
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:556
 msgid "Use <0>-movflags +faststart</0>"
 msgstr "使用 <0>-movflags +faststart</0>"
@@ -19766,7 +19782,7 @@ msgstr "Web API"
 msgid "Web API, WebSocket & MCP server"
 msgstr "Web API、WebSocket 与 MCP 服务"
 
-#: src/components/pipeline/presets/processors/merge-config-form.tsx:111
+#: src/components/pipeline/presets/processors/merge-config-form.tsx:116
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:553
 msgid "Web Optimize"
 msgstr "网页优化"

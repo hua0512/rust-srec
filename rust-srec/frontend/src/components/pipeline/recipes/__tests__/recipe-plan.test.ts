@@ -384,7 +384,9 @@ describe('recipe-plan', () => {
   it('hands the plans of its choices to the backend test that simulates them', async () => {
     const plans: string[] = [];
     for (const format of ['keep', 'mp4', 'h265', 'merge_mp4'] as const) {
-      for (const chat of ['ignore', 'ass', 'burn_in'] as const) {
+      for (const chat of ['ignore', 'keep_xml', 'ass', 'burn_in'] as const) {
+        // Only a merge does something with chat files that are kept as they are.
+        if (chat === 'keep_xml' && format !== 'merge_mp4') continue;
         for (const extras of [false, true]) {
           for (const storage of ['local', 'rclone', 'folder'] as const) {
             const { stages, requiresDanmu, isEmpty } = buildWizardPlan(
@@ -421,6 +423,7 @@ describe('recipe-plan', () => {
                   video,
                   ...(extras ? ['image', 'audio'] : []),
                   ...(chat === 'ass' ? ['subtitle'] : []),
+                  ...(chat === 'keep_xml' ? ['chat'] : []),
                 ],
                 stages,
               }),

@@ -278,8 +278,8 @@ fn the_session_stage_gets_what_the_paired_stage_made_and_merges_each_part_once()
 
     assert_eq!(result.stages[1].invocations, 2);
     assert_eq!(result.stages[2].steps[0].run_count, 3);
-    // The merged video and both chat files.
-    assert_eq!(result.uploaded[0].count, 3);
+    // The merged video and its chat file.
+    assert_eq!(result.uploaded[0].count, 2);
     let videos = |buckets: &[FileBucketSummary]| -> Vec<(String, usize)> {
         buckets
             .iter()
@@ -717,7 +717,46 @@ fn files_are_traced_from_the_step_that_made_them_to_the_one_that_removed_them() 
     // The merge is a step on the way, so the next stage would get the copy.
     assert_eq!(
         names(&preview, &preview.stages[2].handed_on),
-        ["part_0_merged.mp4", "part_0.xml", "part_1.xml"]
+        ["part_0_merged.mp4", "part_0_merged.xml"]
+    );
+}
+
+#[test]
+fn a_merge_joins_the_chat_of_its_parts() {
+    let merged = |config: serde_json::Value| {
+        let preview = simulate(
+            [vec![], vec![], vec![step("merge", "merge", config, &[])]],
+            &sample_session(2),
+            &sample_ctx(true),
+            None,
+        );
+        let files = &preview.stages[2].steps[0].files;
+        [&files.written, &files.handed_on, &files.removed].map(|ids| names(&preview, ids).join(" "))
+    };
+    assert_eq!(
+        merged(json!({ "delete_source_xml_on_success": true })),
+        [
+            "part_0_merged.flv part_0_merged.xml",
+            "part_0_merged.flv part_0_merged.xml",
+            "part_0.xml part_1.xml",
+        ]
+    );
+    // The chat file is made even when only the video is handed on.
+    assert_eq!(
+        merged(json!({ "passthrough_non_video": false, "remove_input_on_success": true })),
+        [
+            "part_0_merged.flv part_0_merged.xml",
+            "part_0_merged.flv",
+            "part_0.flv part_1.flv",
+        ]
+    );
+    assert_eq!(
+        merged(json!({ "merge_chat": false, "delete_source_xml_on_success": true })),
+        [
+            "part_0_merged.flv",
+            "part_0_merged.flv part_0.xml part_1.xml",
+            ""
+        ]
     );
 }
 

@@ -470,7 +470,8 @@ export function buildWizardPlan(
       }
     : { type: 'preset', name: 'danmu_to_ass' };
 
-  if (answers.chat === 'ass') {
+  // A merged video gets subtitles made from its merged chat.
+  if (answers.chat === 'ass' && !merges) {
     segment.push({
       id: 'danmu_to_ass',
       step: danmuToAss,
@@ -525,12 +526,20 @@ export function buildWizardPlan(
           faststart: true,
           overwrite: true,
           remove_input_on_success: answers.deleteOriginals,
+          delete_source_xml_on_success: answers.deleteOriginals,
           passthrough_non_video: true,
         },
       },
       depends_on: [],
     });
-    addStorage(session, ['merge', ...addExtras(session, ['merge'])]);
+    // The conversion hands on the video, but may delete the chat file, so the
+    // steps after it must not take their files from the merge.
+    let last = 'merge';
+    if (answers.chat === 'ass') {
+      last = 'danmu_to_ass';
+      session.push({ id: last, step: danmuToAss, depends_on: ['merge'] });
+    }
+    addStorage(session, [last, ...addExtras(session, [last])]);
   } else if (burnsIn || !hasExtras) {
     addStorage(session, []);
   } else if (answers.storage === 'local' || segment.length > 0) {

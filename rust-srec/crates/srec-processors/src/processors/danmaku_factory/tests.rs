@@ -64,6 +64,17 @@ fn session_pairing_selects_recorded_danmu_by_spelling_then_stem() {
         vec!["/archive/a_danmaku.xml"]
     );
 
+    // A merge joined the other parts, and this one had no place in it.
+    let merged = strings(&["/rec/a_merged.mp4", "/rec/a_merged.xml", "/rec/z.xml"]);
+    assert_eq!(
+        DanmakuFactoryProcessor::select_danmu_xml_inputs(
+            &merged,
+            Some(&manifest(&["/rec/a.xml", "/rec/z.xml"])),
+            true
+        ),
+        vec!["/rec/z.xml", "/rec/a_merged.xml"]
+    );
+
     // Nothing recorded is present, no pairing, or pairing disabled: every `.xml` input.
     for (manifest, prefer) in [
         (Some(manifest(&["/rec/zzz.xml"])), true),

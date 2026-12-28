@@ -55,8 +55,10 @@ The `merge` processor (aliases: `concat`, `join`) concatenates multiple video pa
 | `output_path` | Optional output file template supporting `{streamer}`, `{title}`, `{platform}` and time placeholders (such as `%Y%m%d`). When omitted, writes `<first_stem>_merged.<ext>` next to the first video part. Must not match any input video path. | derived |
 | `faststart` | Pass `-movflags +faststart` when writing MP4, MOV or M4V outputs so playback starts immediately. | `true` |
 | `overwrite` | Replace an existing output file at the destination. With `false`, the step fails if the target already exists. | `true` |
-| `remove_input_on_success` | Delete the merged source video parts after the merged video is committed. Non-video companion files are never deleted. | `false` |
-| `passthrough_non_video` | Forward non-video companion files (such as `.xml` chat, `.ass` subtitles or `.jpg` thumbnails) alongside the merged video to downstream steps. | `true` |
+| `remove_input_on_success` | Delete the merged source video parts after the merged video is committed. | `false` |
+| `merge_chat` | Also join the `.xml` chat files of the parts into one next to the merged video. See [Merged chat](#merged-chat). | `true` |
+| `delete_source_xml_on_success` | Delete the parts' chat files once the merged one has all of their content. | `false` |
+| `passthrough_non_video` | Pass companion non-video files (the merged `.xml` chat, `.ass` subtitles, or `.jpg` thumbnails) through to downstream steps alongside the merged video. | `true` |
 | `extra_args` | Additional FFmpeg arguments appended before the output path. | `[]` |
 
 Videos are ordered by their recording segment order from the session manifest (a version that an earlier step made, such as a converted or tagged copy, is recognised by its file name), with any additional videos following in input order. When the **Part + chat ready** stage made a video from a part, such as a burned-in copy, `merge` joins that video and leaves the part's other videos out: they are neither passed on nor deleted. If the stage made several videos from one part, the first one is used.
@@ -76,6 +78,14 @@ When the videos made by **Part + chat ready** cannot be joined, for example beca
 If nothing fits, the job completes as **Done — nothing to do** (`tracks_differ`), its log names the part and the reason, every part is kept even when `remove_input_on_success` is enabled, and the inputs pass through to downstream steps. Re-encode the parts to the same format first if you need a single file. A part without audio after a first part with audio can still be merged. If the parts cannot be checked, for example because `ffprobe` is missing, they are merged and the source files are kept.
 
 When a session has only one video part, `merge` does not launch FFmpeg: the job completes as **Done — nothing to do** (`single_input`), keeps the original file untouched (never deleting it even when `remove_input_on_success` is enabled), and passes the inputs through to downstream steps.
+
+#### Merged chat {#merged-chat}
+
+The merged chat file has the name of the merged video, such as `part_merged.xml` next to `part_merged.mp4`, so players load the two together. If that is already the name of a part's chat file, `_merged` is added. The messages, gifts, super chats and guard purchases of every part move to their place in the merged video and otherwise stay as they were recorded. Messages sent after a part's video had ended appear where the next part starts.
+
+Downstream steps receive the merged chat file in place of the parts' files, which stay on disk unless `delete_source_xml_on_success` is enabled. After that, the parts' chat can no longer be opened from the recording's page. A part without chat still counts towards the times of the parts after it. Subtitles (`.ass`) are not joined: run **Chat to subtitles** after `merge` to get subtitles for the merged video.
+
+A problem with the chat never stops the video from being merged. The parts keep their chat files, and the log gives the reason, when the length of a part is unknown (for example without `ffprobe`), when no chat file can be read, or when the merged file already exists and `overwrite` is disabled. If only some of the content cannot be read, the rest is merged and the parts' files are kept.
 
 ### Chat to subtitles (`danmaku_factory`) {#danmaku-factory}
 
