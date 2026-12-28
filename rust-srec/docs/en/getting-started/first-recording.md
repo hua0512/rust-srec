@@ -37,7 +37,7 @@ The desktop app signs you in automatically when it records on your computer, so 
 ## 3. Add a Streamer
 
 1. Open **Streamers** and select **Add Streamer**.
-2. Paste the direct channel URL, for example `https://www.twitch.tv/<channel>` or `https://live.bilibili.com/<room-id>`. Replace the placeholder with a real channel or room.
+2. Paste the direct channel URL, for example `https://www.twitch.tv/<channel>` or `https://live.douyin.com/<room-id>`. Replace the placeholder with a real channel or room.
 3. Check that the detected platform is correct. The name is filled in from the link; enter another one if you prefer.
 4. Select **Add streamer**. Every other setting has a default that suits this first test. **More settings** opens them before the streamer is added, and you can change them later on the streamer's page.
 

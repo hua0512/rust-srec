@@ -52,7 +52,7 @@ A connection that stops responding without closing is noticed within 1 to 3 minu
 
 ## What a chat file contains {#chat-file}
 
-Chat files use Bilibili's danmu XML format, so players and converters made for Bilibili can open them. Super chats, gifts and Bilibili guard purchases (上舰) are saved as `<sc>`, `<gift>` and `<guard>`, the elements other Bilibili live recorders use.
+Chat files use Bilibili's danmu XML format, so players and converters built for that format can open them. Super chats, gifts and guard purchases (上舰) are saved as `<sc>`, `<gift>` and `<guard>`, the same element names other recorders of that format write.
 
 Opening a chat file from a recording's page lists its messages, gifts, guard purchases and super chats. Paid ones show their total in yuan, marked with `≈` when it is an [estimate](#gift-prices).
 
@@ -64,19 +64,19 @@ Each `<gift>` and `<guard>` has the price of one gift. Multiply it by `giftcount
 
 | Attribute | Meaning |
 |-----------|---------|
-| `price` | Price in thousandths of a yuan (CNY), the unit Bilibili tools expect. `0` when the gift is free or its price is unknown |
+| `price` | Price in thousandths of a yuan (CNY), the unit danmu players and converters expect. `0` when the gift is free or its price is unknown |
 | `coins`, `coin` | Exact price in the platform's own currency, for example `coins="500" coin="bigo_diamond"`. Left out when the price is unknown |
 
 With `price`, **Minimum Gift Price (CNY)** in **Chat to subtitles** works for gifts from every platform in this table. Any minimum above 0 also hides gifts with a `price` of `0`. The same minimum applies to super chats and guard purchases; the `price` of an `<sc>` is in yuan.
 
 | `coin` | `price` of one coin | Based on |
 |--------|---------------------|----------|
-| `bilibili_gold` (金瓜子) | `1` | Bilibili's rate, 1000 per yuan |
+| `bilibili_gold` (金瓜子) | `1` | 1000 per yuan |
 | `bilibili_silver` (银瓜子) | `0` | Free, earned by watching |
-| `douyin_diamond` (抖币) | `100` | Douyin's rate, 10 per yuan |
-| `douyu_fin_cent` (0.01 鱼翅) | `10` | Douyu's rate, 1 fin (鱼翅) per yuan |
-| `huya_coin_cent` (0.01 虎牙币) | `10` | Huya's rate, 1 虎牙币 per yuan |
-| `redbook_coin` (薯币) | `100` | Redbook's rate, 10 per yuan |
+| `douyin_diamond` (抖币) | `100` | 10 per yuan |
+| `douyu_fin_cent` (0.01 鱼翅) | `10` | 1 fin (鱼翅) per yuan |
+| `huya_coin_cent` (0.01 虎牙币) | `10` | 1 虎牙币 per yuan |
+| `redbook_coin` (薯币) | `100` | 10 per yuan |
 | `tiktok_coin` | `75` | Estimate, about US$0.01 each |
 | `bigo_diamond` | `140` | Estimate, about US$0.02 each |
 | `twitch_bit` | `100` | Estimate, US$1.40 for 100 |

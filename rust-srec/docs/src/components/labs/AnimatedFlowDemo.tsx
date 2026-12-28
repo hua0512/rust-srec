@@ -183,7 +183,7 @@ export function AnimatedFlowDemo() {
               <div className="flex items-center justify-between text-[var(--fg)]">
                 <span className="inline-flex items-center gap-2">
                   <Radio className="h-4 w-4 text-[var(--brand)]" aria-hidden="true" />
-                  <span>bilibili / twitch / douyin</span>
+                  <span>twitch / douyin / bilibili</span>
                 </span>
                 <span className="text-[var(--ok)]">200 OK</span>
               </div>

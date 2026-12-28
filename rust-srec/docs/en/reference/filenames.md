@@ -9,7 +9,7 @@ These are replaced with streamer or session specific metadata.
 |----------|-------------|
 | `{streamer}` | Streamer display name, with characters invalid in file names replaced by `_` |
 | `{title}` | Current stream title, sanitized the same way (capped at 150 bytes in recording templates; not capped in pipeline destination templates) |
-| `{platform}` | Platform name (e.g., bilibili) |
+| `{platform}` | Platform name (e.g., twitch) |
 | `{session_id}` | Unique ID for the recording session (only in `output_folder`) |
 
 ## Percent Placeholders (FFmpeg Style) {#percent-placeholders-ffmpeg-style}

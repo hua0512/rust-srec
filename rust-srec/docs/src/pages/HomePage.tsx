@@ -297,7 +297,7 @@ export function HomePage() {
                 <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 transition-colors duration-200 group-hover:border-[var(--brand-line)]">
                   <span className="flex items-center gap-2 text-[var(--fg)]">
                     <span className="rs-rec-dot h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--brand)]" aria-hidden="true" />
-                    <span>Bilibili · 1080p60</span>
+                    <span>Twitch · 1080p60</span>
                   </span>
                   <span className="rounded border border-[var(--brand-line)] bg-[var(--brand-soft)] px-1.5 py-0.5 text-[10px] text-[var(--brand)]">
                     {t.home.bento.detectLive}
@@ -306,7 +306,7 @@ export function HomePage() {
                 <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[var(--subtle)]">
                   <span className="flex items-center gap-2">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--border-strong)]" aria-hidden="true" />
-                    <span>Twitch · {t.home.bento.detectSchedule}</span>
+                    <span>Douyin · {t.home.bento.detectSchedule}</span>
                   </span>
                   <span className="rounded bg-[var(--chrome)] px-1.5 py-0.5 text-[10px] text-[var(--subtle)]">
                     {t.home.bento.detectStandby}

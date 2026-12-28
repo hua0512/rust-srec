@@ -90,14 +90,14 @@
           "labels": { "en": "Platforms", "zh": "平台支持" },
           "items": [
             { "link": "/platforms/", "labels": { "en": "Overview", "zh": "概览" } },
-            { "link": "/platforms/bilibili", "labels": { "en": "Bilibili", "zh": "Bilibili" } },
+            { "link": "/platforms/twitch", "labels": { "en": "Twitch", "zh": "Twitch" } },
             { "link": "/platforms/douyin", "labels": { "en": "Douyin", "zh": "抖音" } },
             { "link": "/platforms/douyu", "labels": { "en": "Douyu", "zh": "斗鱼" } },
             { "link": "/platforms/huya", "labels": { "en": "Huya", "zh": "虎牙" } },
-            { "link": "/platforms/twitch", "labels": { "en": "Twitch", "zh": "Twitch" } },
             { "link": "/platforms/soop", "labels": { "en": "SOOP", "zh": "SOOP" } },
             { "link": "/platforms/bigo", "labels": { "en": "Bigo Live", "zh": "Bigo Live" } },
             { "link": "/platforms/tiktok", "labels": { "en": "TikTok", "zh": "TikTok" } },
+            { "link": "/platforms/bilibili", "labels": { "en": "Bilibili", "zh": "Bilibili" } },
             { "link": "/platforms/others", "labels": { "en": "Other Platforms", "zh": "其他平台" } }
           ]
         }

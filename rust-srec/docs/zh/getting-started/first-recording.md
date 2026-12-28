@@ -37,7 +37,7 @@ curl http://localhost:12555/api/health/live
 ## 3. 添加主播
 
 1. 打开 **主播** 页面，点击 **添加主播**。
-2. 粘贴直播频道的直接链接，例如 `https://www.twitch.tv/<channel>` 或 `https://live.bilibili.com/<room-id>`，并将占位符替换为真实的频道名或房间号。
+2. 粘贴直播频道的直接链接，例如 `https://www.twitch.tv/<channel>` 或 `https://live.douyin.com/<room-id>`，并将占位符替换为真实的频道名或房间号。
 3. 确认自动识别出的平台无误。名称会根据链接自动填入，也可以改成自己习惯的叫法。
 4. 点击 **添加主播**。其他设置都有默认值，首次测试无需修改；如需在添加前调整，可点击 **更多设置**，之后也可以随时在该主播的页面中修改。
 

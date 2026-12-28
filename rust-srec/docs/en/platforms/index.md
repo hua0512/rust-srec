@@ -6,14 +6,14 @@ rust-srec supports 14 streaming platforms with automatic stream detection and re
 
 | Platform | URL Format | Protocol | Danmaku |
 |----------|------------|----------|---------|
-| [Bilibili](./bilibili.md) | `live.bilibili.com/{room_id}` | FLV/HLS | ✅ |
+| [Twitch](./twitch.md) | `twitch.tv/{channel}` | HLS | ✅ |
 | [Douyin](./douyin.md) | `live.douyin.com/{room_id}` | FLV/HLS | ✅ |
 | [Douyu](./douyu.md) | `douyu.com/{room_id}` | FLV | ✅ |
 | [Huya](./huya.md) | `huya.com/{room_id}` | FLV/HLS | ✅ |
-| [Twitch](./twitch.md) | `twitch.tv/{channel}` | HLS | ✅ |
 | [SOOP](./soop.md) | `play.sooplive.co.kr/{channel}`, `play.sooplive.com/{channel}` | HLS | ✅ |
 | [Bigo Live](./bigo.md) | `bigo.tv/{id}` | FLV/HLS | ✅ |
 | [TikTok](./tiktok.md) | `tiktok.com/@{user}/live` | FLV/HLS/DASH | ✅ |
+| [Bilibili](./bilibili.md) | `live.bilibili.com/{room_id}` | FLV/HLS | ✅ |
 | [AcFun](./others.md#acfun) | `live.acfun.cn/live/{room_id}` | FLV | ❌ |
 | [PandaTV](./others.md#pandatv) | `pandalive.co.kr/play/{id}` | HLS | ❌ |
 | [Picarto](./others.md#picarto) | `picarto.tv/{user}` | HLS/MP4 | ❌ |
@@ -46,7 +46,7 @@ A streamer URL that no platform above recognizes, but the `streamlink` CLI can h
 
 ### Batch detection {#batch-detection}
 
-Bilibili, Twitch and Bigo can report whether many streamers are live in a single request. To use this, turn on **Batch Detection** on the platform's **Specific** tab. It is off by default.
+Twitch, Bilibili and Bigo can report whether many streamers are live in a single request. To use this, turn on **Batch Detection** on the platform's **Specific** tab. It is off by default.
 
 On Bigo, batch detection runs without an account once each streamer's first individual check has learned its BIGO account ID (refreshed every 24 hours). You can also choose a **Notification Account** on Bigo to layer [instant live notifications](./bigo.md#live-notifications) on top of batch checks.
 
@@ -56,7 +56,7 @@ With it on, rust-srec asks the platform about up to 100 of its streamers at once
 - When a batch reports a streamer live, rust-srec brings forward their next routine check. They don't have to wait for their own timer, even if another streamer triggered the request. Recording still starts only after the individual check confirms the stream and its recording rules allow it. The platform's own room page can show a new stream a little later than the batch answer, so while the batch keeps reporting the streamer live, each new batch answer checks them again, until their next routine check is due.
 - If the batch request fails, or the answer leaves a streamer out, those streamers are checked one by one, as without the setting. After a failed batch request, the next one is tried 30 seconds later, then at growing intervals of up to 10 minutes; meanwhile the check history shows ordinary bars.
 
-An answer is reused for up to a quarter of the streamer's check interval (**Streamer Check**, 60 seconds by default, or the resolved platform, template or streamer override). With 250 Bilibili streamers at the default interval, that is about 12 requests a minute instead of about 250, which makes rate limits and platform anti-abuse checks less likely. With only a few streamers on a platform, most checks still make a request of their own.
+An answer is reused for up to a quarter of the streamer's check interval (**Streamer Check**, 60 seconds by default, or the resolved platform, template or streamer override). With 250 streamers at the default interval, that is about 12 requests a minute instead of about 250, which makes rate limits and platform anti-abuse checks less likely. With only a few streamers on a platform, most checks still make a request of their own.
 
 What you give up:
 

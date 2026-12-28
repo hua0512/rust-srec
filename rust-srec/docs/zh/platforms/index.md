@@ -6,14 +6,14 @@ rust-srec 支持 14 个直播平台，可自动检测并录制直播流。
 
 | 平台 | URL 格式 | 协议 | 弹幕 |
 |------|----------|------|------|
-| [哔哩哔哩](./bilibili.md) | `live.bilibili.com/{room_id}` | FLV/HLS | ✅ |
+| [Twitch](./twitch.md) | `twitch.tv/{channel}` | HLS | ✅ |
 | [抖音](./douyin.md) | `live.douyin.com/{room_id}` | FLV/HLS | ✅ |
 | [斗鱼](./douyu.md) | `douyu.com/{room_id}` | FLV | ✅ |
 | [虎牙](./huya.md) | `huya.com/{room_id}` | FLV/HLS | ✅ |
-| [Twitch](./twitch.md) | `twitch.tv/{channel}` | HLS | ✅ |
 | [SOOP](./soop.md) | `play.sooplive.co.kr/{channel}`, `play.sooplive.com/{channel}` | HLS | ✅ |
 | [Bigo Live](./bigo.md) | `bigo.tv/{id}` | FLV/HLS | ✅ |
 | [TikTok](./tiktok.md) | `tiktok.com/@{user}/live` | FLV/HLS/DASH | ✅ |
+| [哔哩哔哩](./bilibili.md) | `live.bilibili.com/{room_id}` | FLV/HLS | ✅ |
 | [AcFun](./others.md#acfun) | `live.acfun.cn/live/{room_id}` | FLV | ❌ |
 | [PandaTV](./others.md#pandatv) | `pandalive.co.kr/play/{id}` | HLS | ❌ |
 | [Picarto](./others.md#picarto) | `picarto.tv/{user}` | HLS/MP4 | ❌ |
@@ -46,7 +46,7 @@ rust-srec 支持 14 个直播平台，可自动检测并录制直播流。
 
 ### 批量检测 {#batch-detection}
 
-哔哩哔哩、Twitch 和 Bigo 支持通过单次请求同时查询多位主播的开播状态。要启用此功能，请在对应平台的 **特定** 标签页中开启 **批量检测**（默认关闭）。
+Twitch、哔哩哔哩和 Bigo 支持通过单次请求同时查询多位主播的开播状态。要启用此功能，请在对应平台的 **特定** 标签页中开启 **批量检测**（默认关闭）。
 
 在 Bigo 平台上，只要每位主播通过首次单独检测获取了 BIGO 账号 ID（每 24 小时刷新一次），批量检测即可在无需账号的情况下运行。你还可以额外选择 **通知账号**，在批量检测的基础上叠加[实时开播通知](./bigo.md#live-notifications)。
 
@@ -56,7 +56,7 @@ rust-srec 支持 14 个直播平台，可自动检测并录制直播流。
 - 当批量结果发现某位主播已开播时，即使这次批量请求是由其他主播触发的，rust-srec 也会立即提前对其进行单独检测，而不必等到其自身的下一次例行检测。只有单独检测确认开播且符合录制规则后，才会开始录制。由于平台直播间页面的状态更新有时略晚于批量接口，只要后续新的批量结果仍显示该主播在播，每次都会再次触发单独检测，直到其下一次例行检测到来。
 - 如果批量请求失败，或返回结果中缺少某些主播，这些主播会像未开启批量检测一样回退为逐个检测。批量请求失败后，rust-srec 会在 30 秒后重试，随后逐步延长重试间隔，最长至 10 分钟；在此期间，检查历史中会显示常规的检测竖条。
 
-同一份批量结果最多可在主播实际检查间隔（**主播检查**，默认 60 秒，或平台、模板、主播层的覆盖值）的 1/4 时长内复用。按默认间隔监控 250 位哔哩哔哩主播时，每分钟只需发出约 12 次请求（而非约 250 次），能大幅降低触发限流和平台风控的概率。如果某个平台下只有少数几位主播，大多数检测仍会各自单独请求。
+同一份批量结果最多可在主播实际检查间隔（**主播检查**，默认 60 秒，或平台、模板、主播层的覆盖值）的 1/4 时长内复用。按默认间隔监控 250 位主播时，每分钟只需发出约 12 次请求（而非约 250 次），能大幅降低触发限流和平台风控的概率。如果某个平台下只有少数几位主播，大多数检测仍会各自单独请求。
 
 需要注意的权衡：
 

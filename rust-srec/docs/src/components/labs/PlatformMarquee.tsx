@@ -14,14 +14,14 @@ interface PlatformMeta {
 }
 
 const PLATFORMS: PlatformMeta[] = [
-  { id: 'bilibili', proto: 'FLV / HLS', danmu: true, color: '#fb7299', link: '/platforms/bilibili' },
+  { id: 'twitch', proto: 'HLS / HEVC', danmu: true, color: '#9146ff', link: '/platforms/twitch' },
   { id: 'douyin', proto: 'FLV / HLS', danmu: true, color: '#fe2c55', link: '/platforms/douyin' },
   { id: 'douyu', proto: 'FLV', danmu: true, color: '#ff5d23', link: '/platforms/douyu' },
   { id: 'huya', proto: 'FLV / HLS', danmu: true, color: '#ffa900', link: '/platforms/huya' },
-  { id: 'twitch', proto: 'HLS / HEVC', danmu: true, color: '#9146ff', link: '/platforms/twitch' },
   { id: 'soop', proto: 'HLS', danmu: true, color: '#4c8bf5', link: '/platforms/soop' },
   { id: 'bigo', proto: 'FLV / HLS', danmu: true, color: '#00d4c4', link: '/platforms/bigo' },
   { id: 'tiktok', proto: 'FLV / HLS / DASH', danmu: true, color: '#00c2ba', link: '/platforms/tiktok' },
+  { id: 'bilibili', proto: 'FLV / HLS', danmu: true, color: '#fb7299', link: '/platforms/bilibili' },
   { id: 'twitcasting', proto: 'HLS', danmu: true, color: '#0284c7', link: '/platforms/others#twitcasting' },
   { id: 'pandatv', proto: 'HLS', danmu: false, color: '#6366f1', link: '/platforms/others#pandatv' },
   { id: 'picarto', proto: 'HLS / MP4', danmu: false, color: '#1da1f2', link: '/platforms/others#picarto' },
