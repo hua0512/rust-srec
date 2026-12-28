@@ -43,6 +43,15 @@ fn streamer_named<'a>(bundle: &'a mut Value, name: &str) -> &'a mut Value {
         .unwrap_or_else(|| panic!("the bundle has streamer {name}"))
 }
 
+fn preset_named<'a>(bundle: &'a mut Value, list: &str, name: &str) -> &'a mut Value {
+    bundle[list]
+        .as_array_mut()
+        .expect(list)
+        .iter_mut()
+        .find(|preset| preset["name"] == name)
+        .unwrap_or_else(|| panic!("{list} has no {name}"))
+}
+
 fn template_named<'a>(bundle: &'a mut Value, name: &str) -> &'a mut Value {
     bundle["templates"]
         .as_array_mut()
@@ -2009,6 +2018,24 @@ async fn backup_roundtrip_preserves_pipeline_recipes_and_imports_legacy_bundles(
             _ => {}
         }
     }
+    // It also carries built-in presets as older versions shipped them, one of
+    // them edited.
+    preset_named(&mut legacy, "job_presets", "upload")["config"] = json!({
+        "operation": "copy", "remote": "remote:", "bandwidth_limit": null,
+        "remote_path": "/uploads/{streamer}/{date}", "delete_after": false,
+    });
+    let edited = json!({ "command": "echo {input}", "scan_extension": "mp4" });
+    preset_named(&mut legacy, "job_presets", "execute")["config"] = edited.clone();
+    let gallery = preset_named(&mut legacy, "pipeline_presets", "Preview Gallery");
+    for step in gallery["dag_definition"]["steps"]
+        .as_array_mut()
+        .expect("steps")
+    {
+        step["step"]["config"]
+            .as_object_mut()
+            .expect("step config")
+            .remove("filename_suffix");
+    }
     let replace_res = import(&app, &token, &legacy, "replace").await.ok();
     assert!(
         replace_res["stats"]["pipeline_recipes_deleted"]
@@ -2056,7 +2083,20 @@ async fn backup_roundtrip_preserves_pipeline_recipes_and_imports_legacy_bundles(
             .await["streamer_check_delay_ms"],
         json!(15_000)
     );
-    let reexported = export(&app, &token).await;
+    let mut reexported = export(&app, &token).await;
+    assert_eq!(
+        preset_named(&mut reexported, "job_presets", "upload")["config"],
+        json!({ "destination_root": "remote:/uploads/{streamer}/%Y-%m-%d", "operation": "copy" })
+    );
+    assert_eq!(
+        preset_named(&mut reexported, "job_presets", "execute")["config"],
+        edited
+    );
+    let gallery = preset_named(&mut reexported, "pipeline_presets", "Preview Gallery");
+    assert_eq!(
+        gallery["dag_definition"]["steps"][1]["step"]["config"]["filename_suffix"],
+        "_30s"
+    );
     for platform in reexported["platforms"].as_array().expect("platforms") {
         let obj = platform.as_object().expect("platform object");
         assert!(

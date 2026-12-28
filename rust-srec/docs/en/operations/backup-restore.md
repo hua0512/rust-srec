@@ -31,6 +31,10 @@ ID an engine had on the installation that made them. When an engine is neither i
 this installation, the import resets that setting (the global default becomes Mesio, other settings
 inherit) and lists it as a warning.
 
+A backup restores presets and workflows as they were when it was made. Built-in ones that an earlier
+release shipped with settings that could not work are repaired during the import, unless they had
+been edited.
+
 Import also supports two cross-device safety options:
 
 - **Keep current output folder** (`preserve_output_folder`, on by default in the web interface; `false` by default in the API): retains this installation's global **Output Folder** instead of overwriting it with the path stored in the backup, preventing broken paths when migrating between operating systems or Docker containers. Platform, template and streamer output-folder overrides in the backup are still imported; when `RUST_SREC_OUTPUT_ROOTS` is configured, any imported output folder outside those roots is rejected before writes begin.

@@ -5,7 +5,7 @@
 ## Before you upgrade
 
 - **Desktop app before v0.9.3 with a server that has sign-in turned off:** Update the app together with the server, which otherwise refuses the older app. See [Network](https://docs.srec.rs/en/reference/environment#network).
-- **Built-in Archive to Cloud workflow:** If you have not edited this workflow, it now deletes each recording after compressing it. Until now it left the recording in place, although it was meant to delete it. To keep your recordings, turn off **Remove Input on Success** on its first step after the upgrade, or duplicate the workflow beforehand and use the copy.
+- **Built-in Archive to Cloud workflow:** If you have not edited this workflow, it now deletes each recording after compressing it, also when you restore it from an older backup. Until now it left the recording in place, although it was meant to delete it. To keep your recordings, turn off **Remove Input on Success** on its first step after the upgrade, or duplicate the workflow beforehand and use the copy.
 
 ## New features
 

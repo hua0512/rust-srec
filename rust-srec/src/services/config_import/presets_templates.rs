@@ -223,6 +223,19 @@ pub(super) async fn apply_pipeline_presets(
     Ok(())
 }
 
+/// Repairs the built-in presets and workflows a backup brought back with
+/// settings that a later migration had replaced because they could not work.
+pub(super) async fn repair_shipped_presets(
+    tx: &mut sqlx::SqliteConnection,
+) -> Result<(), ConfigurationImportError> {
+    sqlx::raw_sql(include_str!(
+        "../../../migrations/20261228140000_repair_restored_presets.sql"
+    ))
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
 pub(super) async fn apply_pipeline_recipes(
     tx: &mut sqlx::SqliteConnection,
     snapshot: &ImportSnapshot,

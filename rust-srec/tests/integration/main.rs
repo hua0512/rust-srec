@@ -31,6 +31,7 @@ mod platform_metadata;
 mod preset_template_timestamps;
 mod proxy_route_migration;
 mod recorder_store;
+mod restored_preset_repair_migration;
 mod retired_notification_subscription_migration;
 mod schema_mirrors;
 mod sqlite_claim_stress;

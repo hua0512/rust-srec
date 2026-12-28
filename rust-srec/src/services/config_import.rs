@@ -22,6 +22,7 @@ use self::notifications_users::apply_notification_channels;
 use self::presets_templates::{
     apply_job_presets, apply_pipeline_presets, apply_pipeline_recipes, apply_templates,
     delete_omitted_presets, delete_omitted_recipes, delete_unimported_templates,
+    repair_shipped_presets,
 };
 pub(super) use self::profiles::export_profiles;
 use self::snapshot::{ImportSnapshot, validate_import, validate_unique};
@@ -496,6 +497,7 @@ async fn apply_import(
         delete_omitted_recipes(tx, snapshot, config, &mut changes.stats).await?;
         warnings.extend(delete_omitted_presets(tx, snapshot, config, &mut changes.stats).await?);
     }
+    repair_shipped_presets(tx).await?;
     proxies::delete_omitted(tx, config, mode).await?;
     auth_import
         .apply_auth_import_tx(
