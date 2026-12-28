@@ -33,6 +33,8 @@ struct Part {
 #[derive(Debug, Deserialize)]
 struct Container {
     format_name: String,
+    /// In seconds.
+    duration: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -45,6 +47,24 @@ struct Track {
     time_base: Option<String>,
     /// Hash of the codec setup kept outside the packets, if there is one.
     extradata_hash: Option<String>,
+}
+
+/// What [`check`] finds out about the parts of a recording.
+#[derive(Debug)]
+pub(super) struct Checked {
+    pub fit: Fit,
+    /// Length of each part in seconds. The `concat` demuxer starts the next part
+    /// after this time. Empty for a [`Fit::Misfit`].
+    pub durations: Vec<Option<f64>>,
+}
+
+impl Checked {
+    fn misfit(index: usize, reason: String) -> Self {
+        Self {
+            fit: Fit::Misfit { index, reason },
+            durations: Vec::new(),
+        }
+    }
 }
 
 /// How the parts of a recording can be joined by stream copy.
@@ -221,17 +241,14 @@ pub(super) async fn check(
     ffprobe_path: &str,
     videos: &[String],
     cancel: &CancellationToken,
-) -> Result<Fit, CaptureError> {
+) -> Result<Checked, CaptureError> {
     let mut parts: Vec<Part> = Vec::with_capacity(videos.len());
     for video in videos {
         let part = probe(ffprobe_path, video, cancel).await?;
         if let Some(first) = parts.first()
             && let Some(reason) = mismatch(first, &part)
         {
-            return Ok(Fit::Misfit {
-                index: parts.len(),
-                reason,
-            });
+            return Ok(Checked::misfit(parts.len(), reason));
         }
         parts.push(part);
     }
@@ -246,14 +263,18 @@ pub(super) async fn check(
             if parts[index].hevc_setup().is_some()
                 && !repeats_hevc_parameter_sets(ffmpeg_path, video, cancel).await?
             {
-                return Ok(Fit::Misfit {
-                    index,
-                    reason: "the HEVC video settings change".to_owned(),
-                });
+                let reason = "the HEVC video settings change".to_owned();
+                return Ok(Checked::misfit(index, reason));
             }
         }
     }
-    Ok(align(&parts))
+    Ok(Checked {
+        fit: align(&parts),
+        durations: parts
+            .iter()
+            .map(|part| part.format.duration.as_deref()?.parse().ok())
+            .collect(),
+    })
 }
 
 async fn probe(
@@ -268,7 +289,7 @@ async fn probe(
         "-show_data_hash",
         "md5",
         "-show_entries",
-        "stream=index,codec_type,codec_name,profile,sample_rate,time_base,extradata_hash:format=format_name",
+        "stream=index,codec_type,codec_name,profile,sample_rate,time_base,extradata_hash:format=format_name,duration",
         "-of",
         "json",
         "-i",
@@ -476,7 +497,7 @@ mod tests {
             let fit = check("ffmpeg", "ffprobe", &parts, &CancellationToken::new())
                 .await
                 .unwrap();
-            let found = match fit {
+            let found = match fit.fit {
                 Fit::Misfit { index, .. } => Some(index),
                 _ => None,
             };

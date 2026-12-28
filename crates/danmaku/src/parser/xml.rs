@@ -241,7 +241,7 @@ pub(crate) fn parse_xml(
     Ok(())
 }
 
-fn strip_utf8_bom(reader: &mut impl BufRead, max_input: u64) -> Result<()> {
+pub(crate) fn strip_utf8_bom(reader: &mut impl BufRead, max_input: u64) -> Result<()> {
     let available = match reader.fill_buf() {
         Ok(b) => b,
         Err(e) if e.kind() == ErrorKind::FileTooLarge => {
@@ -264,7 +264,7 @@ fn strip_utf8_bom(reader: &mut impl BufRead, max_input: u64) -> Result<()> {
     Ok(())
 }
 
-fn extract_io_error(err: &quick_xml::Error, max_input: u64) -> Option<Error> {
+pub(crate) fn extract_io_error(err: &quick_xml::Error, max_input: u64) -> Option<Error> {
     if let quick_xml::Error::Io(io_err) = err {
         if io_err.kind() == ErrorKind::FileTooLarge {
             return Some(Error::ResourceLimitExceeded {
@@ -307,7 +307,7 @@ fn contains_ignore_ascii_case(haystack: &[u8], needle: &[u8]) -> bool {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ElementKind {
+pub(crate) enum ElementKind {
     Danmaku,
     SuperChat,
     Gift,
@@ -316,7 +316,7 @@ enum ElementKind {
 
 impl ElementKind {
     #[inline]
-    fn from_tag(tag: &str) -> Option<Self> {
+    pub(crate) fn from_tag(tag: &str) -> Option<Self> {
         match tag {
             "d" => Some(Self::Danmaku),
             "sc" => Some(Self::SuperChat),

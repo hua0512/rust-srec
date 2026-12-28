@@ -628,8 +628,10 @@ impl DanmakuFactoryProcessor {
 
     /// XML inputs to convert. With a session pairing, the recorded danmu paths
     /// are resolved against the job's `.xml` inputs by spelling, then by exact or
-    /// `_danmaku`-stripped stem so a relocated file still converts; when none resolves,
-    /// every `.xml` input is converted, as without a pairing.
+    /// `_danmaku`-stripped stem so a relocated file still converts. An `.xml` input
+    /// named like a video input, such as the chat of a merged video, converts too.
+    /// When no recorded path resolves, every `.xml` input is converted, as without a
+    /// pairing.
     fn select_danmu_xml_inputs(
         inputs: &[String],
         manifest: Option<&PipelineInputManifest>,
@@ -665,6 +667,20 @@ impl DanmakuFactoryProcessor {
                 }
             }
             if !selected.is_empty() {
+                let videos: HashSet<String> = inputs
+                    .iter()
+                    .filter(|path| FileKind::of_path(path) == FileKind::Video)
+                    .filter_map(|path| stem_key(path))
+                    .collect();
+                selected.extend(
+                    xml_inputs
+                        .into_iter()
+                        .filter(|input| {
+                            stem_key(input).is_some_and(|stem| videos.contains(&stem))
+                                && !seen.contains(input.as_str())
+                        })
+                        .cloned(),
+                );
                 return selected;
             }
         }

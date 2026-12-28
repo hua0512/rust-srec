@@ -35,10 +35,15 @@ export function MergeConfigForm({
   const { i18n } = useLingui();
   const fieldPath = useProcessorFieldPath<MergeConfig>(pathPrefix);
 
-  const [format, extraArgs] = useWatch({
+  const [format, extraArgs, mergeChat] = useWatch({
     control,
-    name: [fieldPath('format'), fieldPath('extra_args')],
-  }) as [string | undefined, string[] | undefined];
+    name: [
+      fieldPath('format'),
+      fieldPath('extra_args'),
+      fieldPath('merge_chat'),
+    ],
+  }) as [string | undefined, string[] | undefined, boolean | undefined];
+  const mergesChat = mergeChat ?? true;
 
   // The backend adds `-movflags +faststart` only for MP4-family containers;
   // for other formats the switch shows off and is locked while keeping its value.
@@ -130,6 +135,17 @@ export function MergeConfigForm({
           />
           <ProcessorFlagField
             control={control}
+            name={fieldPath('merge_chat')}
+            title={<Trans>Merge Chat Files</Trans>}
+            description={
+              <Trans>
+                Also join the parts' chat and gifts into one XML file with the
+                times of the merged video
+              </Trans>
+            }
+          />
+          <ProcessorFlagField
+            control={control}
             name={fieldPath('passthrough_non_video')}
             title={<Trans>Pass Non-Video Files On</Trans>}
             description={
@@ -148,6 +164,20 @@ export function MergeConfigForm({
               <Trans>
                 Delete the merged source video parts after the merged video is
                 written
+              </Trans>
+            }
+          />
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('delete_source_xml_on_success')}
+            danger
+            disabled={!mergesChat}
+            checked={(val) => mergesChat && Boolean(val)}
+            title={<Trans>Delete Merged Chat Files</Trans>}
+            description={
+              <Trans>
+                Delete the parts' chat files once the merged one has all of
+                their content
               </Trans>
             }
           />

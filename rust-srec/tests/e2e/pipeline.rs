@@ -629,6 +629,7 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
     let warned = [
         ("remux", "remove_input_on_success"),
         ("merge", "remove_input_on_success"),
+        ("merge", "delete_source_xml_on_success"),
         ("metadata", "remove_input_on_success"),
         ("ass_burnin", "delete_source_videos_on_success"),
         ("ass_burnin", "delete_source_ass_on_success"),
@@ -5014,7 +5015,7 @@ async fn setup_wizard_plans_store_the_finished_video_with_its_extras() {
         for expected in plan["stored"].as_array().expect("stored") {
             let expected = expected.as_str().expect("file");
             let count = stored.iter().filter(|&&file| file == expected).count();
-            let merged = choices.starts_with("merge_mp4") && expected != "subtitle";
+            let merged = choices.starts_with("merge_mp4");
             assert_eq!(
                 count,
                 if merged { 1 } else { 2 },

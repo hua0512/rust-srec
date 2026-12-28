@@ -31,7 +31,7 @@ Each stage column shows what arrives, lists inherited steps from a template, pla
 - **Good for**: Merging a multi-part recording into one video, uploading everything to cloud storage (for example with rclone to Google Drive or OneDrive), moving files to an archive folder, running a final script.
 - **Input**: The files each part has by then: what **Every part** passed on, plus what **Part + chat ready** made, such as the video with chat burned in. Files that **Part + chat ready** deleted or moved away are left out. Parts stay separate files unless you add a **Merge** step to join them.
 
-**Merge** joins one video per part. If **Part + chat ready** or an earlier step made a video from a part, that one is used and the original stays where it is.
+**Merge** joins one video per part. If **Part + chat ready** or an earlier step made a video from a part, that one is used and the original stays where it is. The chat files of the parts, gifts included, are [merged as well](../reference/processors.md#merged-chat) into one that fits the merged video.
 
 <Callout type="tip" title="Reliability note">
 
@@ -202,7 +202,7 @@ For a chain `A -> B -> C`, step `C` receives only the outputs reported by `B`. I
 What each action outputs also matters:
 
 - `remux` outputs the converted file; `compression` outputs the archive it wrote, not the files it archived.
-- `merge` outputs the single merged video (plus non-video companion files when **Pass Non-Video Files On** is enabled); when only one video part was recorded, it skips merging and passes its inputs through unchanged.
+- `merge` outputs the single merged video (plus the merged chat file and other companion files when **Pass Non-Video Files On** is enabled); when only one video part was recorded, it skips merging and passes its inputs through unchanged.
 - Derivative actions such as `thumbnail` and `audio_extract` output only the generated derivative, not their source file.
 - `rclone` and `rship` `copy` and `sync` pass their local input paths through; `move` produces no local outputs because it consumes the local files.
 - `baidupcs`, `aliyunpan` and `clouddrive2` pass their local input paths through, unless **Delete local files after upload** is enabled, in which case the consumed files are dropped from their outputs.

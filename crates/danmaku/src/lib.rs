@@ -35,6 +35,7 @@ pub mod model;
 
 pub(crate) mod escape;
 pub(crate) mod filter;
+pub(crate) mod join;
 pub(crate) mod layout;
 pub(crate) mod parser;
 pub(crate) mod writer;
@@ -49,6 +50,7 @@ pub use crate::config::{
     WriteOptions,
 };
 pub use crate::error::{Error, LimitKind, Result, Warning};
+pub use crate::join::{JoinPart, JoinReport, join_xml_files};
 pub use crate::model::{
     AssPlan, BlockReasons, ConvertReport, ConvertStats, DanmakuMut, DanmakuRef, GiftRef,
     GuardLevel, GuardRef, InputFile, InputFormat, ItemKindRef, NewItem, NewItemKind, NormalMode,

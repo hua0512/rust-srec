@@ -8,6 +8,9 @@
 //! made from it is joined once, as the latter; the recording is neither handed
 //! on nor deleted. If those videos do not fit the other parts, the recordings
 //! are joined and the paired videos handed on.
+//!
+//! The chat files of the joined parts become one file as well, named like the
+//! merged video and with its times. It is handed on in their place.
 
 use std::collections::HashSet;
 use std::io::Write;
@@ -19,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tracing::{debug, info, warn};
 
+mod chat;
 mod flv_timing;
 mod tracks;
 
@@ -32,12 +36,13 @@ use super::traits::{
 };
 use super::utils::{ensure_inputs_exist, get_extension, is_video, parse_config_or_default};
 use crate::tool_support::CaptureError;
+use chat::ChatJoin;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
     FileFlow, FileKind, JobLogEntry, MadeFrom, MergeParts, Needs, PartVideo, ProcessorContract,
     Produces, SkipReason, SkippedInput, Tool, VideoRole, WrittenFile,
 };
-use tracks::{Fit, Rewrap};
+use tracks::{Checked, Fit, Rewrap};
 
 fn default_true() -> bool {
     true
@@ -68,10 +73,19 @@ pub struct MergeConfig {
     pub overwrite: bool,
 
     /// Delete the merged source video segments once the merged output is
-    /// published. Non-video companion files are never deleted. Defaults to
-    /// false.
+    /// published. Defaults to false.
     #[serde(default)]
     pub remove_input_on_success: bool,
+
+    /// Join the chat `.xml` files of the parts into one next to the merged
+    /// video. Defaults to true.
+    #[serde(default = "default_true")]
+    pub merge_chat: bool,
+
+    /// Delete the parts' chat files once all of their content is in the joined
+    /// one. Defaults to false.
+    #[serde(default)]
+    pub delete_source_xml_on_success: bool,
 
     /// Pass non-video inputs (such as chat `.xml`, subtitles `.ass`, or
     /// thumbnails `.jpg`) through to downstream steps alongside the merged
@@ -92,6 +106,8 @@ impl Default for MergeConfig {
             faststart: true,
             overwrite: true,
             remove_input_on_success: false,
+            merge_chat: true,
+            delete_source_xml_on_success: false,
             passthrough_non_video: true,
             extra_args: Vec::new(),
         }
@@ -109,8 +125,19 @@ struct Joinable {
     /// Whether the tracks are known to fit. Joining unchecked parts can lose
     /// tracks without an error.
     checked: bool,
+    /// Length of each part in seconds, as FFmpeg reads it. Empty if unchecked.
+    durations: Vec<Option<f64>>,
     output_path: String,
     output_ext: String,
+}
+
+/// The chat file that goes with the merged video.
+struct JoinedChat {
+    path: String,
+    /// The chat files of the parts it was made from.
+    sources: Vec<String>,
+    /// Whether it has all of their content.
+    complete: bool,
 }
 
 /// Processor that concatenates same-codec video parts with FFmpeg's `concat`
@@ -214,14 +241,12 @@ impl MergeProcessor {
         Ok(format!("file '{escaped}'\n"))
     }
 
-    /// Build the FFmpeg `concat` manifest for `absolute_videos`.
+    /// How long each FLV part has to take in the joined video, in seconds, for
+    /// the next one to continue it without a gap.
     ///
-    /// For `.flv` segments, probes each file's head and tail timestamps in O(1)
-    /// and emits an explicit `duration` for every non-final segment whose pair
-    /// probes cleanly. This prevents FFmpeg's `concat` demuxer from misaligning
-    /// joins when video carries a positive composition time offset (`CTS`) or
-    /// when container `onMetaData.duration` omits the final frame's span.
-    async fn build_concat_manifest(absolute_videos: &[String]) -> Result<String> {
+    /// Probes each file's head and tail timestamps in O(1). `None` for the last
+    /// part and for any pair that does not probe cleanly.
+    async fn flv_durations(absolute_videos: &[String]) -> Result<Vec<Option<f64>>> {
         let flv_paths: Vec<Option<PathBuf>> = absolute_videos
             .iter()
             .map(|path| {
@@ -230,32 +255,45 @@ impl MergeProcessor {
                     .map(|_| PathBuf::from(path))
             })
             .collect();
-
+        if flv_paths.iter().all(Option::is_none) {
+            return Ok(vec![None; absolute_videos.len()]);
+        }
         let timings: Vec<Option<flv_timing::FlvBoundaryTiming>> =
-            if flv_paths.iter().any(Option::is_some) {
-                tokio::task::spawn_blocking(move || {
-                    flv_paths
-                        .into_iter()
-                        .map(|path| path.and_then(|p| flv_timing::probe_flv_boundary(&p)))
-                        .collect()
-                })
-                .await
-                .map_err(|error| {
-                    srec_core::CoreError::PipelineError(format!(
-                        "FLV boundary timing probe task failed: {error}"
-                    ))
-                })?
-            } else {
-                vec![None; absolute_videos.len()]
-            };
+            tokio::task::spawn_blocking(move || {
+                flv_paths
+                    .into_iter()
+                    .map(|path| path.and_then(|p| flv_timing::probe_flv_boundary(&p)))
+                    .collect()
+            })
+            .await
+            .map_err(|error| {
+                srec_core::CoreError::PipelineError(format!(
+                    "FLV boundary timing probe task failed: {error}"
+                ))
+            })?;
+        Ok((0..timings.len())
+            .map(|index| {
+                let current = timings[index].as_ref()?;
+                let next = timings.get(index + 1)?.as_ref()?;
+                flv_timing::concat_duration_secs(current, next)
+            })
+            .collect())
+    }
 
+    /// Build the FFmpeg `concat` manifest for `absolute_videos`.
+    ///
+    /// An explicit `duration` from `flv_durations` prevents FFmpeg's `concat`
+    /// demuxer from misaligning joins when video carries a positive composition
+    /// time offset (`CTS`) or when container `onMetaData.duration` omits the
+    /// final frame's span.
+    fn build_concat_manifest(
+        absolute_videos: &[String],
+        flv_durations: &[Option<f64>],
+    ) -> Result<String> {
         let mut list_body = String::new();
-        for (idx, abs) in absolute_videos.iter().enumerate() {
-            list_body.push_str(&Self::concat_list_line(abs)?);
-            if let (Some(Some(current)), Some(Some(next))) =
-                (timings.get(idx), timings.get(idx + 1))
-                && let Some(duration_secs) = flv_timing::concat_duration_secs(current, next)
-            {
+        for (video, duration) in absolute_videos.iter().zip(flv_durations) {
+            list_body.push_str(&Self::concat_list_line(video)?);
+            if let Some(duration_secs) = duration {
                 list_body.push_str(&format!("duration {duration_secs:.6}\n"));
             }
         }
@@ -350,10 +388,16 @@ impl MergeProcessor {
 
         let mut rewraps = Vec::new();
         let mut checked = true;
+        let mut durations = Vec::new();
         match self.check_tracks(&sources, ctx, logs).await? {
-            Some(Fit::Direct) => {}
-            Some(Fit::Rewrapped(plan)) => rewraps = plan,
-            Some(Fit::Misfit { index, reason }) => return Ok(Err(misfit(index, reason))),
+            Some(parts) => {
+                durations = parts.durations;
+                match parts.fit {
+                    Fit::Direct => {}
+                    Fit::Rewrapped(plan) => rewraps = plan,
+                    Fit::Misfit { index, reason } => return Ok(Err(misfit(index, reason))),
+                }
+            }
             None => checked = false,
         }
 
@@ -392,13 +436,19 @@ impl MergeProcessor {
             copies.push(copy);
         }
         if !copies.is_empty() {
+            durations.clear();
             match self.check_tracks(&readable, ctx, logs).await? {
-                Some(Fit::Direct) => {}
-                Some(Fit::Misfit { index, reason }) => return Ok(Err(misfit(index, reason))),
-                Some(Fit::Rewrapped(plan)) => {
-                    let index = plan.first().map_or(0, |rewrap| rewrap.index);
-                    let reason = "their tracks are timed differently".to_owned();
-                    return Ok(Err(misfit(index, reason)));
+                Some(parts) => {
+                    durations = parts.durations;
+                    match parts.fit {
+                        Fit::Direct => {}
+                        Fit::Misfit { index, reason } => return Ok(Err(misfit(index, reason))),
+                        Fit::Rewrapped(plan) => {
+                            let index = plan.first().map_or(0, |rewrap| rewrap.index);
+                            let reason = "their tracks are timed differently".to_owned();
+                            return Ok(Err(misfit(index, reason)));
+                        }
+                    }
                 }
                 None => checked = false,
             }
@@ -409,6 +459,7 @@ impl MergeProcessor {
             readable,
             _copies: copies,
             checked,
+            durations,
             output_path,
             output_ext,
         }))
@@ -420,10 +471,10 @@ impl MergeProcessor {
         videos: &[String],
         ctx: &ProcessorContext,
         logs: &mut Vec<JobLogEntry>,
-    ) -> Result<Option<Fit>> {
+    ) -> Result<Option<Checked>> {
         let cancel = &ctx.cancellation_token;
         match tracks::check(&self.ffmpeg_path, &self.ffprobe_path, videos, cancel).await {
-            Ok(fit) => Ok(Some(fit)),
+            Ok(checked) => Ok(Some(checked)),
             Err(CaptureError::Cancelled) => Err(srec_core::CoreError::PipelineError(
                 "Merge cancelled while checking the video parts".to_string(),
             )),
@@ -471,6 +522,59 @@ impl MergeProcessor {
             )));
         }
         Ok(output.duration)
+    }
+
+    /// Adds the joined chat of `parts` to `batch`. When that is not possible, the
+    /// parts keep their chat files, and the video is merged all the same.
+    async fn join_chat(
+        parts: &chat::Parts<'_>,
+        companions: &[String],
+        video: &Path,
+        config: &MergeConfig,
+        batch: &mut OutputBatch,
+        logs: &mut Vec<JobLogEntry>,
+    ) -> Option<JoinedChat> {
+        let mut keep = |reason: String| {
+            let msg = format!("Not merging the chat, its files are kept: {reason}");
+            warn!("{msg}");
+            logs.push(JobLogEntry::warn(msg));
+            None
+        };
+        let join = match ChatJoin::plan(parts, companions) {
+            Ok(join) => join?,
+            Err(reason) => return keep(reason),
+        };
+        let output = chat::output_path(video, companions, parts.manifest).await;
+        if !config.overwrite && matches!(tokio::fs::try_exists(&output).await, Ok(true)) {
+            return keep(format!(
+                "{} already exists and overwrite is disabled",
+                output.display()
+            ));
+        }
+        let sources = join.sources.clone();
+        let report = match join.stage(batch, &output, config.overwrite).await {
+            Ok(report) => report,
+            Err(error) => return keep(error.to_string()),
+        };
+        for path in &report.incomplete {
+            let msg = format!(
+                "Some of the chat in {} could not be read and is missing from the merged chat; the file is kept",
+                path.display()
+            );
+            warn!("{msg}");
+            logs.push(JobLogEntry::warn(msg));
+        }
+        let path = output.to_string_lossy().into_owned();
+        logs.push(JobLogEntry::info(format!(
+            "Merged {} chat files with {} messages: {path}",
+            sources.len(),
+            report.messages
+        )));
+        Some(JoinedChat {
+            path,
+            sources,
+            complete: report.incomplete.is_empty(),
+        })
     }
 
     fn rewrap_args(source: &str, rewrap: &Rewrap, copy: &Path) -> Vec<String> {
@@ -569,21 +673,29 @@ impl Processor for MergeProcessor {
 
     fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
         let config: MergeConfig = super::utils::step_config(config);
+        let removes_chat = config.merge_chat && config.delete_source_xml_on_success;
         FileFlow {
             passes_on_skipped: config.passthrough_non_video,
+            removed_kinds: match (config.remove_input_on_success, removes_chat) {
+                (true, true) => &[FileKind::Video, FileKind::Chat],
+                (false, true) => &[FileKind::Chat],
+                _ => &[FileKind::Video],
+            },
             ..FileFlow::of(&self.contract())
         }
+        .removing_sources("delete_source_xml_on_success", removes_chat)
         .removing_sources("remove_input_on_success", config.remove_input_on_success)
     }
 
     fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
         let config: MergeConfig = super::utils::step_config(config);
-        Some(
-            WrittenFile::version(MadeFrom::Parts, VideoRole::Merged, config.format.as_deref())
+        Some(WrittenFile {
+            joins_danmu: config.merge_chat,
+            ..WrittenFile::version(MadeFrom::Parts, VideoRole::Merged, config.format.as_deref())
                 .with_suffix("_merged")
                 .at(config.output_path.as_deref())
-                .overwriting(config.overwrite),
-        )
+                .overwriting(config.overwrite)
+        })
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
@@ -757,7 +869,8 @@ impl Processor for MergeProcessor {
             }
         }
 
-        let list_body = Self::build_concat_manifest(&joinable.readable).await?;
+        let flv_durations = Self::flv_durations(&joinable.readable).await?;
+        let list_body = Self::build_concat_manifest(&joinable.readable, &flv_durations)?;
 
         let start_msg = format!(
             "Merging {} video parts -> {}",
@@ -800,6 +913,30 @@ impl Processor for MergeProcessor {
         drop(list_temp_path);
 
         let output_size_bytes = Some(output_size(&staged_output).await?);
+        let joined_chat = if config.merge_chat {
+            let durations: Vec<Option<f64>> = joinable
+                .durations
+                .iter()
+                .zip(flv_durations)
+                .map(|(probed, flv)| flv.or(*probed))
+                .collect();
+            let parts = chat::Parts {
+                videos: &ordered_videos,
+                durations: &durations,
+                manifest: input.manifest.as_deref(),
+            };
+            Self::join_chat(
+                &parts,
+                &non_videos,
+                &output_path,
+                &config,
+                &mut batch,
+                &mut logs,
+            )
+            .await
+        } else {
+            None
+        };
         batch.commit().await?;
 
         let mut removed_inputs = 0usize;
@@ -812,6 +949,19 @@ impl Processor for MergeProcessor {
             for path in &joinable.sources {
                 if summary.removed.contains(path) && !summary.absent.contains(path) {
                     logs.push(JobLogEntry::info(format!("Removed merged source: {path}")));
+                }
+            }
+        }
+        if let Some(chat) = &joined_chat
+            && config.delete_source_xml_on_success
+            && chat.complete
+        {
+            let summary =
+                super::utils::remove_sources(&chat.sources, "merged chat file", ctx).await;
+            removed_inputs += summary.removed.len();
+            for path in &chat.sources {
+                if summary.removed.contains(path) && !summary.absent.contains(path) {
+                    logs.push(JobLogEntry::info(format!("Removed merged chat: {path}")));
                 }
             }
         }
@@ -828,6 +978,16 @@ impl Processor for MergeProcessor {
 
         let mut outputs = vec![output_path_str.clone()];
         outputs.extend(handed_on.iter().cloned());
+        let mut items_produced = vec![output_path_str];
+        let mut succeeded_inputs = ordered_videos;
+        let video_inputs = succeeded_inputs.len();
+        let chat_inputs = joined_chat.as_ref().map_or(0, |chat| chat.sources.len());
+        if let Some(chat) = joined_chat {
+            non_videos.retain(|path| !chat.sources.contains(path));
+            non_videos.insert(0, chat.path.clone());
+            items_produced.push(chat.path);
+            succeeded_inputs.extend(chat.sources);
+        }
         if config.passthrough_non_video {
             outputs.extend(non_videos);
         }
@@ -838,7 +998,8 @@ impl Processor for MergeProcessor {
             duration_secs: duration,
             metadata: Some(
                 serde_json::json!({
-                    "video_inputs": ordered_videos.len(),
+                    "video_inputs": video_inputs,
+                    "chat_inputs": chat_inputs,
                     "format": ext,
                     "input_removed": removed_inputs > 0,
                     "removed_inputs": removed_inputs,
@@ -846,10 +1007,10 @@ impl Processor for MergeProcessor {
                 })
                 .to_string(),
             ),
-            items_produced: vec![output_path_str],
+            items_produced,
             input_size_bytes: Some(total_input_size),
             output_size_bytes,
-            succeeded_inputs: ordered_videos,
+            succeeded_inputs,
             skipped_inputs: handed_on
                 .into_iter()
                 .map(|video| SkippedInput::new(video, SkipReason::TracksDiffer, true))
@@ -1112,7 +1273,7 @@ mod tests {
         std::fs::write(
             format!("{}.json", video.display()),
             format!(
-                r#"{{"streams":[{}],"format":{{"format_name":"flv"}}}}"#,
+                r#"{{"streams":[{}],"format":{{"format_name":"flv","duration":"10.5"}}}}"#,
                 tracks.join(",")
             ),
         )
@@ -1204,6 +1365,7 @@ mod tests {
         let part1 = dir.path().join("part1_burnin.mp4");
         let part1_recording = dir.path().join("part1.mp4");
         let chat = dir.path().join("part0.xml");
+        let chat1 = dir.path().join("part1.xml");
         let captured_list = dir.path().join("captured-list.txt");
         std::fs::write(&part0, b"aaa").unwrap();
         std::fs::write(&part1, b"bbbb").unwrap();
@@ -1211,12 +1373,14 @@ mod tests {
         write_tracks(&part0, &[VIDEO, AUDIO]);
         write_tracks(&part1, &[VIDEO, AUDIO]);
         let ffprobe = fake_ffprobe_script(dir.path());
-        std::fs::write(&chat, b"<i/>").unwrap();
+        std::fs::write(&chat, r#"<i><d p="1,1">first</d></i>"#).unwrap();
+        std::fs::write(&chat1, r#"<i><gift ts="2" price="100"></gift></i>"#).unwrap();
 
         let p0 = part0.to_string_lossy().into_owned();
         let p1 = part1.to_string_lossy().into_owned();
         let p1_recording = part1_recording.to_string_lossy().into_owned();
         let ch = chat.to_string_lossy().into_owned();
+        let ch1 = chat1.to_string_lossy().into_owned();
 
         let manifest = PipelineInputManifest::new(
             "sess",
@@ -1232,7 +1396,7 @@ mod tests {
                 ManifestSegment {
                     segment_index: 1,
                     video: vec![p1_recording.clone()],
-                    danmu: vec![],
+                    danmu: vec![ch1.clone()],
                     paired: vec![p1.clone()],
                 },
             ],
@@ -1250,7 +1414,13 @@ mod tests {
             processor.process(
                 &ProcessorInput {
                     // Hand inputs out of order to verify manifest ordering.
-                    inputs: vec![p1_recording, ch.clone(), p0.clone(), p1.clone()],
+                    inputs: vec![
+                        p1_recording,
+                        ch1.clone(),
+                        ch.clone(),
+                        p0.clone(),
+                        p1.clone(),
+                    ],
                     config: Some(r#"{"remove_input_on_success": true}"#.to_string()),
                     manifest: Some(std::sync::Arc::new(manifest)),
                     ..Default::default()
@@ -1267,13 +1437,21 @@ mod tests {
         assert!(!part0.exists());
         assert!(!part1.exists());
         assert!(part1_recording.exists());
-        // Companion chat file is kept and handed downstream.
-        assert!(chat.exists());
+        // The joined chat is handed downstream in place of the parts' files.
+        assert!(chat.exists() && chat1.exists());
+        let merged_chat = dir.path().join("part0_merged.xml");
         assert_eq!(
             output.outputs,
-            vec![merged.to_string_lossy().into_owned(), ch]
+            [&merged, &merged_chat].map(|path| path.to_string_lossy().into_owned())
         );
-        assert_eq!(output.succeeded_inputs, vec![p0.clone(), p1.clone()]);
+        let joined = std::fs::read_to_string(&merged_chat).unwrap();
+        assert!(
+            joined.contains(
+                "  <d p=\"1.000,1\">first</d>\n  <gift ts=\"12.500\" price=\"100\"></gift>\n"
+            ),
+            "{joined}"
+        );
+        assert_eq!(output.succeeded_inputs, vec![p0, p1, ch, ch1]);
         assert_eq!(output.input_size_bytes, Some(7));
 
         let list = std::fs::read_to_string(&captured_list).unwrap();
@@ -1281,6 +1459,113 @@ mod tests {
         assert_eq!(lines.len(), 2);
         assert!(lines[0].contains("part0.mp4"), "{list}");
         assert!(lines[1].contains("part1_burnin.mp4"), "{list}");
+    }
+
+    /// Merges `part0.flv` and `part1.flv`, which have the given chat files, and
+    /// returns the names of the files handed on and of those in the folder.
+    async fn merge_with_chat(
+        chats: [&str; 2],
+        options: serde_json::Value,
+        prepare: impl FnOnce(&Path),
+    ) -> (Vec<String>, Vec<String>) {
+        let dir = tempfile::tempdir().unwrap();
+        let tools = tempfile::tempdir().unwrap();
+        let mut inputs = Vec::new();
+        for (index, chat) in chats.into_iter().enumerate() {
+            let video = dir.path().join(format!("part{index}.flv"));
+            std::fs::write(&video, b"video").unwrap();
+            write_tracks(&video, &[VIDEO]);
+            std::fs::write(video.with_extension("xml"), chat).unwrap();
+            for path in [video.clone(), video.with_extension("xml")] {
+                inputs.push(path.to_string_lossy().into_owned());
+            }
+        }
+        prepare(dir.path());
+        let ffmpeg = fake_ffmpeg_script(tools.path(), "ffmpeg", None, FakeMode::Success);
+        let processor = MergeProcessor::with_tool_paths(ffmpeg, fake_ffprobe_script(tools.path()));
+        let output = processor
+            .process(
+                &ProcessorInput {
+                    inputs,
+                    config: Some(options.to_string()),
+                    ..Default::default()
+                },
+                &ProcessorContext::noop("merge-chat"),
+            )
+            .await
+            .unwrap();
+        let name = |path: &Path| path.file_name().unwrap().to_string_lossy().into_owned();
+        let mut left: Vec<String> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|entry| name(&entry.unwrap().path()))
+            .filter(|name| !name.ends_with(".json"))
+            .collect();
+        left.sort();
+        let outputs = output.outputs.iter().map(|path| name(Path::new(path)));
+        (outputs.collect(), left)
+    }
+
+    #[tokio::test]
+    async fn part_chat_files_go_only_when_the_merged_chat_has_all_of_them() {
+        const WHOLE: &str = r#"<i><d p="1,1">x</d></i>"#;
+        let delete = serde_json::json!({ "delete_source_xml_on_success": true });
+        let videos = ["part0.flv", "part0_merged.flv", "part1.flv"];
+        let merged = ["part0_merged.flv", "part0_merged.xml"];
+
+        let (outputs, left) = merge_with_chat([WHOLE, WHOLE], delete.clone(), |_| {}).await;
+        assert_eq!(outputs, merged);
+        assert_eq!(
+            left,
+            [&videos[..2], &["part0_merged.xml", "part1.flv"]].concat()
+        );
+
+        let cut_off = r#"<i><d p="1,1">x</d><d p="2,1">"#;
+        let (outputs, left) = merge_with_chat([WHOLE, cut_off], delete, |_| {}).await;
+        assert_eq!(outputs, merged);
+        assert_eq!(left.len(), 6, "{left:?}");
+    }
+
+    #[tokio::test]
+    async fn part_chat_files_are_handed_on_when_they_cannot_be_joined() {
+        const CHAT: &str = r#"<i><d p="1,1">x</d></i>"#;
+        let kept = ["part0_merged.flv", "part0.xml", "part1.xml"];
+        let nothing = serde_json::json!({});
+
+        // Without its length, nothing says where the second part starts.
+        let no_length = |dir: &Path| {
+            let tracks = dir.join("part0.flv.json");
+            let text = std::fs::read_to_string(&tracks).unwrap();
+            std::fs::write(&tracks, text.replace("10.5", "N/A")).unwrap();
+        };
+        let (outputs, left) = merge_with_chat([CHAT, CHAT], nothing, no_length).await;
+        assert_eq!(outputs, kept);
+        assert!(!left.contains(&"part0_merged.xml".to_owned()), "{left:?}");
+
+        // A file that may not be replaced does not stop the merge.
+        let keep_existing = serde_json::json!({ "overwrite": false });
+        let there = |dir: &Path| std::fs::write(dir.join("part0_merged.xml"), "mine").unwrap();
+        let (outputs, _) = merge_with_chat([CHAT, CHAT], keep_existing, there).await;
+        assert_eq!(outputs, kept);
+
+        let off = serde_json::json!({ "merge_chat": false });
+        let (outputs, _) = merge_with_chat([CHAT, CHAT], off, |_| {}).await;
+        assert_eq!(outputs, kept);
+    }
+
+    #[tokio::test]
+    async fn merged_chat_never_takes_the_name_of_a_part_chat() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
+        let video = PathBuf::from(path("part0.mp4"));
+        let inputs = [path("part0.flv"), path("part0.xml")];
+        assert_eq!(
+            chat::output_path(&video, &inputs, None).await,
+            dir.path().join("part0_merged.xml")
+        );
+        assert_eq!(
+            chat::output_path(&video, &inputs[..1], None).await,
+            dir.path().join("part0.xml")
+        );
     }
 
     #[tokio::test]
@@ -1382,13 +1667,19 @@ mod tests {
             )
             .await;
         }
+        // One message in the middle of each part.
+        let chats = parts.map(|(name, _)| {
+            let chat = Path::new(&path(name)).with_extension("xml");
+            std::fs::write(&chat, r#"<i><gift ts="1.0"></gift></i>"#).unwrap();
+            chat.to_string_lossy().into_owned()
+        });
 
         let output = MergeProcessor::with_tool_paths("ffmpeg", "ffprobe")
             .process(
                 &ProcessorInput {
-                    inputs: parts.map(|(name, _)| path(name)).to_vec(),
+                    inputs: parts.map(|(name, _)| path(name)).into_iter().chain(chats).collect(),
                     config: Some(
-                        r#"{"format": "mp4", "remove_input_on_success": true}"#.to_string(),
+                        r#"{"format": "mp4", "remove_input_on_success": true, "delete_source_xml_on_success": true}"#.to_string(),
                     ),
                     ..Default::default()
                 },
@@ -1397,7 +1688,18 @@ mod tests {
             .await
             .unwrap();
         let merged = path("a_merged.mp4");
-        assert_eq!(output.outputs, vec![merged.clone()]);
+        let merged_chat = path("a_merged.xml");
+        assert_eq!(output.outputs, vec![merged.clone(), merged_chat.clone()]);
+        let chat = std::fs::read_to_string(merged_chat).unwrap();
+        let sent: Vec<f64> = chat
+            .split("ts=\"")
+            .skip(1)
+            .map(|rest| rest.split('"').next().unwrap().parse().unwrap())
+            .collect();
+        assert_eq!(sent.len(), 4, "{chat}");
+        for (sent, expected) in sent.iter().zip([1.0, 3.0, 5.0, 7.0]) {
+            assert!((sent - expected).abs() < 0.2, "{chat}");
+        }
 
         let decode = ["-v", "error", "-i", &merged, "-fps_mode", "passthrough"];
         run(
@@ -1436,7 +1738,7 @@ mod tests {
             "{times:?}"
         );
         let left = std::fs::read_dir(dir.path()).unwrap().count();
-        assert_eq!(left, 1, "sources and rewrapped copies are removed");
+        assert_eq!(left, 2, "sources and rewrapped copies are removed");
     }
 
     #[tokio::test]
@@ -1485,6 +1787,12 @@ mod tests {
             .unwrap();
         assert_eq!(output.succeeded_inputs, inputs[..2]);
         assert!(merged.exists());
+        // The chat file has nothing to read, so it stays the part's own.
+        assert_eq!(
+            output.outputs,
+            [merged.to_string_lossy().into_owned(), inputs[2].clone()]
+        );
+        assert!(!merged.with_extension("xml").exists());
         assert!(paths.iter().all(|path| path.exists()));
     }
 
@@ -1599,13 +1907,15 @@ mod tests {
         flv_timing::test_helpers::write_hevc_aac_flv(&flv1, &v_dts, 84, &[39]);
         flv_timing::test_helpers::write_hevc_aac_flv(&flv2, &v_dts, 84, &[10]);
 
-        let manifest = MergeProcessor::build_concat_manifest(&[
-            flv0.to_string_lossy().into_owned(),
-            flv1.to_string_lossy().into_owned(),
-            flv2.to_string_lossy().into_owned(),
-        ])
-        .await
-        .unwrap();
+        let concat_manifest = async |videos: &[&Path]| {
+            let videos: Vec<String> = videos
+                .iter()
+                .map(|path| path.to_string_lossy().into_owned())
+                .collect();
+            let durations = MergeProcessor::flv_durations(&videos).await.unwrap();
+            MergeProcessor::build_concat_manifest(&videos, &durations).unwrap()
+        };
+        let manifest = concat_manifest(&[&flv0, &flv1, &flv2]).await;
         let lines: Vec<_> = manifest.lines().collect();
         assert_eq!(lines.len(), 5, "{manifest}");
         assert!(lines[0].starts_with("file '"), "{manifest}");
@@ -1614,12 +1924,7 @@ mod tests {
         assert!(lines[3].starts_with("duration 0.97"), "{manifest}");
         assert!(lines[4].starts_with("file '"), "{manifest}");
 
-        let fallback = MergeProcessor::build_concat_manifest(&[
-            flv0.to_string_lossy().into_owned(),
-            fake_flv.to_string_lossy().into_owned(),
-        ])
-        .await
-        .unwrap();
+        let fallback = concat_manifest(&[&flv0, &fake_flv]).await;
         assert_eq!(fallback.lines().count(), 2, "{fallback}");
         assert!(!fallback.contains("duration "), "{fallback}");
     }
