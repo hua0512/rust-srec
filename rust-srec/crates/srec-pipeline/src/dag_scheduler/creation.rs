@@ -291,10 +291,11 @@ impl DagScheduler {
 
     /// Whether the step's processor runs a job even with no inputs. An `execute`
     /// step after an upload or delete is a common way to run a notification or
-    /// clean-up script, and its command does not need `{input}`.
+    /// clean-up script, and its command does not need `{input}`, unless the
+    /// step is set to work on some kinds of file only.
     pub(super) fn runs_without_inputs(&self, step: &PipelineStep) -> bool {
         self.processor_of(step)
-            .is_some_and(|(processor, _)| processor.runs_without_inputs())
+            .is_some_and(|(processor, config)| processor.runs_without_inputs(config))
     }
 
     /// Create a job for a DAG step.

@@ -37,10 +37,7 @@ import { cn } from '@/lib/utils';
 import { getRecipeName } from '@/components/pipeline/presets/default-presets-i18n';
 import { RecipeCard } from '@/components/pipeline/recipes/recipe-card';
 import { RecipeEditorDialog } from '@/components/pipeline/recipes/recipe-editor-dialog';
-import {
-  usePipelineRecipes,
-  useRecipeJobPresets,
-} from '@/components/pipeline/recipes/use-recipes';
+import { usePipelineRecipes } from '@/components/pipeline/recipes/use-recipes';
 
 export const Route = createLazyFileRoute(
   '/_authed/_dashboard/pipeline/recipes/',
@@ -74,7 +71,6 @@ function RecipesPage() {
     limit: pageSize,
     offset,
   });
-  const presets = useRecipeJobPresets(true);
 
   const recipes = data?.recipes ?? [];
   const totalCount = data?.total ?? 0;
@@ -156,7 +152,6 @@ function RecipesPage() {
                 <motion.div key={recipe.id} variants={itemVariants}>
                   <RecipeCard
                     recipe={recipe}
-                    presets={presets}
                     onEdit={() =>
                       setEditorState({ open: true, mode: 'edit', recipe })
                     }

@@ -10,9 +10,12 @@ import type {
   DagPipelineDefinition,
   DagStepDefinition,
   JobPreset,
+  PipelinePreviewResponse,
+  PreviewPipelineRequest,
   ProcessorContract,
 } from '@/api/schemas';
 import { renderWithProviders } from '@/test/render';
+import { makeSimulation } from '@/test/simulation';
 import { PipelineTabsSection } from '../pipeline-tabs-section';
 import type { PipelineInheritLayer } from '../use-effective-pipelines';
 
@@ -52,6 +55,7 @@ const CONTRACTS: ProcessorContract[] = [
     checked: true,
     stages: ['segment', 'paired', 'session'],
     skips_at_segment: ['chat'],
+    writes_files: true,
     needs: 'any',
   },
   {
@@ -62,6 +66,7 @@ const CONTRACTS: ProcessorContract[] = [
     checked: true,
     stages: ['segment', 'paired', 'session'],
     skips_at_segment: ['chat'],
+    writes_files: true,
     needs: 'any',
   },
   {
@@ -72,9 +77,31 @@ const CONTRACTS: ProcessorContract[] = [
     checked: true,
     stages: ['paired', 'session'],
     skips_at_segment: [],
+    writes_files: true,
     needs: 'video_with_chat',
   },
 ];
+
+/** Stands in for the backend: chat is only burnt in where its video is at hand. */
+function simulate({ draft }: PreviewPipelineRequest): PipelinePreviewResponse {
+  const burns = draft?.paired_pipeline?.steps.some(
+    ({ step }) => step.type === 'preset' && step.name === 'ass_burnin',
+  );
+  return makeSimulation(
+    [],
+    {},
+    {
+      kept_local: [
+        {
+          kind: 'video',
+          format: 'mp4',
+          role: burns ? 'burned' : 'converted',
+          count: 2,
+        },
+      ],
+    },
+  );
+}
 
 let templateData: {
   id: string;
@@ -144,6 +171,9 @@ vi.mock('@/server/functions/pipeline', () => ({
   createPipelinePreset: vi.fn(),
   createPipelineRecipe: vi.fn(),
   getProcessorContracts: vi.fn(async () => CONTRACTS),
+  previewPipeline: vi.fn(async (request: { data: PreviewPipelineRequest }) =>
+    simulate(request.data),
+  ),
   validateDagDefinition: vi.fn(async () => ({
     valid: true,
     errors: [],

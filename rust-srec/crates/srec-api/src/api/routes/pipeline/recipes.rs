@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use axum::{Json, extract::State, http::StatusCode};
-use srec_core::domain::processor::{Stage, Tool};
+use srec_core::domain::processor::{FileKind, Stage, Tool};
 
 use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
@@ -9,8 +9,12 @@ use crate::api::models::PaginationParams;
 use crate::database::models::job::DagPipelineDefinition;
 use crate::database::models::{Pagination, PipelinePreset, PipelineRecipe};
 use crate::database::repositories::preset::{StepRef, StepUser, users_for_recipe};
+use crate::pipeline::{
+    PreviewContext, PreviewSessionFiles, PreviewStagesInput, StagePreview, TracedFile,
+};
 
 use super::RecipeRouteState;
+use super::preview::{PreviewFileBucketResponse, PreviewUploadSummaryResponse};
 
 /// Request body for creating a pipeline recipe.
 #[derive(Debug, Clone, serde::Deserialize, utoipa::ToSchema)]
@@ -56,6 +60,39 @@ pub struct PipelineRecipeFilterParams {
     pub search: Option<String>,
 }
 
+/// What a workflow hands on of the video it is given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HandedOnVideo {
+    /// A video it made.
+    New,
+    /// The video as it was.
+    Unchanged,
+    /// No video.
+    None,
+}
+
+/// What one stage of a recipe does with the video.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct RecipeStageVideoResponse {
+    #[schema(value_type = crate::api::schemas::Stage)]
+    pub stage: Stage,
+    pub hands_on: HandedOnVideo,
+}
+
+/// What a recipe makes of a sample stream of two parts, recorded with chat when
+/// the recipe needs it.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct RecipeOutcomeResponse {
+    /// Files left in the recording folder.
+    pub kept_local: Vec<PreviewFileBucketResponse>,
+    pub uploaded: Vec<PreviewUploadSummaryResponse>,
+    pub removed_local: Vec<PreviewFileBucketResponse>,
+    pub has_uncertain_steps: bool,
+    /// One entry for each stage the recipe uses.
+    pub videos: Vec<RecipeStageVideoResponse>,
+}
+
 /// Response for a single pipeline recipe with its resolved stage DAGs,
 /// required/missing external tools, and current configuration adopters.
 #[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
@@ -90,6 +127,9 @@ pub struct PipelineRecipeResponse {
     /// any of this recipe's stage workflows.
     #[schema(value_type = Vec<crate::api::schemas::StepUser>)]
     pub used_by: Vec<StepUser>,
+    /// Absent while one of its workflows is missing or has errors.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<RecipeOutcomeResponse>,
     pub created_at: jiff::Timestamp,
     pub updated_at: jiff::Timestamp,
 }
@@ -108,6 +148,62 @@ fn normalize_opt(value: Option<String>) -> Option<String> {
         let trimmed = v.trim();
         (!trimmed.is_empty()).then(|| trimmed.to_owned())
     })
+}
+
+/// The parts of the sample stream, enough for a merge to have something to
+/// join.
+const SAMPLE_PARTS: usize = 2;
+
+async fn recipe_outcome(
+    pipeline_manager: &crate::pipeline::PipelineManager,
+    stages: PreviewStagesInput,
+    with_chat: bool,
+) -> Option<RecipeOutcomeResponse> {
+    let preview = pipeline_manager
+        .preview_pipelines(
+            stages,
+            &PreviewSessionFiles::sample(SAMPLE_PARTS, with_chat),
+            &PreviewContext::sample(with_chat),
+            None,
+        )
+        .await;
+    if preview.stages.iter().any(|stage| !stage.errors.is_empty()) {
+        return None;
+    }
+    let videos = preview
+        .stages
+        .iter()
+        .filter(|stage| stage.configured)
+        .map(|stage| RecipeStageVideoResponse {
+            stage: stage.stage,
+            hands_on: handed_on_video(stage, &preview.files),
+        })
+        .collect();
+    Some(RecipeOutcomeResponse {
+        videos,
+        kept_local: preview.kept_local.into_iter().map(Into::into).collect(),
+        uploaded: preview.uploaded.into_iter().map(Into::into).collect(),
+        removed_local: preview.removed_local.into_iter().map(Into::into).collect(),
+        has_uncertain_steps: preview.has_uncertain_steps,
+    })
+}
+
+fn handed_on_video(stage: &StagePreview, files: &[TracedFile]) -> HandedOnVideo {
+    let mut found = HandedOnVideo::None;
+    for file in stage.handed_on.iter().filter_map(|&id| files.get(id)) {
+        if file.kind != FileKind::Video {
+            continue;
+        }
+        let made_here = file
+            .made_by
+            .as_ref()
+            .is_some_and(|step| step.stage == stage.stage);
+        if made_here && file.copy_of.is_none() {
+            return HandedOnVideo::New;
+        }
+        found = HandedOnVideo::Unchanged;
+    }
+    found
 }
 
 async fn build_recipe_response(
@@ -179,6 +275,25 @@ async fn build_recipe_response(
     }
 
     let used_by = users_for_recipe(workflow_users_by_name, &recipe);
+    // A workflow that is not there leaves the recipe without that stage, whose
+    // outcome would then be wrong.
+    let complete = [
+        (&recipe.segment_workflow, &segment_dag),
+        (&recipe.paired_workflow, &paired_dag),
+        (&recipe.session_workflow, &session_dag),
+    ]
+    .iter()
+    .all(|(name, dag)| name.is_none() || dag.is_some());
+    let outcome = if complete {
+        let stages = PreviewStagesInput {
+            segment: segment_dag.clone(),
+            paired: paired_dag.clone(),
+            session: session_dag.clone(),
+        };
+        recipe_outcome(pipeline_manager, stages, recipe.requires_danmu).await
+    } else {
+        None
+    };
 
     PipelineRecipeResponse {
         id: recipe.id,
@@ -195,6 +310,7 @@ async fn build_recipe_response(
         required_tools,
         missing_tools,
         used_by,
+        outcome,
         created_at: recipe.created_at,
         updated_at: recipe.updated_at,
     }

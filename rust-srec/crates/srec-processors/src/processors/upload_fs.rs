@@ -178,6 +178,37 @@ pub(super) fn computed_remote_path(remote_dir: &str, local_path: &str) -> String
     format!("{}/{}", dir.trim_end_matches('/'), file_name)
 }
 
+/// The path of `input` below `base_dir`, with forward slashes on every system,
+/// as it is written to a tool's file list and appended to a remote folder.
+pub(super) fn path_below(base_dir: &Path, input: &str) -> Option<String> {
+    let below = Path::new(input).strip_prefix(base_dir).ok()?;
+    let parts: Vec<_> = below
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy())
+        .collect();
+    Some(parts.join("/"))
+}
+
+/// Refuse a batch with a path that `misread` says the tool cannot take from its
+/// file list. The tool passes over a name it does not find and still succeeds,
+/// so a later step would delete a file that was never uploaded.
+pub(super) fn ensure_listable(
+    tool: &str,
+    base_dir: &Path,
+    inputs: &[String],
+    misread: impl Fn(&str) -> bool,
+) -> Result<()> {
+    let unlisted = inputs.iter().find(|input| {
+        path_below(base_dir, input).is_none_or(|path| path.contains(['\n', '\r']) || misread(&path))
+    });
+    match unlisted {
+        Some(input) => Err(srec_core::CoreError::Validation(format!(
+            "{tool} cannot upload {input} together with other files because of its name; rename it"
+        ))),
+        None => Ok(()),
+    }
+}
+
 /// Refuse a batch when two inputs share the same file name and would therefore
 /// collide directly under `remote_dir`.
 pub(super) fn ensure_unique_remote_filenames(paths: &[String], remote_dir: &str) -> Result<()> {

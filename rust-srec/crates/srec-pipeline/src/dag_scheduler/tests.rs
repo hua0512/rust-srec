@@ -2078,4 +2078,47 @@ async fn a_settled_dag_hands_on_the_files_that_are_left() {
         assert!(!completion.succeeded);
         assert_eq!(completion.outputs, handed_on, "{gone} gone");
     }
+
+    // A last step passes on the chat file that the other one uploads and
+    // deletes. A file no step takes away is still handed on once gone, so the
+    // step that needs it says so.
+    for name in ["a.flv", "a.xml"] {
+        std::fs::write(path(name), name).unwrap();
+    }
+    for (gone, handed_on) in [
+        ("nothing", vec![path("a.jpg"), path("a.xml")]),
+        ("a.xml", vec![path("a.jpg")]),
+        ("a.jpg", vec![path("a.jpg")]),
+    ] {
+        let created = scheduler
+            .create_dag_pipeline(
+                DagPipelineDefinition::new(
+                    "stage",
+                    vec![
+                        processor_step("thumb", "thumbnail", &[]),
+                        DagStep::new(
+                            "upload",
+                            PipelineStep::inline(
+                                "rclone",
+                                serde_json::json!({ "operation": "move" }),
+                            ),
+                        ),
+                    ],
+                ),
+                &[path("a.flv"), path("a.xml")],
+                DagRunContext::default(),
+            )
+            .await
+            .unwrap();
+        let steps = steps_by_id(&dags, &created.dag_id).await;
+        complete(
+            &scheduler,
+            &steps["thumb"].id,
+            &[&path("a.jpg"), &path("a.xml")],
+        )
+        .await;
+        let _ = std::fs::remove_file(path(gone));
+        let update = complete(&scheduler, &steps["upload"].id, &[]).await;
+        assert_eq!(update.completion.unwrap().outputs, handed_on, "{gone} gone");
+    }
 }

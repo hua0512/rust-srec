@@ -25,8 +25,8 @@ use super::traits::{
 use super::utils::parse_config_or_default;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileKind, JobLogEntry, JobProgressSnapshot, Needs, ProcessorContract, Produces, ProgressKind,
-    ProgressReporter, progress_file_name,
+    FileKind, JobLogEntry, JobProgressSnapshot, MadeFrom, Needs, ProcessorContract, Produces,
+    ProgressKind, ProgressReporter, WrittenFile, progress_file_name,
 };
 
 /// One bounded file entry streamed into a ZIP archive.
@@ -346,6 +346,19 @@ impl Default for CompressionConfig {
 /// - Multiple input files are bundled into a single archive
 pub struct CompressionProcessor;
 
+/// The ending an archive of a single file that is no video keeps in its name.
+/// Each file of a recorded part is a run of its own there, so the archive of
+/// the chat would otherwise replace that of the video.
+fn companion_ending(inputs: &[String]) -> String {
+    match inputs {
+        [only] if FileKind::of_path(only) != FileKind::Video => Path::new(only)
+            .extension()
+            .map(|ending| format!(".{}", ending.to_string_lossy()))
+            .unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
 impl CompressionProcessor {
     /// Create a new compression processor.
     pub fn new() -> Self {
@@ -366,7 +379,7 @@ impl CompressionProcessor {
                 Some(first) => super::planning::sibling_output(
                     Path::new(first),
                     "archive",
-                    "",
+                    &companion_ending(inputs),
                     config.format.extension(),
                 ),
                 None => format!("archive.{}", config.format.extension()),
@@ -628,6 +641,17 @@ impl Processor for CompressionProcessor {
             tools: &[],
             checked: true,
         }
+    }
+
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let config: CompressionConfig = super::utils::step_config(config);
+        Some(WrittenFile {
+            keeps_companion_ending: true,
+            distinct_sources: !config.preserve_paths,
+            ..WrittenFile::new(MadeFrom::All, FileKind::Archive, config.format.extension())
+                .at(config.output_path.as_deref())
+                .overwriting(config.overwrite)
+        })
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
@@ -1139,6 +1163,32 @@ mod tests {
         if let Some(hook) = hook {
             hook();
         }
+    }
+
+    /// Under `segment` the video and the chat of a part are runs of their own.
+    #[tokio::test]
+    async fn the_archives_of_a_video_and_its_chat_do_not_replace_each_other() {
+        let temp_dir = TempDir::new().unwrap();
+        let mut archives = Vec::new();
+        for name in ["part.flv", "part.xml"] {
+            let path = temp_dir.path().join(name);
+            std::fs::write(&path, name).unwrap();
+            let input = ProcessorInput {
+                inputs: vec![path.to_string_lossy().into_owned()],
+                ..Default::default()
+            };
+            let output = CompressionProcessor::new()
+                .process(&input, &ProcessorContext::noop("test"))
+                .await
+                .unwrap();
+            archives.extend(output.outputs);
+        }
+        let names: Vec<_> = archives
+            .iter()
+            .map(|path| Path::new(path).file_name().unwrap().to_str().unwrap())
+            .collect();
+        assert_eq!(names, ["part.zip", "part.xml.zip"]);
+        assert!(archives.iter().all(|path| Path::new(path).exists()));
     }
 
     #[tokio::test]

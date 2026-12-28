@@ -24,7 +24,7 @@
 | `strm` | **生成 STRM** | 为每个视频或音频文件生成一个 `.strm` 链接文件，让媒体服务器直接从网盘播放 | `destination`, `content`, `time_anchor`, `copy_companions` |
 | `metadata` | **写入元数据** | 使用 FFmpeg 将元数据标签写入媒体文件。所有标签都支持 `{streamer}`、`{title}`、`{platform}` 和时间占位符（如 `%Y-%m-%d`），时间取直播开始时间 | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
 | `delete` | **删除** | 删除它收到的文件，即其所依赖步骤的输出。在 **直播结束** 阶段，除非开启 `include_paired_outputs`，否则会保留 **分段 + 弹幕** 阶段生成的文件 | `max_retries`, `retry_delay_ms`, `include_paired_outputs` |
-| `execute` | **运行命令** | 运行程序或自定义 Shell 命令 | `program`, `args` 或 `command`, `scan_output_dir`, `scan_extension` |
+| `execute` | **运行命令** | 运行程序或自定义 Shell 命令 | `program`, `args` 或 `command`, `input_kinds`, `scan_output_dir`, `scan_extension` |
 
 基于 FFmpeg 的操作在设置了 `FFMPEG_PATH` 时使用该路径，调用外部工具的操作读取各自的[路径变量](./environment.md#外部工具)。
 
@@ -118,7 +118,9 @@
 }
 ```
 
-工作流步骤不会收到输出路径，因此 `{output}`、`{outputN}` 和 `{outputs_json}` 在工作流中为空。请在参数里指定文件名，并设置 `scan_output_dir`（支持相同的占位符），新文件就会传递给下一步：命令开始前目录中不存在、且在命令开始后修改过的文件即为该步骤的输出。未设置扫描目录时，输入会原样传递。该步骤的文件大小指标和成功输入列表覆盖它收到的所有输入及检测到的所有输出；扫描目录无法读取时，步骤会失败，而不是报告没有输出。
+工作流步骤不会收到输出路径，因此 `{output}`、`{outputN}` 和 `{outputs_json}` 在工作流中为空。请在参数里指定文件名，并设置 `scan_output_dir`（支持相同的占位符），新文件就会传递给下一步：命令开始前目录中不存在、且在命令开始后修改过的文件即为该步骤的输出。未设置扫描目录时，输入会原样传递。该步骤的文件大小指标和成功输入列表覆盖命令收到的所有输入及检测到的所有输出；扫描目录无法读取时，步骤会失败，而不是报告没有输出。
+
+在 **每个分段** 中，命令会对每个录制文件各运行一次，开启 **录制弹幕** 时也包括弹幕文件。如果命令只适用于部分文件，请在 **处理哪些文件**（`input_kinds`，可包含 `video`、`audio`、`chat`、`subtitle`、`image`、`archive` 和 `other`）中选择。这样占位符中只会有这些类型的文件，其他文件会直接传给下一步；如果没有收到这些类型的文件，命令就不会运行。未设置时，命令会收到所有文件，即使没有任何文件也会运行，例如排在 **删除** 步骤之后时。
 
 `program` 是 `PATH` 中的固定可执行程序名或可执行文件路径，不展开占位符。`args` 中每一项都是一个参数，空字符串也会保留。参数支持与 `command` 相同的文件、元数据、JSON 数组和时间占位符。在 **分段 + 弹幕** 和 **直播结束** 阶段中，`{manifest_json}` 展开为会话配对的 JSON（按分段记录每个视频对应的弹幕文件；在 **直播结束** 阶段中，还会用 `paired` 列出 **分段 + 弹幕** 阶段为该分段生成的文件）；其他阶段中展开为 `null`。插入的取值保持原样：引号、空格、Shell 运算符、环境变量引用及取值内的其他占位符都不会被解释。不要在参数外额外添加 Shell 引号。被调用的程序仍会按自身规则解释选项。
 
@@ -151,7 +153,7 @@ Windows 上含占位符的命令要求使用常规原生可执行文件路径（
 |--------|------|--------|
 | `format` | `zip` 或 `targz`（gzip 压缩的 tar） | `zip` |
 | `compression_level` | `0`–`9`。`0` 表示不压缩——`zip` 为仅存储条目，`targz` 为不压缩的 gzip 流——对已经压缩过的视频来说通常是更合适的选择。大于 `9` 的值不会被自动截断至上限，而是会使步骤直接失败。 | `6` |
-| `output_path` | 要写入的归档路径。省略时根据第一个输入推导：同一目录、同一文件名，把输入的扩展名换成对应格式的扩展名，因此 `/rec/video.flv` 得到 `/rec/video.zip`。 | 自动推导 |
+| `output_path` | 要写入的归档路径。省略时根据第一个输入推导：同一目录、同一文件名，把输入的扩展名换成对应格式的扩展名，因此 `/rec/video.flv` 得到 `/rec/video.zip`。如果唯一的输入不是视频，则保留它的扩展名，因此 `/rec/video.xml` 得到 `/rec/video.xml.zip`。 | 自动推导 |
 | `overwrite` | 覆盖该路径上已存在的归档。设为 `false` 时步骤会直接失败。 | `true` |
 | `preserve_paths` | 在归档内按输入文件的完整路径存放（去掉开头的分隔符）：`/srv/recordings/x/a.mp4` 对应的条目是 `srv/recordings/x/a.mp4`。路径不会相对某个公共前缀截断。设为 `false` 时，所有条目都以文件名平铺在归档根目录。 | `false` |
 

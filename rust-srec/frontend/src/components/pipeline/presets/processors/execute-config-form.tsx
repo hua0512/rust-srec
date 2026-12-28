@@ -1,10 +1,19 @@
 import { useId, useMemo } from 'react';
-import { useFormContext, useWatch } from 'react-hook-form';
+import {
+  useFormContext,
+  useWatch,
+  type Control,
+  type FieldPath,
+  type FieldValues,
+} from 'react-hook-form';
 import { z } from 'zod';
 import { useLingui } from '@lingui/react';
+import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { FolderSearch, Plus, Terminal, Trash2 } from 'lucide-react';
+import type { FileKind } from '@/api/schemas';
+import { FilterPill } from '@/components/shared/filter-pill';
 import {
   FormControl,
   FormDescription,
@@ -33,6 +42,7 @@ import {
   PROCESSOR_SELECT_TRIGGER,
   ProcessorDisclosure,
   ProcessorFieldLabel,
+  ProcessorFilterField,
   ProcessorSection,
   ProcessorTextField,
   type DisclosureSummaryChip,
@@ -76,6 +86,91 @@ const TIME_PLACEHOLDERS = [
   { token: '%S', hint: msg`Second (00-59)` },
   { token: '%t', hint: msg`Unix timestamp` },
 ] as const;
+
+const KIND_CHOICES: ReadonlyArray<{
+  kind: FileKind;
+  label: MessageDescriptor;
+}> = [
+  { kind: 'video', label: msg`Videos` },
+  { kind: 'audio', label: msg`Audio` },
+  { kind: 'chat', label: msg`Chat` },
+  { kind: 'subtitle', label: msg`Subtitles` },
+  { kind: 'image', label: msg`Images` },
+  { kind: 'archive', label: msg`Archives` },
+  { kind: 'other', label: msg`Other files` },
+];
+
+/** The kinds of file the command is for. None chosen means every file. */
+function InputKindsField({
+  control,
+  name,
+}: {
+  control: Control<FieldValues>;
+  name: FieldPath<FieldValues>;
+}) {
+  const { i18n } = useLingui();
+  const labelId = useId();
+  const chosen = (useWatch({ control, name }) ?? []) as FileKind[];
+
+  return (
+    <ProcessorFilterField fieldKeys={['input_kinds']}>
+      <FormField
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <FormItem className="gap-1.5">
+            <ProcessorFieldLabel
+              label={
+                <span id={labelId}>
+                  <Trans>Files to run on</Trans>
+                </span>
+              }
+              fieldKey="input_kinds"
+              plain
+            />
+            <div
+              role="group"
+              aria-labelledby={labelId}
+              className="flex w-fit flex-wrap gap-0.5 rounded-2xl border border-border/50 bg-muted/30 p-1"
+            >
+              <FilterPill
+                isActive={chosen.length === 0}
+                onClick={() => field.onChange(null)}
+              >
+                <Trans>All files</Trans>
+              </FilterPill>
+              {KIND_CHOICES.map(({ kind, label }) => {
+                const isActive = chosen.includes(kind);
+                return (
+                  <FilterPill
+                    key={kind}
+                    isActive={isActive}
+                    onClick={() => {
+                      const next = isActive
+                        ? chosen.filter((other) => other !== kind)
+                        : [...chosen, kind];
+                      field.onChange(next.length > 0 ? next : null);
+                    }}
+                  >
+                    {i18n._(label)}
+                  </FilterPill>
+                );
+              })}
+            </div>
+            <FormDescription className="text-xs leading-relaxed">
+              <Trans>
+                If you choose some kinds, the command receives only those files
+                and the others go straight to the next step. It does not run
+                when none of them arrive.
+              </Trans>
+            </FormDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </ProcessorFilterField>
+  );
+}
 
 export function ExecuteConfigForm({
   control,
@@ -161,6 +256,8 @@ export function ExecuteConfigForm({
               </Trans>
             </p>
           </div>
+
+          <InputKindsField control={control} name={fieldPath('input_kinds')} />
 
           {mode === 'program' ? (
             <>

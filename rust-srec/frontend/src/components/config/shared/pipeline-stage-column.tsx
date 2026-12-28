@@ -32,15 +32,12 @@ import {
 import { formatPlatformName } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import {
-  isDestructiveStep,
-  resolveStepDetails,
-} from '@/components/pipeline/file-simulation';
-import {
   STAGE_LABELS,
   STAGE_TITLES,
   type StageFit,
 } from '@/components/pipeline/stage-fit';
 import { STAGE_VISUALS } from '@/components/pipeline/stage-visuals';
+import { resolveStepDetails } from '@/components/pipeline/step-details';
 import { findPresetByName } from '@/components/pipeline/workflows/preset-lookup';
 import { StageIssueList } from '@/components/pipeline/workflows/stage-issue-list';
 import { orderLinearChain } from '@/components/pipeline/workflows/step-operations';
@@ -125,6 +122,8 @@ export interface PipelineStageColumnProps {
   tooltipContent?: ReactNode;
   issues: ValidationIssue[];
   warnedDeleteStepIds: ReadonlySet<string>;
+  /** The steps that delete or move local files. */
+  destructiveStepIds: ReadonlySet<string>;
   presets: readonly JobPreset[];
   workflows: readonly PipelinePreset[];
   contracts: readonly ProcessorContract[] | undefined;
@@ -154,6 +153,7 @@ export function PipelineStageColumn({
   tooltipContent,
   issues,
   warnedDeleteStepIds,
+  destructiveStepIds,
   presets,
   workflows,
   contracts,
@@ -489,11 +489,6 @@ export function PipelineStageColumn({
                   dagStep.step.type === 'workflow'
                     ? (findPresetByName(workflows, dagStep.step.name) ?? null)
                     : null;
-                const destructive = isDestructiveStep(
-                  dagStep.step,
-                  presets,
-                  workflows,
-                );
 
                 const isSameColumnDrag = drag.active?.stage === stage;
                 const draggingIndex = isSameColumnDrag
@@ -519,7 +514,7 @@ export function PipelineStageColumn({
                     dagStep={dagStep}
                     details={details}
                     workflowInfo={workflowInfo}
-                    destructive={destructive}
+                    destructive={destructiveStepIds.has(dagStep.id)}
                     index={index}
                     total={orderedSteps.length}
                     readOnly={isInheritedView}

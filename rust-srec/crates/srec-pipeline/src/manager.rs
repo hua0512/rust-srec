@@ -61,8 +61,9 @@ pub use lint::{
     DagPlacement, IssueSeverity, ValidationIssue, ValidationIssueCode, ValidationIssueParams,
 };
 pub use preview::{
-    FileBucketSummary, PipelinePreview, PreviewContext, PreviewFile, PreviewSessionFiles,
-    PreviewStagesInput, StageDisabledReason, StagePreview, StepPreview, StepSkipSummary,
+    DestinationKind, FailureReason, FileBucketSummary, PipelinePreview, PreviewContext,
+    PreviewFile, PreviewSessionFiles, PreviewStagesInput, SkippedFile, StageDisabledReason,
+    StagePreview, StepFailure, StepFiles, StepPreview, StepRef, StepSkipSummary, TracedFile,
     UploadPreviewSummary,
 };
 pub use recovery::RecoveryReport;
@@ -585,6 +586,9 @@ pub struct RegisteredProcessor {
     /// The other job types it accepts.
     pub aliases: Vec<&'static str>,
     pub contract: ProcessorContract,
+    /// Whether the steps after it get files it made or copied, rather than the
+    /// ones it received.
+    pub writes_files: bool,
 }
 
 /// Outcome of retrying the failed and cancelled branches of a workflow.

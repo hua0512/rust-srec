@@ -44,7 +44,7 @@ import {
   summarizePresetConfig,
 } from '@/components/pipeline/preset-summary';
 import { IoFlowChip } from '@/components/pipeline/step-usage';
-import type { ResolvedStepDetails } from '@/components/pipeline/file-simulation';
+import type { ResolvedStepDetails } from '@/components/pipeline/step-details';
 import {
   getJobPresetName,
   getPipelinePresetName,

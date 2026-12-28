@@ -158,6 +158,7 @@ const DEFAULT_PIPELINE_PRESET_NAMES: Record<string, MessageDescriptor> = {
   'pipeline-recipe-remux-mp4': msg`Remux to MP4`,
   'pipeline-recipe-remux-clean': msg`Remux and Clean`,
   'pipeline-recipe-burn-chat': msg`Burn Chat into Video`,
+  'pipeline-recipe-burn-chat-clean': msg`Burn Chat and Clean Up`,
   'pipeline-recipe-merge-mp4': msg`Merge Parts`,
   'pipeline-recipe-cloud-cleanup': msg`Upload and Clean Up`,
 };
@@ -182,6 +183,7 @@ const DEFAULT_PIPELINE_PRESET_DESCRIPTIONS: Record<string, MessageDescriptor> =
     'pipeline-recipe-remux-mp4': msg`Convert each recorded file to MP4 without re-encoding, keeping the original.`,
     'pipeline-recipe-remux-clean': msg`Convert each recorded file to MP4 without re-encoding and remove the original on success.`,
     'pipeline-recipe-burn-chat': msg`Convert chat XML to ASS subtitles and burn them into the paired video segment.`,
+    'pipeline-recipe-burn-chat-clean': msg`Convert chat XML to ASS subtitles, burn them into the paired video segment and delete the subtitle files.`,
     'pipeline-recipe-merge-mp4': msg`Concatenate all recorded parts of a stream into one MP4 once the stream ends.`,
     'pipeline-recipe-cloud-cleanup': msg`Upload finished stream files to cloud storage via rclone and remove local copies after upload.`,
   };
@@ -314,6 +316,7 @@ const DEFAULT_PIPELINE_PRESET_ID_BY_NAME: Record<string, string> = {
   'Preview Gallery': 'pipeline-preview-gallery',
   'Quick Share': 'pipeline-quick-share',
   'Burn Chat into Video': 'pipeline-recipe-burn-chat',
+  'Burn Chat and Clean Up': 'pipeline-recipe-burn-chat-clean',
   'Upload and Clean Up': 'pipeline-recipe-cloud-cleanup',
   'Merge Parts': 'pipeline-recipe-merge-mp4',
   'Remux and Clean': 'pipeline-recipe-remux-clean',

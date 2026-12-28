@@ -24,7 +24,7 @@ Each post-processing step runs one action:
 | `strm` | **Create STRM** | Writes a `.strm` link file for each video or audio file, so a media server can play it from cloud storage | `destination`, `content`, `time_anchor`, `copy_companions` |
 | `metadata` | **Embed metadata** | Embeds metadata tags into the media file with FFmpeg. Every tag accepts `{streamer}`, `{title}`, `{platform}` and time placeholders (such as `%Y-%m-%d`), which use the start time of the stream | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
 | `delete` | **Delete** | Deletes the files it receives, that is, the outputs of the steps it depends on. Under **Stream ended** it keeps files made under **Part + chat ready** unless `include_paired_outputs` is on | `max_retries`, `retry_delay_ms`, `include_paired_outputs` |
-| `execute` | **Run command** | Runs a program or custom shell command | `program`, `args` or `command`, `scan_output_dir`, `scan_extension` |
+| `execute` | **Run command** | Runs a program or custom shell command | `program`, `args` or `command`, `input_kinds`, `scan_output_dir`, `scan_extension` |
 
 FFmpeg-based actions use `FFMPEG_PATH` when it is set, and the external-tool actions read their own [path variables](./environment.md#external-tools).
 
@@ -118,7 +118,9 @@ Use `program` and `args` to run an executable directly, without a shell:
 }
 ```
 
-Workflow steps receive no output paths, so `{output}`, `{outputN}` and `{outputs_json}` are empty there. Name the file in the arguments and set `scan_output_dir` (which accepts the same placeholders) so the file is handed to the next step: files that were not in the directory before the command started and were modified after it started are the step's outputs. Without a scan directory the inputs pass through unchanged. The step's size metrics and its list of succeeded inputs cover every input it received and every output it detected, and a scan directory that cannot be read fails the step instead of reporting no outputs.
+Workflow steps receive no output paths, so `{output}`, `{outputN}` and `{outputs_json}` are empty there. Name the file in the arguments and set `scan_output_dir` (which accepts the same placeholders) so the file is handed to the next step: files that were not in the directory before the command started and were modified after it started are the step's outputs. Without a scan directory the inputs pass through unchanged. The step's size metrics and its list of succeeded inputs cover every input the command received and every output it detected, and a scan directory that cannot be read fails the step instead of reporting no outputs.
+
+Under **Every part** the command runs once per recorded file, and with **Record chat** on that includes each chat file. For a command that only suits some files, choose them under **Files to run on** (`input_kinds`, a list of `video`, `audio`, `chat`, `subtitle`, `image`, `archive` and `other`). The placeholders then hold only files of those kinds, the others go straight to the next step, and the command does not run when none of them arrive. Without this setting the command receives every file, and also runs when there are none, for example after a **Delete** step.
 
 `program` is a fixed executable name on `PATH` or an executable path; it does not expand placeholders. Each `args` entry is one argument, including an empty string. Arguments support the same file, metadata, JSON-array, and time placeholders as `command`. Under **Part + chat ready** and **Stream ended**, `{manifest_json}` expands to the JSON session pairing (which danmu file belongs to which video, per segment, and under **Stream ended** a `paired` list of the files **Part + chat ready** made from it); elsewhere it expands to `null`. Inserted values stay literal: quotes, spaces, shell operators, environment-variable references, and further placeholder text are not interpreted. Do not add shell quotes around an argument. The called program still interprets its own options.
 
@@ -151,7 +153,7 @@ The `compression` processor bundles its input files into a single archive. It do
 |-----|-------------|---------|
 | `format` | `zip` or `targz` (gzipped tar) | `zip` |
 | `compression_level` | `0`–`9`. `0` skips compression — stored entries for `zip`, an uncompressed gzip stream for `targz` — which is the sensible choice for already-compressed video. A value above `9` fails the step rather than being clamped. | `6` |
-| `output_path` | Archive to write. When omitted, it is derived from the first input: same directory, same name, with the input's extension replaced by the format's, so `/rec/video.flv` produces `/rec/video.zip`. | derived |
+| `output_path` | Archive to write. When omitted, it is derived from the first input: same directory, same name, with the input's extension replaced by the format's, so `/rec/video.flv` produces `/rec/video.zip`. A single input that is not a video keeps its extension, so `/rec/video.xml` produces `/rec/video.xml.zip`. | derived |
 | `overwrite` | Replace an existing archive at that path. With `false`, the step fails instead. | `true` |
 | `preserve_paths` | Store each input under its full path inside the archive, minus the leading separator: `/srv/recordings/x/a.mp4` becomes the entry `srv/recordings/x/a.mp4`. The paths are not made relative to a common base. With `false`, every entry is a bare filename at the archive root. | `false` |
 

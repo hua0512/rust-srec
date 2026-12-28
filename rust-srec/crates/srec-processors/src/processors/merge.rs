@@ -34,8 +34,8 @@ use super::utils::{ensure_inputs_exist, get_extension, is_video, parse_config_or
 use crate::tool_support::CaptureError;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, FileKind, JobLogEntry, MergeParts, Needs, PartVideo, ProcessorContract, Produces,
-    SkipReason, SkippedInput, Tool,
+    FileFlow, FileKind, JobLogEntry, MadeFrom, MergeParts, Needs, PartVideo, ProcessorContract,
+    Produces, SkipReason, SkippedInput, Tool, VideoRole, WrittenFile,
 };
 use tracks::{Fit, Rewrap};
 
@@ -574,6 +574,16 @@ impl Processor for MergeProcessor {
             ..FileFlow::of(&self.contract())
         }
         .removing_sources("remove_input_on_success", config.remove_input_on_success)
+    }
+
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let config: MergeConfig = super::utils::step_config(config);
+        Some(
+            WrittenFile::version(MadeFrom::Parts, VideoRole::Merged, config.format.as_deref())
+                .with_suffix("_merged")
+                .at(config.output_path.as_deref())
+                .overwriting(config.overwrite),
+        )
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

@@ -8,9 +8,7 @@ import {
   type PipelineStep,
   type Stage,
 } from '@/api/schemas';
-import { simulateSteps } from '@/components/pipeline/file-simulation';
 import { isCloudDrive2Destination } from '@/components/pipeline/presets/processor-schemas';
-import type { PipelineFile } from '@/components/pipeline/processor-file-effects';
 import {
   appendStep,
   createStepId,
@@ -94,32 +92,15 @@ export function detectLinkedRecipe(
   return null;
 }
 
+const VIDEO_RANK = { new: 0, unchanged: 1, none: 2 } as const;
+
 /**
- * Where a workflow belongs when several run one after the other in a stage:
- * those that make a video first, so that the others work with it, and those
- * that do not hand a video on last.
+ * Where a recipe's workflow belongs when several run one after the other in a stage: those that
+ * make a video first, so that the others work with it, and those that do not hand a video on last.
  */
-function chainRank(
-  step: DagStepDefinition,
-  stage: Stage,
-  recipes: readonly PipelineRecipe[],
-  presets: readonly JobPreset[],
-): number {
-  const video: PipelineFile = { kind: 'video' };
-  // "Every part" runs once per file; the later stages get the chat file along
-  // with the video, without which burning it in does nothing.
-  const files: PipelineFile[] =
-    stage === 'segment' ? [video] : [video, { kind: 'chat' }];
-  const { outputs } = simulateSteps([step], files, {
-    presets,
-    workflows: workflowsFromRecipes(recipes),
-    parts: 'all',
-    files,
-    runs: [],
-  });
-  const videos = outputs.filter((file) => file.kind === 'video');
-  if (videos.length === 0) return 2;
-  return videos.some((file) => file !== video && !file.copyOf) ? 0 : 1;
+function chainRank(recipe: PipelineRecipe, stage: Stage): number {
+  const video = recipe.outcome?.videos.find((entry) => entry.stage === stage);
+  return VIDEO_RANK[video?.hands_on ?? 'unchanged'];
 }
 
 /**
@@ -132,17 +113,15 @@ function chainRank(
  */
 export function planRecipeApplication(
   selectedRecipes: readonly PipelineRecipe[],
-  presets: readonly JobPreset[],
 ): RecipeApplicationPlan {
   const stageSteps = (stage: Stage): DagStepDefinition[] => {
-    const names = selectedRecipes.flatMap(
-      (recipe) => recipeWorkflowForStage(recipe, stage) ?? [],
-    );
-    return [...new Set(names)]
-      .map((name) => {
-        const step = linkedWorkflowStep(name);
-        return { step, rank: chainRank(step, stage, selectedRecipes, presets) };
-      })
+    const ranks = new Map<string, number>();
+    for (const recipe of selectedRecipes) {
+      const name = recipeWorkflowForStage(recipe, stage);
+      if (name && !ranks.has(name)) ranks.set(name, chainRank(recipe, stage));
+    }
+    return [...ranks]
+      .map(([name, rank]) => ({ step: linkedWorkflowStep(name), rank }))
       .sort((a, b) => a.rank - b.rank)
       .reduce<DagStepDefinition[]>(
         (steps, { step }) => appendStep(steps, step),

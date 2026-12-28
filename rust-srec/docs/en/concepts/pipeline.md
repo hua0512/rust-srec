@@ -31,7 +31,7 @@ Each stage column shows what arrives, lists inherited steps from a template, pla
 - **Good for**: Merging a multi-part recording into one video, uploading everything to cloud storage (for example with rclone to Google Drive or OneDrive), moving files to an archive folder, running a final script.
 - **Input**: The files each part has by then: what **Every part** passed on, plus what **Part + chat ready** made, such as the video with chat burned in. Files that **Part + chat ready** deleted or moved away are left out. Parts stay separate files unless you add a **Merge** step to join them.
 
-**Merge** joins one video per part. If **Part + chat ready** made a video from a part, that one is used and the original stays where it is.
+**Merge** joins one video per part. If **Part + chat ready** or an earlier step made a video from a part, that one is used and the original stays where it is.
 
 <Callout type="tip" title="Reliability note">
 
@@ -128,11 +128,13 @@ You are warned when:
 - **A video stays behind**: a step makes a video, but the next stage gets only other files, such as the thumbnails made from it. **Also send to next stage** on the warning fixes it.
 - **Files sent to the next stage are removed first** by a later step of the same stage.
 - **Files are removed although saving them can fail**: a step that deletes or moves files comes after an upload or copy with **Continue if this step fails** turned on, and gets the files from another step as well.
+- **Files are removed while another step may still need them.** Make the step that removes them depend on the other one.
+- **A burn-in does not wait for its subtitles**: **Chat to subtitles** and **Burn chat in** run side by side, so the subtitles may not be there yet. Make **Burn chat in** depend on **Chat to subtitles**.
 - **Two steps give their files the same name**, such as two **Thumbnail** steps for one video. Give each its own **File name suffix**.
 - **A setting is missing or cannot be read**, such as an upload without a destination.
 - **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go or aliyunpan (or an explicitly configured deprecated external DanmakuFactory binary) cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
 
-Under **Every part**, actions that work on one kind of file show a muted note such as "skips chat files" instead of a warning, because skipping the other kind is expected there. **Run command** steps, and the steps after them, are not checked, because rust-srec cannot know which files a command produces.
+Under **Every part**, actions that work on one kind of file show a muted note such as "skips chat files" instead of a warning, because skipping the other kind is expected there. A **Run command** step is only checked for the kinds chosen under **Files to run on**, and the steps after it are not checked, because rust-srec cannot know which files a command produces.
 
 When you add a step, the step library groups actions that suit another stage under **Fits another stage better**, with **Add there instead** and **Add here anyway**. Action preset and workflow cards show the stages they fit. On the **Workflows** page, which is not tied to a stage, the same checks run without the stage-specific ones, and there is no **Move there**.
 
@@ -159,13 +161,16 @@ Switching a stage to the **Graph** view shows how files move from step to step:
 - Steps that delete or move local files show a red trash badge and red arrows so destructive points stand out at a glance.
 - Nodes with warnings display them directly on the card alongside one-click fixes: **Move to …** for a misplaced stage, and **Also send MP4** (or **Also send video**) when an upload step is wired only after a derivative step such as **Thumbnail**.
 
-## Preview with last stream {#preview-with-last-stream}
+## Simulate before you save {#preview-with-last-stream}
 
-On a saved streamer's **Post-processing** tab, click **Preview with last stream** to dry-run your current setup—including unsaved edits and inherited stages—against a past recording without creating jobs or changing any files on disk.
+Click **Simulate** on any **Post-processing** tab or in the workflow editor to see what your steps would do with each file of a stream. The simulation includes your unsaved edits. It creates no jobs and changes no files.
 
-- Pick the most recent stream or switch to an earlier one from the **Preview stream** selector.
-- Each stage lists how many times each step would run or skip (with the skip reason), shows expanded upload destinations with placeholders filled in from that stream, and notes when **Part + chat ready** would not run or when required tools are missing.
-- The **Simulated outcome** summary at the bottom totals what would be **Kept locally**, **Uploaded / Copied** and **Removed locally**.
+- **Choose a stream**: use a sample stream of three parts, with or without chat, or one of your recorded streams. For a streamer with recordings, the most recent one is already selected. Upload destinations show the values of a recorded stream, while a sample stream leaves placeholders such as `{streamer}` as they are.
+- **Read the result**: **Simulated outcome** at the top totals what would be **Kept locally**, **Uploaded / Copied** and **Removed locally**. Below it, each stage lists how often its steps would run or skip, why a step would fail or a stage would not run, and which required tools are missing.
+- **Follow the files**: open a step to see the files it receives, makes, passes on, skips and removes, with the reason for each skipped file.
+- **Test a failure**: open a step and click **What if this step fails?** to see which steps would stop and which files you would still end up with. See [Steps that may fail](#steps-that-may-fail).
+
+In the workflow editor, **When the workflow runs** sets the stage to simulate, because the same workflow receives different files in each one. In a template, stages that inherit their steps are left out, because their steps depend on the streamer. The output of a **Run command** step cannot be known in advance, so the simulation treats the step as passing its files on.
 
 ## Jobs with nothing to do {#nothing-to-do}
 

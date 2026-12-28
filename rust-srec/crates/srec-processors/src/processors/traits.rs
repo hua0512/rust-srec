@@ -9,8 +9,9 @@ use tokio_util::sync::CancellationToken;
 
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, JobLogEntry, PipelineInputManifest, ProcessorContract, ProgressReporter, SkipReason,
-    SkippedInput, StagedOutputTracker, Tool, expand_placeholders_at,
+    FileFlow, FileKind, JobLogEntry, PipelineInputManifest, ProcessorContract, ProgressReporter,
+    SkipReason, SkippedInput, StagedOutputTracker, StepDestination, Tool, WrittenFile,
+    expand_placeholders_at,
 };
 use srec_core::domain::proxy::OutputScrubber;
 
@@ -672,22 +673,42 @@ pub trait Processor: Send + Sync {
         FileFlow::of(&self.contract())
     }
 
-    /// Whether a job does its work even when it receives no files.
-    fn runs_without_inputs(&self) -> bool {
+    /// The files a step with `config` writes for the steps after it; `None`
+    /// when it writes none, or none that can be told in advance.
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let _ = config;
+        None
+    }
+
+    /// Where a step with `config` puts copies of the files it receives; `None`
+    /// when it makes none.
+    fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
+        let _ = config;
+        None
+    }
+
+    /// Why the step passes over a file of `kind`, one it does not work on.
+    fn skip_reason(&self, kind: FileKind) -> SkipReason {
+        let _ = kind;
+        SkipReason::WrongKind
+    }
+
+    /// The kinds of file a step with `config` works on; empty means any.
+    fn accepted_kinds(&self, config: &serde_json::Value) -> Vec<FileKind> {
+        let _ = config;
+        self.contract().accepts.to_vec()
+    }
+
+    /// Whether a job with `config` does its work even when it receives no
+    /// files.
+    fn runs_without_inputs(&self, config: &serde_json::Value) -> bool {
+        let _ = config;
         false
     }
 
     /// What is wrong with a step's `config`, its JSON config or null, as far
     /// as that shows before the job runs.
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
-        let _ = config;
-        None
-    }
-
-    /// The part of an output's file name after the input's own name, for a
-    /// processor that names every output that way whatever the input is. Two
-    /// steps with the same one overwrite each other's files.
-    fn output_name_ending(&self, config: &serde_json::Value) -> Option<String> {
         let _ = config;
         None
     }

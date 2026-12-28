@@ -1283,6 +1283,11 @@ impl PipelineManager {
                 name: lint::canonical_name(processor.as_ref()),
                 aliases: processor.job_types().into_iter().skip(1).collect(),
                 contract: processor.contract(),
+                writes_files: lint::StepProcessor::of(
+                    processor.as_ref(),
+                    &serde_json::Value::Object(Default::default()),
+                )
+                .writes_files(),
             })
             .collect()
     }

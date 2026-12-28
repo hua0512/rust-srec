@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import {
   BookmarkPlus,
   BookOpen,
-  FlaskConical,
   Link2,
   Sparkles,
   Unlink,
@@ -37,8 +36,6 @@ export interface PipelineRecipeBarProps {
   onUseQuickRecipe: (recipe: PipelineRecipe) => void;
   onDetachRecipe: () => void;
   onSaveAsRecipe: () => void;
-  /** Shown on a saved streamer's page to dry-run against a past stream. */
-  onOpenPreview?: () => void;
 }
 
 /**
@@ -60,7 +57,6 @@ export function PipelineRecipeBar({
   onUseQuickRecipe,
   onDetachRecipe,
   onSaveAsRecipe,
-  onOpenPreview,
 }: PipelineRecipeBarProps) {
   const { i18n } = useLingui();
 
@@ -130,18 +126,6 @@ export function PipelineRecipeBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {onOpenPreview && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onOpenPreview}
-              className="h-7 px-2.5 text-xs gap-1.5"
-            >
-              <FlaskConical className="h-3.5 w-3.5" />
-              <Trans>Preview with last stream</Trans>
-            </Button>
-          )}
           <Button
             type="button"
             variant="outline"

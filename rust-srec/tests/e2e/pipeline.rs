@@ -945,6 +945,32 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
                 ),
             ],
         ),
+        // A command set to some kinds of file is checked like any other step.
+        (
+            Some("segment"),
+            vec![
+                inline(
+                    "convert",
+                    "execute",
+                    json!({ "command": "true", "input_kinds": ["video"] }),
+                    &[],
+                ),
+                inline(
+                    "pictures",
+                    "execute",
+                    json!({ "command": "true", "input_kinds": ["image"] }),
+                    &[],
+                ),
+            ],
+            vec![
+                ("skips_other_kind", "convert", json!({ "kinds": ["chat"] })),
+                (
+                    "input_kind_unavailable",
+                    "pictures",
+                    json!({ "kinds": ["image"] }),
+                ),
+            ],
+        ),
         // Two steps date their files alike only from the stream's start, which
         // is what `strm` uses by default and an upload does not.
         (
@@ -1405,6 +1431,7 @@ async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_
             "checked": true,
             "stages": ["paired", "session"],
             "skips_at_segment": [],
+            "writes_files": true,
         })
     );
     assert_eq!(
@@ -1419,11 +1446,17 @@ async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_
             "checked": true,
             "stages": ["session"],
             "skips_at_segment": [],
+            "writes_files": true,
         })
     );
     let execute = by_name["execute"];
     assert_eq!(execute["produces"], json!({ "type": "unknown" }));
     assert_eq!(execute["checked"], false);
+    // Copies count as well, link files and uploads do not.
+    let writes_files = |processor: &str| by_name[processor]["writes_files"].clone();
+    assert_eq!(writes_files("copy_move"), true);
+    assert_eq!(writes_files("strm"), false);
+    assert_eq!(writes_files("rclone"), false);
 
     app.shutdown().await;
 }
@@ -4364,6 +4397,28 @@ async fn pipeline_recipes_crud_usage_and_workflow_protection() {
             .expect("required_tools")
             .contains(&json!("ffmpeg"))
     );
+    // What it makes of a sample stream of two parts with chat.
+    let outcome = &burn_and_cloud["outcome"];
+    assert_eq!(
+        outcome["videos"],
+        json!([
+            { "stage": "paired", "hands_on": "new" },
+            { "stage": "session", "hands_on": "none" },
+        ])
+    );
+    assert_eq!(outcome["uploaded"][0]["kind"], "remote");
+    assert_eq!(outcome["uploaded"][0]["processor"], "rclone");
+    assert_eq!(outcome["kept_local"], json!([]), "nothing fills the disk");
+    assert_eq!(
+        outcome["removed_local"][0],
+        json!({
+            "kind": "video",
+            "format": "",
+            "role": "original",
+            "copied_to": "remote",
+            "count": 2,
+        })
+    );
 
     // 2. Create two custom workflows and bundle them into a custom recipe.
     let wf_seg = save_preset(
@@ -4669,19 +4724,25 @@ async fn pipeline_dry_run_preview_resolves_effective_and_draft_stages_without_cr
     assert_eq!(session_stage["steps"][0]["removes_local"], true);
     assert_eq!(
         preview["uploaded"],
-        json!([{ "destination": "gdrive:/rec/bilibili/PreviewStreamer/2025-11", "count": 6 }])
+        json!([{
+            "kind": "remote",
+            "processor": "rclone",
+            "destination": "gdrive:/rec/bilibili/PreviewStreamer/2025-11",
+            "count": 6,
+        }])
     );
     assert_eq!(
         preview["removed_local"],
         json!([
-            { "kind": "video", "format": "mp4", "count": 4 },
-            { "kind": "chat", "format": "xml", "count": 2 },
+            { "kind": "video", "format": "mp4", "role": "converted", "copied_to": "remote", "count": 2 },
+            { "kind": "video", "format": "mp4", "role": "burned", "copied_to": "remote", "count": 2 },
+            { "kind": "chat", "format": "xml", "copied_to": "remote", "count": 2 },
         ])
     );
     assert_eq!(
         preview["kept_local"],
         json!([
-            { "kind": "video", "format": "flv", "count": 2 },
+            { "kind": "video", "format": "flv", "role": "original", "count": 2 },
             { "kind": "subtitle", "format": "ass", "count": 2 },
         ])
     );
@@ -4769,6 +4830,201 @@ async fn pipeline_dry_run_preview_resolves_effective_and_draft_stages_without_cr
     )
     .await
     .assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
+
+    // That streamer can still be simulated with a sample stream, over its saved configuration.
+    let sample = app
+        .post(
+            "/api/pipeline/preview",
+            &token,
+            &json!({ "streamer_id": other_id, "sample": { "parts": 1, "chat": false } }),
+        )
+        .await
+        .ok();
+    assert_eq!(sample["streamer_name"], "OtherPreviewStreamer");
+    assert_eq!(sample["segment_count"], 1);
+    assert_eq!(sample.get("session_id"), None);
+
+    app.shutdown().await;
+}
+
+#[tokio::test]
+async fn pipeline_preview_of_a_sample_stream_names_each_steps_files_and_what_a_failure_changes() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    let draft = json!({
+        "segment_pipeline": definition(
+            "segment",
+            vec![
+                inline("remux", "remux", json!({ "format": "mp4" }), &[]),
+                inline("clean", "delete", json!({}), &["remux"]),
+            ],
+        ),
+        "session_pipeline": definition(
+            "session",
+            vec![inline(
+                "upload",
+                "rclone",
+                json!({ "destination_root": "drive:/{streamer}" }),
+                &[],
+            )],
+        ),
+    });
+    let preview = async |body: Value| app.post("/api/pipeline/preview", &token, &body).await;
+    // The names of the files in one list of a step.
+    let names = |preview: &Value, stage: usize, step: usize, list: &str| -> Vec<String> {
+        preview["stages"][stage]["steps"][step]["files"][list]["files"]
+            .as_array()
+            .expect("file list")
+            .iter()
+            .map(|file| file.as_u64().or(file["file"].as_u64()).expect("position"))
+            .map(|file| {
+                preview["files"][file as usize]["name"]
+                    .as_str()
+                    .expect("name")
+                    .to_owned()
+            })
+            .collect()
+    };
+
+    // 1. No streamer and no recording are needed.
+    let sample = json!({ "parts": 60, "chat": true });
+    preview(json!({ "sample": sample, "draft": draft }))
+        .await
+        .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+    let sample = json!({ "parts": 2, "chat": true });
+    let result = preview(json!({ "sample": sample, "draft": draft }))
+        .await
+        .ok();
+    assert_eq!(
+        names(&result, 0, 0, "received"),
+        ["part-1", "part-2", "part-1.xml", "part-2.xml"]
+    );
+    assert_eq!(
+        names(&result, 0, 0, "written"),
+        ["part-1.mp4", "part-2.mp4"]
+    );
+    assert_eq!(
+        names(&result, 0, 0, "skipped"),
+        ["part-1.xml", "part-2.xml"]
+    );
+    assert_eq!(names(&result, 0, 1, "removed").len(), 4);
+    let removed = result["files"]
+        .as_array()
+        .expect("files")
+        .iter()
+        .find(|file| file["name"] == "part-1.mp4")
+        .expect("the converted video");
+    assert_eq!(
+        removed["removed_by"],
+        json!({ "stage": "segment", "step_id": "clean" })
+    );
+    // Nothing is left for the session stage, and a sample has nobody's name to fill in.
+    assert_eq!(result["stages"][2]["invocations"], 0);
+    assert_eq!(
+        result["stages"][2]["steps"][0]["destination"],
+        "drive:/{streamer}"
+    );
+
+    // 2. When the conversion fails, the recordings are not deleted but uploaded. The runs for the
+    //    chat files have nothing to convert, so they delete them as before.
+    let failed = preview(json!({
+        "sample": sample,
+        "draft": draft,
+        "fail": { "stage": "segment", "step_id": "remux" },
+    }))
+    .await
+    .ok();
+    assert_eq!(
+        failed["stages"][0]["steps"][0]["failure"],
+        json!({ "reason": "assumed" })
+    );
+    assert_eq!(failed["stages"][0]["steps"][1]["stopped"], true);
+    assert_eq!(names(&failed, 2, 0, "received")[..2], ["part-1", "part-2"]);
+    assert_eq!(
+        failed["uploaded"],
+        json!([{
+            "kind": "remote",
+            "processor": "rclone",
+            "destination": "drive:/{streamer}",
+            "count": 2,
+        }])
+    );
+
+    // 3. A step that is not there, and a request with nothing to simulate.
+    for body in [
+        json!({
+            "sample": sample,
+            "draft": draft,
+            "fail": { "stage": "session", "step_id": "remux" },
+        }),
+        json!({ "sample": sample }),
+        json!({ "draft": draft }),
+    ] {
+        preview(body)
+            .await
+            .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+    }
+
+    app.shutdown().await;
+}
+
+/// The web's setup wizard orders its steps by what each one does with files, which only the
+/// backend knows. Its test writes the plans of its choices, all of which delete whatever they can.
+#[tokio::test]
+async fn setup_wizard_plans_store_the_finished_video_with_its_extras() {
+    let plans: Vec<Value> =
+        serde_json::from_str(include_str!("../fixtures/setup_wizard_plans.json")).expect("plans");
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    for plan in &plans {
+        let choices = plan["choices"].as_str().expect("choices");
+        let stage = |name: &str| definition(name, plan["stages"][name].as_array().unwrap().clone());
+        let preview = app
+            .post(
+                "/api/pipeline/preview",
+                &token,
+                &json!({
+                    "sample": { "parts": 2, "chat": plan["chat"] },
+                    "draft": {
+                        "segment_pipeline": stage("segment"),
+                        "paired_pipeline": stage("paired"),
+                        "session_pipeline": stage("session"),
+                        "record_danmu": plan["chat"],
+                    },
+                }),
+            )
+            .await
+            .ok();
+
+        let storage = plan["storage"].as_str().expect("storage");
+        // A video goes by its role, another file by its kind.
+        let stored: Vec<&str> = preview["files"]
+            .as_array()
+            .expect("files")
+            .iter()
+            .filter(|file| match storage {
+                "rclone" => file["copied_to"] == "remote",
+                "folder" => file["elsewhere"] == true && file["removed_by"].is_null(),
+                _ => file["removed_by"].is_null(),
+            })
+            .map(|file| file["role"].as_str().or(file["kind"].as_str()).unwrap())
+            .collect();
+        for expected in plan["stored"].as_array().expect("stored") {
+            let expected = expected.as_str().expect("file");
+            let count = stored.iter().filter(|&&file| file == expected).count();
+            let merged = choices.starts_with("merge_mp4") && expected != "subtitle";
+            assert_eq!(
+                count,
+                if merged { 1 } else { 2 },
+                "{choices}: {expected} in {stored:?}"
+            );
+        }
+        if storage != "local" {
+            assert_eq!(preview["kept_local"], json!([]), "{choices}");
+        }
+    }
 
     app.shutdown().await;
 }

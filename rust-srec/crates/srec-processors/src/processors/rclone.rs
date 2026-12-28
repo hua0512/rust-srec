@@ -17,10 +17,11 @@ use super::traits::{
     ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
     TimeAnchor, UploadItemStatus, UploadResultItem,
 };
+use super::upload_fs::{ensure_listable, path_below};
 use super::utils::CommandOutput;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, Tool,
+    FileFlow, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, StepDestination, Tool,
 };
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyRoute, ProxyRouteResolver, ProxyTarget, set_tool_environment,
@@ -245,6 +246,17 @@ const JSON_STATS_ARGS: [&str; 8] = [
 /// chunk hiccups do not abort a large upload. Placed before `extra_args` so a
 /// preset can still override `--retries`.
 const SINGLE_PASS_ARGS: [&str; 2] = ["--retries", "1"];
+
+/// Makes rclone take the names of local files as they are, which only Windows
+/// needs: these encodings are the default elsewhere. There it otherwise reads
+/// full-width punctuation such as `？` as the character Windows forbids in a
+/// name, and then finds no such file. Placed before `extra_args` so a preset can
+/// still choose other encodings.
+const LOCAL_NAME_ARGS: &[&str] = if cfg!(windows) {
+    &["--local-encoding", "Slash,InvalidUtf8,Dot"]
+} else {
+    &[]
+};
 
 /// Retryability classification for a failed rclone invocation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -704,7 +716,8 @@ impl RcloneProcessor {
         Some(common)
     }
 
-    /// Create the `--files-from` manifest listing `inputs` relative to `base_dir`.
+    /// Create the `--files-from-raw` manifest listing `inputs` relative to
+    /// `base_dir`.
     ///
     /// Returned as a [`TempPath`] so the manifest is removed when the guard
     /// drops, including when a job timeout or cancellation drops the owning
@@ -722,13 +735,11 @@ impl RcloneProcessor {
         let (file, temp_path) = named_file.into_parts();
         let mut file = tokio::fs::File::from_std(file);
 
-        for input in inputs {
-            let input_path = Path::new(input);
-            let relative = input_path
-                .strip_prefix(base_dir)
-                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
-            let relative_str = relative.to_string_lossy();
-            file.write_all(relative_str.as_bytes()).await?;
+        for path in inputs
+            .iter()
+            .filter_map(|input| path_below(base_dir, input))
+        {
+            file.write_all(path.as_bytes()).await?;
             file.write_all(b"\n").await?;
         }
 
@@ -810,17 +821,12 @@ impl RcloneProcessor {
     }
 
     /// Remote path of one batch input: `remote_root` + the input's path
-    /// relative to `base_dir`, matching how rclone `--files-from` lays out
+    /// relative to `base_dir`, matching how rclone `--files-from-raw` lays out
     /// files under the destination. Always joined with `/` — rclone remote
     /// paths are forward-slash regardless of the local OS separator.
     fn batch_remote_path(base_dir: &Path, remote_root: &str, input: &str) -> Option<String> {
-        let relative = Path::new(input).strip_prefix(base_dir).ok()?;
-        let relative = relative.to_string_lossy().replace('\\', "/");
-        Some(format!(
-            "{}/{}",
-            remote_root.trim_end_matches('/'),
-            relative
-        ))
+        let path = path_below(base_dir, input)?;
+        Some(format!("{}/{path}", remote_root.trim_end_matches('/')))
     }
 
     /// The rclone remote a destination is on, or `None` for a local path.
@@ -1142,6 +1148,7 @@ impl RcloneProcessor {
             let mut cmd = self.command(execution)?;
             cmd.args(JSON_STATS_ARGS);
             cmd.args(SINGLE_PASS_ARGS);
+            cmd.args(LOCAL_NAME_ARGS);
             cmd.args([cmd_op, input_path, remote_destination]);
 
             // Throughput flags first, so any duplicates in `extra_args` win.
@@ -1230,7 +1237,8 @@ impl RcloneProcessor {
         }
     }
 
-    /// Execute a batch rclone operation using --files-from.
+    /// Execute a batch rclone operation using `--files-from-raw`, which unlike
+    /// `--files-from` takes no line for a comment and strips no spaces.
     async fn process_batch(
         &self,
         inputs: &[String],
@@ -1258,6 +1266,8 @@ impl RcloneProcessor {
                 "Could not determine common base directory for batch upload".to_string(),
             )
         })?;
+        // rclone escapes this character in every encoding of local names.
+        ensure_listable("rclone", &base_dir, inputs, |path| path.contains('‛'))?;
         let base_dir_str = base_dir.to_string_lossy().to_string();
         let (mut pending_inputs, already_moved_inputs) =
             if matches!(*operation, RcloneOperation::Move) && context.is_retry {
@@ -1371,8 +1381,9 @@ impl RcloneProcessor {
             let mut cmd = self.command(execution)?;
             cmd.args(JSON_STATS_ARGS);
             cmd.args(SINGLE_PASS_ARGS);
+            cmd.args(LOCAL_NAME_ARGS);
             cmd.args([
-                "--files-from",
+                "--files-from-raw",
                 &files_from_path_str,
                 cmd_op,
                 &base_dir_str,
@@ -1630,6 +1641,14 @@ impl Processor for RcloneProcessor {
         FileFlow::transfer(&self.contract(), config.operation == RcloneOperation::Move)
     }
 
+    fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
+        let config: RcloneConfig = super::utils::step_config(config);
+        Some(StepDestination {
+            may_hold_credentials: true,
+            ..StepDestination::remote(config.destination_root.as_deref())
+        })
+    }
+
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
         if let Some(error) = super::utils::step_config_error::<RcloneConfig>(config) {
             return Some(ConfigProblem::Invalid(error));
@@ -1755,7 +1774,7 @@ impl Processor for RcloneProcessor {
                 self.ensure_remote_dirs(&targets, &execution).await?;
                 self.process_single(input_path, &execution).await
             } else {
-                // Batch mode - use --files-from
+                // Batch mode - use --files-from-raw
                 info!("Using batch mode for {} files", input.inputs.len());
 
                 let execution = RcloneExecution {

@@ -26,6 +26,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use jiff::Timestamp;
 use parking_lot::Mutex;
+use regex::RegexSet;
 use serde::{Deserialize, Serialize};
 use tokio::sync::mpsc;
 use tracing::warn;
@@ -218,6 +219,10 @@ impl PipelineInputManifest {
     /// is joined once, as the one `prefer` names: joining both would repeat the
     /// part. The first one listed wins when the pipeline made several.
     ///
+    /// Several versions of one listed video, such as a remuxed one and the same
+    /// with the danmu burned in, are joined once as well: as the one with the
+    /// most suffixes, or with the fewest when `prefer` names the recording.
+    ///
     /// A video is found by exact path first, then by file name, so a version an
     /// earlier step made of a listed video still counts as that video. A file
     /// name that several segments use only counts next to the listed video.
@@ -269,35 +274,50 @@ impl PipelineInputManifest {
         let mut placed = Vec::with_capacity(videos.len());
         let mut unlisted = Vec::new();
         for video in videos {
-            let place = by_path.get(video.as_str()).copied().or_else(|| {
-                let folder = Path::new(&video).parent();
-                let stem = file_stem(&video)?;
-                original_stems(&stem).find_map(|stem| {
-                    by_sibling
-                        .get(&(folder, stem.to_owned()))
-                        .copied()
-                        .flatten()
-                        .or_else(|| by_stem.get(stem).copied().flatten())
-                })
-            });
-            match place {
-                Some(place) => placed.push((place, video)),
+            // How many suffixes the video has more than the listed one, counting
+            // from 1 when only its name leads there.
+            let found = by_path
+                .get(video.as_str())
+                .map(|&place| (place, 0))
+                .or_else(|| {
+                    let folder = Path::new(&video).parent();
+                    let stem = file_stem(&video)?;
+                    original_stems(&stem)
+                        .zip(1_isize..)
+                        .find_map(|(stem, distance)| {
+                            let place = by_sibling
+                                .get(&(folder, stem.to_owned()))
+                                .copied()
+                                .flatten()
+                                .or_else(|| by_stem.get(stem).copied().flatten())?;
+                            Some((place, distance))
+                        })
+                });
+            match found {
+                Some((place, distance)) => placed.push((place, distance, video)),
                 None => unlisted.push(video),
             }
         }
         // Stable, so copies of one file keep their given order.
         let paired_first = prefer == PartVideo::Paired;
-        placed.sort_by_key(|(place, _)| {
-            (place.segment, place.paired != paired_first, place.position)
+        placed.sort_by_key(|(place, distance, _)| {
+            (
+                place.segment,
+                place.paired != paired_first,
+                place.position,
+                if paired_first { -distance } else { *distance },
+            )
         });
 
         let mut parts = MergeParts::default();
         let mut last: Option<Place> = None;
-        for (place, video) in placed {
-            // A recording can have several videos of its own, but a paired one
-            // already covers the whole segment.
-            let covered = last
-                .is_some_and(|last| last.segment == place.segment && (last.paired || place.paired));
+        for (place, _, video) in placed {
+            // A recording can have several videos of its own, each at another
+            // position, but a paired one already covers the whole segment.
+            let covered = last.is_some_and(|last| {
+                last.segment == place.segment
+                    && (last.paired || place.paired || last.position == place.position)
+            });
             if covered {
                 parts.replaced.push(video);
             } else {
@@ -336,6 +356,20 @@ impl PipelineInputManifest {
             })
             .map(|segment| segment.danmu.as_slice())
             .unwrap_or(&[])
+    }
+
+    /// Where a file with the extension `ext` lies that was made from the danmu
+    /// of `video`, next to that danmu and named like it.
+    pub fn made_from_danmu_of(&self, video: &str, ext: &str) -> Vec<String> {
+        self.danmu_for_video(video)
+            .iter()
+            .map(|danmu| {
+                Path::new(danmu)
+                    .with_extension(ext)
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect()
     }
 
     /// Video paths recorded for the segment that produced `danmu`.
@@ -1054,14 +1088,19 @@ impl ProcessorContract {
     /// such as danmu files for `remux`; empty when it takes anything or does
     /// not fit the segment stage at all.
     pub fn skips_at_segment(&self) -> Vec<FileKind> {
-        if self.accepts.is_empty() || !self.fits(Stage::Segment) {
+        self.skips_at_segment_with(self.accepts)
+    }
+
+    /// [`Self::skips_at_segment`] for a step that works on `accepts` only.
+    pub fn skips_at_segment_with(&self, accepts: &[FileKind]) -> Vec<FileKind> {
+        if accepts.is_empty() || !self.fits(Stage::Segment) {
             return Vec::new();
         }
         Stage::Segment
             .arrival_kinds()
             .iter()
             .copied()
-            .filter(|kind| !self.accepts_kind(*kind))
+            .filter(|kind| !accepts.contains(kind))
             .collect()
     }
 }
@@ -1091,6 +1130,11 @@ pub struct FileFlow {
     /// Whether received files it does not accept go downstream.
     pub passes_on_skipped: bool,
     pub removes: Removal,
+    /// The kinds of received files `removes` is about; empty means every kind
+    /// the step works on.
+    pub removed_kinds: &'static [FileKind],
+    /// Whether it leaves alone what [`Stage::Paired`] made.
+    pub keeps_paired: bool,
 }
 
 impl FileFlow {
@@ -1106,6 +1150,8 @@ impl FileFlow {
             } else {
                 Removal::Never
             },
+            removed_kinds: &[],
+            keeps_paired: false,
         }
     }
 
@@ -1132,6 +1178,13 @@ impl FileFlow {
         self
     }
 
+    /// Whether the step removes a received file of `kind`, one it works on or
+    /// uses, once its work is done.
+    pub fn removes_kind(&self, kind: FileKind) -> bool {
+        self.removes != Removal::Never
+            && (self.removed_kinds.is_empty() || self.removed_kinds.contains(&kind))
+    }
+
     /// Whether a step that failed, but may fail without stopping the workflow,
     /// hands on the files it received.
     ///
@@ -1141,6 +1194,186 @@ impl FileFlow {
     /// nor delete a file because an upload that failed passed it on.
     pub fn hands_on_inputs_after_failure(&self) -> bool {
         self.passes_inputs || self.produces == Produces::SameKind
+    }
+}
+
+/// How far a video is from the one that was recorded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VideoRole {
+    Original,
+    Converted,
+    Merged,
+    /// With its chat burned in.
+    Burned,
+}
+
+/// The second file a step needs for each file it works on, and uses for one of
+/// them only.
+///
+/// It is the one made from the danmu recorded with the file, if the step
+/// received it, or else the received file with the same name, with or without
+/// `_danmaku` after it. Failing these, the first is taken from where it lies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Partner {
+    /// Its extension in lowercase.
+    pub ext: &'static str,
+    /// Whether the danmu recorded with the file counts, and not just its name.
+    pub beside_danmu: bool,
+    /// Whether the step fails for a file without one, instead of passing over
+    /// it.
+    pub required: bool,
+}
+
+/// What a step makes each of its files from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MadeFrom {
+    /// One file from every file it works on.
+    Each,
+    /// One file from every file it works on, together with another that belongs
+    /// to the same recording.
+    EachWith(Partner),
+    /// One file from the videos of all parts. A single part is handed on as it
+    /// is.
+    Parts,
+    /// One file from everything it works on.
+    All,
+}
+
+/// The files a step writes for the steps after it, with its config applied.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WrittenFile {
+    pub made_from: MadeFrom,
+    /// Where it is written, with its placeholders; `None` for next to the
+    /// (first) file it is made from, named like it.
+    pub path: Option<String>,
+    /// Its kind; `None` for the kind of the file it is made from.
+    pub kind: Option<FileKind>,
+    /// Its extension in lowercase, empty when it cannot be told in advance;
+    /// `None` for that of the (first) file it is made from.
+    pub ext: Option<String>,
+    /// What its name has after the name of the (first) file it is made from.
+    pub suffix: String,
+    /// What its name has instead of `suffix` when it would otherwise be that of
+    /// the file it is made from.
+    pub suffix_in_place: &'static str,
+    /// Whether one made from a single file that is no video keeps the ending of
+    /// that file in its name, as in `part.xml.zip`. A part's chat file is named
+    /// like its video, so the files made from the two would share a name.
+    pub keeps_companion_ending: bool,
+    /// The only extensions it can be made from; empty means any.
+    pub from_exts: &'static [&'static str],
+    /// What a video becomes.
+    pub role: VideoRole,
+    /// Whether it takes the place of a file that has its name already. If not,
+    /// the step fails.
+    pub overwrites: bool,
+    /// Whether the files it is made from are told apart by their names alone,
+    /// so that the step fails when two of them have the same one.
+    pub distinct_sources: bool,
+}
+
+impl WrittenFile {
+    /// A file of `kind` with the extension `ext`, named like its source.
+    pub fn new(made_from: MadeFrom, kind: FileKind, ext: impl Into<String>) -> Self {
+        Self {
+            made_from,
+            path: None,
+            kind: Some(kind),
+            ext: Some(ext.into()),
+            suffix: String::new(),
+            suffix_in_place: "",
+            keeps_companion_ending: false,
+            from_exts: &[],
+            role: VideoRole::Converted,
+            overwrites: true,
+            distinct_sources: false,
+        }
+    }
+
+    /// Another version of its source. Without `ext`, or with a blank one, it
+    /// has the extension of the source.
+    pub fn version(made_from: MadeFrom, role: VideoRole, ext: Option<&str>) -> Self {
+        Self {
+            kind: None,
+            ext: ext
+                .map(|ext| ext.trim().trim_start_matches('.').to_ascii_lowercase())
+                .filter(|ext| !ext.is_empty()),
+            role,
+            ..Self::new(made_from, FileKind::Video, "")
+        }
+    }
+
+    pub fn with_suffix(mut self, suffix: impl Into<String>) -> Self {
+        self.suffix = suffix.into();
+        self
+    }
+
+    /// Write it to the configured `path`, unless that is missing or blank.
+    pub fn at(mut self, path: Option<&str>) -> Self {
+        self.path = path
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .map(str::to_owned);
+        self
+    }
+
+    pub fn overwriting(mut self, overwrites: bool) -> Self {
+        self.overwrites = overwrites;
+        self
+    }
+}
+
+/// Where a step puts copies of the files it receives, with its config applied.
+#[derive(Debug, Clone)]
+pub struct StepDestination {
+    /// Whether it is on another machine or service, rather than a folder.
+    pub remote: bool,
+    /// The path as configured, with its placeholders; `None` when missing.
+    pub template: Option<String>,
+    /// Whether the steps after it get the copies instead of the files it
+    /// received.
+    pub hands_on_copies: bool,
+    /// Kinds it copies besides the ones it works on.
+    pub companions: &'static [FileKind],
+    /// Whether it passes over a file the destination already holds, and then
+    /// leaves the source where it is.
+    pub skips_present: bool,
+    /// Whether a copy takes the place of a file of the same name. If not, the
+    /// step fails for the files that would.
+    pub overwrites: bool,
+    /// Whether it sends nothing and fails when two files have the same name.
+    pub distinct_names: bool,
+    /// The files it leaves out, matched against the path and the name alike.
+    pub excluded: Option<RegexSet>,
+    /// Whether the path can hold the credentials of an rclone connection
+    /// string.
+    pub may_hold_credentials: bool,
+}
+
+impl StepDestination {
+    pub fn remote(template: Option<&str>) -> Self {
+        Self {
+            remote: true,
+            ..Self::folder(template)
+        }
+    }
+
+    pub fn folder(template: Option<&str>) -> Self {
+        Self {
+            remote: false,
+            template: template
+                .map(str::trim)
+                .filter(|template| !template.is_empty())
+                .map(str::to_owned),
+            hands_on_copies: false,
+            companions: &[],
+            skips_present: false,
+            overwrites: true,
+            distinct_names: false,
+            excluded: None,
+            may_hold_credentials: false,
+        }
     }
 }
 
@@ -1562,6 +1795,26 @@ mod tests {
                 ],
                 &["/rec/part0_meta.mp4"]
             )
+        );
+
+        // The version most steps were applied to is joined, and the others are
+        // left out, unless the recordings are asked for.
+        manifest.segments[0].paired.clear();
+        let versions = strings(&[
+            "/rec/part0.mkv",
+            "/rec/part1.mkv",
+            "/rec/part0_burnin.mp4",
+            "/rec/part1_burnin.mp4",
+            "/rec/part0.mp4",
+        ]);
+        let burned = strings(&["/rec/part0_burnin.mp4", "/rec/part1_burnin.mp4"]);
+        let paired = manifest.merge_parts(versions.clone(), PartVideo::Paired);
+        assert_eq!(paired.joined, burned);
+        assert_eq!(paired.replaced.len(), 3);
+        let recorded = manifest.merge_parts(versions, PartVideo::Recorded);
+        assert_eq!(
+            recorded.joined,
+            strings(&["/rec/part0.mp4", "/rec/part1.mkv"])
         );
 
         // Without the burned copy among the inputs the original is the part.

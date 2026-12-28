@@ -75,7 +75,12 @@ export function issueText(i18n: I18n, issue: ValidationIssue): string {
     case 'deletes_while_read':
       if (!upstream) break;
       return i18n._(
-        msg`It deletes its input files once it succeeds while ${upstream} still read them. Make those steps run first, or turn the option off.`,
+        msg`It removes files that ${upstream} may still need. Let it run after ${upstream}, or keep the files.`,
+      );
+    case 'needed_file_not_awaited':
+      if (!kinds || !upstream) break;
+      return i18n._(
+        msg`It needs the ${kinds} files that ${upstream} makes, but does not wait for them. Let it run after ${upstream}.`,
       );
     case 'link_date_mismatch':
       return i18n._(
@@ -127,7 +132,7 @@ export function issueText(i18n: I18n, issue: ValidationIssue): string {
     case 'output_name_clash':
       if (!upstream) break;
       return i18n._(
-        msg`It gives its files the same names as ${upstream}, so one replaces the other. Set a different file name suffix.`,
+        msg`It gives its files the same names as ${upstream}, so one replaces the other. Change the file name suffix or the format of one of them.`,
       );
   }
   return issue.message;

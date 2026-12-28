@@ -30,7 +30,7 @@ use super::traits::{
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
     FileFlow, JobLogEntry, JobProgressSnapshot, Needs, ProcessorContract, Produces, ProgressKind,
-    ProgressReporter, Removal, SkipReason, SkippedInput, progress_file_name,
+    ProgressReporter, Removal, SkipReason, SkippedInput, StepDestination, progress_file_name,
 };
 use srec_core::utils::text::format_bytes;
 
@@ -100,6 +100,15 @@ impl Default for CopyMoveConfig {
             overwrite: false,
             exclude_patterns: Vec::new(),
         }
+    }
+}
+
+impl CopyMoveConfig {
+    /// The exclude patterns, compiled; `None` when there are none.
+    fn exclude_set(&self) -> std::result::Result<Option<RegexSet>, regex::Error> {
+        (!self.exclude_patterns.is_empty())
+            .then(|| RegexSet::new(&self.exclude_patterns))
+            .transpose()
     }
 }
 
@@ -341,11 +350,25 @@ impl Processor for CopyMoveProcessor {
         }
     }
 
+    fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
+        let config: CopyMoveConfig = super::utils::step_config(config);
+        Some(StepDestination {
+            hands_on_copies: true,
+            overwrites: config.overwrite,
+            distinct_names: true,
+            excluded: config.exclude_set().ok().flatten(),
+            ..StepDestination::folder(config.destination.as_deref())
+        })
+    }
+
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
         if let Some(error) = super::utils::step_config_error::<CopyMoveConfig>(config) {
             return Some(ConfigProblem::Invalid(error));
         }
         let config: CopyMoveConfig = super::utils::step_config(config);
+        if let Err(error) = config.exclude_set() {
+            return Some(ConfigProblem::Invalid(error.to_string()));
+        }
         super::utils::is_blank(config.destination.as_deref())
             .then_some(ConfigProblem::Missing("destination"))
     }
@@ -411,16 +434,9 @@ impl Processor for CopyMoveProcessor {
 
         let dest_dir_path = Path::new(&dest_dir);
 
-        let exclude_set = if config.exclude_patterns.is_empty() {
-            None
-        } else {
-            Some(RegexSet::new(&config.exclude_patterns).map_err(|e| {
-                srec_core::CoreError::PipelineError(format!(
-                    "Invalid exclude_patterns regex: {}",
-                    e
-                ))
-            })?)
-        };
+        let exclude_set = config.exclude_set().map_err(|error| {
+            srec_core::CoreError::PipelineError(format!("Invalid exclude_patterns regex: {error}"))
+        })?;
 
         let dest_dir_exists = fs::try_exists(dest_dir_path).await.map_err(|e| {
             srec_core::CoreError::io_path("checking destination directory", dest_dir_path, e)

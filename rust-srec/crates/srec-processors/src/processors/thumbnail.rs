@@ -13,7 +13,7 @@ use super::utils::{get_extension, is_image, is_video, parse_config_or_default};
 use srec_core::CoreResult as Result;
 use srec_core::domain::filename::sanitize_filename;
 use srec_core::domain::processor::{
-    FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
+    FileKind, MadeFrom, Needs, ProcessorContract, Produces, SkipReason, Tool, WrittenFile,
 };
 
 /// Configuration for thumbnail extraction.
@@ -408,9 +408,19 @@ impl Processor for ThumbnailProcessor {
         }
     }
 
-    fn output_name_ending(&self, config: &serde_json::Value) -> Option<String> {
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
         let config: ThumbnailConfig = super::utils::step_config(config);
-        Some(config.name_ending())
+        let ending = config.name_ending();
+        let suffix = ending.strip_suffix(".jpg").unwrap_or(&ending);
+        Some(WrittenFile::new(MadeFrom::Each, FileKind::Image, "jpg").with_suffix(suffix))
+    }
+
+    fn skip_reason(&self, kind: FileKind) -> SkipReason {
+        if kind == FileKind::Image {
+            SkipReason::AlreadyImage
+        } else {
+            SkipReason::WrongKind
+        }
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

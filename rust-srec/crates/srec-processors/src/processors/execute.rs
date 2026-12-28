@@ -12,7 +12,9 @@ use super::traits::{
     ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
 };
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{FileFlow, Needs, ProcessorContract, Produces};
+use srec_core::domain::processor::{
+    FileFlow, FileKind, Needs, ProcessorContract, Produces, SkipReason, SkippedInput,
+};
 use srec_core::utils::filename::sanitize_filename;
 
 #[cfg(test)]
@@ -74,6 +76,13 @@ pub struct ExecuteConfig {
     /// If not specified, all new files are included.
     #[serde(default)]
     pub scan_extension: Option<String>,
+
+    /// The kinds of file the command runs on; every kind when missing or
+    /// empty. The placeholders stand for files of these kinds only. The others
+    /// go to the next step as they are, and the command does not run when
+    /// nothing else arrives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input_kinds: Option<Vec<FileKind>>,
 }
 
 impl ExecuteConfig {
@@ -84,7 +93,13 @@ impl ExecuteConfig {
             args: None,
             scan_output_dir: None,
             scan_extension: None,
+            input_kinds: None,
         }
+    }
+
+    /// The kinds the command runs on; empty means any.
+    fn accepted_kinds(&self) -> &[FileKind] {
+        self.input_kinds.as_deref().unwrap_or_default()
     }
 
     fn validate(&self) -> Result<()> {
@@ -473,8 +488,6 @@ impl Processor for ExecuteCommandProcessor {
         }
     }
 
-    /// A script after an upload or delete, such as a notification, does not
-    /// need `{input}`.
     fn file_flow(&self, config: &serde_json::Value) -> FileFlow {
         // Without a folder to look in, the step hands on what it received,
         // whatever files the command wrote.
@@ -483,11 +496,21 @@ impl Processor for ExecuteCommandProcessor {
         if super::utils::is_blank(scanned) {
             flow.produces = Produces::Passthrough;
         }
+        flow.passes_on_skipped = !self.accepted_kinds(config).is_empty();
         flow
     }
 
-    fn runs_without_inputs(&self) -> bool {
-        true
+    fn accepted_kinds(&self, config: &serde_json::Value) -> Vec<FileKind> {
+        // A config that cannot be read fails the job, whatever it receives.
+        ExecuteConfig::deserialize(config)
+            .map(|config| config.accepted_kinds().to_vec())
+            .unwrap_or_default()
+    }
+
+    /// A script after an upload or delete, such as a notification, does not
+    /// need `{input}`. One for some kinds of file does.
+    fn runs_without_inputs(&self, config: &serde_json::Value) -> bool {
+        self.accepted_kinds(config).is_empty()
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {
@@ -522,6 +545,33 @@ impl Processor for ExecuteCommandProcessor {
         // JSON string: "echo hello"
         // Raw string: echo hello
         let config = Self::parse_config(input)?;
+
+        let received = &input.inputs;
+        let kinds = config.accepted_kinds();
+        let (accepted, others): (Vec<String>, Vec<String>) = received
+            .iter()
+            .cloned()
+            .partition(|path| kinds.is_empty() || kinds.contains(&FileKind::of_path(path)));
+        let skipped_inputs: Vec<SkippedInput> = others
+            .iter()
+            .map(|path| SkippedInput::new(path, SkipReason::WrongKind, true))
+            .collect();
+        if accepted.is_empty() && !kinds.is_empty() {
+            ctx.info("No file of the chosen kinds; not running the command");
+            return Ok(ProcessorOutput {
+                outputs: others,
+                metadata: Some(
+                    serde_json::json!({ "status": "skipped", "reason": "no_matching_files" })
+                        .to_string(),
+                ),
+                skipped_inputs,
+                ..Default::default()
+            });
+        }
+        let input = &ProcessorInput {
+            inputs: accepted,
+            ..input.clone()
+        };
 
         let (mut cmd, mut metadata) = Self::build_command(&config, input)?;
         if let Some(command) = metadata.get("command").and_then(serde_json::Value::as_str) {
@@ -624,6 +674,11 @@ impl Processor for ExecuteCommandProcessor {
         // 2. Use explicit outputs (if provided)
         // 3. Pass through inputs (fallback for chaining)
         let mut items_produced = Vec::new();
+        // What the command made, beside the files it was not to run on.
+        let made = |mut files: Vec<String>| {
+            files.extend(others.iter().cloned());
+            files
+        };
         let outputs = if let (Some(dir), Some(before)) = (&scan_output_dir, &before_snapshot) {
             let new_files = Self::detect_new_files(
                 before,
@@ -641,9 +696,9 @@ impl Processor for ExecuteCommandProcessor {
 
                 if !input.outputs.is_empty() {
                     items_produced = input.outputs.clone();
-                    input.outputs.clone()
+                    made(input.outputs.clone())
                 } else {
-                    input.inputs.clone()
+                    received.clone()
                 }
             } else {
                 ctx.info(format!(
@@ -654,15 +709,15 @@ impl Processor for ExecuteCommandProcessor {
                     debug!("  - {}", file);
                 }
                 items_produced = new_files.clone();
-                new_files
+                made(new_files)
             }
         } else if !input.outputs.is_empty() {
             // Use explicit outputs if provided.
             items_produced = input.outputs.clone();
-            input.outputs.clone()
+            made(input.outputs.clone())
         } else {
             // Pass through inputs for chaining.
-            input.inputs.clone()
+            received.clone()
         };
 
         metadata["scan_output_dir"] = serde_json::json!(scan_output_dir);
@@ -675,8 +730,9 @@ impl Processor for ExecuteCommandProcessor {
             items_produced,
             input_size_bytes,
             output_size_bytes,
-            // The command received every input; none is skipped or failed individually.
+            // The command received all of these; none failed individually.
             succeeded_inputs: input.inputs.clone(),
+            skipped_inputs,
             logs: command_output.logs,
             ..Default::default()
         })
@@ -838,6 +894,50 @@ mod tests {
         ]);
         assert_eq!(actual, expected);
         assert_eq!(result.outputs, vec![captured.to_str().unwrap()]);
+    }
+
+    /// The command sees the files of the chosen kinds only, and the others go
+    /// on to the next step beside what it made.
+    #[tokio::test]
+    async fn a_command_for_videos_leaves_other_files_to_the_next_step() {
+        let dir = tempfile::tempdir().unwrap();
+        let captured = dir.path().join("arguments.json");
+        let run = async |inputs: &[&str], scan: bool| {
+            let mut input = argument_helper_input(&captured, &["{input}", "{inputs_json}"]);
+            let mut config: serde_json::Value =
+                serde_json::from_str(input.config.as_deref().unwrap()).unwrap();
+            config["input_kinds"] = serde_json::json!(["video"]);
+            if !scan {
+                config["scan_output_dir"] = serde_json::Value::Null;
+            }
+            input.config = Some(config.to_string());
+            input.inputs = inputs.iter().map(|&path| path.to_owned()).collect();
+            ExecuteCommandProcessor::new()
+                .process(&input, &ProcessorContext::noop("kinds"))
+                .await
+                .unwrap()
+        };
+        let chat = SkippedInput::new("/rec/a.xml", SkipReason::WrongKind, true);
+
+        for inputs in [&["/rec/a.xml"][..], &[]] {
+            let output = run(inputs, true).await;
+            assert!(!captured.exists());
+            assert_eq!(output.outputs, inputs);
+            assert_eq!(output.skipped_inputs.len(), inputs.len());
+            assert!(output.succeeded_inputs.is_empty());
+        }
+
+        let output = run(&["/rec/a.xml", "/rec/a.flv"], true).await;
+        let arguments: Vec<String> =
+            serde_json::from_slice(&std::fs::read(&captured).unwrap()).unwrap();
+        assert_eq!(arguments, ["/rec/a.flv", r#"["/rec/a.flv"]"#]);
+        assert_eq!(output.outputs, [captured.to_str().unwrap(), "/rec/a.xml"]);
+        assert_eq!(output.skipped_inputs, [chat]);
+        assert_eq!(output.succeeded_inputs, ["/rec/a.flv"]);
+
+        // Without a folder to look in, the files go on as they came.
+        let output = run(&["/rec/a.xml", "/rec/a.flv"], false).await;
+        assert_eq!(output.outputs, ["/rec/a.xml", "/rec/a.flv"]);
     }
 
     #[tokio::test]

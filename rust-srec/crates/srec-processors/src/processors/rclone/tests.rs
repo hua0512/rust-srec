@@ -216,10 +216,10 @@ impl RcloneCommandRunner for MockRcloneCommandRunner {
             return Ok(self.run_mkdir(&target).await);
         }
 
-        // Single-file commands (copyto/moveto) carry no --files-from;
+        // Single-file commands (copyto/moveto) carry no --files-from-raw;
         // only batch commands record a manifest.
         let mut file_destinations = Vec::new();
-        if let Some(manifest_index) = args.iter().position(|arg| arg == "--files-from") {
+        if let Some(manifest_index) = args.iter().position(|arg| arg == "--files-from-raw") {
             let manifest_path = PathBuf::from(args.get(manifest_index + 1).ok_or_else(|| {
                 srec_core::CoreError::Other("missing files-from path".to_string())
             })?);
@@ -231,7 +231,7 @@ impl RcloneCommandRunner for MockRcloneCommandRunner {
                 .lines()
                 .map(str::to_string)
                 .collect();
-            // `--files-from <manifest> <op> <base_dir> <destination>`
+            // `--files-from-raw <manifest> <op> <base_dir> <destination>`
             let root = args[manifest_index + 4].trim_end_matches('/');
             file_destinations.extend(manifest.iter().map(|line| format!("{root}/{line}")));
             self.manifests.lock().unwrap().push(manifest);
@@ -1197,7 +1197,7 @@ async fn batch_copy_passes_json_stats_flags() {
     let args = &commands[0];
     assert_eq!(stats_flag_window(args), EXPECTED_STATS_FLAGS);
     assert!(!args.iter().any(|arg| arg == "--stats-one-line-date"));
-    assert!(args.iter().any(|arg| arg == "--files-from"));
+    assert!(args.iter().any(|arg| arg == "--files-from-raw"));
     assert!(args.windows(2).any(|pair| pair == ["--retries", "1"]));
     assert!(!args.iter().any(|arg| arg == "--low-level-retries"));
 }
@@ -1302,6 +1302,93 @@ async fn live_rclone_copy_streams_progress_snapshots() {
             entry.message
         );
     }
+}
+
+/// rclone passes over a listed name it does not find and still succeeds, and a
+/// `delete` step then removes a recording that was never uploaded.
+#[tokio::test]
+#[ignore = "requires an rclone binary on PATH"]
+async fn live_rclone_uploads_every_file_whatever_its_name_or_folder() {
+    let temp_dir = tempfile::tempdir().unwrap();
+    let names = [
+        "28/part.flv",
+        "28/#1 点歌？.flv",
+        "29/;晚安：第２场｜续.flv",
+        "29/＂a＂＜b＞＊／.flv",
+        "主播：甲/ 早.flv",
+    ];
+    let mut inputs = Vec::new();
+    for name in names {
+        let path = temp_dir.path().join("rec").join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, name).unwrap();
+        inputs.push(path.to_string_lossy().into_owned());
+    }
+    let uploaded = |dest: &str, name: &str| {
+        std::fs::read_to_string(temp_dir.path().join(dest).join(name)).unwrap_or_default()
+    };
+    let upload = async |inputs: Vec<String>, dest: &str| {
+        let dest = temp_dir.path().join(dest);
+        let input = ProcessorInput {
+            inputs,
+            outputs: vec![format!("{}/", dest.to_string_lossy().replace('\\', "/"))],
+            config: Some(r#"{"operation":"copy"}"#.to_string()),
+            ..Default::default()
+        };
+        RcloneProcessor::new()
+            .process(&input, &ProcessorContext::noop("live-names"))
+            .await
+    };
+
+    upload(inputs.clone(), "together").await.unwrap();
+    for (name, input) in names.into_iter().zip(inputs) {
+        assert_eq!(uploaded("together", name), name);
+        upload(vec![input], "alone").await.unwrap();
+        assert_eq!(uploaded("alone", name.rsplit('/').next().unwrap()), name);
+    }
+}
+
+#[tokio::test]
+async fn a_batch_lists_every_path_as_the_tool_reads_it_or_uploads_nothing() {
+    let base = Path::new("rec");
+    let path = |parts: &[&str]| {
+        let path: PathBuf = std::iter::once(&"rec").chain(parts).collect();
+        path.to_string_lossy().into_owned()
+    };
+    let inputs = [path(&["28", "#1.flv"]), path(&["29", " a？.flv"])];
+    let list = RcloneProcessor::create_files_from_list(&inputs, base)
+        .await
+        .unwrap();
+    assert_eq!(
+        std::fs::read_to_string(&list).unwrap(),
+        "28/#1.flv\n29/ a？.flv\n"
+    );
+
+    let temp_dir = tempfile::tempdir().unwrap();
+    let inputs: Vec<String> = ["a.flv", "b‛.flv"]
+        .map(|name| {
+            let path = temp_dir.path().join(name);
+            std::fs::write(&path, name).unwrap();
+            path.to_string_lossy().into_owned()
+        })
+        .to_vec();
+    let runner = Arc::new(MockRcloneCommandRunner::new(vec![]));
+    let error = RcloneProcessor::with_command_runner("rclone", runner.clone())
+        .process(
+            &ProcessorInput {
+                inputs,
+                outputs: vec!["remote:/records".to_string()],
+                ..Default::default()
+            },
+            &ProcessorContext::noop("unlistable"),
+        )
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&error, srec_core::CoreError::Validation(message) if message.contains("b‛.flv")),
+        "{error}"
+    );
+    assert!(runner.commands().is_empty());
 }
 
 #[test]

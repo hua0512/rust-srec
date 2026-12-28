@@ -501,6 +501,7 @@ pub enum ValidationIssueCode {
     SkipsOtherKind,
     ToolNotFound,
     DeletesWhileRead,
+    NeededFileNotAwaited,
     LinkDateMismatch,
     SettingsInvalid,
     SettingsIgnored,
@@ -556,6 +557,30 @@ pub struct ValidationIssue {
     pub params: ValidationIssueParams,
     /// English description.
     pub message: String,
+}
+
+/// How far a video is from the one that was recorded.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum VideoRole {
+    Original,
+    Converted,
+    Merged,
+    /// With its chat burned in.
+    Burned,
+}
+
+/// Where a step sends files.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DestinationKind {
+    /// Another machine or service.
+    Remote,
+    /// A folder it copies or moves them to.
+    Folder,
+    /// A folder it fills with link files that point at the recording, which
+    /// are no copies of it.
+    Links,
 }
 
 /// Why a processor left an input alone.

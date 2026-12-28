@@ -25,6 +25,7 @@ const CONTRACTS: ProcessorContract[] = [
     checked: true,
     stages: ['segment', 'paired', 'session'],
     skips_at_segment: ['chat'],
+    writes_files: true,
     needs: 'any',
   },
   {
@@ -35,6 +36,7 @@ const CONTRACTS: ProcessorContract[] = [
     checked: true,
     stages: ['session'],
     skips_at_segment: [],
+    writes_files: true,
     needs: 'all_parts',
   },
   {
@@ -53,6 +55,7 @@ const CONTRACTS: ProcessorContract[] = [
     checked: true,
     stages: ['segment', 'paired', 'session'],
     skips_at_segment: [],
+    writes_files: false,
     needs: 'any',
   },
 ];

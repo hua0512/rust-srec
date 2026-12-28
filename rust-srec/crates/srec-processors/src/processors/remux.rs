@@ -17,10 +17,15 @@ use super::traits::{
 use super::utils::{get_extension, is_media, parse_config_or_default};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, FileKind, JobLogEntry, Needs, ProcessorContract, Produces, SkipReason, Tool,
+    FileFlow, FileKind, JobLogEntry, MadeFrom, Needs, ProcessorContract, Produces, SkipReason,
+    Tool, VideoRole, WrittenFile,
 };
 
 use super::paths::{remux_command_path as make_absolute, remux_comparison_key as comparison_key};
+
+/// What a file gets after its name when it would otherwise be written over the
+/// input it is made from.
+const SUFFIX_IN_PLACE: &str = "_remux";
 
 /// Video codec options.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -797,7 +802,7 @@ impl RemuxProcessor {
             super::paths::CasePolicy::WindowsAndMacOs,
         ) {
             return Ok(parent
-                .join(format!("{}_remux.{}", file_stem, ext))
+                .join(format!("{file_stem}{SUFFIX_IN_PLACE}.{ext}"))
                 .to_string_lossy()
                 .to_string());
         }
@@ -993,6 +998,19 @@ impl Processor for RemuxProcessor {
         let config: RemuxConfig = super::utils::step_config(config);
         FileFlow::of(&self.contract())
             .removing_sources("remove_input_on_success", config.remove_input_on_success)
+    }
+
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let config: RemuxConfig = super::utils::step_config(config);
+        Some(WrittenFile {
+            suffix_in_place: SUFFIX_IN_PLACE,
+            ..WrittenFile::version(
+                MadeFrom::Each,
+                VideoRole::Converted,
+                Some(config.format.as_deref().unwrap_or("mp4")),
+            )
+            .overwriting(config.overwrite)
+        })
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

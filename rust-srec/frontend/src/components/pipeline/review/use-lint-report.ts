@@ -39,13 +39,14 @@ export function invalidateLintReport(client: QueryClient) {
 }
 
 /**
- * Refetches the lint report and cached stage/workflow validations after a shared preset, workflow
- * or config import changes what steps resolve to.
+ * Refetches the lint report and cached stage/workflow validations and simulations after a shared
+ * preset, workflow or config import changes what steps resolve to.
  */
 export function invalidatePipelineChecks(client: QueryClient) {
   return Promise.all([
     invalidateLintReport(client),
     client.invalidateQueries({ queryKey: queryKeys.pipeline.validations() }),
+    client.invalidateQueries({ queryKey: queryKeys.pipeline.simulations() }),
   ]);
 }
 

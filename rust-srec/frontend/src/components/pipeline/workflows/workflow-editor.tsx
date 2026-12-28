@@ -10,7 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useNavigate } from '@tanstack/react-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
@@ -29,11 +29,20 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 
-import type { PipelinePreset } from '@/api/schemas';
 import { validateDagDefinition } from '@/server/functions/pipeline';
 import { reportValidation } from './validation-feedback';
 import { toast } from 'sonner';
-import { DagStepDefinition, DagStepDefinitionSchema } from '@/api/schemas';
+import {
+  DagStepDefinitionSchema,
+  STAGES,
+  type DagStepDefinition,
+  type PipelinePreset,
+  type Stage,
+} from '@/api/schemas';
+import { SegmentedChoice } from '@/components/ui/segmented-choice';
+import { SimulateButton } from '@/components/pipeline/simulation/simulate-button';
+import type { SimulatedStages } from '@/components/pipeline/simulation/use-simulation';
+import { STAGE_LABELS } from '@/components/pipeline/stage-fit';
 import { useWorkflowSteps } from './use-workflow-steps';
 import {
   WorkflowStepLibrary,
@@ -95,6 +104,15 @@ export function WorkflowEditor({
   const controller = useWorkflowSteps({ steps, onChange: handleChange });
   const issues = useStageValidation(steps);
 
+  // A workflow runs at whatever stage a configuration uses it for.
+  const [simulatedStage, setSimulatedStage] = useState<Stage>(
+    initialData?.compatible_stages?.at(-1) ?? 'session',
+  );
+  const simulatedStages = useMemo<SimulatedStages>(
+    () => ({ segment: [], paired: [], session: [], [simulatedStage]: steps }),
+    [simulatedStage, steps],
+  );
+
   const handleValidate = async () => {
     const data = form.getValues();
     if (data.steps.length === 0) {
@@ -147,6 +165,22 @@ export function WorkflowEditor({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <SimulateButton
+              disabled={steps.length === 0}
+              stages={simulatedStages}
+              controls={
+                <SegmentedChoice
+                  name="simulated-stage"
+                  aria-label={i18n._(msg`When the workflow runs`)}
+                  value={simulatedStage}
+                  onChange={setSimulatedStage}
+                  options={STAGES.map((stage) => ({
+                    value: stage,
+                    label: i18n._(STAGE_LABELS[stage]),
+                  }))}
+                />
+              }
+            />
             <Button
               variant="outline"
               size="sm"

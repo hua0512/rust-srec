@@ -17,6 +17,7 @@ import type {
   Stage,
   ValidationIssue,
 } from '@/api/schemas';
+import { useStepsSimulation } from '@/components/pipeline/simulation/use-simulation';
 import { STAGE_TITLES } from '@/components/pipeline/stage-fit';
 import { getPipelineStepDisplayName } from '@/components/pipeline/preset-summary';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,7 @@ import {
 } from '@/components/ui/tooltip';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { cn } from '@/lib/utils';
-import { computeDagFileFlow, handsOnVideo } from './flow-editor/file-flow';
+import { dagFileFlow, handsOnVideo } from './flow-editor/file-flow';
 import { issueText } from './issue-text';
 import { useReferencedPresets, useReferencedWorkflows } from './preset-lookup';
 import { useStageActions } from './stage-actions-context';
@@ -86,6 +87,7 @@ export function StageIssueList({
       (code === 'upload_receives_derivative_only' && onAddDependency) ||
       (code === 'video_not_handed_on' && onPassToNextStage),
   );
+  const simulation = useStepsSimulation(steps, stage, needsVideoFixLookup);
   const lookedUpWorkflows = useReferencedWorkflows(
     steps,
     needsVideoFixLookup && !providedWorkflows,
@@ -105,16 +107,8 @@ export function StageIssueList({
   const resolvedPresets = providedPresets ?? lookedUpPresets.presets;
 
   const fileFlow = useMemo(
-    () =>
-      needsVideoFixLookup
-        ? computeDagFileFlow({
-            steps,
-            stage,
-            presets: resolvedPresets,
-            workflows: resolvedWorkflows,
-          })
-        : null,
-    [needsVideoFixLookup, resolvedPresets, resolvedWorkflows, stage, steps],
+    () => dagFileFlow(steps, stage ?? 'session', simulation),
+    [simulation, stage, steps],
   );
 
   const stepById = useMemo(
@@ -159,13 +153,13 @@ export function StageIssueList({
       issue.code === 'upload_receives_derivative_only' &&
       stepId &&
       onAddDependency
-        ? fileFlow?.byStepId.get(stepId)?.videoFixSource
+        ? fileFlow.get(stepId)?.videoFixSource
         : undefined;
     const passOn =
       issue.code === 'video_not_handed_on' &&
       stepId &&
       onPassToNextStage &&
-      handsOnVideo(fileFlow?.byStepId.get(stepId))
+      handsOnVideo(fileFlow.get(stepId))
         ? () => onPassToNextStage(stepId)
         : undefined;
     return (

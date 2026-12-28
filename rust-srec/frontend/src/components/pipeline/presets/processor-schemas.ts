@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FILE_KINDS } from '@/api/schemas/pipeline';
 import { ProxyRouteSchema } from '@/api/schemas/proxies';
 import { msg } from '@lingui/core/macro';
 import { zodError, zodText } from '@/lib/zod-i18n';
@@ -338,6 +339,8 @@ export const ExecuteConfigSchema = z
       .optional(),
     // Keep every argument verbatim, including empty strings and whitespace.
     args: z.array(z.string()).nullable().optional(),
+    // The files to run on; none chosen means all of them.
+    input_kinds: z.array(z.enum(FILE_KINDS)).nullable().optional(),
     scan_output_dir: z.string().nullable().optional(),
     scan_extension: z.string().nullable().optional(),
   })
@@ -365,6 +368,7 @@ export const ExecuteConfigSchema = z
     if (config.command == null) delete config.command;
     if (config.program == null) delete config.program;
     if (config.args == null) delete config.args;
+    if (!config.input_kinds?.length) delete config.input_kinds;
     return config;
   });
 

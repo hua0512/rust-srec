@@ -13,6 +13,7 @@
 
 - **Choose what reaches the next stage:** A post-processing stage passes on only the files of its last steps, so adding a thumbnail after a conversion kept the video from a later merge or upload. Turn on **Also send files to the next stage** on a step to pass its files on too. The editor now warns you when a video would be left behind and can turn the option on for you. See [What the next stage receives](https://docs.srec.rs/en/concepts/pipeline#what-the-next-stage-receives).
 - **Steps that may fail:** Turn on **Continue if this step fails** for a step you can do without, such as a thumbnail, and the rest of the workflow runs even if it fails. See [Steps that may fail](https://docs.srec.rs/en/concepts/pipeline#steps-that-may-fail).
+- **Simulate workflows anywhere:** **Simulate** replaces **Preview with last stream** and is now also available in the workflow editor and in global, platform and template settings. It works without a recording by using a sample stream, shows the files of every step, says which steps would fail and why, and tells you what you would end up with if another one does. See [Simulate before you save](https://docs.srec.rs/en/concepts/pipeline#preview-with-last-stream).
 
 ## Recording and recovery
 
@@ -25,13 +26,21 @@
 
 ## Workflows and file processing
 
+- Fixed **Upload** with Rclone reporting success although it had left files out, which could happen when it uploads several files at once. On Windows it left out files in different folders and names with characters such as `：` and `？`, and on every system names that start with `#` or `;`. If you delete recordings after uploading them, check that your uploads are complete.
+- Rship uploads of several files now fail with an explanation when a name starts with `#` or `;`, which Rship cannot read from a list.
 - Fixed finished CloudDrive2 uploads occasionally being reported as skipped, which kept the local file even with **Delete local files after upload** turned on.
-- Fixed later stages failing after a workflow that had already deleted the original recording, for example when a thumbnail failed after **Remux and Clean**. They now use the converted file instead of looking for the deleted one.
+- Fixed later stages failing after a workflow that had already deleted the original recording, for example when a thumbnail failed after **Remux and Clean**. They now use the converted file instead of looking for the deleted one. A file that one step of a stage deletes while another passes it on no longer makes the next stage fail either.
 - Fixed the built-in **Upload (Rclone)** and **Upload and Delete** presets, which failed on every upload because their destination was not recognised. If you have not edited them, they now upload to a folder per streamer and date on the rclone remote called `remote`; change the destination if yours has another name.
+- Fixed **Merge** joining every part twice when it runs after **Burn chat in** in the same stage. It now joins the version with the chat burned in.
+- Fixed the **Archive** action replacing the archive of a video with that of its chat when both are archived on their own. The archive of the chat now keeps the file type in its name, as in `part.xml.zip`.
+- Fixed the built-in **Custom FFmpeg** preset, which failed on every run, and the **Execute Command** preset, whose sample command could not run on Windows. Presets that you have edited are not changed.
+- **Run command** has a new **Files to run on** option for commands that only suit some files. **Custom FFmpeg** uses it to convert videos and skip chat files, which FFmpeg cannot read.
+- The **Burn Chat & Back Up to Cloud** recipe now also deletes the subtitle files it makes. If you already use this recipe, apply it again to get the change.
 - Fixed **Embed metadata** writing placeholders such as `{title}` and `{streamer}` into the file instead of the values. The date tag of the built-in **Add Metadata** preset now holds the date of the stream.
 - Fixed the built-in **Preview Gallery** workflow keeping only one of its four thumbnails. The new **File name suffix** of the **Thumbnail** action lets you make several thumbnails of one video in your own workflows too.
-- The workflow editor now also warns you about settings that are missing or cannot be read, about two steps that would overwrite each other's thumbnails and about files that would be deleted although their upload failed. See [Warnings while editing](https://docs.srec.rs/en/concepts/pipeline#editing-warnings).
+- The workflow editor now also warns you about settings that are missing or cannot be read, about two steps that would overwrite each other's files, about a **Burn chat in** step that does not wait for its subtitles, and about files that would be deleted although their upload failed or another step still needs them. See [Warnings while editing](https://docs.srec.rs/en/concepts/pipeline#editing-warnings).
 
 ## Web interface
 
+- Streamer pages open faster, because the settings are only loaded when you open them.
 - Fixed streamer cards showing the wrong platform when the channel name contains the name of another one, such as a Picarto channel called `huyafan` appearing as Huya.

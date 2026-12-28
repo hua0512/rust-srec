@@ -4,10 +4,11 @@ use std::collections::{HashMap, HashSet};
 use std::io::ErrorKind;
 
 use srec_core::CoreError;
+use srec_core::domain::processor::{FileKind, Removal};
 use srec_core::utils::fs::path_dedup_key;
 use srec_sqlite::models::{
     DagExecutionDbModel, DagExecutionStatus, DagPipelineDefinition, DagStep,
-    DagStepExecutionDbModel,
+    DagStepExecutionDbModel, DagStepStatus,
 };
 use tracing::warn;
 
@@ -85,8 +86,8 @@ impl DagScheduler {
     /// A completed DAG hands on the outputs of its output steps
     /// ([`DagPipelineDefinition::output_steps`]). A leaf step's file is handed
     /// on even if it is gone, so that the step that needs it fails visibly.
-    /// One that only steps before others hand on is left out then: those
-    /// others may have deleted or moved it on purpose.
+    /// It is left out when another step deleted or moved it on purpose, and so
+    /// is one that only steps before others hand on, as those others may have.
     ///
     /// For a DAG that failed or was cancelled, the next stage goes back to the
     /// files the DAG started from, and nothing is returned here. Once one of
@@ -105,11 +106,23 @@ impl DagScheduler {
                 .iter()
                 .map(|path| path_dedup_key(path))
                 .collect();
+            let mut taken = None;
             let mut paths = Vec::with_capacity(outputs.paths.len());
             for path in outputs.paths {
-                if last.contains(&path_dedup_key(&path)) || !is_gone(&path).await {
-                    paths.push(path);
+                if is_gone(&path).await {
+                    let key = path_dedup_key(&path);
+                    if !last.contains(&key) {
+                        continue;
+                    }
+                    let taken = match &mut taken {
+                        Some(taken) => taken,
+                        None => taken.insert(self.taken_inputs(&definition, &executions).await?),
+                    };
+                    if taken.contains(&key) {
+                        continue;
+                    }
                 }
+                paths.push(path);
             }
             outputs.paths = paths;
             return Ok(outputs);
@@ -133,6 +146,49 @@ impl DagScheduler {
         Ok(outputs)
     }
 
+    /// The files that finished steps received to delete or move away, by
+    /// [`path_dedup_key`].
+    async fn taken_inputs(
+        &self,
+        definition: &DagPipelineDefinition,
+        executions: &Executions<'_>,
+    ) -> Result<HashSet<String>> {
+        let mut taken = HashSet::new();
+        for step in &definition.steps {
+            let Some(flow) = self
+                .processor_of(&step.step)
+                .map(|(processor, config)| processor.file_flow(config))
+            else {
+                continue;
+            };
+            let job_id = executions
+                .get(step.id.as_str())
+                .filter(|execution| execution.get_status() == Some(DagStepStatus::Completed))
+                .and_then(|execution| execution.job_id.as_deref());
+            let (Some(job_id), true) = (job_id, flow.removes != Removal::Never) else {
+                continue;
+            };
+            taken.extend(
+                self.inputs_of_job(job_id)
+                    .await?
+                    .iter()
+                    .flatten()
+                    .filter(|path| flow.removes_kind(FileKind::of_path(path)))
+                    .map(|path| path_dedup_key(path)),
+            );
+        }
+        Ok(taken)
+    }
+
+    /// The files the job received, or `None` once it has been removed.
+    async fn inputs_of_job(&self, job_id: &str) -> Result<Option<Vec<String>>> {
+        match self.job_repository.get_job(job_id).await {
+            Ok(job) => Ok(Some(job_inputs(job.input.as_deref()))),
+            Err(srec_sqlite::DbError::Core(CoreError::NotFound { .. })) => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+
     /// The files the DAG started from. None are known once the jobs of its
     /// root steps have been removed.
     async fn root_inputs(
@@ -147,10 +203,8 @@ impl DagScheduler {
             else {
                 continue;
             };
-            match self.job_repository.get_job(job_id).await {
-                Ok(job) => return Ok(job_inputs(job.input.as_deref())),
-                Err(srec_sqlite::DbError::Core(CoreError::NotFound { .. })) => {}
-                Err(error) => return Err(error.into()),
+            if let Some(inputs) = self.inputs_of_job(job_id).await? {
+                return Ok(inputs);
             }
         }
         Ok(Vec::new())

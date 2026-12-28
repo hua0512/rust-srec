@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import type { DagStepDefinition, Stage, ValidationIssue } from '@/api/schemas';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { validateDagDefinition } from '@/server/functions/pipeline';
 
 const DEBOUNCE_MS = 400;
@@ -20,11 +21,7 @@ export function useStageValidation(
   feedsLaterStage?: boolean,
 ): ValidationIssue[] {
   const serialized = JSON.stringify(steps);
-  const [debounced, setDebounced] = useState(serialized);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(serialized), DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [serialized]);
+  const debounced = useDebouncedValue(serialized, DEBOUNCE_MS);
 
   const enabled = steps.length > 0;
   const { data } = useQuery({
