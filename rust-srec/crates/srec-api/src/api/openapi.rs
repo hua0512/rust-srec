@@ -607,6 +607,8 @@ pub struct MessageResponse {
             crate::api::routes::pipeline::preview::PreviewFileList,
             crate::api::routes::pipeline::preview::PreviewSkippedFileResponse,
             crate::api::routes::pipeline::preview::PreviewSkippedFileList,
+            crate::api::routes::pipeline::preview::PreviewFailureReason,
+            crate::api::routes::pipeline::preview::PreviewStepFailureResponse,
             crate::api::routes::pipeline::preview::PreviewStepFilesResponse,
             crate::api::routes::pipeline::preview::PreviewStageDisabledReason,
             crate::api::routes::pipeline::preview::PreviewStepSkipResponse,

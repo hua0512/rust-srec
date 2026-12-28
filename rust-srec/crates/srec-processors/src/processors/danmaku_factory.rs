@@ -987,8 +987,12 @@ impl Processor for DanmakuFactoryProcessor {
         )
     }
 
-    fn written_file(&self, _config: &serde_json::Value) -> Option<WrittenFile> {
-        Some(WrittenFile::new(MadeFrom::Each, FileKind::Subtitle, "ass"))
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let config: DanmakuFactoryConfig = super::utils::step_config(config);
+        Some(
+            WrittenFile::new(MadeFrom::Each, FileKind::Subtitle, "ass")
+                .overwriting(config.overwrite),
+        )
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

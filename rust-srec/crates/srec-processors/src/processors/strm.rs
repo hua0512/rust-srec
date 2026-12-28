@@ -218,6 +218,7 @@ impl Processor for StrmProcessor {
     fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
         let config: StrmConfig = super::utils::step_config(config);
         Some(StepDestination {
+            distinct_names: true,
             companions: if config.copy_companions {
                 COMPANION_KINDS
             } else {

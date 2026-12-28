@@ -4912,7 +4912,10 @@ async fn pipeline_preview_of_a_sample_stream_names_each_steps_files_and_what_a_f
     }))
     .await
     .ok();
-    assert_eq!(failed["stages"][0]["steps"][0]["failed"], true);
+    assert_eq!(
+        failed["stages"][0]["steps"][0]["failure"],
+        json!({ "reason": "assumed" })
+    );
     assert_eq!(failed["stages"][0]["steps"][1]["stopped"], true);
     assert_eq!(names(&failed, 2, 0, "received")[..2], ["part-1", "part-2"]);
     assert_eq!(

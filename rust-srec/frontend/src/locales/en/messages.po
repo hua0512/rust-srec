@@ -136,7 +136,7 @@ msgid "{0, plural, one {# available} other {# available}}"
 msgstr "{0, plural, one {# available} other {# available}}"
 
 #. placeholder {0}: result.chat_count
-#: src/components/pipeline/simulation/simulation-result.tsx:108
+#: src/components/pipeline/simulation/simulation-result.tsx:146
 msgid "{0, plural, one {# chat file} other {# chat files}}"
 msgstr "{0, plural, one {# chat file} other {# chat files}}"
 
@@ -198,7 +198,7 @@ msgid "{0, plural, one {# message} other {# messages}}"
 msgstr "{0, plural, one {# message} other {# messages}}"
 
 #. placeholder {0}: stage.invocations
-#: src/components/pipeline/simulation/simulation-result.tsx:311
+#: src/components/pipeline/simulation/simulation-result.tsx:349
 msgid "{0, plural, one {# pair} other {# pairs}}"
 msgstr "{0, plural, one {# pair} other {# pairs}}"
 
@@ -218,7 +218,7 @@ msgid "{0, plural, one {# recipe} other {# recipes}}"
 msgstr "{0, plural, one {# recipe} other {# recipes}}"
 
 #. placeholder {0}: stage.invocations
-#: src/components/pipeline/simulation/simulation-result.tsx:313
+#: src/components/pipeline/simulation/simulation-result.tsx:351
 msgid "{0, plural, one {# run} other {# runs}}"
 msgstr "{0, plural, one {# run} other {# runs}}"
 
@@ -264,7 +264,7 @@ msgid "{0, plural, one {# URL could not be added} other {# URLs could not be add
 msgstr "{0, plural, one {# URL could not be added} other {# URLs could not be added}}"
 
 #. placeholder {0}: result.segment_count
-#: src/components/pipeline/simulation/simulation-result.tsx:101
+#: src/components/pipeline/simulation/simulation-result.tsx:139
 msgid "{0, plural, one {# video part} other {# video parts}}"
 msgstr "{0, plural, one {# video part} other {# video parts}}"
 
@@ -369,7 +369,7 @@ msgid "{0} of {1} snapshots"
 msgstr "{0} of {1} snapshots"
 
 #. placeholder {0}: step.run_count
-#: src/components/pipeline/simulation/simulation-result.tsx:567
+#: src/components/pipeline/simulation/simulation-result.tsx:612
 msgid "{0} run"
 msgstr "{0} run"
 
@@ -389,7 +389,7 @@ msgid "{0} selected"
 msgstr "{0} selected"
 
 #. placeholder {0}: step.skip_count
-#: src/components/pipeline/simulation/simulation-result.tsx:572
+#: src/components/pipeline/simulation/simulation-result.tsx:617
 msgid "{0} skipped"
 msgstr "{0} skipped"
 
@@ -551,6 +551,10 @@ msgstr "{engine} Settings"
 msgid "{existingBackupCount} snapshots found"
 msgstr "{existingBackupCount} snapshots found"
 
+#: src/components/pipeline/simulation/simulation-result.tsx:121
+msgid "{failing, plural, one {# step would fail} other {# steps would fail}}"
+msgstr "{failing, plural, one {# step would fail} other {# steps would fail}}"
+
 #: src/components/credentials/account-usage.tsx:319
 msgid "{failures, plural, one {# failed refresh} other {# failed refreshes in a row}}"
 msgstr "{failures, plural, one {# failed refresh} other {# failed refreshes in a row}}"
@@ -559,6 +563,10 @@ msgstr "{failures, plural, one {# failed refresh} other {# failed refreshes in a
 #: src/components/credentials/account-usage.tsx:191
 msgid "{failures, plural, one {Refresh failed # time} other {Refresh failed # times}}"
 msgstr "{failures, plural, one {Refresh failed # time} other {Refresh failed # times}}"
+
+#: src/components/pipeline/simulation/labels.ts:97
+msgid "{file} already exists, and this step may not replace files."
+msgstr "{file} already exists, and this step may not replace files."
 
 #: src/components/stalled-operations-indicator.tsx:29
 msgid "{first} and {others} more"
@@ -605,7 +613,7 @@ msgstr "{missedTime} missed"
 msgid "{monitoredStreamerCount, plural, one {Monitoring # streamer for live streams} other {Monitoring # streamers for live streams}}"
 msgstr "{monitoredStreamerCount, plural, one {Monitoring # streamer for live streams} other {Monitoring # streamers for live streams}}"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:621
+#: src/components/pipeline/simulation/simulation-result.tsx:666
 msgid "{more, plural, one {and # more} other {and # more}}"
 msgstr "{more, plural, one {and # more} other {and # more}}"
 
@@ -736,7 +744,7 @@ msgstr "{site} already belongs to the account {label}. A site can belong to one 
 msgid "{size} kept"
 msgstr "{size} kept"
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:324
+#: src/components/pipeline/simulation/simulation-dialog.tsx:326
 msgid "{stopped, plural, one {# step after it is stopped.} other {# steps after it are stopped.}}"
 msgstr "{stopped, plural, one {# step after it is stopped.} other {# steps after it are stopped.}}"
 
@@ -1614,7 +1622,7 @@ msgid "AList / OpenList Link Signing"
 msgstr "AList / OpenList Link Signing"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:226
-#: src/components/pipeline/simulation/labels.ts:100
+#: src/components/pipeline/simulation/labels.ts:125
 msgid "Aliyun Drive"
 msgstr "Aliyun Drive"
 
@@ -1647,7 +1655,7 @@ msgstr "Aliyun Drive login failed"
 msgid "Aliyun Drive logout failed"
 msgstr "Aliyun Drive logout failed"
 
-#: src/components/pipeline/simulation/labels.ts:99
+#: src/components/pipeline/simulation/labels.ts:124
 msgid "Aliyun Drive: {destination}"
 msgstr "Aliyun Drive: {destination}"
 
@@ -2027,7 +2035,7 @@ msgstr "archive"
 msgid "Archive"
 msgstr "Archive"
 
-#: src/components/pipeline/simulation/labels.ts:49
+#: src/components/pipeline/simulation/labels.ts:50
 msgid "Archive ({format})"
 msgstr "Archive ({format})"
 
@@ -2207,12 +2215,12 @@ msgid "audio"
 msgstr "audio"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:68
-#: src/components/pipeline/simulation/labels.ts:41
+#: src/components/pipeline/simulation/labels.ts:42
 #: src/lib/media-file-type.ts:41
 msgid "Audio"
 msgstr "Audio"
 
-#: src/components/pipeline/simulation/labels.ts:41
+#: src/components/pipeline/simulation/labels.ts:42
 msgid "Audio ({format})"
 msgstr "Audio ({format})"
 
@@ -2465,7 +2473,7 @@ msgstr "Back to streamers"
 msgid "Back to templates"
 msgstr "Back to templates"
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:317
+#: src/components/pipeline/simulation/simulation-dialog.tsx:319
 msgid "Back to the normal run"
 msgstr "Back to the normal run"
 
@@ -2511,7 +2519,7 @@ msgid "Backward Jump Threshold (ms)"
 msgstr "Backward Jump Threshold (ms)"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:221
-#: src/components/pipeline/simulation/labels.ts:96
+#: src/components/pipeline/simulation/labels.ts:121
 msgid "Baidu Netdisk"
 msgstr "Baidu Netdisk"
 
@@ -2541,7 +2549,7 @@ msgstr "Baidu Netdisk logout failed"
 msgid "Baidu Netdisk re-login failed"
 msgstr "Baidu Netdisk re-login failed"
 
-#: src/components/pipeline/simulation/labels.ts:95
+#: src/components/pipeline/simulation/labels.ts:120
 msgid "Baidu Netdisk: {destination}"
 msgstr "Baidu Netdisk: {destination}"
 
@@ -3229,7 +3237,7 @@ msgctxt "step intent"
 msgid "Chat"
 msgstr "Chat"
 
-#: src/components/pipeline/simulation/labels.ts:45
+#: src/components/pipeline/simulation/labels.ts:46
 msgid "Chat (.xml)"
 msgstr "Chat (.xml)"
 
@@ -3693,12 +3701,12 @@ msgstr "cloud"
 msgid "Cloud (rclone)"
 msgstr "Cloud (rclone)"
 
-#: src/components/pipeline/simulation/labels.ts:108
+#: src/components/pipeline/simulation/labels.ts:133
 msgid "Cloud (Rclone)"
 msgstr "Cloud (Rclone)"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:216
-#: src/components/pipeline/simulation/labels.ts:106
+#: src/components/pipeline/simulation/labels.ts:131
 msgid "Cloud (Rship)"
 msgstr "Cloud (Rship)"
 
@@ -3758,7 +3766,7 @@ msgstr "CloudDrive2 Connection"
 msgid "CloudDrive2 did not report this token's permissions."
 msgstr "CloudDrive2 did not report this token's permissions."
 
-#: src/components/pipeline/simulation/labels.ts:103
+#: src/components/pipeline/simulation/labels.ts:128
 msgid "CloudDrive2: {destination}"
 msgstr "CloudDrive2: {destination}"
 
@@ -4250,7 +4258,7 @@ msgstr "Convert only the chat files that belong to this recording's segments"
 msgid "converted from HEVC to H.264"
 msgstr "converted from HEVC to H.264"
 
-#: src/components/pipeline/simulation/labels.ts:26
+#: src/components/pipeline/simulation/labels.ts:27
 msgid "Converted video"
 msgstr "Converted video"
 
@@ -4862,11 +4870,11 @@ msgstr "Custom"
 msgid "Custom (no recipe)"
 msgstr "Custom (no recipe)"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:445
+#: src/components/pipeline/simulation/simulation-result.tsx:484
 msgid "Custom command output is uncertain"
 msgstr "Custom command output is uncertain"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:175
+#: src/components/pipeline/simulation/simulation-result.tsx:213
 msgid "Custom command steps are simulated as pass-through because their outputs cannot be predicted without running them."
 msgstr "Custom command steps are simulated as pass-through because their outputs cannot be predicted without running them."
 
@@ -5624,7 +5632,7 @@ msgid "Destination Directory"
 msgstr "Destination Directory"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:390
-#: src/components/pipeline/simulation/labels.ts:110
+#: src/components/pipeline/simulation/labels.ts:135
 msgid "Destination folder"
 msgstr "Destination folder"
 
@@ -7670,7 +7678,7 @@ msgstr "Failover off"
 msgid "Failover on"
 msgstr "Failover on"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:545
+#: src/components/pipeline/simulation/simulation-result.tsx:590
 msgid "Fails"
 msgstr "Fails"
 
@@ -7890,7 +7898,7 @@ msgstr "Files appear here as your recordings produce them."
 msgid "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
 msgstr "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:493
+#: src/components/pipeline/simulation/simulation-result.tsx:538
 msgid "Files that cannot be known in advance"
 msgstr "Files that cannot be known in advance"
 
@@ -9336,17 +9344,17 @@ msgstr "IO Job Timeout"
 msgid "Isolation level for tracking identifiers. Global is usually best."
 msgstr "Isolation level for tracking identifiers. Global is usually best."
 
-#: src/components/pipeline/workflows/issue-text.ts:78
-msgid "It deletes its input files once it succeeds while {upstream} still read them. Make those steps run first, or turn the option off."
-msgstr "It deletes its input files once it succeeds while {upstream} still read them. Make those steps run first, or turn the option off."
-
 #: src/components/pipeline/workflows/issue-text.ts:56
 msgid "It does not receive the video."
 msgstr "It does not receive the video."
 
-#: src/components/pipeline/workflows/issue-text.ts:130
-msgid "It gives its files the same names as {upstream}, so one replaces the other. Set a different file name suffix."
-msgstr "It gives its files the same names as {upstream}, so one replaces the other. Set a different file name suffix."
+#: src/components/pipeline/simulation/labels.ts:88
+msgid "It finds no subtitles for {file}."
+msgstr "It finds no subtitles for {file}."
+
+#: src/components/pipeline/workflows/issue-text.ts:135
+msgid "It gives its files the same names as {upstream}, so one replaces the other. Change the file name suffix or the format of one of them."
+msgstr "It gives its files the same names as {upstream}, so one replaces the other. Change the file name suffix or the format of one of them."
 
 #: src/components/pipeline/skip-reasons.ts:11
 msgid "It has no audio to extract."
@@ -9356,7 +9364,7 @@ msgstr "It has no audio to extract."
 msgid "It has no video frames to take a picture from."
 msgstr "It has no video frames to take a picture from."
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:322
+#: src/components/pipeline/simulation/simulation-dialog.tsx:324
 msgid "It has nothing to do for this stream, so it cannot fail."
 msgstr "It has nothing to do for this stream, so it cannot fail."
 
@@ -9368,11 +9376,19 @@ msgstr "It is already an image."
 msgid "It is already on the remote, unchanged."
 msgstr "It is already on the remote, unchanged."
 
+#: src/components/pipeline/workflows/issue-text.ts:83
+msgid "It needs the {kinds} files that {upstream} makes, but does not wait for them. Let it run after {upstream}."
+msgstr "It needs the {kinds} files that {upstream} makes, but does not wait for them. Let it run after {upstream}."
+
 #: src/components/pipeline/workflows/issue-text.ts:55
 msgid "It only receives {kinds} files, not the video."
 msgstr "It only receives {kinds} files, not the video."
 
-#: src/components/pipeline/workflows/issue-text.ts:125
+#: src/components/pipeline/workflows/issue-text.ts:78
+msgid "It removes files that {upstream} may still need. Let it run after {upstream}, or keep the files."
+msgstr "It removes files that {upstream} may still need. Let it run after {upstream}, or keep the files."
+
+#: src/components/pipeline/workflows/issue-text.ts:130
 msgid "It removes the files even if {upstream} failed to save them. Let it run after {upstream} only, or make that step required."
 msgstr "It removes the files even if {upstream} failed to save them. Let it run after {upstream} only, or make that step required."
 
@@ -9380,41 +9396,45 @@ msgstr "It removes the files even if {upstream} failed to save them. Let it run 
 msgid "It runs there once you save, which can start work it never did before."
 msgstr "It runs there once you save, which can start work it never did before."
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:330
+#: src/components/pipeline/simulation/simulation-dialog.tsx:332
 msgid "It stops no other step."
 msgstr "It stops no other step."
 
-#: src/components/pipeline/workflows/issue-text.ts:103
+#: src/components/pipeline/workflows/issue-text.ts:108
 msgid "It will fail until “{name}” is filled in."
 msgstr "It will fail until “{name}” is filled in."
+
+#: src/components/pipeline/simulation/labels.ts:93
+msgid "It would write over {file}, the file it is working on."
+msgstr "It would write over {file}, the file it is working on."
 
 #: src/components/pipeline/workflows/step-flow-badges.tsx:34
 msgid "Its files also go to the next stage."
 msgstr "Its files also go to the next stage."
 
-#: src/components/pipeline/workflows/issue-text.ts:120
+#: src/components/pipeline/workflows/issue-text.ts:125
 msgid "Its files are sent to the next stage, but {upstream} removes them first."
 msgstr "Its files are sent to the next stage, but {upstream} removes them first."
 
-#: src/components/pipeline/workflows/issue-text.ts:82
+#: src/components/pipeline/workflows/issue-text.ts:87
 msgid "Its link can have a different date than the upload folder. Set the date placeholder anchor to stream start time on both steps."
 msgstr "Its link can have a different date than the upload folder. Set the date placeholder anchor to stream start time on both steps."
 
 #. placeholder {0}: params.detail
-#: src/components/pipeline/workflows/issue-text.ts:93
+#: src/components/pipeline/workflows/issue-text.ts:98
 msgid "Its settings cannot be read, so it runs with the defaults: {0}"
 msgstr "Its settings cannot be read, so it runs with the defaults: {0}"
 
-#: src/components/pipeline/workflows/issue-text.ts:96
+#: src/components/pipeline/workflows/issue-text.ts:101
 msgid "Its settings cannot be read, so it runs with the defaults."
 msgstr "Its settings cannot be read, so it runs with the defaults."
 
 #. placeholder {0}: params.detail
-#: src/components/pipeline/workflows/issue-text.ts:87
+#: src/components/pipeline/workflows/issue-text.ts:92
 msgid "Its settings cannot be read, so it will fail: {0}"
 msgstr "Its settings cannot be read, so it will fail: {0}"
 
-#: src/components/pipeline/workflows/issue-text.ts:89
+#: src/components/pipeline/workflows/issue-text.ts:94
 msgid "Its settings cannot be read, so it will fail."
 msgstr "Its settings cannot be read, so it will fail."
 
@@ -9426,11 +9446,11 @@ msgstr "Its subtitle file is missing."
 msgid "Its subtitle was already burnt into another video."
 msgstr "Its subtitle was already burnt into another video."
 
-#: src/components/pipeline/workflows/issue-text.ts:108
+#: src/components/pipeline/workflows/issue-text.ts:113
 msgid "Its video does not reach the next stage, which only gets {kinds} files."
 msgstr "Its video does not reach the next stage, which only gets {kinds} files."
 
-#: src/components/pipeline/workflows/issue-text.ts:110
+#: src/components/pipeline/workflows/issue-text.ts:115
 msgid "Its video does not reach the next stage."
 msgstr "Its video does not reach the next stage."
 
@@ -9634,7 +9654,7 @@ msgstr "keeps source XML"
 msgid "Keeps source XML"
 msgstr "Keeps source XML"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:125
+#: src/components/pipeline/simulation/simulation-result.tsx:163
 msgid "Kept locally"
 msgstr "Kept locally"
 
@@ -10349,7 +10369,7 @@ msgstr "Main application (all backend modules)"
 msgid "Maintenance"
 msgstr "Maintenance"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:486
+#: src/components/pipeline/simulation/simulation-result.tsx:531
 msgid "Makes"
 msgstr "Makes"
 
@@ -10667,11 +10687,11 @@ msgstr "Merge Parts"
 msgid "Merge repeated comments"
 msgstr "Merge repeated comments"
 
-#: src/components/pipeline/simulation/labels.ts:30
+#: src/components/pipeline/simulation/labels.ts:31
 msgid "Merged video"
 msgstr "Merged video"
 
-#: src/components/pipeline/simulation/labels.ts:29
+#: src/components/pipeline/simulation/labels.ts:30
 msgid "Merged video ({format})"
 msgstr "Merged video ({format})"
 
@@ -10760,7 +10780,7 @@ msgstr "Missing folders are created by BaiduPCS-Go during upload."
 msgid "Missing presets: {0}"
 msgstr "Missing presets: {0}"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:78
+#: src/components/pipeline/simulation/simulation-result.tsx:87
 msgid "Missing tools on server"
 msgstr "Missing tools on server"
 
@@ -11260,7 +11280,7 @@ msgid "No accounts yet"
 msgstr "No accounts yet"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:531
-#: src/components/pipeline/simulation/simulation-result.tsx:298
+#: src/components/pipeline/simulation/simulation-result.tsx:336
 msgid "No actions"
 msgstr "No actions"
 
@@ -11700,7 +11720,7 @@ msgstr "No Timeline Events"
 msgid "No title changes or lifecycle events were logged for this recording."
 msgstr "No title changes or lifecycle events were logged for this recording."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:142
+#: src/components/pipeline/simulation/simulation-result.tsx:180
 msgid "No uploads or copies"
 msgstr "No uploads or copies"
 
@@ -11943,7 +11963,7 @@ msgstr "Not used while disabled"
 msgid "nothing"
 msgstr "nothing"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:616
+#: src/components/pipeline/simulation/simulation-result.tsx:661
 msgid "Nothing"
 msgstr "Nothing"
 
@@ -11959,11 +11979,11 @@ msgstr "Nothing is recording right now."
 msgid "Nothing it inherits from chooses an account"
 msgstr "Nothing it inherits from chooses an account"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:126
+#: src/components/pipeline/simulation/simulation-result.tsx:164
 msgid "Nothing kept locally"
 msgstr "Nothing kept locally"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:162
+#: src/components/pipeline/simulation/simulation-result.tsx:200
 msgid "Nothing removed"
 msgstr "Nothing removed"
 
@@ -12444,11 +12464,11 @@ msgstr "Original (10000)"
 msgid "Original / Blu-ray"
 msgstr "Original / Blu-ray"
 
-#: src/components/pipeline/simulation/labels.ts:38
+#: src/components/pipeline/simulation/labels.ts:39
 msgid "Original video"
 msgstr "Original video"
 
-#: src/components/pipeline/simulation/labels.ts:37
+#: src/components/pipeline/simulation/labels.ts:38
 msgid "Original video ({format})"
 msgstr "Original video ({format})"
 
@@ -12457,15 +12477,15 @@ msgctxt "file kind"
 msgid "other"
 msgstr "other"
 
-#: src/components/pipeline/simulation/labels.ts:53
+#: src/components/pipeline/simulation/labels.ts:54
 msgid "Other file"
 msgstr "Other file"
 
-#: src/components/pipeline/simulation/labels.ts:52
+#: src/components/pipeline/simulation/labels.ts:53
 msgid "Other file ({format})"
 msgstr "Other file ({format})"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:654
+#: src/components/pipeline/simulation/simulation-result.tsx:699
 msgid "other folder"
 msgstr "other folder"
 
@@ -12774,7 +12794,7 @@ msgstr "Partially skipped"
 msgid "Pass Non-Video Files On"
 msgstr "Pass Non-Video Files On"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:383
+#: src/components/pipeline/simulation/simulation-result.tsx:421
 msgid "Passed on to the next stage"
 msgstr "Passed on to the next stage"
 
@@ -12782,7 +12802,7 @@ msgstr "Passed on to the next stage"
 msgid "Passed on unchanged to the next steps."
 msgstr "Passed on unchanged to the next steps."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:508
+#: src/components/pipeline/simulation/simulation-result.tsx:553
 msgid "Passes on"
 msgstr "Passes on"
 
@@ -13941,7 +13961,7 @@ msgstr "Receive push messages"
 msgid "Received no files from earlier steps."
 msgstr "Received no files from earlier steps."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:463
+#: src/components/pipeline/simulation/simulation-result.tsx:508
 msgid "Receives from {sources}"
 msgstr "Receives from {sources}"
 
@@ -14482,11 +14502,11 @@ msgid "Removed “{0}”"
 msgstr "Removed “{0}”"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:170
-#: src/components/pipeline/simulation/simulation-result.tsx:161
+#: src/components/pipeline/simulation/simulation-result.tsx:199
 msgid "Removed locally"
 msgstr "Removed locally"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:502
+#: src/components/pipeline/simulation/simulation-result.tsx:547
 msgid "Removes"
 msgstr "Removes"
 
@@ -14514,7 +14534,7 @@ msgstr "Removes footage a CDN replays after the source stalls."
 msgid "Removes local files"
 msgstr "Removes local files"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:438
+#: src/components/pipeline/simulation/simulation-result.tsx:477
 msgid "Removes or moves local files"
 msgstr "Removes or moves local files"
 
@@ -16237,7 +16257,7 @@ msgstr "Simulate"
 msgid "Simulate post-processing"
 msgstr "Simulate post-processing"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:97
+#: src/components/pipeline/simulation/simulation-result.tsx:135
 msgid "Simulated outcome"
 msgstr "Simulated outcome"
 
@@ -16317,15 +16337,15 @@ msgstr "Skipped"
 msgid "Skipped {skippedCount} duplicate stream(s)"
 msgstr "Skipped {skippedCount} duplicate stream(s)"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:238
+#: src/components/pipeline/simulation/simulation-result.tsx:276
 msgid "Skipped because “Record chat” is off for this configuration."
 msgstr "Skipped because “Record chat” is off for this configuration."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:244
+#: src/components/pipeline/simulation/simulation-result.tsx:282
 msgid "Skipped because this platform does not provide chat."
 msgstr "Skipped because this platform does not provide chat."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:247
+#: src/components/pipeline/simulation/simulation-result.tsx:285
 msgid "Skipped because this stream recorded no chat files."
 msgstr "Skipped because this stream recorded no chat files."
 
@@ -16333,7 +16353,7 @@ msgstr "Skipped because this stream recorded no chat files."
 msgid "Skipped files"
 msgstr "Skipped files"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:475
+#: src/components/pipeline/simulation/simulation-result.tsx:520
 msgid "Skips"
 msgstr "Skips"
 
@@ -16412,6 +16432,10 @@ msgstr "Some settings were not restored as saved"
 #: src/components/pipeline/review/review-setups-notice.tsx:37
 msgid "Some setups may be doing nothing"
 msgstr "Some setups may be doing nothing"
+
+#: src/components/pipeline/simulation/simulation-result.tsx:107
+msgid "Some steps cannot work yet"
+msgstr "Some steps cannot work yet"
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:369
 msgid "Some steps failed. Click to view details."
@@ -16679,7 +16703,7 @@ msgstr "Starts BIGO did not notify: {missed}"
 msgid "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 msgstr "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:465
+#: src/components/pipeline/simulation/simulation-result.tsx:510
 msgid "Starts with"
 msgstr "Starts with"
 
@@ -16804,7 +16828,7 @@ msgstr "Stop on Google Drive daily upload limit"
 msgid "Stop recording when the chat connection signals that the stream closed."
 msgstr "Stop recording when the chat connection signals that the stream closed."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:554
+#: src/components/pipeline/simulation/simulation-result.tsx:599
 msgid "Stopped"
 msgstr "Stopped"
 
@@ -17138,7 +17162,7 @@ msgstr "Subtitle Matching & Cleanup"
 msgid "Subtitles (.ass)"
 msgstr "Subtitles (.ass)"
 
-#: src/components/pipeline/simulation/labels.ts:47
+#: src/components/pipeline/simulation/labels.ts:48
 msgid "Subtitles ({format})"
 msgstr "Subtitles ({format})"
 
@@ -17578,11 +17602,11 @@ msgstr "The logs cannot be written."
 msgid "The manifest's own update period applies when longer."
 msgstr "The manifest's own update period applies when longer."
 
-#: src/components/pipeline/workflows/issue-text.ts:116
+#: src/components/pipeline/workflows/issue-text.ts:121
 msgid "The next stage does not get the recording."
 msgstr "The next stage does not get the recording."
 
-#: src/components/pipeline/workflows/issue-text.ts:114
+#: src/components/pipeline/workflows/issue-text.ts:119
 msgid "The next stage only gets the {kinds} files made here, not the recording."
 msgstr "The next stage only gets the {kinds} files made here, not the recording."
 
@@ -17694,6 +17718,10 @@ msgstr "The server's API token has changed, so links signed with the old one no 
 msgid "The smallest picture is used when none fits."
 msgstr "The smallest picture is used when none fits."
 
+#: src/components/pipeline/simulation/simulation-result.tsx:128
+msgid "The stages below show why, and what that stops."
+msgstr "The stages below show why, and what that stops."
+
 #: src/components/pipeline/skip-reasons.ts:16
 msgid "The step's file filter leaves it out."
 msgstr "The step's file filter leaves it out."
@@ -17780,11 +17808,11 @@ msgstr "These jobs have ended, but the disk or network share they were using sto
 msgid "These settings only apply to the desktop app. The server will still deliver channel notifications (Discord/Email/Webhook) normally."
 msgstr "These settings only apply to the desktop app. The server will still deliver channel notifications (Discord/Email/Webhook) normally."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:81
+#: src/components/pipeline/simulation/simulation-result.tsx:90
 msgid "These steps need {missingTools}, which was not found on the server."
 msgstr "These steps need {missingTools}, which was not found on the server."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:86
+#: src/components/pipeline/simulation/simulation-result.tsx:95
 msgid "These steps need {missingTools}, which were not found on the server."
 msgstr "These steps need {missingTools}, which were not found on the server."
 
@@ -17795,6 +17823,10 @@ msgstr "These steps will not run"
 #: src/desktop/start-failed.tsx:83
 msgid "They talk over a connection inside this computer, which a firewall or a security program may block. Allow Rust-Srec there, then try again."
 msgstr "They talk over a connection inside this computer, which a firewall or a security program may block. Allow Rust-Srec there, then try again."
+
+#: src/components/pipeline/simulation/simulation-result.tsx:109
+msgid "They will fail until their settings are complete, as shown on their stage below. This is what happens once they are."
+msgstr "They will fail until their settings are complete, as shown on their stage below. This is what happens once they are."
 
 #: src/components/config/backup/cloud-backup-setup.tsx:509
 msgid "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
@@ -18161,7 +18193,7 @@ msgstr "Throughput"
 msgid "Thumbnail"
 msgstr "Thumbnail"
 
-#: src/components/pipeline/simulation/labels.ts:43
+#: src/components/pipeline/simulation/labels.ts:44
 msgid "Thumbnail ({format})"
 msgstr "Thumbnail ({format})"
 
@@ -18703,6 +18735,10 @@ msgstr "Twitch Proxy Playlist"
 msgid "Twitch Proxy Playlist Exclude"
 msgstr "Twitch Proxy Playlist Exclude"
 
+#: src/components/pipeline/simulation/labels.ts:90
+msgid "Two of its files would be named {file}."
+msgstr "Two of its files would be named {file}."
+
 #: src/components/notifications/channel-form.tsx:439
 msgid "Type"
 msgstr "Type"
@@ -19096,7 +19132,7 @@ msgstr "Upload skipped via {0}"
 msgid "Uploaded"
 msgstr "Uploaded"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:141
+#: src/components/pipeline/simulation/simulation-result.tsx:179
 msgid "Uploaded / Copied"
 msgstr "Uploaded / Copied"
 
@@ -19419,7 +19455,7 @@ msgstr "video"
 msgid "Video"
 msgstr "Video"
 
-#: src/components/pipeline/simulation/labels.ts:25
+#: src/components/pipeline/simulation/labels.ts:26
 msgid "Video ({format})"
 msgstr "Video ({format})"
 
@@ -19490,11 +19526,11 @@ msgstr "Video Quality"
 msgid "video resolution"
 msgstr "video resolution"
 
-#: src/components/pipeline/simulation/labels.ts:34
+#: src/components/pipeline/simulation/labels.ts:35
 msgid "Video with chat"
 msgstr "Video with chat"
 
-#: src/components/pipeline/simulation/labels.ts:33
+#: src/components/pipeline/simulation/labels.ts:34
 msgid "Video with chat ({format})"
 msgstr "Video with chat ({format})"
 
@@ -19765,11 +19801,11 @@ msgstr "Welcome back"
 msgid "What happens when a segment is missing or the stream stops advancing."
 msgstr "What happens when a segment is missing or the stream stops advancing."
 
-#: src/components/pipeline/simulation/simulation-result.tsx:523
+#: src/components/pipeline/simulation/simulation-result.tsx:568
 msgid "What if this step fails?"
 msgstr "What if this step fails?"
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:307
+#: src/components/pipeline/simulation/simulation-dialog.tsx:309
 msgid "What you end up with if “{label}” fails"
 msgstr "What you end up with if “{label}” fails"
 
@@ -19846,7 +19882,7 @@ msgstr "Width"
 msgid "Width in pixels (keeps aspect ratio)"
 msgstr "Width in pixels (keeps aspect ratio)"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:306
+#: src/components/pipeline/simulation/simulation-result.tsx:344
 msgid "Will not run"
 msgstr "Will not run"
 

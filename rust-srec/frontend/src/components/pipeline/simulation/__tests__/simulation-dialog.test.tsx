@@ -50,7 +50,7 @@ function simulate({ data }: { data: PreviewPipelineRequest }) {
         segment: [
           {
             id: 'remux',
-            failed,
+            failure: failed ? { reason: 'assumed' } : undefined,
             files: failed
               ? { received: [0] }
               : { received: [0], written: [1], removed: [0], handed_on: [1] },
@@ -199,5 +199,41 @@ describe('SimulationDialog', () => {
     await waitFor(() =>
       expect(within(stage).queryByText('Fails')).not.toBeInTheDocument(),
     );
+  });
+
+  it('says why a step would fail by itself instead of offering its failure', async () => {
+    previewPipelineMock.mockResolvedValue(
+      makeSimulation(FILES, {
+        segment: [
+          {
+            id: 'burn',
+            processor: 'ass_burnin',
+            failure: { reason: 'no_matching_subtitle', file: 'part1.flv' },
+            files: { received: [0] },
+          },
+        ],
+      }),
+    );
+    renderWithProviders(
+      <SimulationDialog
+        open
+        onOpenChange={() => {}}
+        streamerId="streamer-1"
+        stages={STAGES}
+      />,
+    );
+    expect(await screen.findByText('1 step would fail')).toBeInTheDocument();
+    expect(
+      screen.getByText('It finds no subtitles for part1.flv.'),
+    ).toBeInTheDocument();
+
+    const stage = screen.getByRole('region', {
+      name: 'While recording · every part',
+    });
+    fireEvent.click(within(stage).getByRole('button', { name: /Fails/ }));
+    expect(within(stage).getByText('part1.flv')).toBeInTheDocument();
+    expect(
+      within(stage).queryByRole('button', { name: 'What if this step fails?' }),
+    ).not.toBeInTheDocument();
   });
 });

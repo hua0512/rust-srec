@@ -4,6 +4,7 @@ import type {
   DestinationSummary,
   FileBucket,
   PreviewStep,
+  PreviewStepFailure,
   PreviewTracedFile,
 } from '@/api/schemas';
 import { resolveProcessorType } from '@/components/pipeline/constants';
@@ -74,6 +75,30 @@ export function simulatedStepLabel(
   }
   const definition = getProcessorDefinition(step.processor);
   return definition ? i18n._(definition.label) : step.processor;
+}
+
+/** Why a step fails by itself; nothing when that is only assumed or the reason is not known. */
+export function failureText(
+  i18n: I18n,
+  { reason, file }: PreviewStepFailure,
+): string | undefined {
+  if (!file) return undefined;
+  switch (reason) {
+    case 'no_matching_subtitle':
+      return i18n._(msg`It finds no subtitles for ${file}.`);
+    case 'same_name':
+      return i18n._(msg`Two of its files would be named ${file}.`);
+    case 'replaces_input':
+      return i18n._(
+        msg`It would write over ${file}, the file it is working on.`,
+      );
+    case 'already_there':
+      return i18n._(
+        msg`${file} already exists, and this step may not replace files.`,
+      );
+    default:
+      return undefined;
+  }
 }
 
 export function bucketKey(bucket: FileBucket): string {

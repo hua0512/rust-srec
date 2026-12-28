@@ -753,6 +753,13 @@ export const PreviewSkippedFileListSchema = z.object({
   ),
 });
 
+export const PreviewStepFailureSchema = z.object({
+  /** `assumed` when the request asked for it; otherwise what is wrong with `file`. */
+  reason: z.string(),
+  file: z.string().nullish(),
+});
+export type PreviewStepFailure = z.infer<typeof PreviewStepFailureSchema>;
+
 export const PreviewStepSchema = z.object({
   id: z.string(),
   /** The submitted step it came from: itself, or the workflow step that embeds it. */
@@ -768,9 +775,9 @@ export const PreviewStepSchema = z.object({
   uncertain: z.boolean(),
   outputs_unknown: z.boolean(),
   continue_on_failure: z.boolean(),
-  /** Whether it failed, as the request asked to assume. */
-  failed: z.boolean(),
-  /** Whether that failure kept it from running. */
+  /** Why it fails, if it does. */
+  failure: PreviewStepFailureSchema.nullish(),
+  /** Whether the failure of a step before it kept it from running. */
   stopped: z.boolean(),
   files: z.object({
     received: PreviewFileListSchema,

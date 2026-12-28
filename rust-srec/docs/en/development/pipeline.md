@@ -85,12 +85,13 @@ from `input_kind_unavailable`, `upload_receives_derivative_only` and
 | `receives_nothing` | warning | Every parent of the step produces nothing, such as a step after an `rclone` move or `delete` |
 | `skips_other_kind` | info | Under `segment`, a root step accepts only some kinds and skips the rest |
 | `tool_not_found` | warning | A required tool does not resolve through the processor's own lookup (configured path, path variable, `PATH`); results are cached briefly |
-| `deletes_while_read` | warning | A step removes its inputs on success while a sibling still reads them |
+| `deletes_while_read` | warning | A step removes files that one not ordered before it still reads: a sibling when an option removes the inputs on success, or a step that gets the same files through others that hand them on unchanged. `params.upstream` names the readers |
+| `needed_file_not_awaited` | warning | A step works on each file together with another, such as `ass_burnin` with subtitles, and a step not ordered before it makes the other |
 | `link_date_mismatch` | warning | A `strm` step's `content` has time tokens, and so does the destination of at least one upload step, but the `strm` step and every such upload do not share `time_anchor: session_start`. One matching upload is enough to clear it |
 | `settings_invalid` | warning | The step's config cannot be read and its job will fail; `params.detail` says why |
 | `settings_ignored` | warning | The step's config cannot be read and its job runs with the defaults; `params.detail` says why |
 | `setting_missing` | warning | The step has no value for a setting it needs, named in `params.setting`, such as the destination of an upload |
-| `output_name_clash` | warning | Two steps read the same files and name their outputs alike, such as two `thumbnail` steps with the same `filename_suffix` |
+| `output_name_clash` | warning | Two steps read the same files and name their outputs alike, such as two `thumbnail` steps with the same `filename_suffix` or two `remux` steps with the same `format` |
 | `removes_after_failed_copy` | warning | An upload or copy step has `continue_on_failure`, and a later step that deletes or moves files still receives them when it fails |
 | `video_not_handed_on` | warning or info | Under `segment` or `paired`, the video of a step reaches no output step, and the stage hands on other files. Under `paired`, only videos made in the stage count, because `session` has the recordings anyway |
 | `recording_not_handed_on` | warning or info | Under `segment`, no step hands on a video, and the stage hands on only files made from the recording |
@@ -129,7 +130,15 @@ The response lists files once, in `files`. Stages and steps refer to them by
 position, and each of these lists carries its `total` and at most the first 50
 files. A step inside an embedded workflow gets an ID of its own, with
 `submitted_id` naming the submitted step it came from. `outputs_unknown` marks a
-step whose files cannot be told in advance, such as `execute`.
+step whose files cannot be told in advance, such as `execute`. A step that would
+fail has a `failure` with the `file` it is about and a `reason`: `assumed` when
+`fail` names the step, `no_matching_subtitle`, `same_name` when two of its files
+would share a name, `replaces_input`, or `already_there` when it is set not to
+overwrite. `stopped` marks the steps such a failure keeps from running.
+
+The e2e test `workflows_leave_the_files_that_their_simulation_keeps` runs
+workflows for real on a recorded stream and compares the files on disk with the
+simulation. Extend it when a processor names or removes files in a new way.
 
 Recipe responses carry an `outcome`, which the same simulator works out for a
 short sample stream. The setup wizard composes its workflows in the browser, so

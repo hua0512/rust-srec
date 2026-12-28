@@ -8,15 +8,17 @@
 //! the API. They need ffmpeg, ffprobe and rclone on `PATH`, so they are
 //! ignored in the plain suite; CI's tool-gated job runs them.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 
-use crate::support::tools::{codecs, duration_secs, ffmpeg, probe};
+use crate::support::fake_danmu::FakeDanmu;
+use crate::support::tools::{codecs, duration_secs, ffmpeg, packet_times, probe};
 use crate::support::{
-    FakePlatform, FlvLoop, Seed, TERMINAL_DAG_STATUSES, TestApp, WAIT, eventually, id_of, inline,
-    step,
+    FakePlatform, FlvLoop, Seed, TERMINAL_DAG_STATUSES, TestApp, WAIT, eventually, files_under,
+    id_of, inline, step,
 };
 
 /// A four-second FLV recording of H.264 and AAC, written to `relative`
@@ -354,6 +356,173 @@ async fn automatic_thumbnails_give_a_recorded_session_a_jpeg_cover() {
     assert_eq!(response.status(), StatusCode::OK);
     let served = response.bytes().await.expect("cover bytes");
     assert_eq!(served.as_ref(), read(path).as_slice());
+
+    app.shutdown().await;
+}
+
+/// The names of the files under `dir`, sorted.
+fn names_under(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = files_under(dir)
+        .iter()
+        .filter_map(|path| Some(path.file_name()?.to_string_lossy().into_owned()))
+        .collect();
+    names.sort();
+    names
+}
+
+/// Record two six-second parts with chat as `name` and run the workflows in
+/// `config` on them. Afterwards the files on disk are those the simulation of
+/// that stream keeps, and the actions that failed are those it says will.
+/// Returns their names and the failed actions.
+async fn run_as_simulated(
+    app: &TestApp,
+    token: &str,
+    fake: &FakePlatform,
+    name: &str,
+    mut config: Value,
+) -> (Vec<String>, BTreeSet<String>) {
+    let room = fake.room(name);
+    let danmu = FakeDanmu::of(&room);
+    room.set_live(room.live("Simulated"));
+    let folder = app.output_dir().join(name);
+    config["output_folder"] = json!(folder.to_string_lossy());
+    config["output_filename_template"] = json!("part-%i");
+    config["max_download_duration_secs"] = json!(6);
+    config["record_danmu"] = json!(true);
+    let streamer = app.watch(token, name, &room, config).await;
+    room.wait_for_media_connection(1).await;
+    danmu.wait_for_connection(1).await;
+    let mut media = FlvLoop::tiny();
+    for part in 0..2 {
+        if part == 0 {
+            room.push(media.stream(3));
+        } else {
+            for _ in 0..3 {
+                room.push(media.next_loop());
+            }
+        }
+        let chat = format!("part-00{part}.xml");
+        eventually(WAIT, "the part's chat file", || async {
+            folder.join(&chat).exists().then_some(())
+        })
+        .await;
+        danmu.chat("viewer", "hello");
+    }
+    room.set_offline();
+    room.end();
+    let session = app.ended_session_id(token, &streamer).await;
+
+    let request = json!({ "streamer_id": streamer, "session_id": session });
+    let simulated = app
+        .post("/api/pipeline/preview", token, &request)
+        .await
+        .ok();
+    let list = |value: &Value| value.as_array().cloned().unwrap_or_default();
+    let stages = list(&simulated["stages"]);
+    let runs: u64 = stages
+        .iter()
+        .filter_map(|stage| stage["invocations"].as_u64())
+        .sum();
+    let will_fail: BTreeSet<String> = stages
+        .iter()
+        .flat_map(|stage| list(&stage["steps"]))
+        .filter(|step| !step["failure"].is_null())
+        .filter_map(|step| step["processor"].as_str().map(str::to_owned))
+        .collect();
+    let mut kept: Vec<String> = list(&simulated["files"])
+        .iter()
+        .filter(|file| file["removed_by"].is_null())
+        .filter_map(|file| file["name"].as_str().map(str::to_owned))
+        .collect();
+    kept.sort();
+
+    let dags = eventually(WAIT * 3, "every workflow to finish", || async {
+        let dags = app.dags(token, &session).await;
+        let finished = dags
+            .iter()
+            .all(|dag| TERMINAL_DAG_STATUSES.contains(&dag["status"].as_str().unwrap_or_default()));
+        (finished && dags.len() as u64 >= runs).then_some(dags)
+    })
+    .await;
+    assert_eq!(dags.len() as u64, runs, "{name}: {dags:?}");
+    let mut failed = BTreeSet::new();
+    for dag in &dags {
+        let id = dag["id"].as_str().expect("workflow id");
+        let jobs = app
+            .get_ok(&format!("/api/pipeline/jobs?pipeline_id={id}"), token)
+            .await;
+        failed.extend(
+            list(&jobs["items"])
+                .iter()
+                .filter(|job| job["status"] == "FAILED")
+                .filter_map(|job| job["processor_type"].as_str().map(str::to_owned)),
+        );
+    }
+    assert_eq!(names_under(&folder), kept, "{name}: {simulated}");
+    assert_eq!(failed, will_fail, "{name}: {simulated}");
+    (kept, failed)
+}
+
+/// What a simulation says about a recorded stream is what its workflows then
+/// do with the files, also when one fails.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires ffmpeg with libx264 and libass, and ffprobe"]
+async fn workflows_leave_the_files_that_their_simulation_keeps() {
+    let fake = FakePlatform::start().await;
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    let stage = |steps: Vec<Value>| json!({ "name": "stage", "steps": steps });
+    let action = |id: &str, processor: &str, depends_on: &[&str]| {
+        inline(id, processor, json!({}), depends_on)
+    };
+    let run =
+        |name: &'static str, config: Value| run_as_simulated(&app, &token, &fake, name, config);
+
+    // The burn-in hands on the plain parts too, but each is merged once.
+    let merged = run(
+        "merged",
+        json!({
+            "paired_segment_pipeline": stage(vec![action("subtitles", "danmaku_factory", &[])]),
+            "session_complete_pipeline": stage(vec![
+                action("burn", "ass_burnin", &[]),
+                action("merge", "merge", &["burn"]),
+            ]),
+        }),
+    );
+    // A part's video and its chat are packed on their own under one name.
+    let packed = run(
+        "packed",
+        json!({
+            "pipeline": stage(vec![
+                inline("remux", "remux", json!({ "remove_input_on_success": true }), &[]),
+                action("thumbnail", "thumbnail", &["remux"]),
+                inline("audio", "audio_extract", json!({ "format": "mp3" }), &["remux"]),
+                action("pack", "compression", &["remux"]),
+            ]),
+        }),
+    );
+    // Nothing made subtitles, so the thumbnail after the burn-in never runs.
+    let unburned = run(
+        "unburned",
+        json!({
+            "paired_segment_pipeline": stage(vec![
+                action("burn", "ass_burnin", &[]),
+                action("thumbnail", "thumbnail", &["burn"]),
+            ]),
+        }),
+    );
+    let (merged, packed, unburned) = tokio::join!(merged, packed, unburned);
+
+    let video = |names: &[String]| {
+        let merged = names.iter().find(|name| name.contains("merged"));
+        merged.cloned().unwrap_or_else(|| panic!("{names:?}"))
+    };
+    let path = app.output_dir().join("merged").join(video(&merged.0));
+    let frames = packet_times(&path.to_string_lossy(), "v").await;
+    assert_eq!(frames.len(), 12, "one frame a second: {frames:?}");
+    let archives = packed.0.iter().filter(|name| name.ends_with(".zip"));
+    assert_eq!(archives.count(), 4, "{:?}", packed.0);
+    assert_eq!(unburned.1, BTreeSet::from(["ass_burnin".to_owned()]));
 
     app.shutdown().await;
 }

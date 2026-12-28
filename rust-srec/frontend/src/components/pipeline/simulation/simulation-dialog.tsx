@@ -297,7 +297,9 @@ function FailureNote({
 }) {
   const { i18n } = useLingui();
   const steps = result?.stages.flatMap((stage) => stage.steps) ?? [];
-  const step = steps.find((candidate) => candidate.failed);
+  const step = result?.stages
+    .find(({ stage }) => stage === failing.stage)
+    ?.steps.find(({ id, failure }) => id === failing.step_id && failure);
   const label = step ? simulatedStepLabel(i18n, step) : failing.step_id;
   const stopped = steps.filter((candidate) => candidate.stopped).length;
   return (

@@ -10,10 +10,10 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use srec_core::domain::processor::{
-    FileFlow, FileKind, Needs, ProcessorContract, Produces, Removal, SkipReason, Stage,
+    FileFlow, FileKind, MadeFrom, Needs, ProcessorContract, Produces, Removal, SkipReason, Stage,
     StepDestination, Tool, WrittenFile, expand_placeholders_at,
 };
-use srec_sqlite::models::job::{DagPipelineDefinition, DagStep, PipelineStep};
+use srec_sqlite::models::job::{DagPipelineDefinition, PipelineStep};
 
 use crate::processors::{ConfigProblem, Processor, ProcessorType};
 
@@ -36,9 +36,11 @@ pub enum ValidationIssueCode {
     SkipsOtherKind,
     /// A program the step runs is not installed.
     ToolNotFound,
-    /// The step deletes its sources through an option while a sibling still
+    /// The step removes files while one that need not be done by then still
     /// reads them.
     DeletesWhileRead,
+    /// The step needs a file that one not sure to run before it makes.
+    NeededFileNotAwaited,
     /// A `strm` step's link has a date in it that can differ from the one in
     /// the folder the upload writes to.
     LinkDateMismatch,
@@ -86,10 +88,11 @@ pub struct ValidationIssueParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool: Option<Tool>,
     /// The other steps the issue is about: those whose outputs the step
-    /// receives, the siblings reading the same inputs for
+    /// receives, the steps that read the files it removes for
     /// `deletes_while_read`, the step that removes the files for
     /// `handed_on_file_removed`, the optional step for
-    /// `removes_after_failed_copy`, and the clashing step for
+    /// `removes_after_failed_copy`, the step that makes the file for
+    /// `needed_file_not_awaited`, and the clashing step for
     /// `output_name_clash`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub upstream: Vec<String>,
@@ -147,7 +150,6 @@ pub(crate) struct StepProcessor {
     /// Why it passes over a file of a kind it does not work on.
     skip_reasons: HashMap<FileKind, SkipReason>,
     pub config_problem: Option<ConfigProblem>,
-    pub output_name_ending: Option<String>,
 }
 
 impl StepProcessor {
@@ -164,7 +166,6 @@ impl StepProcessor {
                 .map(|kind| (kind, processor.skip_reason(kind)))
                 .collect(),
             config_problem: processor.config_problem(config),
-            output_name_ending: processor.output_name_ending(config),
         }
     }
 
@@ -173,6 +174,17 @@ impl StepProcessor {
             .get(&kind)
             .copied()
             .unwrap_or(SkipReason::WrongKind)
+    }
+
+    /// What it adds to the name of the file it makes another from, or the path it
+    /// writes to instead.
+    fn output_ending(&self) -> Option<String> {
+        let written = self.written.as_ref()?;
+        Some(match (&written.path, &written.ext) {
+            (Some(path), _) => path.clone(),
+            (None, Some(ext)) => format!("…{}.{ext}", written.suffix),
+            (None, None) => format!("…{}", written.suffix),
+        })
     }
 
     /// Whether the steps after it get files it made or copied, rather than the
@@ -499,38 +511,38 @@ impl KindFlow {
     }
 }
 
-/// The steps that get the files of `kinds` step `from` hands on: its
-/// dependents, and those of every step that hands such a file on unchanged.
+/// The steps that get files of `kinds` that `first` receive: those, and the
+/// dependents of every step among them that hands such a file on unchanged.
 fn receivers(
     graph: &StepGraph,
     processors: &[StepProcessor],
-    from: usize,
+    first: &[usize],
     kinds: &Kinds,
 ) -> Vec<usize> {
-    let mut found = Vec::new();
-    let mut queue = vec![from];
+    let mut found = BTreeSet::new();
+    let mut queue = first.to_vec();
     while let Some(step) = queue.pop() {
-        for &dependent in &graph.dependents[step] {
-            if found.contains(&dependent) {
-                continue;
+        if !found.insert(step) {
+            continue;
+        }
+        let StepProcessor { contract, flow, .. } = &processors[step];
+        let unchanged = |kind: &FileKind| {
+            let accepted = contract.accepts_kind(*kind);
+            if accepted && flow.removes_kind(*kind) {
+                return false;
             }
-            found.push(dependent);
-            let StepProcessor { contract, flow, .. } = &processors[dependent];
-            let unchanged = |kind: &FileKind| {
-                flow.passes_inputs
-                    || if contract.accepts_kind(*kind) {
-                        flow.produces == Produces::Passthrough
-                    } else {
-                        flow.passes_on_skipped
-                    }
-            };
-            if kinds.iter().any(unchanged) {
-                queue.push(dependent);
-            }
+            (flow.passes_inputs && flow.withholds != Some(*kind))
+                || if accepted {
+                    flow.produces == Produces::Passthrough
+                } else {
+                    flow.passes_on_skipped
+                }
+        };
+        if kinds.iter().any(unchanged) {
+            queue.extend(&graph.dependents[step]);
         }
     }
-    found.sort_unstable();
-    found
+    found.into_iter().collect()
 }
 
 /// Whether the step takes files of one of `kinds` away.
@@ -603,11 +615,11 @@ fn output_name_issues(
 ) -> Vec<ValidationIssue> {
     let mut issues = Vec::new();
     for (i, processor) in processors.iter().enumerate() {
-        let Some(ending) = &processor.output_name_ending else {
+        let Some(ending) = processor.output_ending() else {
             continue;
         };
         let clashing = (0..i).find(|&other| {
-            processors[other].output_name_ending.as_ref() == Some(ending)
+            processors[other].output_ending().as_ref() == Some(&ending)
                 && if graph.parents[i].is_empty() {
                     graph.parents[other].is_empty()
                 } else {
@@ -625,11 +637,143 @@ fn output_name_issues(
                     ..Default::default()
                 },
                 format!(
-                    "Steps '{}' and '{}' name their files alike ('…{ending}'), so one replaces the other's",
+                    "Steps '{}' and '{}' name their files alike ('{ending}'), so one replaces the other's",
                     dag.steps[other].id, dag.steps[i].id
                 ),
             ));
         }
+    }
+    issues
+}
+
+/// Warn about a step that works on each file together with another, such as a
+/// burn-in with subtitles, when a step not ordered before it makes the other.
+/// At a stage it does not fit, waiting would not help either.
+fn needed_file_issues(
+    dag: &DagPipelineDefinition,
+    graph: &StepGraph,
+    processors: &[StepProcessor],
+    stage: Option<Stage>,
+    flow: &KindFlow,
+    ids: &SubmittedIds,
+) -> Vec<ValidationIssue> {
+    let mut issues = Vec::new();
+    for (i, processor) in processors.iter().enumerate() {
+        let Some(MadeFrom::EachWith(partner)) =
+            processor.written.as_ref().map(|written| written.made_from)
+        else {
+            continue;
+        };
+        let kind = FileKind::of_extension(partner.ext);
+        let fits = stage.is_none_or(|stage| processor.contract.fits(stage));
+        if !fits || flow.exempt[i] || flow.received[i].contains(&kind) {
+            continue;
+        }
+        let ancestors = graph.ancestors(i);
+        let maker = (0..processors.len()).find(|&other| {
+            let makes = matches!(processors[other].flow.produces, Produces::Kinds(kinds) if kinds.contains(&kind));
+            makes && other != i && !ancestors.contains(&other)
+        });
+        if let Some(maker) = maker {
+            let (step, maker) = (&dag.steps[i].id, &dag.steps[maker].id);
+            issues.push(ValidationIssue::warning(
+                ValidationIssueCode::NeededFileNotAwaited,
+                &ids.of(step),
+                ValidationIssueParams {
+                    kinds: vec![kind],
+                    upstream: other_ids(ids, step, [maker]),
+                    ..Default::default()
+                },
+                format!(
+                    "Step '{step}' needs the {} files that '{maker}' makes but does not wait for them; make it depend on '{maker}'",
+                    kind.as_str()
+                ),
+            ));
+        }
+    }
+    issues
+}
+
+/// Warn about a step that removes a file while one not ordered before it reads
+/// the same file. This is about files that a step in between hands on
+/// unchanged; steps with a parent in common are checked with the definition.
+fn removal_race_issues(
+    dag: &DagPipelineDefinition,
+    graph: &StepGraph,
+    processors: &[StepProcessor],
+    arrivals: &Kinds,
+    flow: &KindFlow,
+    ids: &SubmittedIds,
+) -> Vec<ValidationIssue> {
+    let roots: Vec<usize> = (0..processors.len())
+        .filter(|&i| graph.parents[i].is_empty())
+        .collect();
+    let handed_on = std::iter::once((&roots, arrivals)).chain(
+        (0..processors.len())
+            .filter(|&i| !flow.exempt[i])
+            .map(|i| (&graph.dependents[i], &flow.outputs[i])),
+    );
+    // Who gets each group of files, one kind at a time.
+    let groups: Vec<(FileKind, Vec<usize>)> = handed_on
+        .flat_map(|(first, kinds)| {
+            kinds.iter().map(|&kind| {
+                let getters = receivers(graph, processors, first, &Kinds::from([kind]));
+                (kind, getters)
+            })
+        })
+        .collect();
+
+    let mut issues = Vec::new();
+    for (remover, processor) in processors.iter().enumerate() {
+        if flow.exempt[remover] || processor.flow.removes == Removal::Never {
+            continue;
+        }
+        let ancestors = graph.ancestors(remover);
+        let shares_parent = |other: usize| {
+            let (own, others) = (&graph.parents[remover], &graph.parents[other]);
+            (own.is_empty() && others.is_empty())
+                || own.iter().any(|parent| others.contains(parent))
+        };
+        let readers: BTreeSet<usize> = groups
+            .iter()
+            .filter(|(kind, getters)| {
+                processor.contract.accepts_kind(*kind)
+                    && processor.flow.removes_kind(*kind)
+                    && getters.contains(&remover)
+            })
+            .flat_map(|(kind, getters)| {
+                getters
+                    .iter()
+                    .copied()
+                    .filter(|&other| processors[other].contract.accepts_kind(*kind))
+            })
+            .filter(|&other| {
+                other != remover
+                    && !flow.exempt[other]
+                    && !ancestors.contains(&other)
+                    && !shares_parent(other)
+            })
+            .collect();
+        if readers.is_empty() {
+            continue;
+        }
+        let step_id = &dag.steps[remover].id;
+        let readers: Vec<String> = readers
+            .into_iter()
+            .map(|reader| dag.steps[reader].id.clone())
+            .collect();
+        let names = quoted(&readers);
+        issues.push(ValidationIssue::warning(
+            ValidationIssueCode::DeletesWhileRead,
+            &ids.of(step_id),
+            ValidationIssueParams {
+                upstream: other_ids(ids, step_id, &readers),
+                ..Default::default()
+            },
+            format!(
+                "Step '{step_id}' removes files that {names} may still need; make it depend on {names}"
+            ),
+        ));
     }
     issues
 }
@@ -707,7 +851,7 @@ fn handover_issues(
         if !dag.steps[i].pass_to_next_stage || flow.exempt[i] {
             continue;
         }
-        let remover = receivers(graph, processors, i, &flow.outputs[i])
+        let remover = receivers(graph, processors, &graph.dependents[i], &flow.outputs[i])
             .into_iter()
             .find(|&step| {
                 let StepProcessor {
@@ -771,7 +915,7 @@ fn handover_issues(
             continue;
         }
         takes_video = true;
-        let removed = receivers(graph, processors, i, &video)
+        let removed = receivers(graph, processors, &graph.dependents[i], &video)
             .into_iter()
             .any(|step| removes_any(&processors[step], &video));
         if !removed {
@@ -890,7 +1034,7 @@ pub(super) fn lint(
             continue;
         }
 
-        let upstream = upstream_ids(step, &step_id, ids);
+        let upstream = other_ids(ids, &step.id, &step.depends_on);
         if !parents.is_empty() && parents.iter().all(|&p| hands_on_nothing(p)) {
             issues.push(ValidationIssue::warning(
                 ValidationIssueCode::ReceivesNothing,
@@ -967,6 +1111,12 @@ pub(super) fn lint(
     }
     issues.extend(link_date_issues(dag, processors, ids));
     issues.extend(output_name_issues(dag, &graph, processors, ids));
+    issues.extend(needed_file_issues(
+        dag, &graph, processors, stage, &flow, ids,
+    ));
+    issues.extend(removal_race_issues(
+        dag, &graph, processors, &arrivals, &flow, ids,
+    ));
     issues.extend(failed_copy_issues(
         dag, &graph, processors, &arrivals, &flow, ids,
     ));
@@ -976,16 +1126,21 @@ pub(super) fn lint(
     issues
 }
 
-/// The submitted steps `step` depends on, without the one it belongs to.
-fn upstream_ids(step: &DagStep, step_id: &str, ids: &SubmittedIds) -> Vec<String> {
-    let mut upstream: Vec<String> = Vec::new();
-    for parent in &step.depends_on {
-        let id = ids.of(parent);
-        if id != step_id && !upstream.contains(&id) {
-            upstream.push(id);
+/// The submitted steps that `others` came from, without the one `step` did.
+fn other_ids<'a>(
+    ids: &SubmittedIds,
+    step: &str,
+    others: impl IntoIterator<Item = &'a String>,
+) -> Vec<String> {
+    let own = ids.of(step);
+    let mut found: Vec<String> = Vec::new();
+    for other in others {
+        let id = ids.of(other);
+        if id != own && !found.contains(&id) {
+            found.push(id);
         }
     }
-    upstream
+    found
 }
 
 #[cfg(test)]
@@ -993,6 +1148,7 @@ mod tests {
     use super::*;
     use crate::manager::built_in_processors;
     use serde_json::{Value, json};
+    use srec_sqlite::models::job::DagStep;
 
     fn processors_of(dag: &DagPipelineDefinition) -> Vec<StepProcessor> {
         let registered = built_in_processors(60, None);
@@ -1246,6 +1402,82 @@ mod tests {
                 expected
             );
         }
+    }
+
+    #[test]
+    fn a_removal_that_races_a_reader_behind_another_step_is_reported() {
+        let code = ValidationIssueCode::DeletesWhileRead;
+        let burn = || step("burn", "ass_burnin", json!({}), &[]);
+        let burn_after = |parent: &str| step("burn", "ass_burnin", json!({}), &[parent]);
+        let thumb = |parents: &[&str]| step("thumb", "thumbnail", json!({}), parents);
+        let upload = |parents: &[&str]| {
+            step(
+                "upload",
+                "rclone",
+                json!({ "destination_root": "r:/", "operation": "move" }),
+                parents,
+            )
+        };
+        for (steps, reported) in [
+            // The burn-in hands the recording on, which the upload takes away.
+            (vec![burn(), thumb(&["burn"]), upload(&[])], true),
+            (vec![burn(), thumb(&["burn"]), upload(&["thumb"])], false),
+            // What comes after the upload gets the file that is left, if any.
+            (
+                vec![upload(&[]), burn_after("upload"), thumb(&["burn"])],
+                false,
+            ),
+            // The remuxed copy is another file.
+            (
+                vec![
+                    step("remux", "remux", json!({}), &[]),
+                    thumb(&["remux"]),
+                    upload(&[]),
+                ],
+                false,
+            ),
+            // Only chat is handed on, which the upload does not get.
+            (
+                vec![
+                    step("remux", "remux", json!({}), &[]),
+                    thumb(&["remux"]),
+                    step("probe", "metadata", json!({}), &["thumb"]),
+                    upload(&["remux"]),
+                ],
+                false,
+            ),
+        ] {
+            let names: Vec<String> = steps.iter().map(|step| step.id.clone()).collect();
+            let found = findings(steps, Some(Stage::Paired).into(), &[code]);
+            let expected = if reported {
+                vec![(code, "upload".to_owned(), vec!["thumb".to_owned()])]
+            } else {
+                Vec::new()
+            };
+            assert_eq!(found, expected, "{names:?}");
+        }
+    }
+
+    #[test]
+    fn a_burn_in_that_does_not_wait_for_its_subtitles_is_reported() {
+        let code = ValidationIssueCode::NeededFileNotAwaited;
+        let subtitles = || step("subtitles", "danmaku_factory", json!({}), &[]);
+        let burn = |parents: &[&str]| step("burn", "ass_burnin", json!({}), parents);
+        let missed = || vec![(code, "burn".to_owned(), vec!["subtitles".to_owned()])];
+        for (steps, expected) in [
+            (vec![subtitles(), burn(&[])], missed()),
+            (vec![subtitles(), burn(&["subtitles"])], Vec::new()),
+            // Subtitles from an earlier stage lie next to the video.
+            (vec![burn(&[])], Vec::new()),
+        ] {
+            assert_eq!(
+                findings(steps, Some(Stage::Paired).into(), &[code]),
+                expected
+            );
+        }
+        // Here it never gets a video with its chat, whatever it waits for.
+        let steps = vec![subtitles(), burn(&[])];
+        assert_eq!(findings(steps, Some(Stage::Segment).into(), &[code]), []);
     }
 
     #[test]

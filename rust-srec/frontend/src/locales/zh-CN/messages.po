@@ -136,7 +136,7 @@ msgid "{0, plural, one {# available} other {# available}}"
 msgstr "{0, plural, other {# 项可选}}"
 
 #. placeholder {0}: result.chat_count
-#: src/components/pipeline/simulation/simulation-result.tsx:108
+#: src/components/pipeline/simulation/simulation-result.tsx:146
 msgid "{0, plural, one {# chat file} other {# chat files}}"
 msgstr "{0, plural, other {# 个弹幕文件}}"
 
@@ -198,7 +198,7 @@ msgid "{0, plural, one {# message} other {# messages}}"
 msgstr "{0, plural, other {# 条弹幕}}"
 
 #. placeholder {0}: stage.invocations
-#: src/components/pipeline/simulation/simulation-result.tsx:311
+#: src/components/pipeline/simulation/simulation-result.tsx:349
 msgid "{0, plural, one {# pair} other {# pairs}}"
 msgstr "{0, plural, other {# 组配对}}"
 
@@ -218,7 +218,7 @@ msgid "{0, plural, one {# recipe} other {# recipes}}"
 msgstr "{0, plural, other {# 个配方}}"
 
 #. placeholder {0}: stage.invocations
-#: src/components/pipeline/simulation/simulation-result.tsx:313
+#: src/components/pipeline/simulation/simulation-result.tsx:351
 msgid "{0, plural, one {# run} other {# runs}}"
 msgstr "{0, plural, other {运行 # 次}}"
 
@@ -264,7 +264,7 @@ msgid "{0, plural, one {# URL could not be added} other {# URLs could not be add
 msgstr "{0, plural, other {有 # 个链接未能添加}}"
 
 #. placeholder {0}: result.segment_count
-#: src/components/pipeline/simulation/simulation-result.tsx:101
+#: src/components/pipeline/simulation/simulation-result.tsx:139
 msgid "{0, plural, one {# video part} other {# video parts}}"
 msgstr "{0, plural, other {# 个视频分段}}"
 
@@ -369,7 +369,7 @@ msgid "{0} of {1} snapshots"
 msgstr "{0} / {1} 个快照"
 
 #. placeholder {0}: step.run_count
-#: src/components/pipeline/simulation/simulation-result.tsx:567
+#: src/components/pipeline/simulation/simulation-result.tsx:612
 msgid "{0} run"
 msgstr "运行 {0} 次"
 
@@ -389,7 +389,7 @@ msgid "{0} selected"
 msgstr "已选择 {0} 项"
 
 #. placeholder {0}: step.skip_count
-#: src/components/pipeline/simulation/simulation-result.tsx:572
+#: src/components/pipeline/simulation/simulation-result.tsx:617
 msgid "{0} skipped"
 msgstr "跳过 {0} 次"
 
@@ -551,6 +551,10 @@ msgstr "{engine} 设置"
 msgid "{existingBackupCount} snapshots found"
 msgstr "发现 {existingBackupCount} 份快照"
 
+#: src/components/pipeline/simulation/simulation-result.tsx:121
+msgid "{failing, plural, one {# step would fail} other {# steps would fail}}"
+msgstr "{failing, plural, other {有 # 个步骤会失败}}"
+
 #: src/components/credentials/account-usage.tsx:319
 msgid "{failures, plural, one {# failed refresh} other {# failed refreshes in a row}}"
 msgstr "{failures, plural, other {连续 # 次刷新失败}}"
@@ -559,6 +563,10 @@ msgstr "{failures, plural, other {连续 # 次刷新失败}}"
 #: src/components/credentials/account-usage.tsx:191
 msgid "{failures, plural, one {Refresh failed # time} other {Refresh failed # times}}"
 msgstr "{failures, plural, other {刷新已失败 # 次}}"
+
+#: src/components/pipeline/simulation/labels.ts:97
+msgid "{file} already exists, and this step may not replace files."
+msgstr "{file} 已存在，而这个步骤被设置为不替换文件。"
 
 #: src/components/stalled-operations-indicator.tsx:29
 msgid "{first} and {others} more"
@@ -605,7 +613,7 @@ msgstr "错过 {missedTime}"
 msgid "{monitoredStreamerCount, plural, one {Monitoring # streamer for live streams} other {Monitoring # streamers for live streams}}"
 msgstr "{monitoredStreamerCount, plural, other {正在监控 # 位主播，开播后将自动开始录制}}"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:621
+#: src/components/pipeline/simulation/simulation-result.tsx:666
 msgid "{more, plural, one {and # more} other {and # more}}"
 msgstr "{more, plural, other {还有 # 个}}"
 
@@ -736,7 +744,7 @@ msgstr "{site} 已属于账号 {label}。一个网站只能属于一个账号。
 msgid "{size} kept"
 msgstr "已保留 {size}"
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:324
+#: src/components/pipeline/simulation/simulation-dialog.tsx:326
 msgid "{stopped, plural, one {# step after it is stopped.} other {# steps after it are stopped.}}"
 msgstr "{stopped, plural, other {它之后有 # 个步骤被中止。}}"
 
@@ -1614,7 +1622,7 @@ msgid "AList / OpenList Link Signing"
 msgstr "AList / OpenList 链接签名"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:226
-#: src/components/pipeline/simulation/labels.ts:100
+#: src/components/pipeline/simulation/labels.ts:125
 msgid "Aliyun Drive"
 msgstr "阿里云盘"
 
@@ -1647,7 +1655,7 @@ msgstr "阿里云盘登录失败"
 msgid "Aliyun Drive logout failed"
 msgstr "阿里云盘退出登录失败"
 
-#: src/components/pipeline/simulation/labels.ts:99
+#: src/components/pipeline/simulation/labels.ts:124
 msgid "Aliyun Drive: {destination}"
 msgstr "阿里云盘：{destination}"
 
@@ -2027,7 +2035,7 @@ msgstr "归档"
 msgid "Archive"
 msgstr "归档"
 
-#: src/components/pipeline/simulation/labels.ts:49
+#: src/components/pipeline/simulation/labels.ts:50
 msgid "Archive ({format})"
 msgstr "压缩包（{format}）"
 
@@ -2207,12 +2215,12 @@ msgid "audio"
 msgstr "音频"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:68
-#: src/components/pipeline/simulation/labels.ts:41
+#: src/components/pipeline/simulation/labels.ts:42
 #: src/lib/media-file-type.ts:41
 msgid "Audio"
 msgstr "音频"
 
-#: src/components/pipeline/simulation/labels.ts:41
+#: src/components/pipeline/simulation/labels.ts:42
 msgid "Audio ({format})"
 msgstr "音频（{format}）"
 
@@ -2465,7 +2473,7 @@ msgstr "返回主播列表"
 msgid "Back to templates"
 msgstr "返回模板列表"
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:317
+#: src/components/pipeline/simulation/simulation-dialog.tsx:319
 msgid "Back to the normal run"
 msgstr "返回正常运行"
 
@@ -2511,7 +2519,7 @@ msgid "Backward Jump Threshold (ms)"
 msgstr "回跳阈值（毫秒）"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:221
-#: src/components/pipeline/simulation/labels.ts:96
+#: src/components/pipeline/simulation/labels.ts:121
 msgid "Baidu Netdisk"
 msgstr "百度网盘"
 
@@ -2541,7 +2549,7 @@ msgstr "百度网盘退出登录失败"
 msgid "Baidu Netdisk re-login failed"
 msgstr "百度网盘重新登录失败"
 
-#: src/components/pipeline/simulation/labels.ts:95
+#: src/components/pipeline/simulation/labels.ts:120
 msgid "Baidu Netdisk: {destination}"
 msgstr "百度网盘：{destination}"
 
@@ -3229,7 +3237,7 @@ msgctxt "step intent"
 msgid "Chat"
 msgstr "弹幕"
 
-#: src/components/pipeline/simulation/labels.ts:45
+#: src/components/pipeline/simulation/labels.ts:46
 msgid "Chat (.xml)"
 msgstr "弹幕（.xml）"
 
@@ -3693,12 +3701,12 @@ msgstr "云端"
 msgid "Cloud (rclone)"
 msgstr "云存储（rclone）"
 
-#: src/components/pipeline/simulation/labels.ts:108
+#: src/components/pipeline/simulation/labels.ts:133
 msgid "Cloud (Rclone)"
 msgstr "云端（Rclone）"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:216
-#: src/components/pipeline/simulation/labels.ts:106
+#: src/components/pipeline/simulation/labels.ts:131
 msgid "Cloud (Rship)"
 msgstr "云端（Rship）"
 
@@ -3758,7 +3766,7 @@ msgstr "CloudDrive2 连接"
 msgid "CloudDrive2 did not report this token's permissions."
 msgstr "CloudDrive2 没有返回此令牌的权限。"
 
-#: src/components/pipeline/simulation/labels.ts:103
+#: src/components/pipeline/simulation/labels.ts:128
 msgid "CloudDrive2: {destination}"
 msgstr "CloudDrive2：{destination}"
 
@@ -4250,7 +4258,7 @@ msgstr "只转换本场录播各分段录制的弹幕"
 msgid "converted from HEVC to H.264"
 msgstr "已从 HEVC 转换为 H.264"
 
-#: src/components/pipeline/simulation/labels.ts:26
+#: src/components/pipeline/simulation/labels.ts:27
 msgid "Converted video"
 msgstr "转换后的视频"
 
@@ -4862,11 +4870,11 @@ msgstr "自定义"
 msgid "Custom (no recipe)"
 msgstr "自定义（未关联配方）"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:445
+#: src/components/pipeline/simulation/simulation-result.tsx:484
 msgid "Custom command output is uncertain"
 msgstr "自定义命令的输出无法确定"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:175
+#: src/components/pipeline/simulation/simulation-result.tsx:213
 msgid "Custom command steps are simulated as pass-through because their outputs cannot be predicted without running them."
 msgstr "自定义命令步骤按透传模拟，因为在不实际运行时无法预知其输出文件。"
 
@@ -5624,7 +5632,7 @@ msgid "Destination Directory"
 msgstr "目标文件夹"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:390
-#: src/components/pipeline/simulation/labels.ts:110
+#: src/components/pipeline/simulation/labels.ts:135
 msgid "Destination folder"
 msgstr "目标文件夹"
 
@@ -7670,7 +7678,7 @@ msgstr "故障切换关闭"
 msgid "Failover on"
 msgstr "故障切换开启"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:545
+#: src/components/pipeline/simulation/simulation-result.tsx:590
 msgid "Fails"
 msgstr "失败"
 
@@ -7890,7 +7898,7 @@ msgstr "录播产生的文件会显示在这里。"
 msgid "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
 msgstr "小于此值的文件仍以单线程传输。示例：<0>250M</0>、<1>1G</1>。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:493
+#: src/components/pipeline/simulation/simulation-result.tsx:538
 msgid "Files that cannot be known in advance"
 msgstr "无法事先得知的文件"
 
@@ -9336,17 +9344,17 @@ msgstr "IO 任务超时"
 msgid "Isolation level for tracking identifiers. Global is usually best."
 msgstr "追踪标识符的隔离级别。全局通常是最佳选择。"
 
-#: src/components/pipeline/workflows/issue-text.ts:78
-msgid "It deletes its input files once it succeeds while {upstream} still read them. Make those steps run first, or turn the option off."
-msgstr "它成功后会删除输入文件，而 {upstream} 仍在读取这些文件。请让那些步骤先运行，或关闭这个选项。"
-
 #: src/components/pipeline/workflows/issue-text.ts:56
 msgid "It does not receive the video."
 msgstr "它拿不到视频。"
 
-#: src/components/pipeline/workflows/issue-text.ts:130
-msgid "It gives its files the same names as {upstream}, so one replaces the other. Set a different file name suffix."
-msgstr "它生成的文件与 {upstream} 同名，会互相覆盖。请设置不同的文件名后缀。"
+#: src/components/pipeline/simulation/labels.ts:88
+msgid "It finds no subtitles for {file}."
+msgstr "它找不到 {file} 的字幕。"
+
+#: src/components/pipeline/workflows/issue-text.ts:135
+msgid "It gives its files the same names as {upstream}, so one replaces the other. Change the file name suffix or the format of one of them."
+msgstr "它生成的文件与 {upstream} 同名，会互相覆盖。请修改其中一个步骤的文件名后缀或格式。"
 
 #: src/components/pipeline/skip-reasons.ts:11
 msgid "It has no audio to extract."
@@ -9356,7 +9364,7 @@ msgstr "没有可提取的音频。"
 msgid "It has no video frames to take a picture from."
 msgstr "没有可截图的视频画面。"
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:322
+#: src/components/pipeline/simulation/simulation-dialog.tsx:324
 msgid "It has nothing to do for this stream, so it cannot fail."
 msgstr "这场直播没有需要它处理的文件，因此它不会失败。"
 
@@ -9368,11 +9376,19 @@ msgstr "它已经是图片了。"
 msgid "It is already on the remote, unchanged."
 msgstr "远端已有相同的文件，未作改动。"
 
+#: src/components/pipeline/workflows/issue-text.ts:83
+msgid "It needs the {kinds} files that {upstream} makes, but does not wait for them. Let it run after {upstream}."
+msgstr "它需要 {upstream} 生成的{kinds}文件，却没有等待它们。请让它在 {upstream} 之后运行。"
+
 #: src/components/pipeline/workflows/issue-text.ts:55
 msgid "It only receives {kinds} files, not the video."
 msgstr "它只会收到{kinds}文件，拿不到视频。"
 
-#: src/components/pipeline/workflows/issue-text.ts:125
+#: src/components/pipeline/workflows/issue-text.ts:78
+msgid "It removes files that {upstream} may still need. Let it run after {upstream}, or keep the files."
+msgstr "它会删除或移走 {upstream} 可能还需要的文件。请让它在 {upstream} 之后运行，或保留这些文件。"
+
+#: src/components/pipeline/workflows/issue-text.ts:130
 msgid "It removes the files even if {upstream} failed to save them. Let it run after {upstream} only, or make that step required."
 msgstr "即使 {upstream} 没能保存文件，它也会删除这些文件。请让它只在 {upstream} 之后运行，或将该步骤改为必须成功。"
 
@@ -9380,41 +9396,45 @@ msgstr "即使 {upstream} 没能保存文件，它也会删除这些文件。请
 msgid "It runs there once you save, which can start work it never did before."
 msgstr "保存后它会在那里运行，可能会开始以前从未做过的处理。"
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:330
+#: src/components/pipeline/simulation/simulation-dialog.tsx:332
 msgid "It stops no other step."
 msgstr "其他步骤不受影响。"
 
-#: src/components/pipeline/workflows/issue-text.ts:103
+#: src/components/pipeline/workflows/issue-text.ts:108
 msgid "It will fail until “{name}” is filled in."
 msgstr "填写“{name}”之前，它会一直失败。"
+
+#: src/components/pipeline/simulation/labels.ts:93
+msgid "It would write over {file}, the file it is working on."
+msgstr "它会覆盖正在处理的文件 {file}。"
 
 #: src/components/pipeline/workflows/step-flow-badges.tsx:34
 msgid "Its files also go to the next stage."
 msgstr "它的文件也会传给下一阶段。"
 
-#: src/components/pipeline/workflows/issue-text.ts:120
+#: src/components/pipeline/workflows/issue-text.ts:125
 msgid "Its files are sent to the next stage, but {upstream} removes them first."
 msgstr "它的文件要传给下一阶段，但 {upstream} 会先把它们删除。"
 
-#: src/components/pipeline/workflows/issue-text.ts:82
+#: src/components/pipeline/workflows/issue-text.ts:87
 msgid "Its link can have a different date than the upload folder. Set the date placeholder anchor to stream start time on both steps."
 msgstr "它的链接日期可能与上传目录不同。请把两个步骤的日期占位符锚点都设为直播开始时间。"
 
 #. placeholder {0}: params.detail
-#: src/components/pipeline/workflows/issue-text.ts:93
+#: src/components/pipeline/workflows/issue-text.ts:98
 msgid "Its settings cannot be read, so it runs with the defaults: {0}"
 msgstr "无法读取它的设置，将按默认值运行：{0}"
 
-#: src/components/pipeline/workflows/issue-text.ts:96
+#: src/components/pipeline/workflows/issue-text.ts:101
 msgid "Its settings cannot be read, so it runs with the defaults."
 msgstr "无法读取它的设置，将按默认值运行。"
 
 #. placeholder {0}: params.detail
-#: src/components/pipeline/workflows/issue-text.ts:87
+#: src/components/pipeline/workflows/issue-text.ts:92
 msgid "Its settings cannot be read, so it will fail: {0}"
 msgstr "无法读取它的设置，运行时会失败：{0}"
 
-#: src/components/pipeline/workflows/issue-text.ts:89
+#: src/components/pipeline/workflows/issue-text.ts:94
 msgid "Its settings cannot be read, so it will fail."
 msgstr "无法读取它的设置，运行时会失败。"
 
@@ -9426,11 +9446,11 @@ msgstr "缺少对应的字幕文件。"
 msgid "Its subtitle was already burnt into another video."
 msgstr "它的字幕已经压制进另一个视频了。"
 
-#: src/components/pipeline/workflows/issue-text.ts:108
+#: src/components/pipeline/workflows/issue-text.ts:113
 msgid "Its video does not reach the next stage, which only gets {kinds} files."
 msgstr "它的视频传不到下一阶段，下一阶段只会收到{kinds}文件。"
 
-#: src/components/pipeline/workflows/issue-text.ts:110
+#: src/components/pipeline/workflows/issue-text.ts:115
 msgid "Its video does not reach the next stage."
 msgstr "它的视频传不到下一阶段。"
 
@@ -9634,7 +9654,7 @@ msgstr "保留源 XML"
 msgid "Keeps source XML"
 msgstr "保留源 XML"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:125
+#: src/components/pipeline/simulation/simulation-result.tsx:163
 msgid "Kept locally"
 msgstr "本地保留"
 
@@ -10349,7 +10369,7 @@ msgstr "主程序（全部后端模块）"
 msgid "Maintenance"
 msgstr "维护"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:486
+#: src/components/pipeline/simulation/simulation-result.tsx:531
 msgid "Makes"
 msgstr "生成"
 
@@ -10667,11 +10687,11 @@ msgstr "合并分段"
 msgid "Merge repeated comments"
 msgstr "合并重复弹幕"
 
-#: src/components/pipeline/simulation/labels.ts:30
+#: src/components/pipeline/simulation/labels.ts:31
 msgid "Merged video"
 msgstr "合并后的视频"
 
-#: src/components/pipeline/simulation/labels.ts:29
+#: src/components/pipeline/simulation/labels.ts:30
 msgid "Merged video ({format})"
 msgstr "合并后的视频（{format}）"
 
@@ -10760,7 +10780,7 @@ msgstr "上传时 BaiduPCS-Go 会自动创建不存在的文件夹。"
 msgid "Missing presets: {0}"
 msgstr "缺失的预设：{0}"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:78
+#: src/components/pipeline/simulation/simulation-result.tsx:87
 msgid "Missing tools on server"
 msgstr "服务器缺少所需工具"
 
@@ -11260,7 +11280,7 @@ msgid "No accounts yet"
 msgstr "还没有账号"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:531
-#: src/components/pipeline/simulation/simulation-result.tsx:298
+#: src/components/pipeline/simulation/simulation-result.tsx:336
 msgid "No actions"
 msgstr "无操作"
 
@@ -11700,7 +11720,7 @@ msgstr "暂无时间线事件"
 msgid "No title changes or lifecycle events were logged for this recording."
 msgstr "这场录播没有标题变更或生命周期事件。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:142
+#: src/components/pipeline/simulation/simulation-result.tsx:180
 msgid "No uploads or copies"
 msgstr "无上传或复制"
 
@@ -11943,7 +11963,7 @@ msgstr "已禁用，不会使用"
 msgid "nothing"
 msgstr "无文件"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:616
+#: src/components/pipeline/simulation/simulation-result.tsx:661
 msgid "Nothing"
 msgstr "无"
 
@@ -11959,11 +11979,11 @@ msgstr "当前没有正在进行的录制。"
 msgid "Nothing it inherits from chooses an account"
 msgstr "继承来源未选择任何账号"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:126
+#: src/components/pipeline/simulation/simulation-result.tsx:164
 msgid "Nothing kept locally"
 msgstr "本地不保留文件"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:162
+#: src/components/pipeline/simulation/simulation-result.tsx:200
 msgid "Nothing removed"
 msgstr "不会移除本地文件"
 
@@ -12444,11 +12464,11 @@ msgstr "原画 (10000)"
 msgid "Original / Blu-ray"
 msgstr "原画 / 蓝光"
 
-#: src/components/pipeline/simulation/labels.ts:38
+#: src/components/pipeline/simulation/labels.ts:39
 msgid "Original video"
 msgstr "原始视频"
 
-#: src/components/pipeline/simulation/labels.ts:37
+#: src/components/pipeline/simulation/labels.ts:38
 msgid "Original video ({format})"
 msgstr "原始视频（{format}）"
 
@@ -12457,15 +12477,15 @@ msgctxt "file kind"
 msgid "other"
 msgstr "其他"
 
-#: src/components/pipeline/simulation/labels.ts:53
+#: src/components/pipeline/simulation/labels.ts:54
 msgid "Other file"
 msgstr "其他文件"
 
-#: src/components/pipeline/simulation/labels.ts:52
+#: src/components/pipeline/simulation/labels.ts:53
 msgid "Other file ({format})"
 msgstr "其他文件（{format}）"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:654
+#: src/components/pipeline/simulation/simulation-result.tsx:699
 msgid "other folder"
 msgstr "其他文件夹"
 
@@ -12774,7 +12794,7 @@ msgstr "部分跳过"
 msgid "Pass Non-Video Files On"
 msgstr "透传非视频文件"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:383
+#: src/components/pipeline/simulation/simulation-result.tsx:421
 msgid "Passed on to the next stage"
 msgstr "传给下一阶段"
 
@@ -12782,7 +12802,7 @@ msgstr "传给下一阶段"
 msgid "Passed on unchanged to the next steps."
 msgstr "已原样传给后续步骤。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:508
+#: src/components/pipeline/simulation/simulation-result.tsx:553
 msgid "Passes on"
 msgstr "传出"
 
@@ -13941,7 +13961,7 @@ msgstr "接收推送消息"
 msgid "Received no files from earlier steps."
 msgstr "没有从前面的步骤收到文件。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:463
+#: src/components/pipeline/simulation/simulation-result.tsx:508
 msgid "Receives from {sources}"
 msgstr "从“{sources}”收到"
 
@@ -14482,11 +14502,11 @@ msgid "Removed “{0}”"
 msgstr "已移除“{0}”"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:170
-#: src/components/pipeline/simulation/simulation-result.tsx:161
+#: src/components/pipeline/simulation/simulation-result.tsx:199
 msgid "Removed locally"
 msgstr "本地移除"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:502
+#: src/components/pipeline/simulation/simulation-result.tsx:547
 msgid "Removes"
 msgstr "移除"
 
@@ -14514,7 +14534,7 @@ msgstr "移除源停顿后 CDN 重放的画面。"
 msgid "Removes local files"
 msgstr "会删除或移走本地文件"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:438
+#: src/components/pipeline/simulation/simulation-result.tsx:477
 msgid "Removes or moves local files"
 msgstr "会移除或移动本地文件"
 
@@ -16237,7 +16257,7 @@ msgstr "模拟"
 msgid "Simulate post-processing"
 msgstr "模拟后处理"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:97
+#: src/components/pipeline/simulation/simulation-result.tsx:135
 msgid "Simulated outcome"
 msgstr "模拟结果"
 
@@ -16317,15 +16337,15 @@ msgstr "已跳过"
 msgid "Skipped {skippedCount} duplicate stream(s)"
 msgstr "跳过了 {skippedCount} 个重复的流"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:238
+#: src/components/pipeline/simulation/simulation-result.tsx:276
 msgid "Skipped because “Record chat” is off for this configuration."
 msgstr "因当前配置未开启“录制弹幕”而跳过。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:244
+#: src/components/pipeline/simulation/simulation-result.tsx:282
 msgid "Skipped because this platform does not provide chat."
 msgstr "因该平台不支持弹幕而跳过。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:247
+#: src/components/pipeline/simulation/simulation-result.tsx:285
 msgid "Skipped because this stream recorded no chat files."
 msgstr "因这场直播未录到弹幕文件而跳过。"
 
@@ -16333,7 +16353,7 @@ msgstr "因这场直播未录到弹幕文件而跳过。"
 msgid "Skipped files"
 msgstr "跳过的文件"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:475
+#: src/components/pipeline/simulation/simulation-result.tsx:520
 msgid "Skips"
 msgstr "跳过"
 
@@ -16412,6 +16432,10 @@ msgstr "部分设置未能按备份原样恢复"
 #: src/components/pipeline/review/review-setups-notice.tsx:37
 msgid "Some setups may be doing nothing"
 msgstr "部分设置可能没有起作用"
+
+#: src/components/pipeline/simulation/simulation-result.tsx:107
+msgid "Some steps cannot work yet"
+msgstr "有些步骤还无法运行"
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:369
 msgid "Some steps failed. Click to view details."
@@ -16679,7 +16703,7 @@ msgstr "BIGO 未通知的开播：{missed}"
 msgid "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 msgstr "BIGO 未通知的开播：{missed}，最近一次在{lastMissed}"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:465
+#: src/components/pipeline/simulation/simulation-result.tsx:510
 msgid "Starts with"
 msgstr "开始时有"
 
@@ -16804,7 +16828,7 @@ msgstr "达到 Google Drive 每日上传上限时停止"
 msgid "Stop recording when the chat connection signals that the stream closed."
 msgstr "当弹幕连接提示直播已关闭时，停止录制。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:554
+#: src/components/pipeline/simulation/simulation-result.tsx:599
 msgid "Stopped"
 msgstr "已中止"
 
@@ -17138,7 +17162,7 @@ msgstr "字幕匹配与清理"
 msgid "Subtitles (.ass)"
 msgstr "字幕文件（.ass）"
 
-#: src/components/pipeline/simulation/labels.ts:47
+#: src/components/pipeline/simulation/labels.ts:48
 msgid "Subtitles ({format})"
 msgstr "字幕（{format}）"
 
@@ -17578,11 +17602,11 @@ msgstr "无法写入日志。"
 msgid "The manifest's own update period applies when longer."
 msgstr "清单自身的更新周期更长时以其为准。"
 
-#: src/components/pipeline/workflows/issue-text.ts:116
+#: src/components/pipeline/workflows/issue-text.ts:121
 msgid "The next stage does not get the recording."
 msgstr "下一阶段收不到录制文件。"
 
-#: src/components/pipeline/workflows/issue-text.ts:114
+#: src/components/pipeline/workflows/issue-text.ts:119
 msgid "The next stage only gets the {kinds} files made here, not the recording."
 msgstr "下一阶段只会收到这里生成的{kinds}文件，收不到录制文件。"
 
@@ -17694,6 +17718,10 @@ msgstr "服务器的 API 令牌已更改，用旧令牌签名的链接无法再�
 msgid "The smallest picture is used when none fits."
 msgstr "没有符合的画面时使用最小的画面。"
 
+#: src/components/pipeline/simulation/simulation-result.tsx:128
+msgid "The stages below show why, and what that stops."
+msgstr "下方的各阶段会说明原因，以及因此停止的步骤。"
+
 #: src/components/pipeline/skip-reasons.ts:16
 msgid "The step's file filter leaves it out."
 msgstr "被这个步骤的文件筛选排除了。"
@@ -17780,11 +17808,11 @@ msgstr "这些任务已经结束，但它们使用的磁盘或网络共享没有
 msgid "These settings only apply to the desktop app. The server will still deliver channel notifications (Discord/Email/Webhook) normally."
 msgstr "这些设置仅适用于桌面应用。服务器仍将正常发送通道通知（Discord/电子邮件/Webhook）。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:81
+#: src/components/pipeline/simulation/simulation-result.tsx:90
 msgid "These steps need {missingTools}, which was not found on the server."
 msgstr "这些步骤需要 {missingTools}，但服务器上未找到该工具。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:86
+#: src/components/pipeline/simulation/simulation-result.tsx:95
 msgid "These steps need {missingTools}, which were not found on the server."
 msgstr "这些步骤需要 {missingTools}，但服务器上未找到这些工具。"
 
@@ -17795,6 +17823,10 @@ msgstr "这些步骤不会运行"
 #: src/desktop/start-failed.tsx:83
 msgid "They talk over a connection inside this computer, which a firewall or a security program may block. Allow Rust-Srec there, then try again."
 msgstr "两者通过本机内部的连接通信，防火墙或安全软件可能会拦截它。请放行 Rust-Srec，然后重试。"
+
+#: src/components/pipeline/simulation/simulation-result.tsx:109
+msgid "They will fail until their settings are complete, as shown on their stage below. This is what happens once they are."
+msgstr "在设置填写完整之前，这些步骤都会失败，下方对应的阶段会列出缺少的设置。这里显示的是填写完整后的结果。"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:509
 msgid "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
@@ -18161,7 +18193,7 @@ msgstr "吞吐量"
 msgid "Thumbnail"
 msgstr "缩略图"
 
-#: src/components/pipeline/simulation/labels.ts:43
+#: src/components/pipeline/simulation/labels.ts:44
 msgid "Thumbnail ({format})"
 msgstr "缩略图（{format}）"
 
@@ -18703,6 +18735,10 @@ msgstr "Twitch 代理播放列表"
 msgid "Twitch Proxy Playlist Exclude"
 msgstr "Twitch 代理播放列表排除"
 
+#: src/components/pipeline/simulation/labels.ts:90
+msgid "Two of its files would be named {file}."
+msgstr "它有两个文件都会命名为 {file}。"
+
 #: src/components/notifications/channel-form.tsx:439
 msgid "Type"
 msgstr "类型"
@@ -19096,7 +19132,7 @@ msgstr "通过 {0} 跳过了上传"
 msgid "Uploaded"
 msgstr "已上传"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:141
+#: src/components/pipeline/simulation/simulation-result.tsx:179
 msgid "Uploaded / Copied"
 msgstr "已上传 / 复制"
 
@@ -19419,7 +19455,7 @@ msgstr "视频"
 msgid "Video"
 msgstr "视频"
 
-#: src/components/pipeline/simulation/labels.ts:25
+#: src/components/pipeline/simulation/labels.ts:26
 msgid "Video ({format})"
 msgstr "视频（{format}）"
 
@@ -19490,11 +19526,11 @@ msgstr "视频质量"
 msgid "video resolution"
 msgstr "匹配视频分辨率"
 
-#: src/components/pipeline/simulation/labels.ts:34
+#: src/components/pipeline/simulation/labels.ts:35
 msgid "Video with chat"
 msgstr "带弹幕的视频"
 
-#: src/components/pipeline/simulation/labels.ts:33
+#: src/components/pipeline/simulation/labels.ts:34
 msgid "Video with chat ({format})"
 msgstr "带弹幕的视频（{format}）"
 
@@ -19765,11 +19801,11 @@ msgstr "欢迎回来"
 msgid "What happens when a segment is missing or the stream stops advancing."
 msgstr "分段缺失或流停止推进时的处理方式。"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:523
+#: src/components/pipeline/simulation/simulation-result.tsx:568
 msgid "What if this step fails?"
 msgstr "如果这一步失败会怎样？"
 
-#: src/components/pipeline/simulation/simulation-dialog.tsx:307
+#: src/components/pipeline/simulation/simulation-dialog.tsx:309
 msgid "What you end up with if “{label}” fails"
 msgstr "“{label}”失败时最终会得到什么"
 
@@ -19846,7 +19882,7 @@ msgstr "宽度"
 msgid "Width in pixels (keeps aspect ratio)"
 msgstr "宽度（像素，保持宽高比）"
 
-#: src/components/pipeline/simulation/simulation-result.tsx:306
+#: src/components/pipeline/simulation/simulation-result.tsx:344
 msgid "Will not run"
 msgstr "不会运行"
 

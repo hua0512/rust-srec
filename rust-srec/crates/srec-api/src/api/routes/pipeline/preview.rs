@@ -10,9 +10,10 @@ use crate::api::queries::SessionFilters;
 use crate::database::models::job::DagPipelineDefinition;
 use crate::database::models::{LiveSessionDbModel, Pagination, StreamerDbModel, TitleEntry};
 use crate::pipeline::{
-    DestinationKind, FileBucketSummary, PipelinePreview, PreviewContext, PreviewFile,
-    PreviewSessionFiles, PreviewStagesInput, SkippedFile, StageDisabledReason, StagePreview,
-    StepPreview, StepRef, StepSkipSummary, TracedFile, UploadPreviewSummary, ValidationIssue,
+    DestinationKind, FailureReason, FileBucketSummary, PipelinePreview, PreviewContext,
+    PreviewFile, PreviewSessionFiles, PreviewStagesInput, SkippedFile, StageDisabledReason,
+    StagePreview, StepFailure, StepPreview, StepRef, StepSkipSummary, TracedFile,
+    UploadPreviewSummary, ValidationIssue,
 };
 
 use super::PreviewRouteState;
@@ -131,6 +132,52 @@ impl From<StepSkipSummary> for PreviewStepSkipResponse {
     }
 }
 
+/// Why a step fails.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PreviewFailureReason {
+    /// The request asked to assume it.
+    Assumed,
+    /// The video has no subtitle to burn in.
+    NoMatchingSubtitle,
+    /// Two of its files would have this name.
+    SameName,
+    /// The file it is to write has the name of one it received.
+    ReplacesInput,
+    /// The file is there already, and it is set not to replace any.
+    AlreadyThere,
+}
+
+impl From<FailureReason> for PreviewFailureReason {
+    fn from(value: FailureReason) -> Self {
+        match value {
+            FailureReason::Assumed => Self::Assumed,
+            FailureReason::NoMatchingSubtitle => Self::NoMatchingSubtitle,
+            FailureReason::SameName => Self::SameName,
+            FailureReason::ReplacesInput => Self::ReplacesInput,
+            FailureReason::AlreadyThere => Self::AlreadyThere,
+        }
+    }
+}
+
+/// A failure of a step.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct PreviewStepFailureResponse {
+    pub reason: PreviewFailureReason,
+    /// The name of the file it is about.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+}
+
+impl From<StepFailure> for PreviewStepFailureResponse {
+    fn from(value: StepFailure) -> Self {
+        Self {
+            reason: value.reason.into(),
+            file: value.file,
+        }
+    }
+}
+
 /// One recorded or written file of the simulation.
 #[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
 pub struct PreviewTracedFileResponse {
@@ -241,9 +288,10 @@ pub struct PreviewStepResponse {
     pub outputs_unknown: bool,
     /// Whether the steps after it still run when it fails.
     pub continue_on_failure: bool,
-    /// Whether it failed, as the request asked to assume.
-    pub failed: bool,
-    /// Whether that failure kept it from running.
+    /// The first failure of its runs, if one of them fails.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub failure: Option<PreviewStepFailureResponse>,
+    /// Whether the failure of a step before it kept it from running.
     pub stopped: bool,
     pub files: PreviewStepFilesResponse,
 }
@@ -341,7 +389,7 @@ impl ListedFiles {
             uncertain: step.uncertain,
             outputs_unknown: step.outputs_unknown,
             continue_on_failure: step.continue_on_failure,
-            failed: step.failed,
+            failure: step.failure.map(Into::into),
             stopped: step.stopped,
             files: PreviewStepFilesResponse {
                 received: self.list(files.received),

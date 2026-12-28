@@ -705,14 +705,6 @@ pub trait Processor: Send + Sync {
         None
     }
 
-    /// The part of an output's file name after the input's own name, for a
-    /// processor that names every output that way whatever the input is. Two
-    /// steps with the same one overwrite each other's files.
-    fn output_name_ending(&self, config: &serde_json::Value) -> Option<String> {
-        let _ = config;
-        None
-    }
-
     /// The command a job with `config` (the step's JSON config, if any) would
     /// run for `tool`, resolved the way the job resolves it: the step's own
     /// path option, then the tool's environment variable, then its name on

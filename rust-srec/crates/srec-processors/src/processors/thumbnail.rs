@@ -408,11 +408,6 @@ impl Processor for ThumbnailProcessor {
         }
     }
 
-    fn output_name_ending(&self, config: &serde_json::Value) -> Option<String> {
-        let config: ThumbnailConfig = super::utils::step_config(config);
-        Some(config.name_ending())
-    }
-
     fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
         let config: ThumbnailConfig = super::utils::step_config(config);
         let ending = config.name_ending();

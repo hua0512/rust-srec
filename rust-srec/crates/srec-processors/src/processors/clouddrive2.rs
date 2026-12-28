@@ -196,6 +196,7 @@ impl Processor for CloudDrive2Processor {
     fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
         let config: CloudDrive2Config = super::utils::step_config(config);
         Some(StepDestination {
+            distinct_names: true,
             // Under every policy, a file of the same name and size stays.
             skips_present: true,
             ..StepDestination::remote(config.destination_root.as_deref())

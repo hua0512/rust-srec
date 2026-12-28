@@ -23,6 +23,10 @@ use srec_core::domain::processor::{
 
 use super::paths::{remux_command_path as make_absolute, remux_comparison_key as comparison_key};
 
+/// What a file gets after its name when it would otherwise be written over the
+/// input it is made from.
+const SUFFIX_IN_PLACE: &str = "_remux";
+
 /// Video codec options.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum VideoCodec {
@@ -798,7 +802,7 @@ impl RemuxProcessor {
             super::paths::CasePolicy::WindowsAndMacOs,
         ) {
             return Ok(parent
-                .join(format!("{}_remux.{}", file_stem, ext))
+                .join(format!("{file_stem}{SUFFIX_IN_PLACE}.{ext}"))
                 .to_string_lossy()
                 .to_string());
         }
@@ -998,11 +1002,15 @@ impl Processor for RemuxProcessor {
 
     fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
         let config: RemuxConfig = super::utils::step_config(config);
-        Some(WrittenFile::version(
-            MadeFrom::Each,
-            VideoRole::Converted,
-            Some(config.format.as_deref().unwrap_or("mp4")),
-        ))
+        Some(WrittenFile {
+            suffix_in_place: SUFFIX_IN_PLACE,
+            ..WrittenFile::version(
+                MadeFrom::Each,
+                VideoRole::Converted,
+                Some(config.format.as_deref().unwrap_or("mp4")),
+            )
+            .overwriting(config.overwrite)
+        })
     }
 
     fn config_problem(&self, config: &serde_json::Value) -> Option<ConfigProblem> {

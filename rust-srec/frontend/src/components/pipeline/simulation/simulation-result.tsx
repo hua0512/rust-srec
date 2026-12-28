@@ -47,6 +47,7 @@ import {
   bucketKey,
   destinationKey,
   destinationLabel,
+  failureText,
   fileLabel,
   fileName,
   simulatedStepLabel,
@@ -68,6 +69,14 @@ export function SimulationResult({
 }) {
   const { i18n } = useLingui();
   const missingTools = result.missing_tools.map(toolName).join(', ');
+  const failsAsSetUp = result.stages.some((stage) =>
+    stage.issues.some(
+      ({ code }) => code === 'setting_missing' || code === 'settings_invalid',
+    ),
+  );
+  const failing = result.stages
+    .flatMap((stage) => stage.steps)
+    .filter(({ failure }) => failure && failure.reason !== 'assumed').length;
 
   return (
     <div className="space-y-4">
@@ -88,6 +97,35 @@ export function SimulationResult({
               server.
             </Trans>
           )}
+        </Callout>
+      )}
+
+      {failsAsSetUp && (
+        <Callout
+          tone="warning"
+          icon={AlertTriangle}
+          title={<Trans>Some steps cannot work yet</Trans>}
+        >
+          <Trans>
+            They will fail until their settings are complete, as shown on their
+            stage below. This is what happens once they are.
+          </Trans>
+        </Callout>
+      )}
+
+      {failing > 0 && (
+        <Callout
+          tone="warning"
+          icon={AlertTriangle}
+          title={
+            <Plural
+              value={failing}
+              one="# step would fail"
+              other="# steps would fail"
+            />
+          }
+        >
+          <Trans>The stages below show why, and what that stops.</Trans>
         </Callout>
       )}
 
@@ -369,7 +407,7 @@ function StageResult({
               receivedFrom={step.depends_on.map((id) => labels.get(id) ?? id)}
               files={files}
               onFail={
-                onFail && step.run_count > 0
+                onFail && step.run_count > 0 && !step.failure
                   ? () => onFail({ stage: stage.stage, step_id: step.id })
                   : undefined
               }
@@ -410,6 +448,7 @@ function StepResult({
   const { i18n } = useLingui();
   const sources = receivedFrom.join(', ');
   const { received, written, handed_on, removed, skipped } = step.files;
+  const failure = step.failure && failureText(i18n, step.failure);
 
   return (
     <li>
@@ -448,6 +487,12 @@ function StepResult({
           </span>
           <StepState step={step} />
         </CollapsibleTrigger>
+
+        {failure && (
+          <p className="px-3 pb-2 text-[11px] text-destructive break-words">
+            {failure}
+          </p>
+        )}
 
         {step.destination && (
           <p className="flex items-center gap-1 px-3 pb-2 text-[11px] text-muted-foreground font-mono break-all">
@@ -536,7 +581,7 @@ function StepResult({
 function StepState({ step }: { step: PreviewStep }) {
   return (
     <span className="flex shrink-0 items-center gap-2 text-[11px]">
-      {step.failed && (
+      {step.failure && (
         <Badge
           variant="outline"
           className="gap-1 text-[10px] font-medium border-destructive/30 bg-destructive/5 text-destructive"
@@ -554,7 +599,7 @@ function StepState({ step }: { step: PreviewStep }) {
           <Trans>Stopped</Trans>
         </Badge>
       )}
-      {(step.run_count > 0 || !(step.failed || step.stopped)) && (
+      {(step.run_count > 0 || !(step.failure || step.stopped)) && (
         <span
           className={cn(
             'inline-flex items-center gap-1 font-medium',

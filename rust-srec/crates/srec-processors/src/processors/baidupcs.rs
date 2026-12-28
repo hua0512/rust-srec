@@ -513,6 +513,7 @@ impl Processor for BaiduPcsProcessor {
     fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
         let config: BaiduPcsConfig = super::utils::step_config(config);
         Some(StepDestination {
+            distinct_names: true,
             skips_present: config.policy != BaiduPcsPolicy::Overwrite,
             ..StepDestination::remote(config.destination_root.as_deref())
         })

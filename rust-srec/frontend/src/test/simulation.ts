@@ -42,7 +42,6 @@ function simulatedStep({ files, ...overrides }: SimulatedStep): PreviewStep {
     uncertain: false,
     outputs_unknown: false,
     continue_on_failure: false,
-    failed: false,
     stopped: false,
     ...overrides,
     files: {

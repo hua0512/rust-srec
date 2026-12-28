@@ -580,7 +580,9 @@ impl Processor for MergeProcessor {
         let config: MergeConfig = super::utils::step_config(config);
         Some(
             WrittenFile::version(MadeFrom::Parts, VideoRole::Merged, config.format.as_deref())
-                .with_suffix("_merged"),
+                .with_suffix("_merged")
+                .at(config.output_path.as_deref())
+                .overwriting(config.overwrite),
         )
     }
 

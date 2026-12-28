@@ -383,19 +383,24 @@ fn every_step_hands_on_what_the_shared_cases_say() {
     .unwrap();
     for case in cases {
         let label = format!("{} {}", case.processor, case.config);
-        let received = |kind: FileKind, i: usize| PreviewFile {
-            path: format!("{i}-{}", kind.as_str()),
-            kind,
-            ext: String::new(),
+        let mut parts: std::collections::HashMap<FileKind, usize> = Default::default();
+        let mut received = |kind: FileKind| {
+            let part = parts.entry(kind).or_default();
+            *part += 1;
+            let (name, ext) = match kind {
+                FileKind::Video => ("part", "mp4"),
+                FileKind::Audio => ("audio", "m4a"),
+                FileKind::Chat => ("part", "xml"),
+                FileKind::Subtitle => ("part", "ass"),
+                FileKind::Image => ("part", "jpg"),
+                FileKind::Archive => ("part", "zip"),
+                FileKind::Other => ("part", "txt"),
+            };
+            PreviewFile::from_path(format!("{name}-{part}.{ext}"))
         };
         let session = PreviewSessionFiles {
             // One run over all files, whatever their kind.
-            videos: case
-                .received
-                .iter()
-                .enumerate()
-                .map(|(i, &kind)| received(kind, i))
-                .collect(),
+            videos: case.received.iter().map(|&kind| received(kind)).collect(),
             ..Default::default()
         };
         let steps = vec![step("step", &case.processor, case.config, &[])];
@@ -415,6 +420,17 @@ fn every_step_hands_on_what_the_shared_cases_say() {
         handed_on.sort_unstable();
         handed_on.dedup();
         let mut expected = case.hands_on;
+        // An audio part written as `.mp4` counts as a video from then on.
+        let is_video = |kind: FileKind| kind == FileKind::Video;
+        let videos_received = case.received.iter().filter(|&&kind| is_video(kind)).count();
+        let written = step.files.written.iter();
+        if written
+            .filter(|&&id| is_video(preview.files[id].kind))
+            .count()
+            > videos_received
+        {
+            expected.retain(|&kind| kind != FileKind::Audio);
+        }
         expected.sort_unstable();
         assert_eq!(handed_on, expected, "{label}");
     }
@@ -450,11 +466,194 @@ fn a_sample_recording_leaves_unknown_formats_and_destinations_open() {
     // Only the audio is handed on, so there is no video to merge.
     let merge = &preview.stages[2].steps[0];
     assert_eq!(merge.run_count, 0);
-    assert_eq!(names(&preview, &merge.files.received)[0], "part-1_meta");
+    assert_eq!(
+        names(&preview, &merge.files.received)[0],
+        "part-1_meta_audio"
+    );
     assert_eq!(
         preview.stages[2].steps[1].destination.as_deref(),
         Some("drive,…:/{streamer}/%Y")
     );
+}
+
+#[test]
+fn files_made_from_a_part_do_not_share_a_name() {
+    let steps = vec![
+        step("audio", "audio_extract", json!({ "format": "mp3" }), &[]),
+        step("zip", "compression", json!({}), &[]),
+    ];
+    let preview = simulate(
+        [steps, vec![], vec![]],
+        &PreviewSessionFiles::sample(1, true),
+        &PreviewContext::sample(true),
+        None,
+    );
+    let written = |step: usize| names(&preview, &preview.stages[0].steps[step].files.written);
+    assert_eq!(written(0), ["part-1_audio.mp3"]);
+    assert_eq!(written(1), ["part-1.zip", "part-1.xml.zip"]);
+}
+
+/// What a step of a workflow fails for in reality, and the names it writes
+/// when it does not.
+#[test]
+fn a_step_fails_where_its_job_would() {
+    use FailureReason::{AlreadyThere, NoMatchingSubtitle, ReplacesInput, SameName};
+
+    let failure = |stages: [Vec<ResolvedPreviewStep>; 3], stage: usize, step: &str| {
+        let preview = simulate(stages, &sample_session(1), &sample_ctx(true), None);
+        let step = preview.stages[stage]
+            .steps
+            .iter()
+            .find(|candidate| candidate.id == step)
+            .unwrap();
+        let written: Vec<String> = names(&preview, &step.files.written)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        let failure = step
+            .failure
+            .clone()
+            .map(|failure| (failure.reason, failure.file.unwrap()));
+        (failure, written)
+    };
+    let fails = |reason, file: &str| (Some((reason, file.to_owned())), vec![]);
+    let writes = |files: &[&str]| (None, files.iter().map(|&file| file.to_owned()).collect());
+    let mp4 = |id: &str, after: &[&str]| step(id, "remux", json!({ "format": "mp4" }), after);
+    let burn = |config, after: &[&str]| step("burn", "ass_burnin", config, after);
+    let subtitles = || step("subtitles", "danmaku_factory", json!({}), &[]);
+    let copy = |id: &str, config: serde_json::Value, after: &[&str]| {
+        let mut all = json!({ "destination": "/archive" });
+        all.as_object_mut()
+            .unwrap()
+            .extend(config.as_object().unwrap().clone());
+        step(id, "copy_move", all, after)
+    };
+
+    // A subtitle is taken from the inputs, or from beside the chat it was made
+    // from when the step did not receive it.
+    assert_eq!(
+        failure([vec![], vec![burn(json!({}), &[])], vec![]], 1, "burn"),
+        fails(NoMatchingSubtitle, "part_0.flv")
+    );
+    assert_eq!(
+        failure(
+            [
+                vec![],
+                vec![burn(json!({ "require_ass": false }), &[])],
+                vec![]
+            ],
+            1,
+            "burn"
+        ),
+        writes(&[])
+    );
+    assert_eq!(
+        failure(
+            [
+                vec![],
+                vec![
+                    subtitles(),
+                    mp4("convert", &["subtitles"]),
+                    burn(json!({}), &["convert"])
+                ],
+                vec![]
+            ],
+            1,
+            "burn"
+        ),
+        writes(&["part_0_burnin.mp4"])
+    );
+    // The name of a version made in the same stage leads to no recorded chat.
+    let renamed = |config| {
+        let tag = step("tag", "metadata", json!({ "title": "x" }), &["convert"]);
+        failure(
+            [
+                vec![],
+                vec![
+                    subtitles(),
+                    mp4("convert", &[]),
+                    tag,
+                    burn(config, &["subtitles", "tag"]),
+                ],
+                vec![],
+            ],
+            1,
+            "burn",
+        )
+    };
+    assert_eq!(
+        renamed(json!({})),
+        fails(NoMatchingSubtitle, "part_0_meta.mp4")
+    );
+
+    assert_eq!(
+        failure(
+            [
+                vec![mp4("first", &[]), mp4("again", &["first"])],
+                vec![],
+                vec![]
+            ],
+            0,
+            "again"
+        ),
+        writes(&["part_0_remux.mp4"])
+    );
+    let mut kept = mp4("first", &[]);
+    kept.pass_to_next_stage = true;
+    assert_eq!(
+        failure(
+            [
+                vec![
+                    step("hold", "execute", json!({ "command": "x" }), &[]),
+                    kept
+                ],
+                vec![],
+                vec![mp4("again", &[])]
+            ],
+            2,
+            "again"
+        ),
+        fails(ReplacesInput, "part_0.mp4")
+    );
+
+    let picture = |after: &[&str]| step("picture", "thumbnail", json!({}), after);
+    let both = |last| {
+        [
+            vec![],
+            vec![],
+            vec![copy("copy", json!({}), &[]), mp4("convert", &[]), last],
+        ]
+    };
+    assert_eq!(
+        failure(
+            both(copy(
+                "both",
+                json!({ "destination": "/other" }),
+                &["copy", "convert"]
+            )),
+            2,
+            "both"
+        ),
+        fails(SameName, "part_0.xml")
+    );
+    assert_eq!(
+        failure(both(picture(&["convert"])), 2, "picture"),
+        writes(&["part_0.jpg"])
+    );
+
+    let twice = |config| {
+        let stages = [
+            vec![copy("first", json!({}), &[])],
+            vec![],
+            vec![copy("again", config, &[])],
+        ];
+        failure(stages, 2, "again").0
+    };
+    assert_eq!(
+        twice(json!({})),
+        Some((AlreadyThere, "part_0.flv".to_owned()))
+    );
+    assert_eq!(twice(json!({ "exclude_patterns": ["part_"] })), None);
 }
 
 #[test]
@@ -544,7 +743,8 @@ fn a_failed_step_stops_only_the_steps_after_it() {
             .find(|step| step.id == id)
             .unwrap()
     });
-    assert!(remux.failed && !remux.stopped);
+    assert_eq!(remux.failure, Some(StepFailure::assumed()));
+    assert!(!remux.stopped);
     // The chat files still pass through: there was nothing to convert.
     assert_eq!(remux.skip_count, 2);
     assert!(clean.stopped);
@@ -701,7 +901,7 @@ fn the_session_stage_starts_when_the_first_stage_left_a_video() {
     };
     assert_eq!(
         session_receives(vec![], burn()),
-        ["part_0.xml", "part_0_burnin.flv", "part_0.ass"]
+        ["part_0_burnin.flv", "part_0.xml", "part_0.ass"]
     );
     // Moved away while recording, the video is not there for any later stage.
     let move_videos = step(

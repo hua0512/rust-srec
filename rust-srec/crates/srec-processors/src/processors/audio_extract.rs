@@ -108,6 +108,9 @@ struct AudioStream {
     codec: Option<String>,
 }
 
+/// Goes after the video's name in that of its audio.
+const OUTPUT_SUFFIX: &str = "_audio";
+
 /// Processor for extracting audio from video files.
 ///
 /// Uses ffmpeg to extract audio streams with optional transcoding.
@@ -212,7 +215,12 @@ impl AudioExtractProcessor {
                 .as_ref()
                 .map(|format| format.extension())
                 .unwrap_or_else(|| Self::copy_extension(codec));
-            super::planning::sibling_output(Path::new(input_path), "output", "_audio", extension)
+            super::planning::sibling_output(
+                Path::new(input_path),
+                "output",
+                OUTPUT_SUFFIX,
+                extension,
+            )
         })
     }
 
@@ -504,7 +512,12 @@ impl Processor for AudioExtractProcessor {
         // Without a format, the copied stream goes into a container that fits
         // its codec, which is only known once the recording exists.
         let ext = config.format.as_ref().map_or("", AudioFormat::extension);
-        Some(WrittenFile::new(MadeFrom::Each, FileKind::Audio, ext))
+        Some(
+            WrittenFile::new(MadeFrom::Each, FileKind::Audio, ext)
+                .with_suffix(OUTPUT_SUFFIX)
+                .at(config.output_path.as_deref())
+                .overwriting(config.overwrite),
+        )
     }
 
     fn skip_reason(&self, kind: FileKind) -> SkipReason {

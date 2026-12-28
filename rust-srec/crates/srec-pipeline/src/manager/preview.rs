@@ -181,6 +181,47 @@ pub struct TracedFile {
     pub elsewhere: bool,
 }
 
+/// Why a step fails.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FailureReason {
+    /// The simulation was asked to assume it.
+    Assumed,
+    /// The video has no subtitle to burn in.
+    NoMatchingSubtitle,
+    /// Two of its files would have this name.
+    SameName,
+    /// The file it is to write has the name of one it received.
+    ReplacesInput,
+    /// The file is there already, and it is set not to replace any.
+    AlreadyThere,
+}
+
+/// The first failure of a step.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StepFailure {
+    pub reason: FailureReason,
+    /// The name of the file it is about.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+}
+
+impl StepFailure {
+    fn assumed() -> Self {
+        Self {
+            reason: FailureReason::Assumed,
+            file: None,
+        }
+    }
+
+    fn new(reason: FailureReason, file: String) -> Self {
+        Self {
+            reason,
+            file: Some(file),
+        }
+    }
+}
+
 /// A received file a step passed over.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SkippedFile {
@@ -228,8 +269,9 @@ pub struct StepPreview {
     /// Whether it hands on files that cannot be told in advance.
     pub outputs_unknown: bool,
     pub continue_on_failure: bool,
-    /// Whether it failed, as the simulation was asked to assume.
-    pub failed: bool,
+    /// Set when one of its runs failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure: Option<StepFailure>,
     /// Whether a failure before it kept it from running.
     pub stopped: bool,
     pub files: StepFiles,

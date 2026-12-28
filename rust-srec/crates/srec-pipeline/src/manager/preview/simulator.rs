@@ -4,19 +4,20 @@
 //! away and removes comes from its processor's own description
 //! ([`StepProcessor`]), and what a failure stops follows the DAG scheduler.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use srec_core::domain::processor::{
-    FileKind, MadeFrom, PartVideo, Produces, Removal, SkipReason, Stage, StepDestination, Tool,
-    VideoRole, WrittenFile, expand_placeholders_at,
+    FileKind, MadeFrom, PartVideo, Partner, Produces, Removal, SkipReason, Stage, StepDestination,
+    Tool, VideoRole, WrittenFile, expand_placeholders_at,
 };
+use srec_core::utils::fs::path_dedup_key;
 
 use super::super::lint::{StepGraph, StepProcessor, ValidationIssue};
 use super::{
-    DestinationKind, FileBucketSummary, PipelinePreview, PreviewContext, PreviewFile,
-    PreviewSessionFiles, SkippedFile, StageDisabledReason, StagePreview, StepFiles, StepPreview,
-    StepRef, StepSkipSummary, TracedFile, UploadPreviewSummary,
+    DestinationKind, FailureReason, FileBucketSummary, PipelinePreview, PreviewContext,
+    PreviewFile, PreviewSessionFiles, SkippedFile, StageDisabledReason, StagePreview, StepFailure,
+    StepFiles, StepPreview, StepRef, StepSkipSummary, TracedFile, UploadPreviewSummary,
 };
 use crate::manifest::{ManifestScope, ManifestSegment, PipelineInputManifest};
 
@@ -54,6 +55,8 @@ struct Destination {
 
 #[derive(Debug, Clone)]
 struct SimFile {
+    /// The path of the folder it lies in; empty when it is not known.
+    dir: String,
     stem: String,
     kind: FileKind,
     /// Lowercase; empty when it is not known.
@@ -70,6 +73,7 @@ struct SimFile {
 impl SimFile {
     fn recorded(file: &PreviewFile) -> Self {
         Self {
+            dir: folder_of(&file.path),
             stem: stem_of(&file.path),
             kind: file.kind,
             ext: file.ext.clone(),
@@ -87,6 +91,14 @@ impl SimFile {
             self.stem.clone()
         } else {
             format!("{}.{}", self.stem, self.ext)
+        }
+    }
+
+    fn path(&self) -> String {
+        if self.dir.is_empty() {
+            self.name()
+        } else {
+            format!("{}/{}", self.dir, self.name())
         }
     }
 
@@ -108,12 +120,24 @@ impl SimFile {
 #[derive(Default)]
 struct FilePool {
     files: Vec<SimFile>,
+    /// The file each path was last given to, by [`path_dedup_key`].
+    by_path: HashMap<String, usize>,
 }
 
 impl FilePool {
     fn insert(&mut self, file: SimFile) -> usize {
+        let id = self.files.len();
+        self.by_path.insert(path_dedup_key(&file.path()), id);
         self.files.push(file);
-        self.files.len() - 1
+        id
+    }
+
+    /// The file that lies at `path` now.
+    fn at(&self, path: &str) -> Option<usize> {
+        self.by_path
+            .get(&path_dedup_key(path))
+            .copied()
+            .filter(|&id| self.is_live(id))
     }
 
     fn get(&self, id: usize) -> &SimFile {
@@ -133,9 +157,16 @@ impl FilePool {
             .collect()
     }
 
-    /// A path unique to `id` that keeps the file's name, for the manifest.
-    fn path(&self, id: usize) -> String {
-        format!("/{id}/{}", self.files[id].name())
+    fn paths(&self, ids: &[usize]) -> Vec<String> {
+        ids.iter().map(|&id| self.files[id].path()).collect()
+    }
+
+    /// The first name that two of `ids` have.
+    fn shared_name(&self, ids: impl IntoIterator<Item = usize>) -> Option<String> {
+        let mut seen = HashSet::new();
+        ids.into_iter()
+            .map(|id| self.files[id].name())
+            .find(|name| !seen.insert(path_dedup_key(name)))
     }
 
     /// The files of the recording folder that are left, or that were removed.
@@ -171,7 +202,7 @@ struct StepAccumulator {
     skip_count: usize,
     skips: BTreeMap<(SkipReason, Option<String>), usize>,
     files: StepFiles,
-    failed: bool,
+    failure: Option<StepFailure>,
     stopped: bool,
 }
 
@@ -228,7 +259,7 @@ impl StepAccumulator {
             uncertain: !info.contract.checked,
             outputs_unknown: info.flow.produces == Produces::Unknown,
             continue_on_failure: step.continue_on_failure,
-            failed: self.failed,
+            failure: self.failure,
             stopped: self.stopped,
             files: self.files,
         }
@@ -242,9 +273,13 @@ fn stem_of(path: &str) -> String {
         .unwrap_or_else(|| path.to_owned())
 }
 
-fn normalized_stem(stem: &str) -> String {
-    let lower = stem.to_ascii_lowercase();
-    lower.strip_suffix("_danmaku").unwrap_or(&lower).to_owned()
+/// The folder of `path` with forward slashes, which every path in the
+/// simulation has, so that two of them can be compared.
+fn folder_of(path: &str) -> String {
+    let path = path.replace('\\', "/");
+    path.rsplit_once('/')
+        .map(|(folder, _)| folder.trim_end_matches('/').to_owned())
+        .unwrap_or_default()
 }
 
 /// Elide inline rclone connection-string credentials (`remote,token=...:path` -> `remote,…:path`).
@@ -296,10 +331,9 @@ fn redact_rclone_destination(destination: &str) -> String {
     destination.to_owned()
 }
 
-/// The path files go to, with its placeholders filled in for a real recording.
-fn destination_path(destination: &StepDestination, ctx: &PreviewContext) -> Option<String> {
-    let template = destination.template.as_deref()?;
-    let path = if ctx.expand_placeholders {
+/// `template` with its placeholders filled in for a real recording.
+fn expand(template: &str, ctx: &PreviewContext) -> String {
+    if ctx.expand_placeholders {
         expand_placeholders_at(
             template,
             &ctx.streamer_id,
@@ -311,7 +345,12 @@ fn destination_path(destination: &StepDestination, ctx: &PreviewContext) -> Opti
         )
     } else {
         template.to_owned()
-    };
+    }
+}
+
+/// The path files go to, without the credentials it may hold.
+fn destination_path(destination: &StepDestination, ctx: &PreviewContext) -> Option<String> {
+    let path = expand(destination.template.as_deref()?, ctx);
     Some(if destination.may_hold_credentials {
         redact_rclone_destination(&path)
     } else {
@@ -362,6 +401,22 @@ enum Settled {
     Stopped,
 }
 
+/// What becomes of a file a step works on.
+enum Planned {
+    /// The first file, along with any others, is made into the second.
+    Write(usize, SimFile),
+    Skip(usize, SkipReason, Option<String>),
+}
+
+/// What one run of a step that writes files is going to do.
+#[derive(Default)]
+struct WritePlan {
+    files: Vec<Planned>,
+    run_count: usize,
+    /// The files the written ones are made from.
+    sources: Vec<usize>,
+}
+
 /// One run of a stage.
 struct StageRun {
     /// What the next stage receives.
@@ -372,15 +427,12 @@ struct StageRun {
 /// Simulation state shared across all three lifecycle stages.
 struct Simulator<'a> {
     pool: FilePool,
-    /// How many files went to each remote, and how many link files to each
-    /// folder of them.
-    sent: BTreeMap<Destination, usize>,
+    /// The names of the files that went to each remote, and of those that have
+    /// a link file in each folder of them.
+    sent: BTreeMap<Destination, BTreeSet<String>>,
     /// Files each destination that skips known files holds already.
     copies_there: HashSet<(Destination, usize)>,
-    /// The file each input got from the steps that name their outputs by it and
-    /// one ending; such steps replace each other's files.
-    named_outputs: HashMap<(usize, String), usize>,
-    /// Set for the session stage, where it decides which videos are joined.
+    /// Which part each file belongs to. Only the first stage has none.
     manifest: Option<PipelineInputManifest>,
     ctx: &'a PreviewContext,
     failing: Option<&'a StepRef>,
@@ -392,7 +444,6 @@ impl<'a> Simulator<'a> {
             pool: FilePool::default(),
             sent: BTreeMap::new(),
             copies_there: HashSet::new(),
-            named_outputs: HashMap::new(),
             manifest: None,
             ctx,
             failing,
@@ -438,17 +489,23 @@ impl<'a> Simulator<'a> {
                     || received
                         .iter()
                         .any(|&id| step.info.contract.accepts_kind(self.pool.get(id).kind)));
-            step_outputs[i] = if !fails {
-                self.run_step(plan, step, received, acc)
+            let ran = if fails {
+                Err(StepFailure::assumed())
             } else {
-                acc.failed = true;
-                if !step.continue_on_failure {
-                    settled[i] = Settled::Failed;
-                    Vec::new()
-                } else if step.info.flow.hands_on_inputs_after_failure() {
-                    received
-                } else {
-                    Vec::new()
+                self.run_step(plan, step, &received, acc)
+            };
+            step_outputs[i] = match ran {
+                Ok(handed_on) => handed_on,
+                Err(failure) => {
+                    acc.failure.get_or_insert(failure);
+                    if !step.continue_on_failure {
+                        settled[i] = Settled::Failed;
+                        Vec::new()
+                    } else if step.info.flow.hands_on_inputs_after_failure() {
+                        self.pool.live(&received)
+                    } else {
+                        Vec::new()
+                    }
                 }
             };
             accumulators[i].files.handed_on.extend(&step_outputs[i]);
@@ -484,26 +541,48 @@ impl<'a> Simulator<'a> {
         &mut self,
         plan: &StagePlan<'_>,
         step: &ResolvedPreviewStep,
-        received: Vec<usize>,
+        received: &[usize],
         acc: &mut StepAccumulator,
-    ) -> Vec<usize> {
+    ) -> Result<Vec<usize>, StepFailure> {
         let info = &step.info;
         let flow = info.flow;
 
         // Opaque custom commands (`execute`) still run with empty inputs after `delete` or move.
         if !info.contract.checked {
             acc.run_count += received.len().max(1);
-            return received;
+            return Ok(received.to_vec());
         }
         if received.is_empty() {
             acc.skip(SkipReason::NoInputs, None, None);
-            return Vec::new();
+            return Ok(Vec::new());
         }
 
         let (accepted, unaccepted): (Vec<usize>, Vec<usize>) = received
             .iter()
             .copied()
             .partition(|&id| info.contract.accepts_kind(self.pool.get(id).kind));
+
+        let by = plan.step_ref(step);
+        let companions = info
+            .destination
+            .as_ref()
+            .map_or(&[][..], |destination| destination.companions);
+        let made = if accepted.is_empty() {
+            Vec::new()
+        } else if let Some(written) = &info.written {
+            let writes = self.plan_files(info, written, received, &accepted)?;
+            self.write_files(info, writes, &by, acc)
+        } else if let Some(destination) = &info.destination {
+            let accompanying: Vec<usize> = unaccepted
+                .iter()
+                .copied()
+                .filter(|&id| companions.contains(&self.pool.get(id).kind))
+                .collect();
+            self.send_files(info, destination, &accepted, &accompanying, &by, acc)?
+        } else {
+            let left = self.take_files(info, &accepted, &by, acc);
+            left.into_iter().map(|id| (id, id)).collect()
+        };
 
         // A step that hands everything on, or joins videos, does not report the
         // files that merely came along with the ones it works on.
@@ -512,10 +591,6 @@ impl<'a> Simulator<'a> {
             .as_ref()
             .is_some_and(|written| written.made_from == MadeFrom::Parts);
         if accepted.is_empty() || !(flow.passes_inputs || joins_parts) {
-            let companions = info
-                .destination
-                .as_ref()
-                .map_or(&[][..], |destination| destination.companions);
             for &id in &unaccepted {
                 let kind = self.pool.get(id).kind;
                 if companions.contains(&kind) {
@@ -528,20 +603,9 @@ impl<'a> Simulator<'a> {
             }
         }
 
-        let by = plan.step_ref(step);
-        let mut handed_on = if accepted.is_empty() {
-            Vec::new()
-        } else if let Some(written) = &info.written {
-            self.write_files(info, written, &received, &accepted, &by, acc)
-        } else if let Some(destination) = &info.destination {
-            self.send_files(info, destination, &accepted, &by, acc)
-        } else {
-            self.take_files(info, &accepted, &by, acc)
-        };
-
-        if flow.passes_on_skipped {
-            handed_on.extend(unaccepted);
-        }
+        // The first file can name or lead what a later step makes, so the order
+        // is that of the real outputs.
+        let mut handed_on: Vec<usize> = Vec::with_capacity(received.len() + made.len());
         if flow.passes_inputs {
             handed_on.extend(
                 received
@@ -549,7 +613,24 @@ impl<'a> Simulator<'a> {
                     .filter(|&&id| flow.withholds != Some(self.pool.get(id).kind)),
             );
         }
-        self.pool.live(&handed_on)
+        if flow.passes_on_skipped && !joins_parts {
+            for &id in received {
+                if unaccepted.contains(&id) {
+                    handed_on.push(id);
+                }
+                handed_on.extend(
+                    made.iter()
+                        .filter(|(from, _)| *from == id)
+                        .map(|(_, to)| to),
+                );
+            }
+        } else {
+            handed_on.extend(made.iter().map(|(_, to)| to));
+            if flow.passes_on_skipped {
+                handed_on.extend(unaccepted);
+            }
+        }
+        Ok(self.pool.live(&handed_on))
     }
 
     fn remove(&mut self, id: usize, by: &StepRef, acc: &mut StepAccumulator) {
@@ -557,61 +638,99 @@ impl<'a> Simulator<'a> {
         acc.files.removed.push(id);
     }
 
-    /// Write `written` from the file `source`, or replace the one an earlier
-    /// step gave the same name.
-    fn write_from(
-        &mut self,
+    /// The file a step makes from `source`, without writing it.
+    fn made_from(
+        &self,
         info: &StepProcessor,
         written: &WrittenFile,
         source: usize,
-        by: &StepRef,
-        acc: &mut StepAccumulator,
-    ) -> usize {
-        let key = info
-            .output_name_ending
-            .clone()
-            .map(|ending| (source, ending));
-        if let Some(&replaced) = key.as_ref().and_then(|key| self.named_outputs.get(key)) {
-            acc.files.written.push(replaced);
-            return replaced;
-        }
+        suffix: &str,
+    ) -> SimFile {
         let from = self.pool.get(source);
-        let kind = written.kind.unwrap_or(from.kind);
+        // Later steps go by the extension.
+        let kind = match written.ext.as_deref().map(FileKind::of_extension) {
+            Some(kind) if kind != FileKind::Other => kind,
+            _ => written.kind.unwrap_or(from.kind),
+        };
         let role = match (written.role, from.role) {
             // Another version of a merged or burned video still is one.
             (VideoRole::Converted, Some(role @ (VideoRole::Merged | VideoRole::Burned))) => role,
             (role, _) => role,
         };
-        let id = self.pool.insert(SimFile {
-            stem: format!("{}{}", from.stem, written.suffix),
+        let mut file = SimFile {
+            dir: from.dir.clone(),
+            stem: format!("{}{suffix}", from.stem),
             kind,
             ext: written.ext.clone().unwrap_or_else(|| from.ext.clone()),
             role: (kind == FileKind::Video).then_some(role),
-            made_by: Some(by.clone()),
+            made_by: None,
             copy_of: None,
             removed_by: None,
             copied_to: None,
             folder: from.folder.clone(),
-        });
-        if let Some(key) = key {
-            self.named_outputs.insert(key, id);
+        };
+        if let Some(path) = &written.path {
+            let path = expand(path, self.ctx);
+            let named = PreviewFile::from_path(path.as_str());
+            file.stem = stem_of(&path);
+            file.ext = named.ext;
+            let dir = folder_of(&path);
+            if path_dedup_key(&dir) != path_dedup_key(&file.dir) {
+                file.folder = Some(Destination {
+                    kind: DestinationKind::Folder,
+                    processor: info.name.to_owned(),
+                    path: Some(dir.clone()),
+                });
+                file.dir = dir;
+            }
+        } else if !written.suffix_in_place.is_empty() && file.path() == from.path() {
+            file.stem = format!("{}{}", from.stem, written.suffix_in_place);
         }
-        acc.files.written.push(id);
-        id
+        file
     }
 
-    fn write_files(
-        &mut self,
+    /// The file that goes with `id`, found by the rules of [`Partner`].
+    fn partner_of(&self, id: usize, partner: &Partner, received: &[usize]) -> Option<usize> {
+        let beside_danmu = self
+            .manifest
+            .as_ref()
+            .filter(|_| partner.beside_danmu)
+            .map(|manifest| manifest.made_from_danmu_of(&self.pool.get(id).path(), partner.ext))
+            .unwrap_or_default();
+        let there: Vec<usize> = beside_danmu
+            .iter()
+            .filter_map(|path| self.pool.at(path))
+            .collect();
+        let named = |stem: String| {
+            received.iter().copied().rfind(|&other| {
+                let other = self.pool.get(other);
+                other.ext == partner.ext && other.stem.to_lowercase() == stem
+            })
+        };
+        let stem = self.pool.get(id).stem.to_lowercase();
+        there
+            .iter()
+            .copied()
+            .find(|other| received.contains(other))
+            .or_else(|| named(stem.clone()))
+            .or_else(|| named(format!("{stem}_danmaku")))
+            .or_else(|| there.first().copied())
+    }
+
+    /// What a step that writes files does with `accepted`, or why it fails, in
+    /// which case it leaves nothing behind.
+    fn plan_files(
+        &self,
         info: &StepProcessor,
         written: &WrittenFile,
         received: &[usize],
         accepted: &[usize],
-        by: &StepRef,
-        acc: &mut StepAccumulator,
-    ) -> Vec<usize> {
-        let mut handed_on = Vec::new();
-        let mut used = Vec::new();
-        match written.made_from {
+    ) -> Result<WritePlan, StepFailure> {
+        let mut plan = WritePlan::default();
+        let write = |source: usize, suffix: &str| {
+            Planned::Write(source, self.made_from(info, written, source, suffix))
+        };
+        match &written.made_from {
             MadeFrom::Each => {
                 for &id in accepted {
                     let ext = &self.pool.get(id).ext;
@@ -619,35 +738,39 @@ impl<'a> Simulator<'a> {
                         && !written.from_exts.is_empty()
                         && !written.from_exts.contains(&ext.as_str())
                     {
-                        acc.skip(SkipReason::UnsupportedFormat, Some(ext.clone()), Some(id));
-                        handed_on.push(id);
+                        plan.files.push(Planned::Skip(
+                            id,
+                            SkipReason::UnsupportedFormat,
+                            Some(ext.clone()),
+                        ));
                         continue;
                     }
-                    acc.run_count += 1;
-                    handed_on.push(self.write_from(info, written, id, by, acc));
-                    used.push(id);
+                    plan.run_count += 1;
+                    plan.files.push(write(id, &written.suffix));
+                    plan.sources.push(id);
                 }
             }
             MadeFrom::EachWith(partner) => {
-                let mut partners: Vec<usize> = received
-                    .iter()
-                    .copied()
-                    .filter(|&id| self.pool.get(id).kind == partner)
-                    .collect();
                 for &id in accepted {
-                    let stem = normalized_stem(&self.pool.get(id).stem);
-                    let own = partners
-                        .iter()
-                        .position(|&other| normalized_stem(&self.pool.get(other).stem) == stem)
-                        .or((!partners.is_empty()).then_some(0));
-                    let Some(own) = own else {
-                        acc.skip(SkipReason::NoMatchingSubtitle, None, Some(id));
-                        handed_on.push(id);
+                    let Some(other) = self.partner_of(id, partner, received) else {
+                        if partner.required {
+                            return Err(StepFailure::new(
+                                FailureReason::NoMatchingSubtitle,
+                                self.pool.get(id).name(),
+                            ));
+                        }
+                        plan.files
+                            .push(Planned::Skip(id, SkipReason::NoMatchingSubtitle, None));
                         continue;
                     };
-                    acc.run_count += 1;
-                    handed_on.push(self.write_from(info, written, id, by, acc));
-                    used.extend([id, partners.remove(own)]);
+                    if plan.sources.contains(&other) {
+                        plan.files
+                            .push(Planned::Skip(id, SkipReason::SubtitleAlreadyUsed, None));
+                        continue;
+                    }
+                    plan.run_count += 1;
+                    plan.files.push(write(id, &written.suffix));
+                    plan.sources.extend([id, other]);
                 }
             }
             MadeFrom::Parts => {
@@ -655,23 +778,92 @@ impl<'a> Simulator<'a> {
                 match videos.as_slice() {
                     [] => {}
                     [only] => {
-                        acc.skip(SkipReason::SingleInput, None, Some(*only));
-                        handed_on.push(*only);
+                        plan.files
+                            .push(Planned::Skip(*only, SkipReason::SingleInput, None));
                     }
                     [first, ..] => {
-                        acc.run_count += videos.len();
-                        handed_on.push(self.write_from(info, written, *first, by, acc));
-                        used = videos;
+                        plan.run_count += videos.len();
+                        plan.files.push(write(*first, &written.suffix));
+                        plan.sources = videos;
                     }
                 }
             }
             MadeFrom::All => {
-                acc.run_count += accepted.len();
-                handed_on.push(self.write_from(info, written, accepted[0], by, acc));
-                used.extend(accepted);
+                if written.distinct_sources
+                    && let Some(name) = self.pool.shared_name(accepted.iter().copied())
+                {
+                    return Err(StepFailure::new(FailureReason::SameName, name));
+                }
+                let first = self.pool.get(accepted[0]);
+                let keeps_ending = written.keeps_companion_ending
+                    && accepted.len() == 1
+                    && first.kind != FileKind::Video
+                    && !first.ext.is_empty();
+                let suffix = if keeps_ending {
+                    format!(".{}", first.ext)
+                } else {
+                    written.suffix.clone()
+                };
+                plan.run_count += accepted.len();
+                plan.files.push(write(accepted[0], &suffix));
+                plan.sources.extend(accepted);
             }
         }
-        for id in used {
+
+        let inputs: HashSet<String> = received
+            .iter()
+            .map(|&id| path_dedup_key(&self.pool.get(id).path()))
+            .collect();
+        let mut outputs = HashSet::new();
+        for planned in &plan.files {
+            let Planned::Write(_, file) = planned else {
+                continue;
+            };
+            let path = path_dedup_key(&file.path());
+            let reason = if inputs.contains(&path) {
+                FailureReason::ReplacesInput
+            } else if !written.overwrites && self.pool.at(&path).is_some() {
+                FailureReason::AlreadyThere
+            } else if !outputs.insert(path) {
+                FailureReason::SameName
+            } else {
+                continue;
+            };
+            return Err(StepFailure::new(reason, file.name()));
+        }
+        Ok(plan)
+    }
+
+    /// Write the planned files. Each file to hand on comes after the one it was
+    /// made from.
+    fn write_files(
+        &mut self,
+        info: &StepProcessor,
+        plan: WritePlan,
+        by: &StepRef,
+        acc: &mut StepAccumulator,
+    ) -> Vec<(usize, usize)> {
+        let mut handed_on = Vec::with_capacity(plan.files.len());
+        for planned in plan.files {
+            handed_on.push(match planned {
+                Planned::Write(source, file) => {
+                    let id = self.pool.at(&file.path()).unwrap_or_else(|| {
+                        self.pool.insert(SimFile {
+                            made_by: Some(by.clone()),
+                            ..file
+                        })
+                    });
+                    acc.files.written.push(id);
+                    (source, id)
+                }
+                Planned::Skip(id, reason, detail) => {
+                    acc.skip(reason, detail, Some(id));
+                    (id, id)
+                }
+            });
+        }
+        acc.run_count += plan.run_count;
+        for id in plan.sources {
             if info.flow.removes_kind(self.pool.get(id).kind) {
                 self.remove(id, by, acc);
             }
@@ -679,14 +871,18 @@ impl<'a> Simulator<'a> {
         handed_on
     }
 
+    /// Send `accepted` to `destination`, along with the files `accompanying`
+    /// them. The files that can be sent are, even when the step fails. Each file
+    /// to hand on comes after the one it is a copy of.
     fn send_files(
         &mut self,
         info: &StepProcessor,
         destination: &StepDestination,
         accepted: &[usize],
+        accompanying: &[usize],
         by: &StepRef,
         acc: &mut StepAccumulator,
-    ) -> Vec<usize> {
+    ) -> Result<Vec<(usize, usize)>, StepFailure> {
         let removes = info.flow.removes != Removal::Never;
         let place = Destination {
             kind: match destination {
@@ -700,47 +896,76 @@ impl<'a> Simulator<'a> {
             processor: info.name.to_owned(),
             path: destination_path(destination, self.ctx),
         };
+        let (excluded, sending): (Vec<usize>, Vec<usize>) = accepted.iter().partition(|&&id| {
+            let file = self.pool.get(id);
+            destination.excluded.as_ref().is_some_and(|excluded| {
+                excluded.is_match(&file.path()) || excluded.is_match(&file.name())
+            })
+        });
+        if destination.distinct_names
+            && let Some(name) = self
+                .pool
+                .shared_name(sending.iter().chain(accompanying).copied())
+        {
+            return Err(StepFailure::new(FailureReason::SameName, name));
+        }
+        for id in excluded {
+            acc.skip(SkipReason::ExcludedByFilter, None, Some(id));
+        }
+
+        // Without a path, it is a place of its own all the same.
+        let dir = match &place.path {
+            Some(path) => folder_of(&format!("{path}/")),
+            None => "?".to_owned(),
+        };
         let mut handed_on = Vec::new();
-        let mut sent = 0;
-        for &id in accepted {
+        let mut failure = None;
+        for id in sending {
+            let file = self.pool.get(id);
+            let name = file.name();
             if destination.skips_present && !self.copies_there.insert((place.clone(), id)) {
                 acc.skip(SkipReason::UnchangedOnRemote, None, Some(id));
-                handed_on.push(id);
+                handed_on.push((id, id));
                 continue;
             }
-            sent += 1;
-            let file = &mut self.pool.files[id];
-            // A copy on a remote says more than one in a folder.
-            if place.kind != DestinationKind::Links
-                && file.copied_to != Some(DestinationKind::Remote)
-            {
-                file.copied_to = Some(place.kind);
-            }
+            let mut copy = None;
             if destination.hands_on_copies {
-                let copy = SimFile {
+                let new = SimFile {
+                    dir: dir.clone(),
                     made_by: Some(by.clone()),
                     copy_of: Some(id),
                     copied_to: None,
                     folder: Some(place.clone()),
                     ..file.clone()
                 };
-                let copy = self.pool.insert(copy);
-                acc.files.written.push(copy);
-                handed_on.push(copy);
-            } else {
-                handed_on.push(id);
+                let there = self.pool.at(&new.path());
+                if there.is_some() && !destination.overwrites {
+                    failure.get_or_insert(StepFailure::new(FailureReason::AlreadyThere, name));
+                    continue;
+                }
+                copy = Some(there.unwrap_or_else(|| self.pool.insert(new)));
             }
-            if removes {
+            acc.run_count += 1;
+            // What is in a folder is known from the files themselves in the
+            // end, since later steps may change it.
+            if copy.is_none() {
+                self.sent.entry(place.clone()).or_default().insert(name);
+            }
+            // A copy on a remote says more than one in a folder.
+            let file = &mut self.pool.files[id];
+            if place.kind != DestinationKind::Links
+                && copy != Some(id)
+                && file.copied_to != Some(DestinationKind::Remote)
+            {
+                file.copied_to = Some(place.kind);
+            }
+            acc.files.written.extend(copy);
+            handed_on.push((id, copy.unwrap_or(id)));
+            if removes && copy != Some(id) {
                 self.remove(id, by, acc);
             }
         }
-        acc.run_count += sent;
-        // What is in a folder is known from the files themselves in the end,
-        // since later steps may change it.
-        if sent > 0 && !destination.hands_on_copies {
-            *self.sent.entry(place).or_insert(0) += sent;
-        }
-        handed_on
+        failure.map_or(Ok(handed_on), Err)
     }
 
     /// A step that neither writes nor sends files: it hands them on, or takes
@@ -768,7 +993,7 @@ impl<'a> Simulator<'a> {
             .map(str::to_owned)
             .collect();
         for &id in accepted {
-            if kept.contains(&self.pool.path(id)) {
+            if kept.contains(&self.pool.get(id).path()) {
                 acc.skip(SkipReason::KeptPairedOutput, None, Some(id));
             } else {
                 acc.run_count += 1;
@@ -788,18 +1013,20 @@ impl<'a> Simulator<'a> {
         let Some(manifest) = &self.manifest else {
             return videos;
         };
-        let ids: HashMap<String, usize> =
-            videos.iter().map(|&id| (self.pool.path(id), id)).collect();
         manifest
-            .merge_parts(
-                videos.iter().map(|&id| self.pool.path(id)).collect(),
-                PartVideo::Paired,
-            )
+            .merge_parts(self.pool.paths(&videos), PartVideo::Paired)
             .joined
             .iter()
-            .filter_map(|path| ids.get(path).copied())
+            .filter_map(|path| self.pool.at(path))
             .collect()
     }
+}
+
+/// One recorded part of a session.
+struct Part {
+    /// Its video, or its audio when it has no video.
+    media: Option<usize>,
+    chat: Option<usize>,
 }
 
 /// The recorded files of a session as the stages receive them.
@@ -808,10 +1035,10 @@ struct Recording {
     /// [`Stage::Segment`].
     roots: Vec<usize>,
     videos: Vec<usize>,
-    pairs: Vec<(usize, usize)>,
+    parts: Vec<Part>,
     /// What each file has become by the time a later stage starts.
     current: HashMap<usize, Vec<usize>>,
-    /// What [`Stage::Paired`] made of each video.
+    /// What [`Stage::Paired`] made of each part, by its position.
     made_with_chat: HashMap<usize, Vec<usize>>,
     /// Whether [`Stage::Segment`] left a video. [`Stage::Session`] never starts
     /// without one, whatever [`Stage::Paired`] does with it (matching
@@ -833,69 +1060,92 @@ impl Recording {
             ids_by_path.insert(&file.path, id);
             roots.push(id);
         }
-        let videos = roots[..session.videos.len()].to_vec();
         let id_of = |file: &PreviewFile| ids_by_path.get(file.path.as_str()).copied();
-        let pairs = session
+        let chat_of: HashMap<usize, usize> = session
             .pairs
             .iter()
             .filter_map(|(video, chat)| Some((id_of(video)?, id_of(chat)?)))
             .collect();
+        let (videos, others) = roots.split_at(session.videos.len());
+        let (chats, audios) = others.split_at(session.chats.len());
+        let mut parts: Vec<Part> = videos
+            .iter()
+            .chain(audios)
+            .map(|&media| Part {
+                media: Some(media),
+                chat: chat_of.get(&media).copied(),
+            })
+            .collect();
+        let paired: HashSet<usize> = chat_of.into_values().collect();
+        parts.extend(
+            chats
+                .iter()
+                .filter(|chat| !paired.contains(chat))
+                .map(|&chat| Part {
+                    media: None,
+                    chat: Some(chat),
+                }),
+        );
         Self {
+            videos: videos.to_vec(),
+            parts,
             current: roots.iter().map(|&id| (id, vec![id])).collect(),
             roots,
-            videos,
-            pairs,
             made_with_chat: HashMap::new(),
             has_video: true,
         }
     }
 
-    fn current(&self, pool: &FilePool, root: usize) -> Vec<usize> {
-        self.current
-            .get(&root)
+    fn current(&self, pool: &FilePool, root: Option<usize>) -> Vec<usize> {
+        root.and_then(|root| self.current.get(&root))
             .map(|files| pool.live(files))
             .unwrap_or_default()
     }
 
-    /// Everything Stage 3 receives, and which part each video belongs to
-    /// (matching `SessionOutputs` and `settle_paired_segments`).
+    /// Everything Stage 3 receives, and which part each file belongs to
+    /// (matching `build_pipeline_inputs` and `settle_paired_segments`).
     fn session_inputs(&self, pool: &FilePool) -> (Vec<usize>, Vec<ManifestSegment>) {
-        let all: Vec<usize> = self
-            .roots
-            .iter()
-            .flat_map(|&root| self.current(pool, root))
-            .collect();
-        let mut batch = pool.live(&all);
-        let mut seen: HashSet<usize> = batch.iter().copied().collect();
-        let mut segments = Vec::with_capacity(self.videos.len());
-        for (&video, segment_index) in self.videos.iter().zip(0..) {
-            let mut made = self
+        let (mut media, mut chats) = (Vec::new(), Vec::new());
+        let (mut made_videos, mut made_others) = (Vec::new(), Vec::new());
+        let mut segments = Vec::with_capacity(self.parts.len());
+        for ((i, part), segment_index) in self.parts.iter().enumerate().zip(0..) {
+            let video = self.current(pool, part.media);
+            let danmu = self.current(pool, part.chat);
+            let paired: Vec<usize> = self
                 .made_with_chat
-                .get(&video)
+                .get(&i)
                 .map(|files| pool.live(files))
-                .unwrap_or_default();
-            made.retain(|&id| {
-                let file = pool.get(id);
-                let copies_a_live_file = file.folder.is_some()
-                    && batch.iter().any(|&other| {
-                        let other = pool.get(other);
-                        other.stem == file.stem && other.ext == file.ext
-                    });
-                !copies_a_live_file && seen.insert(id)
-            });
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|&id| {
+                    // Another file of that name is a copy of it.
+                    let name = pool.get(id).name();
+                    !video
+                        .iter()
+                        .chain(&danmu)
+                        .any(|&other| pool.get(other).name() == name)
+                })
+                .collect();
             segments.push(ManifestSegment {
                 segment_index,
-                video: self
-                    .current(pool, video)
-                    .iter()
-                    .map(|&id| pool.path(id))
-                    .collect(),
-                danmu: Vec::new(),
-                paired: made.iter().map(|&id| pool.path(id)).collect(),
+                video: pool.paths(&video),
+                danmu: pool.paths(&danmu),
+                paired: pool.paths(&paired),
             });
-            batch.extend(made);
+            media.extend(video);
+            chats.extend(danmu);
+            for id in paired {
+                if pool.get(id).kind == FileKind::Video {
+                    made_videos.push(id);
+                } else {
+                    made_others.push(id);
+                }
+            }
         }
-        (batch, segments)
+        for files in [made_videos, chats, made_others] {
+            media.extend(files);
+        }
+        (pool.live(&media), segments)
     }
 }
 
@@ -933,7 +1183,11 @@ pub(crate) fn simulate_resolved(
             Some(StageDisabledReason::PlatformUnsupported)
         } else if !ctx.record_danmu {
             Some(StageDisabledReason::RecordDanmuOff)
-        } else if recording.pairs.is_empty() {
+        } else if !recording
+            .parts
+            .iter()
+            .any(|part| part.media.is_some() && part.chat.is_some())
+        {
             Some(StageDisabledReason::NoChatFiles)
         } else {
             None
@@ -957,23 +1211,34 @@ pub(crate) fn simulate_resolved(
                     || recording
                         .videos
                         .iter()
-                        .any(|&video| !recording.current(&sim.pool, video).is_empty());
+                        .any(|&video| !recording.current(&sim.pool, Some(video)).is_empty());
                 recording.roots.len()
             }
             Stage::Paired => {
                 // Only a pair whose video and chat both still have files runs
                 // (matching `SessionState::try_trigger_paired`).
                 let mut count = 0;
-                for &(video, chat) in &recording.pairs {
-                    let mut inputs = recording.current(&sim.pool, video);
-                    let of_chat = recording.current(&sim.pool, chat);
+                for ((i, part), index) in recording.parts.iter().enumerate().zip(0..) {
+                    let mut inputs = recording.current(&sim.pool, part.media);
+                    let of_chat = recording.current(&sim.pool, part.chat);
                     if inputs.is_empty() || of_chat.is_empty() {
                         continue;
                     }
+                    sim.manifest = Some(PipelineInputManifest::new(
+                        ctx.session_id.as_str(),
+                        ctx.streamer_id.as_str(),
+                        ManifestScope::Segment { index },
+                        vec![ManifestSegment {
+                            segment_index: index,
+                            video: sim.pool.paths(&inputs),
+                            danmu: sim.pool.paths(&of_chat),
+                            paired: Vec::new(),
+                        }],
+                    ));
                     inputs.extend(of_chat);
                     let run = sim.run_stage(&plan, &inputs, &mut accumulators);
                     handed_on.extend(&run.outputs);
-                    recording.made_with_chat.insert(video, run.outputs);
+                    recording.made_with_chat.insert(i, run.outputs);
                     count += 1;
                 }
                 count
@@ -1023,7 +1288,11 @@ pub(crate) fn simulate_resolved(
         .filter(|stage| stage.disabled_reason.is_none())
         .flat_map(|stage| &stage.steps)
         .any(|step| step.uncertain);
-    let mut destinations = sim.sent;
+    let mut destinations: BTreeMap<Destination, usize> = sim
+        .sent
+        .into_iter()
+        .map(|(place, names)| (place, names.len()))
+        .collect();
     for file in &sim.pool.files {
         if let (Some(folder), None) = (&file.folder, &file.removed_by) {
             *destinations.entry(folder.clone()).or_insert(0) += 1;

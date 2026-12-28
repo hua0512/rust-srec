@@ -24,8 +24,8 @@ use super::traits::{
 use super::utils::{get_extension, is_video, parse_config_or_default};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileFlow, FileKind, JobLogEntry, MadeFrom, Needs, PipelineInputManifest, ProcessorContract,
-    Produces, SkipReason, SkippedInput, Tool, VideoRole, WrittenFile,
+    FileFlow, FileKind, JobLogEntry, MadeFrom, Needs, Partner, PipelineInputManifest,
+    ProcessorContract, Produces, SkipReason, SkippedInput, Tool, VideoRole, WrittenFile,
 };
 
 fn default_true() -> bool {
@@ -325,19 +325,6 @@ impl AssBurnInProcessor {
 
     /// Subtitle candidates recorded for `video_path` by the session pairing:
     /// each danmu path of the video's segment with an `.ass` extension.
-    fn manifest_ass_candidates(video_path: &str, manifest: &PipelineInputManifest) -> Vec<String> {
-        manifest
-            .danmu_for_video(video_path)
-            .iter()
-            .map(|danmu| {
-                Path::new(danmu)
-                    .with_extension("ass")
-                    .to_string_lossy()
-                    .into_owned()
-            })
-            .collect()
-    }
-
     /// Resolve the subtitle for one video. With session pairing the recorded
     /// candidate is looked for among the job's inputs first, which resolves a
     /// subtitle an upstream step relocated; then any input with the video's
@@ -353,7 +340,7 @@ impl AssBurnInProcessor {
     ) -> Result<Option<String>> {
         let candidates = match (strategy, manifest) {
             (AssMatchStrategy::Manifest, Some(manifest)) => {
-                Self::manifest_ass_candidates(video_path, manifest)
+                manifest.made_from_danmu_of(video_path, "ass")
             }
             _ => Vec::new(),
         };
@@ -496,11 +483,16 @@ impl Processor for AssBurnInProcessor {
         let config: AssBurnInConfig = super::utils::step_config(config);
         Some(
             WrittenFile::version(
-                MadeFrom::EachWith(FileKind::Subtitle),
+                MadeFrom::EachWith(Partner {
+                    ext: "ass",
+                    beside_danmu: config.match_strategy == AssMatchStrategy::Manifest,
+                    required: config.require_ass,
+                }),
                 VideoRole::Burned,
                 config.output_extension.as_deref(),
             )
-            .with_suffix("_burnin"),
+            .with_suffix("_burnin")
+            .overwriting(config.overwrite),
         )
     }
 

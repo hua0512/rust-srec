@@ -672,6 +672,7 @@ impl Processor for AliyunPanProcessor {
     fn destination(&self, config: &serde_json::Value) -> Option<StepDestination> {
         let config: AliyunPanConfig = super::utils::step_config(config);
         Some(StepDestination {
+            distinct_names: true,
             skips_present: config.policy == AliyunPanPolicy::Skip,
             ..StepDestination::remote(config.destination_root.as_deref())
         })

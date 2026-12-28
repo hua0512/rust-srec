@@ -28,12 +28,13 @@
 | `receives_nothing` | warning | 步骤的所有上游都不产生任何文件，例如 `rclone` 移动或 `delete` 之后的步骤 |
 | `skips_other_kind` | info | 在 `segment` 阶段下，根步骤只接受部分类型并跳过其余类型 |
 | `tool_not_found` | warning | 按处理器自身的查找方式（配置路径、路径变量、`PATH`）找不到所需工具；结果会短暂缓存 |
-| `deletes_while_read` | warning | 某步骤成功后会删除输入，而同级步骤仍在读取这些文件 |
+| `deletes_while_read` | warning | 某步骤会删除或移走文件，而另一个不一定先于它完成的步骤仍要读取这些文件：可能是同级步骤（由选项在成功后删除输入时），也可能是经由其他步骤原样传递而收到相同文件的步骤。`params.upstream` 列出读取文件的步骤 |
+| `needed_file_not_awaited` | warning | 步骤处理每个文件时还需要另一个文件，例如 `ass_burnin` 需要字幕，而生成它的步骤不一定先于该步骤完成 |
 | `link_date_mismatch` | warning | `strm` 步骤的 `content` 含时间占位符，且至少一个上传步骤的目标路径也含时间占位符，但没有任何一个这样的上传步骤与 `strm` 步骤同时使用 `time_anchor: session_start` |
 | `settings_invalid` | warning | 无法读取步骤配置，任务会失败；原因见 `params.detail` |
 | `settings_ignored` | warning | 无法读取步骤配置，任务会按默认值运行；原因见 `params.detail` |
 | `setting_missing` | warning | 步骤缺少必需的设置，例如上传的目标位置；设置名见 `params.setting` |
-| `output_name_clash` | warning | 两个步骤读取相同的文件且输出同名，例如两个 `filename_suffix` 相同的 `thumbnail` 步骤 |
+| `output_name_clash` | warning | 两个步骤读取相同的文件且输出同名，例如两个 `filename_suffix` 相同的 `thumbnail` 步骤，或两个 `format` 相同的 `remux` 步骤 |
 | `removes_after_failed_copy` | warning | 上传或复制步骤设置了 `continue_on_failure`，而它失败时，后续删除或移动文件的步骤仍会收到这些文件 |
 | `video_not_handed_on` | warning 或 info | 在 `segment` 或 `paired` 阶段下，某个步骤的视频没有到达任何输出步骤，而该阶段传出了其他文件。`paired` 阶段只检查在该阶段生成的视频，因为 `session` 阶段本来就有录制文件 |
 | `recording_not_handed_on` | warning 或 info | 在 `segment` 阶段下，没有步骤传出视频，该阶段只传出了由录制文件生成的文件 |
@@ -53,7 +54,9 @@
 | `draft` | 各阶段未保存的步骤（`segment_pipeline`、`paired_pipeline`、`session_pipeline`）以及 `record_danmu`。未提供时使用该主播已保存的生效配置 |
 | `fail` | 假定每次运行都会失败的步骤，由 `stage` 和 `step_id` 指定 |
 
-响应在 `files` 中统一列出文件，各阶段和步骤按位置引用它们；每个引用列表都带有 `total`，并且最多包含前 50 个文件。嵌套工作流中的步骤有自己的 ID，`submitted_id` 指出它来自提交的哪个步骤。`outputs_unknown` 标记无法事先得知输出文件的步骤，例如 `execute`。
+响应在 `files` 中统一列出文件，各阶段和步骤按位置引用它们；每个引用列表都带有 `total`，并且最多包含前 50 个文件。嵌套工作流中的步骤有自己的 ID，`submitted_id` 指出它来自提交的哪个步骤。`outputs_unknown` 标记无法事先得知输出文件的步骤，例如 `execute`。会失败的步骤带有 `failure`，其中 `file` 是相关文件，`reason` 为以下之一：`assumed`（由 `fail` 指定）、`no_matching_subtitle`、`same_name`（它的两个文件会同名）、`replaces_input`，或 `already_there`（设置为不覆盖）。`stopped` 标记因此无法运行的步骤。
+
+e2e 测试 `workflows_leave_the_files_that_their_simulation_keeps` 会在录制的直播上真正运行工作流，并将磁盘上的文件与模拟结果对比。如果处理器以新的方式命名或删除文件，请扩展该测试。
 
 配方响应中的 `outcome` 由同一个模拟器针对一场简短的示例直播计算得出。设置向导在浏览器中组合工作流，因此它的测试会把各种选择对应的方案写入 `tests/fixtures/setup_wizard_plans.json`，再由 e2e 测试逐一模拟。
 

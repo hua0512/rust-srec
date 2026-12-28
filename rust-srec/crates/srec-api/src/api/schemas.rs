@@ -501,6 +501,7 @@ pub enum ValidationIssueCode {
     SkipsOtherKind,
     ToolNotFound,
     DeletesWhileRead,
+    NeededFileNotAwaited,
     LinkDateMismatch,
     SettingsInvalid,
     SettingsIgnored,

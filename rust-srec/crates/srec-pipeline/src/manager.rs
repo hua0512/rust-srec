@@ -61,9 +61,10 @@ pub use lint::{
     DagPlacement, IssueSeverity, ValidationIssue, ValidationIssueCode, ValidationIssueParams,
 };
 pub use preview::{
-    DestinationKind, FileBucketSummary, PipelinePreview, PreviewContext, PreviewFile,
-    PreviewSessionFiles, PreviewStagesInput, SkippedFile, StageDisabledReason, StagePreview,
-    StepFiles, StepPreview, StepRef, StepSkipSummary, TracedFile, UploadPreviewSummary,
+    DestinationKind, FailureReason, FileBucketSummary, PipelinePreview, PreviewContext,
+    PreviewFile, PreviewSessionFiles, PreviewStagesInput, SkippedFile, StageDisabledReason,
+    StagePreview, StepFailure, StepFiles, StepPreview, StepRef, StepSkipSummary, TracedFile,
+    UploadPreviewSummary,
 };
 pub use recovery::RecoveryReport;
 

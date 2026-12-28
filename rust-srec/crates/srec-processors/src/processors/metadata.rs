@@ -425,10 +425,14 @@ impl Processor for MetadataProcessor {
             .removing_sources("remove_input_on_success", config.remove_input_on_success)
     }
 
-    fn written_file(&self, _config: &serde_json::Value) -> Option<WrittenFile> {
+    fn written_file(&self, config: &serde_json::Value) -> Option<WrittenFile> {
+        let config: MetadataConfig = super::utils::step_config(config);
         Some(WrittenFile {
             from_exts: METADATA_EXTENSIONS,
-            ..WrittenFile::version(MadeFrom::Each, VideoRole::Converted, None).with_suffix("_meta")
+            ..WrittenFile::version(MadeFrom::Each, VideoRole::Converted, None)
+                .with_suffix("_meta")
+                .at(config.output_path.as_deref())
+                .overwriting(config.overwrite)
         })
     }
 
