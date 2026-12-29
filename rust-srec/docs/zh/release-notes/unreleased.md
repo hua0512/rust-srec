@@ -18,6 +18,7 @@
 
 ## 录制与恢复
 
+- 抖音的开播检测、流地址提取和录制默认不再携带所选账号的 Cookie。Cookie 只保留给弹幕采集以获取礼物消息，因此在检测和录制期间账号不会被标记为正在观看该直播间。需要登录的私密直播可开启 **录制时使用账号 Cookie**（`use_account_cookies`）。其他平台保持原有的 Cookie 行为。参见[抖音](https://docs.srec.rs/zh/platforms/douyin#gifts)。
 - 修复了使用 mesio 引擎录制哔哩哔哩 HLS 直播流时，约一小时后因直播流地址过期而中断的问题。现在会在过期前换用新地址，并继续写入同一个文件。
 - 修复了 **CDN黑名单** 和 **首选 CDN** 会匹配到直播流地址中其他位置的随机字符，导致填写 `26` 这类条目时误排除正常服务器的问题。现在只匹配 CDN 名称或服务器主机名。参见[流选择](https://docs.srec.rs/zh/reference/configuration-overrides#流选择-由-streamselectionconfig-merge-合并)。
 - 服务器出错后重试时，只要还有其他服务器的 CDN 可用，就不会再以另一个 CDN 名称连回同一台服务器。此前斗鱼可能出现这种情况。

@@ -19,7 +19,8 @@ use serde::Serialize;
 
 pub use super::RefreshedCredentials;
 use super::platforms::{
-    BigoProvider, BilibiliProvider, DouyuProvider, SoopProvider, TwitchProvider, WeiboProvider,
+    BigoProvider, BilibiliProvider, DouyinProvider, DouyuProvider, SoopProvider, TwitchProvider,
+    WeiboProvider,
 };
 use super::{CredentialError, CredentialMaterial};
 
@@ -105,6 +106,14 @@ pub trait CredentialProvider: Send + Sync {
     /// authorise via signed stream URLs return `false` so account cookies
     /// stay on extraction and account APIs.
     fn forward_cookies_to_media(&self) -> bool {
+        true
+    }
+
+    /// Whether the account's cookies are forwarded to status checks and
+    /// stream-resolution extraction requests. Platforms whose status
+    /// endpoint would mark the account as viewing the room return `false`;
+    /// danmu collection still receives the cookies.
+    fn forward_cookies_to_extraction(&self) -> bool {
         true
     }
 
@@ -247,6 +256,8 @@ pub fn provider(platform: &str) -> &'static dyn CredentialProvider {
         &BigoProvider
     } else if platform.eq_ignore_ascii_case("bilibili") {
         &BilibiliProvider
+    } else if platform.eq_ignore_ascii_case("douyin") {
+        &DouyinProvider
     } else if platform.eq_ignore_ascii_case("douyu") {
         &DouyuProvider
     } else if platform.eq_ignore_ascii_case("soop") {

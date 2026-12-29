@@ -30,6 +30,10 @@ To use a logged-in session or your own `ttwid`, add its cookies as an [account p
 
 Douyin sends gift messages only to signed-in viewers. To record gifts, select an account profile whose cookies come from a signed-in `live.douyin.com` session, including `sessionid`. Without one, chat is recorded and gifts are missing.
 
+By default the account's cookies are used only for danmu collection. Status checks, stream extraction and recording stay anonymous, so the account is not marked as watching the room. Without an account, a guest `ttwid` is used automatically.
+
+Some private or login-required rooms need the account during extraction and recording. Turn on **Use Account Cookies for Recording** (`use_account_cookies`) under **Settings** → **Platforms** → **Douyin** → **Security & Identity**. The account may then appear in the room's viewer list.
+
 - **Cookies**: Copy the `cookie` request header from the **Network** tab of your browser's developer tools. `document.cookie` in the console leaves out the login cookies.
 - **Limits**: Douyin may stop sending gifts to an account that watches many rooms at once, while chat keeps arriving. Spread busy channels over several accounts if gifts go missing.
 - **Counts**: A combo is recorded as it grows, so one combo can appear as several gifts. Each `giftcount` is only what was added since the last entry; add them up for the total.

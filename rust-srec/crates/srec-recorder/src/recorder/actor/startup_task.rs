@@ -1098,15 +1098,46 @@ async fn run_startup_task(
     config.managed_credentials = managed;
     config.credential_binding = committed_binding;
 
-    let cookies = credential_snapshot
+    let include_account_media_cookies = credential_snapshot
+        .as_ref()
+        .is_some_and(|snapshot| snapshot.forward_cookies_to_media)
+        || crate::credentials::douyin_use_account_cookies(
+            platform,
+            merged_config.platform_extras.as_ref(),
+        );
+    let media_cookies = credential_snapshot
         .as_ref()
         .map(|snapshot: &Arc<CredentialSnapshot>| {
-            snapshot.media_cookies(extractor_cookie_updates.iter().map(String::as_str))
+            let account_cookies = if include_account_media_cookies {
+                snapshot.material.cookies.as_str()
+            } else {
+                ""
+            };
+            crate::credentials::merge_cookie_updates(
+                account_cookies,
+                extractor_cookie_updates.iter().map(String::as_str),
+            )
         })
         .filter(|cookies| !cookies.is_empty());
-    if let Some(ref cookies) = cookies {
+    if let Some(cookies) = &media_cookies {
         config = config.with_cookies(cookies);
     }
+
+    // Danmu collection is the one consumer that keeps the selected account's
+    // cookies on platforms whose extraction or status checks must stay
+    // anonymous.
+    let cookies = {
+        let account_cookies = credential_snapshot
+            .as_ref()
+            .map_or("", |snapshot: &Arc<CredentialSnapshot>| {
+                snapshot.material.cookies.as_str()
+            });
+        let merged = crate::credentials::merge_cookie_updates(
+            account_cookies,
+            extractor_cookie_updates.iter().map(String::as_str),
+        );
+        (!merged.is_empty()).then_some(merged)
+    };
 
     let route = credential_snapshot.as_ref().map_or_else(
         || merged_config.proxy_route.clone(),
@@ -1171,8 +1202,8 @@ async fn run_startup_task(
         config = config.with_comparison_sources(Arc::new(sources));
     }
 
-    if let Some(ref drm_info) = bili_drm_info {
-        let drm_cookies = cookies.clone().or_else(|| {
+    if let Some(drm_info) = &bili_drm_info {
+        let drm_cookies = media_cookies.clone().or_else(|| {
             config
                 .headers
                 .iter()

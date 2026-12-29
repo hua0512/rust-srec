@@ -47,6 +47,10 @@ pub struct DouyinConfig {
     /// Skip interactive game streams (互动玩法), treat as offline (default: true)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub skip_interactive_games: Option<bool>,
+    /// Send the selected account's cookies to status checks, extraction and
+    /// recording (default: false). Danmu collection always uses them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub use_account_cookies: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end_stream_on_danmu_stream_closed: Option<bool>,
 }
@@ -60,6 +64,7 @@ impl fmt::Debug for DouyinConfig {
             .field("ttwid", &redact_opt(&self.ttwid))
             .field("force_mobile_api", &self.force_mobile_api)
             .field("skip_interactive_games", &self.skip_interactive_games)
+            .field("use_account_cookies", &self.use_account_cookies)
             .field(
                 "end_stream_on_danmu_stream_closed",
                 &self.end_stream_on_danmu_stream_closed,

@@ -33,7 +33,7 @@ use super::{
 };
 use super::{
     CredentialBinding, CredentialMaterial, CredentialProfileHealth, CredentialProfileSummary,
-    CredentialProviderRegistry,
+    CredentialProviderRegistry, douyin_use_account_cookies,
 };
 use crate::proxies::ResolvedRoute;
 #[cfg(test)]
@@ -135,5 +135,18 @@ impl CredentialExecutionService {
 
     pub fn repository(&self) -> &Arc<CredentialProfileRepository> {
         &self.repository
+    }
+
+    /// Whether `platform`'s status checks and stream extraction receive the
+    /// selected account's cookies.
+    pub fn forward_cookies_to_extraction(
+        &self,
+        platform: &str,
+        platform_extras: Option<&serde_json::Value>,
+    ) -> bool {
+        self.providers
+            .provider(platform)
+            .forward_cookies_to_extraction()
+            || douyin_use_account_cookies(platform, platform_extras)
     }
 }

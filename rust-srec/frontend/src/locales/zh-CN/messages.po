@@ -3263,7 +3263,7 @@ msgstr "弹幕（.xml）"
 msgid "Chat connection lost"
 msgstr "弹幕连接已断开"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:117
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:135
 #: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:23
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:140
 msgid "Chat Control"
@@ -8485,8 +8485,8 @@ msgstr "正在生成二维码..."
 msgid "Gift items"
 msgstr "礼物数"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:106
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:108
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:124
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:126
 #: src/components/layout/page-breadcrumb.tsx:88
 #: src/components/pipeline/review/review-entry-card.tsx:91
 #: src/components/pipeline/step-in-use-dialog.tsx:110
@@ -9382,7 +9382,7 @@ msgstr "IO 任务"
 msgid "IO Job Timeout"
 msgstr "IO 任务超时"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:101
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:119
 msgid "Isolation level for tracking identifiers. Global is usually best."
 msgstr "追踪标识符的隔离级别。全局通常是最佳选择。"
 
@@ -13069,7 +13069,7 @@ msgstr "单文件带宽限制帮助"
 msgid "Per-file cap (rclone --bwlimit-file). Same syntax as Bandwidth Limit; composes with it."
 msgstr "单文件上限（rclone --bwlimit-file）。语法与带宽限制相同，并与之叠加生效。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:109
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:127
 msgid "Per-Streamer"
 msgstr "按主播"
 
@@ -15992,6 +15992,10 @@ msgstr "所选许可证文件为空"
 msgid "Selected stream"
 msgstr "已选择的流"
 
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:104
+msgid "Send the selected account's cookies when checking, extracting and recording. Needed for some private streams, but may make the account appear in the room's viewer list. Danmu collection always uses the account's cookies for gifts."
+msgstr "在检测、提取和录制时发送所选账号的 Cookie。部分私密直播需要开启，但账号可能会出现在直播间的观众列表中。弹幕采集始终使用账号 Cookie 获取礼物。"
+
 #: src/components/config/desktop/server-form.tsx:97
 msgid "Server address"
 msgstr "服务器地址"
@@ -16783,7 +16787,7 @@ msgstr "状态"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:137
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:139
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:131
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:149
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:298
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:139
 #: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:36
@@ -18757,7 +18761,7 @@ msgstr "请重试。如果仍然失败，可在日志和下方详情中查看原
 msgid "Try server proxy"
 msgstr "尝试服务器代理"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:99
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:117
 msgid "TTWID Management Mode"
 msgstr "TTWID 管理模式"
 
@@ -19247,6 +19251,10 @@ msgstr "请使用语言标签，例如 'en' 或 'pt-BR'"
 #: src/components/config/desktop/recorder-card.tsx:34
 msgid "Use a server"
 msgstr "使用服务器"
+
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:102
+msgid "Use Account Cookies for Recording"
+msgstr "录制时使用账号 Cookie"
 
 #: src/components/proxies/proxy-editor-dialog.tsx:66
 msgid "Use an http, https, socks5 or socks5h address."

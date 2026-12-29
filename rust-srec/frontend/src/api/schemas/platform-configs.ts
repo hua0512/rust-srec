@@ -35,6 +35,7 @@ export const DouyinConfigSchema = z
     ttwid_management_mode: z.string().nullable().optional(),
     force_mobile_api: z.boolean().nullable().optional(),
     skip_interactive_games: z.boolean().nullable().optional(),
+    use_account_cookies: z.boolean().nullable().optional(),
     end_stream_on_danmu_stream_closed: z.boolean().nullable().optional(),
     batch_detection: z.boolean().nullable().optional(),
   })
@@ -51,6 +52,7 @@ export const DOUYIN_CONFIG_DISPLAY_DEFAULTS = {
   double_screen: true,
   force_mobile_api: false,
   skip_interactive_games: true,
+  use_account_cookies: false,
   batch_detection: false,
 } as const;
 

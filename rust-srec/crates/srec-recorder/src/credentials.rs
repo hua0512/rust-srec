@@ -30,6 +30,7 @@ pub use execution::{
     CredentialExecution, CredentialExecutionService, CredentialSnapshot, Exclusions, Extracted,
     ProfileActionResult, next_renewal_at,
 };
+pub use platforms::douyin::{DOUYIN_USE_ACCOUNT_COOKIES, douyin_use_account_cookies};
 pub use provider::{
     AccountStatus, CookieProvider, CredentialProvider, ProviderCapabilities, QrLoginPoll,
     QrLoginStart, provider,

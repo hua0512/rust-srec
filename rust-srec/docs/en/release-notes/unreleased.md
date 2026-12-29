@@ -18,6 +18,7 @@
 
 ## Recording and recovery
 
+- Douyin status checks, stream extraction and recordings no longer send the selected account's cookies by default; the cookies stay on danmu collection for gift messages, so the account is not marked as viewing the room while it is checked or recorded. Private streams that require an account can opt in with **Use Account Cookies for Recording** (`use_account_cookies`). Other platforms keep their previous cookie behavior. See [Douyin](https://docs.srec.rs/en/platforms/douyin#gifts).
 - Fixed HLS recordings of Bilibili with the mesio engine breaking off about an hour in, when the stream address from Bilibili expires. The recording now switches to a fresh address beforehand and continues in the same file.
 - Fixed **Blacklisted CDNs** and **Preferred CDNs** matching random characters elsewhere in a stream address, so that an entry such as `26` could exclude a healthy server. Entries now match only the CDN name or the server's host name. See [Stream selection](https://docs.srec.rs/en/reference/configuration-overrides#stream-selection-merged-by-streamselectionconfig-merge).
 - When a server fails, the next attempt no longer goes back to it under another CDN name, as could happen on Douyu, while a CDN with a server of its own is left.

@@ -417,6 +417,9 @@ impl RecorderProber {
             .get_config_for_streamer(streamer_id)
             .await?;
         let platform_metadata = self.fresh_platform_metadata(&streamer);
+        let extraction_cookies = self
+            .execution_service
+            .forward_cookies_to_extraction(streamer.platform(), config.platform_extras.as_ref());
         match (&config.credential_policy, binding) {
             (Some(policy), Some(binding)) => {
                 let resolved = self
@@ -438,7 +441,8 @@ impl RecorderProber {
                             let platform_metadata = platform_metadata.as_ref();
                             async move {
                                 let context = CheckContext {
-                                    cookies: Some(snapshot.material.cookies),
+                                    cookies: extraction_cookies
+                                        .then(|| snapshot.material.cookies.clone()),
                                     selection_config: Some(&config.stream_selection),
                                     platform_extras: extras,
                                     platform_metadata,
@@ -947,6 +951,9 @@ impl RecorderProber {
         let runner = &self.extractor_runner;
         let platform_metadata = self.fresh_platform_metadata(streamer);
         let penalized_cdns = self.cdn_health.active_penalties(&streamer.id);
+        let extraction_cookies = self
+            .execution_service
+            .forward_cookies_to_extraction(streamer.platform(), config.platform_extras.as_ref());
         let result = self
             .execution_service
             .execute(
@@ -970,7 +977,8 @@ impl RecorderProber {
                                 streamer,
                                 filters,
                                 CheckContext {
-                                    cookies: Some(snapshot.material.cookies),
+                                    cookies: extraction_cookies
+                                        .then(|| snapshot.material.cookies.clone()),
                                     selection_config: Some(&config.stream_selection),
                                     platform_extras: extras,
                                     platform_metadata: platform_metadata.as_ref(),

@@ -93,6 +93,24 @@ export function DouyinConfigFields<TFieldValues extends FieldValues>({
         </ConfigSectionHeading>
 
         <div className="space-y-6">
+          <FlagFormField
+            fieldName={configPath<TFieldValues>(
+              fieldName,
+              'use_account_cookies',
+            )}
+            inherited={inherited}
+            title={<Trans>Use Account Cookies for Recording</Trans>}
+            description={
+              <Trans>
+                Send the selected account's cookies when checking, extracting
+                and recording. Needed for some private streams, but may make the
+                account appear in the room's viewer list. Danmu collection
+                always uses the account's cookies for gifts.
+              </Trans>
+            }
+            checked={(value) => !!value}
+          />
+
           <OptionSelectField
             control={form.control}
             name={configPath<TFieldValues>(fieldName, 'ttwid_management_mode')}
