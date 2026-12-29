@@ -332,7 +332,7 @@ impl PlaylistWatcher {
                     {
                         warn!(
                             url = %Redacted(&self.playlist_url),
-                            error = %crate::redact::redact_diagnostic(&e),
+                            error = %e.summary(),
                             "playlist URL refused; refreshing the source"
                         );
                         let refreshed = tokio::select! {
@@ -363,7 +363,7 @@ impl PlaylistWatcher {
                         warn!(
                             url = %Redacted(&self.playlist_url),
                             throttled_secs = since.elapsed().as_secs(),
-                            error = %crate::redact::redact_diagnostic(&e),
+                            error = %e.summary(),
                             "playlist refresh rate limited"
                         );
                         rate_limiter
@@ -374,7 +374,7 @@ impl PlaylistWatcher {
                         error!(
                             "Error refreshing playlist {}: {}",
                             Redacted(&self.playlist_url),
-                            crate::redact::redact_diagnostic(&e)
+                            e.summary()
                         );
                         retries += 1;
                         (replaceable && retries <= self.config.playlist.live_max_refresh_retries)
@@ -419,7 +419,7 @@ impl PlaylistWatcher {
             Err(e) => {
                 warn!(
                     url = %Redacted(&self.playlist_url),
-                    error = %crate::redact::redact_diagnostic(&e),
+                    error = %e.summary(),
                     "source refresh failed; keeping the current URL"
                 );
                 driver.retry_later();

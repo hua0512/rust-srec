@@ -6,9 +6,10 @@
 //!
 //! - The download failed in a way its server can cause
 //!   ([`download_failure_points_at_cdn`]), and the platform answers the next
-//!   live check. When it cannot be reached either
-//!   ([`shows_connection_trouble`]), the connection is the likely cause and the
-//!   registry takes the blame back.
+//!   live check that the broadcast is still on. When it cannot be reached
+//!   either ([`shows_connection_trouble`]), the connection is the likely cause,
+//!   and when the broadcast is off, its end is. The registry then takes the
+//!   blame back.
 //! - The platform gave no URL for the CDN, but gave one for another CDN of the
 //!   same quality ([`cdns_without_url`]). When it refuses every CDN, the
 //!   quality or the account is the cause.
@@ -64,6 +65,26 @@ pub(crate) fn cdns_without_url(
         }
     }
     cdns
+}
+
+/// What a live check showed that explains the failed downloads before it, so
+/// that their CDNs are not to blame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OtherCause {
+    /// The platform could not be reached either.
+    Connection,
+    /// The broadcast is off. The streamer may be back before the session ends,
+    /// and the CDN is then as good as any other.
+    BroadcastEnded,
+}
+
+impl OtherCause {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Connection => "the platform could not be reached either",
+            Self::BroadcastEnded => "the broadcast is off",
+        }
+    }
 }
 
 /// Whether a live check failed without an answer from the platform, as it does

@@ -562,7 +562,7 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
                         Some(AssemblerInput::Fatal(err)) => {
                             // Pipeline error: buffered payloads are dropped,
                             // the error is the stream's terminal item.
-                            warn!(error = %crate::redact::redact_diagnostic(&err), "fatal pipeline error; dropping reorder buffer");
+                            warn!(error = %err.summary(), "fatal pipeline error; dropping reorder buffer");
                             self.fail(err).await;
                             return;
                         }
@@ -1150,7 +1150,7 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
 
     /// Ends the stream with `error`, a failure of its segments.
     async fn fail_with_segments(&mut self, error: DownloadError) {
-        warn!(error = %crate::redact::redact_diagnostic(&error), "segment stream failed");
+        warn!(error = %error.summary(), "segment stream failed");
         self.fail(error).await;
     }
 

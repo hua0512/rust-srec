@@ -1092,10 +1092,11 @@ async fn failed_config_lookup_keeps_the_last_good_config_and_retries() {
     assert!(retried.is_ok(), "the lookup is retried after it recovers");
 }
 
-/// A failed download cools its CDN down only while the platform can still be
-/// reached. When it cannot, the connection is the likelier cause.
+/// A failed download cools its CDN down only while the broadcast is still on.
+/// When the platform cannot be reached either, the connection is the likelier
+/// cause, and when the broadcast is off, its end is.
 #[tokio::test]
-async fn a_cdn_is_not_blamed_while_the_platform_is_unreachable_too() {
+async fn a_cdn_is_blamed_only_while_the_broadcast_is_still_on() {
     let harness = ActorHarness::new().await;
     let row = harness
         .seed_streamer("s-offline-host", StreamerState::NotLive)
@@ -1141,12 +1142,28 @@ async fn a_cdn_is_not_blamed_while_the_platform_is_unreachable_too() {
         .container
         .extractor_runner
         .set_test_extraction(Some(Arc::new(|_, _| {
-            Box::pin(async { Ok(crate::monitor::LiveStatus::Offline) })
+            Box::pin(async {
+                Ok(crate::monitor::LiveStatus::Filtered {
+                    reason: crate::monitor::FilterReason::TitleMismatch,
+                    title: "still on".into(),
+                    category: None,
+                })
+            })
         })));
     prober.cdn_health().record_failure(&row.id, "hw");
     let (answered, _) = check().await.expect("check runs");
     let withdrawn_later = prober.cdn_health().withdraw_unconfirmed(&row.id);
     let after_answer = prober.cdn_health().active_penalties(&row.id);
+
+    harness
+        .container
+        .extractor_runner
+        .set_test_extraction(Some(Arc::new(|_, _| {
+            Box::pin(async { Ok(crate::monitor::LiveStatus::Offline) })
+        })));
+    prober.cdn_health().record_failure(&row.id, "ws");
+    let (ended, _) = check().await.expect("check runs");
+    let after_end = prober.cdn_health().active_penalties(&row.id);
     harness.shutdown().await;
 
     assert!(unreachable.is_err());
@@ -1154,6 +1171,9 @@ async fn a_cdn_is_not_blamed_while_the_platform_is_unreachable_too() {
     assert!(answered.is_ok());
     assert!(withdrawn_later.is_empty(), "{withdrawn_later:?}");
     assert!(after_answer.contains("hw"));
+    assert!(ended.is_ok());
+    assert!(!after_end.contains("ws"), "{after_end:?}");
+    assert!(after_end.contains("hw"), "an earlier verdict stays");
 }
 
 #[tokio::test]

@@ -41,7 +41,7 @@ pub use config::{
     IdentityPolicyConfig, SegmentEngineConfig, SegmentFetcherConfig, SegmentOutputConfig,
     SegmentSchedulerConfig,
 };
-pub use error::DownloadError;
+pub use error::{DownloadError, ErrorSummary};
 pub use proxy_target::{ProxyEndpoint, ProxyTarget};
 pub use redact::redact_url_for_log;
 pub use segment_engine::assembler::GapSkipReason;

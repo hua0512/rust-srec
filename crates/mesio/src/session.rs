@@ -973,13 +973,28 @@ where
         };
         match failover.run(downloader, attempt_request, &attempt).await {
             AttemptEnd::Finished(terminal) => return terminal,
-            AttemptEnd::NotStarted(err) => last_error = Some(err),
+            AttemptEnd::NotStarted(err) => {
+                log_failed_source(name, &attempt, &err);
+                last_error = Some(err);
+            }
             AttemptEnd::Failed(err) => {
+                log_failed_source(name, &attempt, &err);
                 last_error = Some(err);
                 pending_discontinuity = failover.delivered_media;
             }
         }
     }
+}
+
+fn log_failed_source(protocol: &'static str, attempt: &SourceAttempt, error: &DownloadError) {
+    warn!(
+        protocol,
+        url = %crate::redact::redact_url_for_log(&attempt.original_url),
+        label = attempt.label.as_deref().unwrap_or(""),
+        attempt = attempt.number,
+        error = %error.summary(),
+        "source failed; trying the next one if available"
+    );
 }
 
 /// Longest run of announcing items held for the media that follows them: an

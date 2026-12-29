@@ -158,6 +158,13 @@ impl DownloadError {
         }
     }
 
+    /// What failed, for logs: the kind of error with its status and operation.
+    /// Leaves out every URL and free-text reason, which can hold signed paths,
+    /// response bodies or account material.
+    pub fn summary(&self) -> ErrorSummary<'_> {
+        ErrorSummary(self)
+    }
+
     pub(crate) fn is_non_recoverable_source_error(&self) -> bool {
         match self {
             Self::HttpStatus { status, .. } => is_permanent_client_error(*status),
@@ -171,6 +178,64 @@ impl DownloadError {
             Self::SegmentFetch { retryable, .. } => !retryable,
             _ => false,
         }
+    }
+}
+
+/// Displays a [`DownloadError`] without its URLs and reasons; see
+/// [`DownloadError::summary`].
+pub struct ErrorSummary<'a>(&'a DownloadError);
+
+impl std::fmt::Display for ErrorSummary<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        use DownloadError as E;
+        let kind = match self.0 {
+            E::HttpStatus {
+                status, operation, ..
+            } => return write!(f, "HTTP {status} during {operation}"),
+            E::RateLimited {
+                status, operation, ..
+            } => return write!(f, "rate limited with HTTP {status} during {operation}"),
+            E::Network { source } => {
+                let cause = if source.is_timeout() {
+                    "timed out"
+                } else if source.is_connect() {
+                    "could not connect"
+                } else if source.is_redirect() {
+                    "bad redirect"
+                } else if source.is_body() || source.is_decode() {
+                    "response broke off"
+                } else {
+                    "no response"
+                };
+                return write!(f, "HTTP request failed: {cause}");
+            }
+            E::Io { source } => return write!(f, "I/O error: {}", source.kind()),
+            E::Unsupported { protocol, .. } => {
+                return write!(f, "unsupported {protocol} feature");
+            }
+            E::InvalidContent { protocol, .. } => {
+                return write!(f, "invalid content for {protocol}");
+            }
+            E::Cancelled => "download cancelled",
+            E::InvalidUrl { .. } => "invalid URL",
+            E::UnsupportedProtocol { .. } => "unsupported protocol",
+            E::ProtocolDetectionFailed { .. } => "unknown protocol",
+            E::ProxyConfiguration { .. } => "proxy configuration error",
+            E::StreamNetwork { .. } => "stream network error",
+            E::Playlist { .. } => "playlist error",
+            E::Manifest { .. } => "manifest error",
+            E::SegmentFetch { .. } => "segment fetch error",
+            E::SegmentProcess { .. } => "segment processing error",
+            E::Decryption { .. } => "decryption error",
+            E::Configuration { .. } => "configuration error",
+            E::Timeout { .. } => "operation timed out",
+            E::NotFound { .. } => "resource not found",
+            E::SourceExhausted { .. } => "all download sources failed",
+            E::FlvDecode { .. } => "FLV decode error",
+            E::Protocol { .. } => "protocol error",
+            E::Internal { .. } => "internal error",
+        };
+        f.write_str(kind)
     }
 }
 
@@ -346,6 +411,51 @@ mod tests {
     use super::*;
 
     #[test]
+    fn summaries_name_the_failure_without_urls_or_reasons() {
+        let url = "https://cdn.example/path-sentinel?sign=sentinel";
+        let reason = || format!("body-sentinel from {url}");
+        let cases = [
+            (
+                DownloadError::http_status(StatusCode::NOT_FOUND, url, "playlist refresh"),
+                "HTTP 404 Not Found during playlist refresh",
+            ),
+            (
+                DownloadError::rate_limited(
+                    StatusCode::TOO_MANY_REQUESTS,
+                    url,
+                    "segment",
+                    std::time::Duration::from_secs(1),
+                ),
+                "rate limited with HTTP 429 Too Many Requests during segment",
+            ),
+            (
+                DownloadError::Io {
+                    source: std::io::Error::new(std::io::ErrorKind::TimedOut, reason()),
+                },
+                "I/O error: timed out",
+            ),
+            (
+                DownloadError::Unsupported {
+                    protocol: "hls",
+                    feature: reason(),
+                },
+                "unsupported hls feature",
+            ),
+            (
+                DownloadError::Playlist { reason: reason() },
+                "playlist error",
+            ),
+            (
+                DownloadError::source_exhausted(reason()),
+                "all download sources failed",
+            ),
+        ];
+        for (error, expected) in cases {
+            assert_eq!(error.summary().to_string(), expected);
+        }
+    }
+
+    #[test]
     fn shared_errors_copy_to_the_same_variant() {
         let http = SharedError::new(DownloadError::http_status(
             StatusCode::NOT_FOUND,
@@ -389,6 +499,10 @@ mod tests {
             .await
             .expect_err("connection refused");
         let shared = SharedError::new(DownloadError::from(error));
+        assert_eq!(
+            shared.get().summary().to_string(),
+            "HTTP request failed: could not connect"
+        );
         assert!(matches!(
             shared.to_error(),
             DownloadError::StreamNetwork { reason } if reason == shared.get().to_string().trim_start_matches("HTTP request failed: ")
