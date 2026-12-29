@@ -28,11 +28,19 @@ use super::ticket::Ticket;
 use super::{GlobalKickCause, LinkdKick, LoginRestriction, NativeError, Route};
 use crate::danmaku::proxy::BoxedTransport;
 
+mod lbs;
+
+type Endpoint = (String, u16);
+
 /// Fallback Linkd addresses tried after any valid endpoints advertised in
 /// `getWebSocketLink`'s `wssLinkd` list.
 const ADDRESSES: [(&str, u16); 2] = [("164.90.67.6", 54953), ("164.90.64.60", 1299)];
 /// Maximum number of advertised `wssLinkd` endpoints accepted before fallbacks.
 const MAX_ADVERTISED_ADDRESSES: usize = 4;
+/// Bound the whole round, including discovery, regardless of the address count.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
+/// Reserve time for discovery and a fresh node if known addresses stall.
+const INITIAL_BUDGET: Duration = Duration::from_secs(18);
 /// Bound on reaching one address, exchanging keys and signing in.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(15);
 /// Bound on the answer to a room lookup.
@@ -85,8 +93,9 @@ const APP_BLACKLIST: i32 = 530;
 const USER_BLACKLIST: i32 = 531;
 const USER_WHITELIST: i32 = 532;
 const EXCEED_USER_LIMITS: i32 = 533;
-/// How long a Linkd node that sent a level 2/3 pressure notice is tried after
-/// healthier candidates.
+/// A node can refuse a valid ticket with 421 while its peers accept it.
+const NODE_REFUSED: i32 = 421;
+/// Try nodes that refused service or reported pressure after healthy peers.
 const PRESSURE_COOLDOWN: Duration = Duration::from_secs(5 * 60);
 /// Maximum number of pressured Linkd addresses remembered at once.
 const MAX_PRESSURED_ADDRS: usize = 64;
@@ -132,63 +141,97 @@ pub(in super::super) struct Frame {
 }
 
 impl Linkd {
-    /// Signs in with `ticket` at the first address that accepts it. Valid
-    /// addresses advertised in the ticket are tried before the fallback list.
-    /// An address that is unreachable, times out, fails the binary handshake,
-    /// or answers [`NativeError::IpRestricted`] moves on to the next; an
-    /// explicit login rejection ends the attempt. When one address answered
-    /// `IpRestricted` and the rest could not be reached, that is the error.
+    /// Tries the ticket, cached LBS and built-in addresses in health order.
+    /// Discover more nodes once on exhaustion, keeping the same Web ticket.
     pub async fn connect(route: &Route, ticket: &Ticket) -> Result<Self, NativeError> {
-        let candidates = {
-            let mut pressured = PRESSURED_ADDRS.lock();
-            let now = Instant::now();
-            pressured.retain(|_, &mut until| until > now);
-            order_candidates_by_pressure(linkd_candidates(&ticket.addresses), &pressured, now)
-        };
-        let mut iter = candidates.iter();
-        let Some((first_host, first_port)) = iter.next() else {
-            return Err(NativeError::Protocol("no Linkd address available".into()));
-        };
-        let mut result = Self::connect_to((first_host, *first_port), route, ticket).await;
-        let mut restricted = false;
-        for (host, port) in iter {
-            match result {
-                Err(NativeError::IpRestricted) => restricted = true,
-                Err(
-                    NativeError::Io(_)
-                    | NativeError::Timeout(_)
-                    | NativeError::Protocol(_)
-                    | NativeError::LinkdOverloaded { .. },
-                ) => {}
-                _ => break,
+        let cache = lbs::for_route(route);
+        let cached = cache.as_ref().map(|slot| slot.cached()).unwrap_or_default();
+        let candidates = linkd_candidates(&ticket.addresses, cached);
+        Self::connect_candidates(route, ticket, candidates, async {
+            match cache {
+                Some(slot) => slot.refresh(route).await,
+                None => Vec::new(),
             }
-            result = Self::connect_to((host, *port), route, ticket).await;
+        })
+        .await
+    }
+
+    async fn connect_candidates(
+        route: &Route,
+        ticket: &Ticket,
+        mut candidates: Vec<Endpoint>,
+        refresh: impl Future<Output = Vec<Endpoint>>,
+    ) -> Result<Self, NativeError> {
+        let mut tried = HashSet::new();
+        let mut restricted = false;
+        let result = timeout(CONNECT_TIMEOUT, async {
+            let initial_deadline = tokio::time::Instant::now() + INITIAL_BUDGET;
+            let mut refresh = Some(refresh);
+            let mut last = NativeError::Protocol("no Linkd address available".into());
+            loop {
+                let mut peers = health_order(candidates).into_iter();
+                for peer in peers.by_ref() {
+                    if !tried.insert(peer.clone()) {
+                        continue;
+                    }
+                    // A long list of alternatives says nothing about the latency of this tunnel.
+                    let budget = if refresh.is_some() {
+                        initial_deadline
+                            .saturating_duration_since(tokio::time::Instant::now())
+                            .min(LOGIN_TIMEOUT)
+                    } else {
+                        LOGIN_TIMEOUT
+                    };
+                    let error =
+                        match Self::connect_to((&peer.0, peer.1), route, ticket, budget).await {
+                            Ok(linkd) => return Ok(linkd),
+                            Err(error) => error,
+                        };
+                    match error {
+                        NativeError::IpRestricted => restricted = true,
+                        NativeError::Rejected {
+                            result: NODE_REFUSED,
+                            ..
+                        } => {
+                            record_pressured_addr(&peer, Instant::now());
+                        }
+                        NativeError::Io(_)
+                        | NativeError::Timeout(_)
+                        | NativeError::Protocol(_)
+                        | NativeError::LinkdOverloaded { .. } => {}
+                        _ => return Err(error),
+                    }
+                    last = error;
+                    if refresh.is_some() && tokio::time::Instant::now() >= initial_deadline {
+                        break;
+                    }
+                }
+                if restricted {
+                    return Err(NativeError::IpRestricted);
+                }
+                let Some(discover) = refresh.take() else {
+                    return Err(last);
+                };
+                candidates = discover.await;
+                // Keep untried fallbacks if the first round ran out of time.
+                candidates.extend(peers);
+            }
+        })
+        .await
+        .unwrap_or(Err(NativeError::Timeout("the Linkd connection round")));
+        if let Err(ref error) = result {
+            warn!(tried = tried.len(), %error, "BIGO Linkd login failed");
         }
-        let final_result = match result {
-            Err(
-                NativeError::Io(_)
-                | NativeError::Timeout(_)
-                | NativeError::Protocol(_)
-                | NativeError::LinkdOverloaded { .. },
-            ) if restricted => Err(NativeError::IpRestricted),
-            result => result,
-        };
-        if let Err(ref error) = final_result {
-            warn!(
-                tried = candidates.len(),
-                %error,
-                "BIGO Linkd login failed"
-            );
-        }
-        final_result
+        result
     }
 
     async fn connect_to(
         (host, port): (&str, u16),
         route: &Route,
         ticket: &Ticket,
+        budget: Duration,
     ) -> Result<Self, NativeError> {
-        let result = timeout(LOGIN_TIMEOUT, Self::log_in(host, port, route, ticket))
+        let result = timeout(budget, Self::log_in(host, port, route, ticket))
             .await
             .unwrap_or(Err(NativeError::Timeout("the Linkd login")));
         match &result {
@@ -198,24 +241,27 @@ impl Linkd {
         result
     }
 
+    async fn open(host: &str, port: u16, route: &Route, uid: u32) -> Result<Self, NativeError> {
+        let mut io = route.open(host, port).await?;
+        let key = exchange_keys(&mut io).await?;
+        Ok(Self {
+            io,
+            send: Rc4::new(&key),
+            recv: Rc4::new(&key),
+            input: BytesMut::new(),
+            output: BytesMut::new(),
+            uid,
+            peer: (host.to_owned(), port),
+        })
+    }
+
     async fn log_in(
         host: &str,
         port: u16,
         route: &Route,
         ticket: &Ticket,
     ) -> Result<Self, NativeError> {
-        let mut io = route.open(host, port).await?;
-        let key = exchange_keys(&mut io).await?;
-        let mut linkd = Self {
-            io,
-            send: Rc4::new(&key),
-            recv: Rc4::new(&key),
-            input: BytesMut::new(),
-            output: BytesMut::new(),
-            uid: ticket.uid,
-            peer: (host.to_owned(), port),
-        };
-
+        let mut linkd = Self::open(host, port, route, ticket.uid).await?;
         linkd.queue(PREPARE_LOGIN, &prepare_login_body(ticket));
         let frame = linkd.answer_frame(PREPARE_LOGIN_ANSWER, |_| true).await?;
         if frame.status != STATUS_OK {
@@ -1386,7 +1432,7 @@ impl Linkd {
         ticket: &Ticket,
     ) -> Result<Self, NativeError> {
         let host = addr.ip().to_string();
-        Self::connect_to((&host, addr.port()), route, ticket).await
+        Self::connect_to((&host, addr.port()), route, ticket, LOGIN_TIMEOUT).await
     }
 }
 
@@ -1588,6 +1634,13 @@ fn record_pressured_addr(peer: &(String, u16), now: Instant) {
 
 /// Moves Linkd candidates that recently reported server pressure to the back
 /// of the dial order while keeping them available if healthier nodes fail.
+fn health_order(candidates: Vec<Endpoint>) -> Vec<Endpoint> {
+    let mut pressured = PRESSURED_ADDRS.lock();
+    let now = Instant::now();
+    pressured.retain(|_, until| *until > now);
+    order_candidates_by_pressure(candidates, &pressured, now)
+}
+
 fn order_candidates_by_pressure(
     candidates: Vec<(String, u16)>,
     pressured: &HashMap<(String, u16), Instant>,
@@ -1601,8 +1654,8 @@ fn order_candidates_by_pressure(
 
 /// Builds the ordered, deduplicated Linkd candidate list: valid advertised
 /// `wssLinkd` endpoints first (up to [`MAX_ADVERTISED_ADDRESSES`]), followed
-/// by the built-in fallback [`ADDRESSES`].
-fn linkd_candidates(advertised: &[String]) -> Vec<(String, u16)> {
+/// by validated LBS addresses and the built-in fallback [`ADDRESSES`].
+fn linkd_candidates(advertised: &[String], cached: Vec<Endpoint>) -> Vec<Endpoint> {
     let mut seen = HashSet::new();
     let mut result =
         Vec::with_capacity(advertised.len().min(MAX_ADVERTISED_ADDRESSES) + ADDRESSES.len());
@@ -1616,8 +1669,10 @@ fn linkd_candidates(advertised: &[String]) -> Vec<(String, u16)> {
             result.push(addr);
         }
     }
-    for &(host, port) in &ADDRESSES {
-        let addr = (host.to_owned(), port);
+    for addr in cached
+        .into_iter()
+        .chain(ADDRESSES.map(|(host, port)| (host.to_owned(), port)))
+    {
         if seen.insert(addr.clone()) {
             result.push(addr);
         }
@@ -1647,16 +1702,14 @@ fn parse_linkd_address(raw: &str) -> Option<(String, u16)> {
         (host, port_str)
     };
     let port: u16 = port_str.parse().ok().filter(|&port| port > 0)?;
+    Some((linkd_host(host)?, port))
+}
+
+fn linkd_host(host: &str) -> Option<String> {
     if let Ok(ip) = host.parse::<IpAddr>() {
-        if !is_public_ip(ip) {
-            return None;
-        }
-        return Some((ip.to_string(), port));
+        return is_public_ip(ip).then(|| ip.to_string());
     }
-    if is_allowed_bigo_host(host) {
-        return Some((host.trim_end_matches('.').to_ascii_lowercase(), port));
-    }
-    None
+    is_allowed_bigo_host(host).then(|| host.trim_end_matches('.').to_ascii_lowercase())
 }
 
 fn is_public_ipv4(ip: Ipv4Addr) -> bool {
@@ -1911,11 +1964,18 @@ mod tests {
         .collect();
 
         assert_eq!(
-            linkd_candidates(&advertised),
+            linkd_candidates(
+                &advertised,
+                vec![
+                    ("45.249.47.10".into(), 54953),
+                    ("45.249.47.11".into(), 15493)
+                ]
+            ),
             vec![
                 ("164.90.64.60".to_owned(), 1299),
                 ("45.249.47.10".to_owned(), 54953),
                 ("linkd.bigo.tv".to_owned(), 54953),
+                ("45.249.47.11".to_owned(), 15493),
                 ("164.90.67.6".to_owned(), 54953),
             ]
         );
@@ -2104,16 +2164,92 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn prepare_login_maps_apk_auth_and_restriction_codes() {
-        let route = Route::new(default_client(), None);
-        let ticket = Ticket {
+    fn test_ticket() -> Ticket {
+        Ticket {
             uid: 100_000_001,
             user_name: "user".to_owned(),
             device_id: "0123456789abcdef0123456789abcdef".to_owned(),
             token: vec![1, 2, 3, 4],
             addresses: Vec::new(),
+        }
+    }
+
+    async fn local_node(code: i32) -> Endpoint {
+        let addr = test_server::spawn_fake_linkd_with_prepare_result(code, |_| None).await;
+        (addr.ip().to_string(), addr.port())
+    }
+
+    #[tokio::test]
+    async fn node_refusal_falls_through_and_demotes_only_that_node() {
+        let route = Route::new(default_client(), None);
+        let refused = local_node(421).await;
+        let healthy = local_node(200).await;
+        let peers = vec![refused.clone(), healthy.clone()];
+        let session = Linkd::connect_candidates(&route, &test_ticket(), peers.clone(), async {
+            panic!("a working fallback must avoid visitor activation")
+        })
+        .await
+        .unwrap();
+        assert_eq!(session.peer, healthy);
+        assert_eq!(health_order(peers), vec![healthy, refused]);
+    }
+
+    #[tokio::test]
+    async fn exhaustion_uses_discovery_once_and_keeps_web_identity() {
+        let route = Route::new(default_client(), None);
+        let ticket = test_ticket();
+        let refused = local_node(421).await;
+        let fresh = local_node(200).await;
+        let session = Linkd::connect_candidates(&route, &ticket, vec![refused.clone()], async {
+            vec![refused, fresh.clone()]
+        })
+        .await
+        .unwrap();
+        assert_eq!(session.peer, fresh);
+        assert_eq!(session.uid, ticket.uid);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn stalled_nodes_allow_slow_logins_but_leave_time_for_discovery() {
+        let route = Route::new(default_client(), None);
+        // Leave the sockets in the listen backlog so neither handshake can finish.
+        let first = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let second = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let peer = |socket: &tokio::net::TcpListener| {
+            ("127.0.0.1".to_owned(), socket.local_addr().unwrap().port())
         };
+        for (peers, seconds) in [
+            (vec![peer(&first)], 15),
+            (vec![peer(&first), peer(&second)], 18),
+        ] {
+            let started = tokio::time::Instant::now();
+            let mut discovered = false;
+            let result = Linkd::connect_candidates(&route, &test_ticket(), peers, async {
+                discovered = true;
+                Vec::new()
+            })
+            .await;
+            assert!(matches!(result, Err(NativeError::Timeout(_))));
+            assert!(discovered);
+            assert_eq!(started.elapsed(), Duration::from_secs(seconds));
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn connection_deadline_includes_waiting_for_discovery() {
+        let route = Route::new(default_client(), None);
+        let started = tokio::time::Instant::now();
+        let result =
+            Linkd::connect_candidates(&route, &test_ticket(), vec![], std::future::pending()).await;
+        assert!(matches!(result, Err(NativeError::Timeout(_))));
+        assert_eq!(started.elapsed(), CONNECT_TIMEOUT);
+    }
+
+    #[tokio::test]
+    async fn prepare_login_maps_apk_auth_and_restriction_codes() {
+        let route = Route::new(default_client(), None);
+        let ticket = test_ticket();
+        let healthy = local_node(200).await;
 
         for (code, expected) in [
             (527, "auth"),
@@ -2124,11 +2260,16 @@ mod tests {
             (533, "exceed_limits"),
             (10, "ip_restricted"),
         ] {
-            let addr = test_server::spawn_fake_linkd_with_prepare_result(code, |_| None).await;
-            let err = Linkd::connect_to_addr(addr, &route, &ticket)
-                .await
-                .err()
-                .expect("expected prepare-login failure");
+            let mut candidates = vec![local_node(code).await];
+            if code != 10 {
+                candidates.push(healthy.clone());
+            }
+            let err = Linkd::connect_candidates(&route, &ticket, candidates, async {
+                panic!("an explicit restriction must not trigger visitor activation")
+            })
+            .await
+            .err()
+            .expect("expected prepare-login failure");
             match expected {
                 "auth" => assert!(
                     matches!(err, NativeError::AuthRejected { result } if result == code),
