@@ -48,8 +48,14 @@ impl RefreshTokenRepository for ConcurrentReaders {
         id: &str,
         replacement: &RefreshTokenDbModel,
         expires_at: i64,
+        reuse_grace_ms: i64,
     ) -> crate::Result<RefreshTokenRotation> {
-        self.inner.rotate_session(id, replacement, expires_at).await
+        self.inner
+            .rotate_session(id, replacement, expires_at, reuse_grace_ms)
+            .await
+    }
+    async fn revoke_session(&self, user_id: &str, session_id: &str) -> crate::Result<()> {
+        self.inner.revoke_session(user_id, session_id).await
     }
     async fn revoke_all_for_active_session(
         &self,
@@ -170,39 +176,39 @@ impl Fixture {
     }
 }
 
+async fn age_consumption(fixture: &Fixture, raw: &str, age_ms: i64) {
+    sqlx::query("UPDATE refresh_tokens SET revoked_at = ? WHERE token_hash = ?")
+        .bind(database::time::now_ms() - age_ms)
+        .bind(token_hash(raw))
+        .execute(&fixture.pool)
+        .await
+        .unwrap();
+}
+
+async fn is_active(fixture: &Fixture, raw: &str) -> bool {
+    let stored = fixture
+        .tokens
+        .find_by_token_hash(&token_hash(raw))
+        .await
+        .unwrap();
+    !stored.unwrap().is_revoked()
+}
+
 #[tokio::test]
-async fn concurrent_refresh_has_one_successor_and_applies_configured_reuse_policy() {
-    for (config, expected_active) in [
-        (AuthConfig::default(), 0),
-        (
-            AuthConfig {
-                revoke_all_on_refresh_token_reuse: false,
-                ..AuthConfig::default()
-            },
-            2,
-        ),
-        (
-            AuthConfig {
-                refresh_token_reuse_grace_secs: 60,
-                ..AuthConfig::default()
-            },
-            2,
-        ),
-    ] {
+async fn concurrent_refresh_without_grace_closes_the_configured_sessions() {
+    for (revoke_all, other_session_stays) in [(false, true), (true, false)] {
+        let config = AuthConfig {
+            refresh_token_reuse_grace_secs: 0,
+            revoke_all_on_refresh_token_reuse: revoke_all,
+            ..AuthConfig::default()
+        };
         let fixture = Fixture::new(config, true).await;
         fixture
             .tokens
             .create(&token(&fixture.user.id, "other-session"))
             .await
             .unwrap();
-        let (first, second) = tokio::time::timeout(Duration::from_secs(10), async {
-            tokio::join!(
-                fixture.service.refresh_tokens(RAW_TOKEN),
-                fixture.service.refresh_tokens(RAW_TOKEN)
-            )
-        })
-        .await
-        .expect("concurrent refreshes must settle");
+        let (first, second) = refresh_twice(&fixture).await;
         let (winner, loser) = match first {
             Ok(winner) => (winner, second),
             Err(error) => (second.unwrap(), Err(error)),
@@ -213,84 +219,95 @@ async fn concurrent_refresh_has_one_successor_and_applies_configured_reuse_polic
             3,
             "one predecessor, one other session, one successor"
         );
+        assert!(!is_active(&fixture, RAW_TOKEN).await);
+        assert!(!is_active(&fixture, &winner.refresh_token).await);
         assert_eq!(
-            fixture
-                .tokens
-                .count_active_by_user(&fixture.user.id)
-                .await
-                .unwrap(),
-            expected_active
+            is_active(&fixture, "other-session").await,
+            other_session_stays
         );
-        let successor = fixture
-            .tokens
-            .find_by_token_hash(&token_hash(&winner.refresh_token))
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(successor.device_info.as_deref(), Some("test-device"));
-        assert_eq!(successor.is_revoked(), expected_active == 0);
-        assert!(fixture.predecessor().await.is_revoked());
         fixture.pool.close().await;
     }
 }
 
 #[tokio::test]
-async fn grace_replay_never_reissues_or_extends_the_original_revocation() {
-    let fixture = Fixture::new(
-        AuthConfig {
-            refresh_token_reuse_grace_secs: 60,
-            ..AuthConfig::default()
-        },
-        false,
-    )
-    .await;
-    fixture.service.refresh_tokens(RAW_TOKEN).await.unwrap();
-    let original = database::time::now_ms() - 30_000;
-    sqlx::query("UPDATE refresh_tokens SET revoked_at = ? WHERE id = ?")
-        .bind(original)
-        .bind(&fixture.predecessor.id)
-        .execute(&fixture.pool)
-        .await
-        .unwrap();
-    for _ in 0..2 {
-        assert!(matches!(
-            fixture.service.refresh_tokens(RAW_TOKEN).await,
-            Err(AuthError::TokenRevoked)
-        ));
-    }
-    fixture
-        .tokens
-        .revoke(&fixture.predecessor.id)
-        .await
-        .unwrap();
-    assert_eq!(fixture.predecessor().await.revoked_at, Some(original));
-    assert_eq!(fixture.total_tokens().await, 2);
-    assert_eq!(
-        fixture
-            .tokens
-            .count_active_by_user(&fixture.user.id)
-            .await
-            .unwrap(),
-        1
+async fn concurrent_refresh_within_grace_leaves_one_usable_token() {
+    let fixture = Fixture::new(AuthConfig::default(), true).await;
+    let (first, second) = refresh_twice(&fixture).await;
+    let (first, second) = (first.unwrap(), second.unwrap());
+    assert_ne!(
+        is_active(&fixture, &first.refresh_token).await,
+        is_active(&fixture, &second.refresh_token).await,
     );
-    sqlx::query("UPDATE refresh_tokens SET revoked_at = ? WHERE id = ?")
-        .bind(database::time::now_ms() - 61_000)
-        .bind(&fixture.predecessor.id)
-        .execute(&fixture.pool)
-        .await
-        .unwrap();
+    assert!(!is_active(&fixture, RAW_TOKEN).await);
+    fixture.pool.close().await;
+}
+
+async fn refresh_twice(
+    fixture: &Fixture,
+) -> (
+    Result<super::AuthResponse, AuthError>,
+    Result<super::AuthResponse, AuthError>,
+) {
+    tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(
+            fixture.service.refresh_tokens(RAW_TOKEN),
+            fixture.service.refresh_tokens(RAW_TOKEN)
+        )
+    })
+    .await
+    .expect("concurrent refreshes must settle")
+}
+
+/// A client that never receives a response keeps presenting the token it has.
+#[tokio::test]
+async fn lost_responses_are_reissued_until_a_replacement_is_used() {
+    let fixture = Fixture::new(AuthConfig::default(), false).await;
+    let mut issued = Vec::new();
+    for _ in 0..3 {
+        let response = fixture.service.refresh_tokens(RAW_TOKEN).await.unwrap();
+        issued.push(response.refresh_token);
+        if issued.len() == 1 {
+            age_consumption(&fixture, RAW_TOKEN, 30_000).await;
+        }
+    }
+    let consumed_at = fixture.predecessor().await.revoked_at.unwrap();
+    assert!(
+        database::time::now_ms() - consumed_at >= 30_000,
+        "a reissue must not extend the grace window"
+    );
+    assert!(!is_active(&fixture, &issued[0]).await);
+    assert!(!is_active(&fixture, &issued[1]).await);
+    assert!(is_active(&fixture, &issued[2]).await);
+
+    // Using the replacement ends the recovery, but a late duplicate closes nothing.
+    let used = fixture.service.refresh_tokens(&issued[2]).await.unwrap();
     assert!(matches!(
         fixture.service.refresh_tokens(RAW_TOKEN).await,
         Err(AuthError::TokenRevoked)
     ));
-    assert_eq!(
-        fixture
-            .tokens
-            .count_active_by_user(&fixture.user.id)
-            .await
-            .unwrap(),
-        0
-    );
+    assert!(is_active(&fixture, &used.refresh_token).await);
+
+    // Whoever is left with a superseded replacement is a second holder of the session.
+    age_consumption(&fixture, &issued[0], 61_000).await;
+    assert!(matches!(
+        fixture.service.refresh_tokens(&issued[0]).await,
+        Err(AuthError::TokenRevoked)
+    ));
+    assert!(!is_active(&fixture, &used.refresh_token).await);
+    fixture.pool.close().await;
+}
+
+#[tokio::test]
+async fn an_unused_replacement_is_not_reissued_after_the_grace_window() {
+    let fixture = Fixture::new(AuthConfig::default(), false).await;
+    let lost = fixture.service.refresh_tokens(RAW_TOKEN).await.unwrap();
+    age_consumption(&fixture, RAW_TOKEN, 61_000).await;
+    assert!(matches!(
+        fixture.service.refresh_tokens(RAW_TOKEN).await,
+        Err(AuthError::TokenRevoked)
+    ));
+    assert!(!is_active(&fixture, &lost.refresh_token).await);
+    assert_eq!(fixture.total_tokens().await, 2);
     fixture.pool.close().await;
 }
 

@@ -434,6 +434,7 @@ async fn maintenance_prunes_bounded_history_and_preserves_live_data() {
             .refresh_token_repository
             .create(&RefreshTokenDbModel {
                 session_id: None,
+                replaced_by: None,
                 id: id.to_string(),
                 user_id: user_id.to_string(),
                 token_hash: format!("hash-{id}"),
@@ -850,6 +851,7 @@ async fn a_failing_retention_policy_skips_only_its_own_task() {
         .refresh_token_repository
         .create(&RefreshTokenDbModel {
             session_id: None,
+            replaced_by: None,
             id: "expired-token".to_string(),
             user_id: "default-admin-00000000-0000-0000-0000-000000000001".to_string(),
             token_hash: "expired-hash".to_string(),

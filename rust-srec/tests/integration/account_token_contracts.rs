@@ -212,6 +212,7 @@ fn token(
         revoked_at,
         device_info: Some(format!("device-{id}")),
         session_id: Some(format!("session-{id}")),
+        replaced_by: None,
     }
 }
 

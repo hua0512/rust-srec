@@ -57,6 +57,10 @@ pub struct AuthPrincipal {
     pub api_key_id: Option<String>,
 }
 
+/// Covers a client that lost a refresh response and retries after a dropped connection or a
+/// frontend restart.
+const DEFAULT_REFRESH_TOKEN_REUSE_GRACE_SECS: u64 = 60;
+
 /// Authentication configuration.
 #[derive(Debug, Clone)]
 pub struct AuthConfig {
@@ -64,9 +68,11 @@ pub struct AuthConfig {
     pub access_token_expiration_secs: u64,
     /// Refresh token expiration in seconds (default: 604800 = 7 days)
     pub refresh_token_expiration_secs: u64,
-    /// Grace window that suppresses session revocation on recent token replay (default: 0).
+    /// How long after a refresh token is consumed a client that never received its replacement
+    /// can present it again for a new one, and a replay closes no session (default: 60).
     pub refresh_token_reuse_grace_secs: u64,
-    /// Whether to revoke all refresh tokens for a user when a revoked token is presented.
+    /// Whether presenting a consumed refresh token closes all of the user's sessions instead
+    /// of only the one the token belongs to (default: false).
     pub revoke_all_on_refresh_token_reuse: bool,
     /// Minimum password length
     pub min_password_length: usize,
@@ -77,14 +83,18 @@ impl Default for AuthConfig {
         Self {
             access_token_expiration_secs: 3600,    // 1 hour
             refresh_token_expiration_secs: 604800, // 7 days
-            refresh_token_reuse_grace_secs: 0,
-            revoke_all_on_refresh_token_reuse: true,
+            refresh_token_reuse_grace_secs: DEFAULT_REFRESH_TOKEN_REUSE_GRACE_SECS,
+            revoke_all_on_refresh_token_reuse: false,
             min_password_length: 8,
         }
     }
 }
 
 impl AuthConfig {
+    pub(super) fn refresh_token_reuse_grace_ms(&self) -> i64 {
+        i64::try_from(self.refresh_token_reuse_grace_secs.saturating_mul(1000)).unwrap_or(i64::MAX)
+    }
+
     /// Create AuthConfig from environment variables.
     pub fn from_env() -> crate::Result<Self> {
         let access_token_expiration_secs =
@@ -94,7 +104,8 @@ impl AuthConfig {
             crate::utils::env::parse("REFRESH_TOKEN_EXPIRATION_SECS")?.unwrap_or(604800);
 
         let refresh_token_reuse_grace_secs =
-            crate::utils::env::parse("REFRESH_TOKEN_REUSE_GRACE_SECS")?.unwrap_or(0);
+            crate::utils::env::parse("REFRESH_TOKEN_REUSE_GRACE_SECS")?
+                .unwrap_or(DEFAULT_REFRESH_TOKEN_REUSE_GRACE_SECS);
 
         let revoke_all_on_refresh_token_reuse = Self::parse_reuse_revocation(
             std::env::var("REVOKE_ALL_ON_REFRESH_TOKEN_REUSE")
@@ -126,7 +137,7 @@ impl AuthConfig {
                     true
                 }
             })
-            .unwrap_or(true)
+            .unwrap_or(false)
     }
 }
 

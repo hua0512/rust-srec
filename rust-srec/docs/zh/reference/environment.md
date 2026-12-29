@@ -98,8 +98,8 @@
 |------|------|--------|
 | `ACCESS_TOKEN_EXPIRATION_SECS` | JWT 访问令牌有效期（秒） | `3600`（1 小时） |
 | `REFRESH_TOKEN_EXPIRATION_SECS` | JWT 刷新令牌有效期（秒） | `604800`（7 天） |
-| `REFRESH_TOKEN_REUSE_GRACE_SECS` | 刷新令牌被使用后的这段秒数内，重放只会被拒绝而不会撤销其他会话；见[刷新令牌轮换](../operations/security.md#刷新令牌轮换) | `0` |
-| `REVOKE_ALL_ON_REFRESH_TOKEN_REUSE` | 已使用的刷新令牌被重放时，撤销该用户的全部会话（`true`/`false`，也接受 `1`/`0`、`yes`/`no`、`on`/`off`；其他值视为 `true`） | `true` |
+| `REFRESH_TOKEN_REUSE_GRACE_SECS` | 刷新令牌被使用后的这段秒数内，没有收到响应的客户端可以再次提交它来换取新令牌；`0` 表示不允许。见[刷新令牌轮换](../operations/security.md#刷新令牌轮换) | `60` |
+| `REVOKE_ALL_ON_REFRESH_TOKEN_REUSE` | 超过上述时间后重放已使用的刷新令牌时，撤销该用户的全部会话，而不只是该令牌所属的会话（`true`/`false`，也接受 `1`/`0`、`yes`/`no`、`on`/`off`；其他值视为 `true`） | `false` |
 
 ## 浏览器通知 {#浏览器通知-web-push-vapid}
 | 变量 | 说明 | 默认值 |

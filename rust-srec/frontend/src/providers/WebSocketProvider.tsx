@@ -8,6 +8,7 @@ import {
 import { fromBinary } from '@bufbuild/protobuf';
 import { queryKeys } from '@/api/query-keys';
 import { sessionPollInterval, sessionQueryOptions } from '@/api/session';
+import { verifySessionFn } from '@/server/functions/auth';
 import { useDownloadStore, type DownloadMetrics } from '@/store/downloads';
 import { useUploadStore } from '@/store/uploads';
 import type {
@@ -726,11 +727,18 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     },
     onStatusChange: setConnectionStatus,
     onDisconnect: handleDisconnect,
-    // A drop at token expiry would otherwise retry with the expired token
-    // until the next scheduled check. A check inside the renewal window
-    // renews the token; a session that is still fresh is not re-fetched.
+    // The backend closes the socket when the session is revoked and when the
+    // token expires, and neither can be told from a dropped connection. Asking
+    // it signs a revoked session out here, and renews an expired token rather
+    // than retrying with it until the next scheduled check.
     onUnexpectedClose: () => {
-      void queryClient.fetchQuery(sessionQueryOptions).catch(() => {});
+      void queryClient
+        .fetchQuery({
+          ...sessionQueryOptions,
+          queryFn: () => verifySessionFn(),
+          staleTime: 0,
+        })
+        .catch(() => {});
     },
   });
 
