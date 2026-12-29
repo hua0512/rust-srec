@@ -354,8 +354,7 @@ the time the reactor observes the outcome.
 
 Responsibilities:
 
-- Download `descriptor.parsed_url` into `Bytes`, applying attempt-level HTTP and
-  network retry for this single attempt.
+- Download `descriptor.parsed_url` into `Bytes` with a single request.
 - Charge and release the shared `Arc<ByteBudget>` (download bytes reserved before
   reading the body and reconciled to actual; the `processing` permit reserved as an
   upper bound before decrypt and reconciled after) — this is why the budget is shared
@@ -791,7 +790,7 @@ Rules:
 - A segment can be scheduled only from `Discovered` or `Queued` (a due `RetryAt`
   is promoted to `Queued`).
 - `Completed` and `TerminalFailed` are not schedulable.
-- A retry budget belongs to the state store, not the per-attempt fetch retry inside the future.
+- The retry budget belongs to the state store; the future never repeats its request.
 - State transitions should be unit-tested directly.
 
 ### SegmentOutcome
@@ -1196,34 +1195,22 @@ authoritative on its own.
 
 ## Retry Model
 
-There are two retry scopes:
+A segment has one retry scope: `SegmentStateStore` (in the reactor) reschedules it
+after a fetch-and-process attempt fails. An attempt sends one segment request, so
+`max_segment_retries` is the number of repeated requests.
 
-### Attempt Retry
-
-Handled inside the fetch-and-process future for a single job attempt.
+The future must not repeat a request itself. It holds a concurrency slot and its
+download byte reservation for its whole duration, and it can only use the URL
+captured at spawn — re-discovery refreshes the store, never a running future. A
+second retry loop inside it would also multiply with the store's budget.
+Rescheduling frees the slot and the reservation and re-engages the refreshed-URL
+path.
 
 Examples:
 
-- TCP reset.
-- timeout while reading body.
-- HTTP 429.
+- TCP reset, or a timeout while reading the body.
 - HTTP 5xx.
-
-An attempt holds a concurrency slot and its download byte reservation for its
-whole duration, and it can only use the URL captured at spawn — re-discovery
-refreshes the store, never a running future. So attempt retry must be tight: a
-small fixed attempt count with short backoff, bounded well below a segment
-duration. Anything longer-lived returns to the store as a lifecycle retry, which
-frees the slot and the reservation and re-engages the refreshed-URL path.
-
-### Lifecycle Retry
-
-Handled by `SegmentStateStore` (in the reactor) after a fetch-and-process attempt fails.
-
-Examples:
-
 - CDN returns a transient 404 for a segment that may appear shortly.
-- network retries were exhausted, but the segment is still relevant.
 
 Classification, expressed over `FailureClass`:
 
@@ -1237,8 +1224,7 @@ Classification, expressed over `FailureClass`:
 
 The state store owns this mapping: the fetch-and-process future reports a
 `FailureClass`, and the store decides retryable-vs-terminal from the class and the
-remaining lifecycle budget. The retry budget should be expressed as lifecycle
-reschedules, not just HTTP attempts.
+remaining lifecycle budget.
 
 #### Auth failures and stale signed URLs
 

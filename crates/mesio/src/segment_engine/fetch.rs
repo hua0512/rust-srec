@@ -136,7 +136,7 @@ pub async fn fetch_and_process(mut job: ReadyJob, ctx: Arc<FetchContext>) -> Seg
         metrics.record_prefetch_initiated();
     }
 
-    // --- Download (attempt-level retry, deliberately tight) ---
+    // --- Download ---
     let raw = match download_body(&ctx, &mut job).await {
         Ok(bytes) => bytes,
         Err(failure) => {
@@ -258,58 +258,11 @@ fn is_mpeg_ts(data: &[u8]) -> bool {
             .is_none_or(|&byte| byte == SYNC_BYTE)
 }
 
-/// Download with attempt-level retry. The attempt budget is tight on purpose:
-/// this future holds a concurrency slot and its download byte reservation the
-/// whole time, and it can only ever use the URL captured at spawn —
-/// re-discovery refreshes reach the store, not a running future. Anything
-/// longer-lived returns a `FailureClass` and lets the lifecycle retry (which
-/// frees the slot and re-engages the refreshed-URL path) handle it.
+/// Sends one request for the segment and never repeats it. This future holds a
+/// download slot and its byte reservation the whole time and can only use the
+/// URL captured at spawn; a retry by the store frees both, backs off, picks up
+/// a refreshed URL and is counted against the configured retries.
 async fn download_body(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, Failure> {
-    const MAX_ATTEMPT_RETRIES: u32 = 2;
-    let attempt_retries = ctx
-        .config
-        .fetch
-        .max_segment_retries
-        .min(MAX_ATTEMPT_RETRIES);
-    let retry_delay = ctx
-        .config
-        .fetch
-        .segment_retry_delay_base
-        .min(Duration::from_secs(1));
-
-    let mut last_failure: Option<Failure> = None;
-    for attempt in 0..=attempt_retries {
-        if attempt > 0 {
-            tokio::select! {
-                _ = ctx.cancel.cancelled() => {
-                    return Err(Failure::new(FailureClass::Network, "cancelled"));
-                }
-                _ = tokio::time::sleep(retry_delay) => {}
-            }
-        }
-        match download_once(ctx, job).await {
-            Ok(bytes) => return Ok(bytes),
-            Err((failure, retryable)) => {
-                if !retryable {
-                    return Err(failure);
-                }
-                trace!(
-                    attempt,
-                    class = ?failure.class,
-                    reason = %crate::redact::redact_diagnostic(&failure.reason),
-                    "segment attempt failed; attempt-level retry"
-                );
-                last_failure = Some(failure);
-            }
-        }
-    }
-    Err(last_failure
-        .unwrap_or_else(|| Failure::new(FailureClass::Network, "attempt retries exhausted")))
-}
-
-/// One download attempt. The bool in the error is attempt-level retryability
-/// (network hiccups and 5xx); everything else goes straight back to the store.
-async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, (Failure, bool)> {
     let descriptor = &job.descriptor;
     let reservation = &mut job.reservation;
     let url: &Url = &descriptor.parsed_url;
@@ -322,15 +275,12 @@ async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, 
         .timeout(ctx.config.fetch.segment_download_timeout);
     if let Some(range) = byte_range {
         let Some(end) = range_end(range) else {
-            return Err((
-                Failure::new(
-                    FailureClass::InvalidFormat,
-                    format!(
-                        "invalid byte range length={} offset={}",
-                        range.length, range.offset
-                    ),
+            return Err(Failure::new(
+                FailureClass::InvalidFormat,
+                format!(
+                    "invalid byte range length={} offset={}",
+                    range.length, range.offset
                 ),
-                false,
             ));
         };
         request = request.header(RANGE, format!("bytes={}-{end}", range.offset));
@@ -349,20 +299,17 @@ async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, 
         .clients
         .rate_limiter()
         .try_admit(url)
-        .map_err(|throttled| (held_back_failure(throttled.error(url, operation)), false))?;
+        .map_err(|throttled| held_back_failure(throttled.error(url, operation)))?;
     let started = std::time::Instant::now();
     let response = tokio::select! {
         _ = ctx.cancel.cancelled() => {
-            return Err((Failure::new(FailureClass::Network, "cancelled"), false));
+            return Err(Failure::new(FailureClass::Network, "cancelled"));
         }
         response = request.send() => response,
     }
     .map_err(|e| {
         let class = classify_reqwest(&e);
-        (
-            Failure::new(class, crate::redact::redact_reqwest(e).to_string()),
-            matches!(class, FailureClass::Network | FailureClass::Timeout),
-        )
+        Failure::new(class, crate::redact::redact_reqwest(e).to_string())
     })?;
 
     let status = response.status();
@@ -371,20 +318,16 @@ async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, 
         if let Some(retry_in) = rate_limited {
             let error =
                 DownloadError::rate_limited(status, response.url().as_str(), operation, retry_in);
-            return Err((rate_limited_failure(error), false));
+            return Err(rate_limited_failure(error));
         }
         let failure = Failure::new(
             FailureClass::Http(status.as_u16()),
             format!("HTTP {status} for {}", Redacted(url)),
         )
         .with_error(DownloadError::http_status(status, url.as_str(), operation));
-        // A 5xx gets one quick attempt-level retry; anything else goes
-        // straight to the store (it owns rate-limit and 404 pacing and the
-        // 401/403 freshness rule).
-        return Err((failure, status.is_server_error()));
+        return Err(failure);
     }
-    let range_mode =
-        validate_range_response(status, response.headers(), byte_range).map_err(|e| (e, false))?;
+    let range_mode = validate_range_response(status, response.headers(), byte_range)?;
     let http_version = response.version();
     let content_length = response.content_length();
     emit_event(
@@ -403,14 +346,11 @@ async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, 
     // Never wait for more permits while holding a partial reservation.
     let mut reserve_body = |size: u64| {
         if max_segment_size > 0 && size > max_segment_size {
-            return Err((
-                Failure::new(
-                    FailureClass::Oversize,
-                    format!(
-                        "segment body of {size} bytes exceeds the configured maximum of {max_segment_size}"
-                    ),
+            return Err(Failure::new(
+                FailureClass::Oversize,
+                format!(
+                    "segment body of {size} bytes exceeds the configured maximum of {max_segment_size}"
                 ),
-                false,
             ));
         }
         let charge = ctx.budget.download.segment_charge(size);
@@ -418,12 +358,9 @@ async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, 
         // A later large response must not win a race against earlier
         // downloads that just relinquished their permits to retry.
         if (job.has_predecessors && size > charge) || reservation.grow(extra).is_err() {
-            return Err((
-                Failure::new(
-                    FailureClass::OverBudget,
-                    "download byte budget exhausted while growing the segment",
-                ),
-                false,
+            return Err(Failure::new(
+                FailureClass::OverBudget,
+                "download byte budget exhausted while growing the segment",
             ));
         }
         Ok(())
@@ -459,17 +396,14 @@ async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, 
     loop {
         let chunk = tokio::select! {
             _ = ctx.cancel.cancelled() => {
-                return Err((Failure::new(FailureClass::Network, "cancelled"), false));
+                return Err(Failure::new(FailureClass::Network, "cancelled"));
             }
             chunk = stream.next() => chunk,
         };
         let Some(chunk) = chunk else { break };
         let chunk = chunk.map_err(|e| {
             let class = classify_reqwest(&e);
-            (
-                Failure::new(class, crate::redact::redact_reqwest(e).to_string()),
-                true,
-            )
+            Failure::new(class, crate::redact::redact_reqwest(e).to_string())
         })?;
         let chunk = match window.as_mut() {
             Some(window) => window.keep(chunk),
@@ -505,7 +439,7 @@ async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, 
         }
     }
 
-    let bytes = materialize_range(buffer.freeze(), range_mode).map_err(|e| (e, false))?;
+    let bytes = materialize_range(buffer.freeze(), range_mode)?;
     if progress_since_last > 0 {
         emit_event(
             ctx,
@@ -887,8 +821,6 @@ mod tests {
                 fetch: super::super::config::FetchConfig {
                     params: Vec::new(),
                     segment_download_timeout: Duration::from_secs(5),
-                    max_segment_retries: 3,
-                    segment_retry_delay_base: Duration::from_millis(10),
                     progress_emit_min_bytes: 0,
                     progress_emit_min_interval: Duration::ZERO,
                     max_segment_size_bytes: 0,

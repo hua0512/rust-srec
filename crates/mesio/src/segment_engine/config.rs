@@ -15,10 +15,6 @@ pub struct FetchConfig {
     /// Query parameters added to every segment request.
     pub params: Vec<(String, String)>,
     pub segment_download_timeout: Duration,
-    /// Lifecycle retry budget per segment; it also caps the attempt-level
-    /// retries inside one fetch.
-    pub max_segment_retries: u32,
-    pub segment_retry_delay_base: Duration,
     /// Progress events are emitted once this many bytes or this much time
     /// accumulates (either 0 = every chunk).
     pub progress_emit_min_bytes: u64,

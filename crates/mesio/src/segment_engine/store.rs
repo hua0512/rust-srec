@@ -194,8 +194,7 @@ pub struct StoreConfig {
     /// (never evict a key still inside the window); when nothing can be
     /// evicted safely, state temporarily exceeds this cap.
     pub max_state_entries: usize,
-    /// Lifecycle reschedule budget per segment (distinct from per-attempt HTTP
-    /// retries inside the fetch future).
+    /// Lifecycle reschedule budget per segment. Each attempt sends one request.
     pub retry_budget: u32,
     pub retry_delay_base: Duration,
     pub retry_delay_max: Duration,
@@ -965,10 +964,10 @@ impl SegmentStateStore {
                             | FailureClass::OverBudget => false,
                         };
                         // A segment past its retry deadline is given up
-                        // instead of rescheduled: every attempt can pay the
-                        // full download timeout several times over, so the
-                        // retry count alone lets a segment that never answers
-                        // hold the recording for minutes.
+                        // instead of rescheduled: every attempt can take the
+                        // full download timeout, so with a high retry count
+                        // alone a segment that never answers could hold the
+                        // recording for minutes.
                         let within_deadline = self
                             .config
                             .retry_deadline

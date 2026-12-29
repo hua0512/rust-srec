@@ -23,6 +23,7 @@
 - When a server fails, the next attempt no longer goes back to it under another CDN name, as could happen on Douyu, while a CDN with a server of its own is left.
 - CDNs are no longer held back for problems that are not theirs. A quality that the platform refuses on every CDN, such as Bilibili's original quality without a login, no longer counts against them, and neither does a recording that breaks off because the streamer went offline or while the platform cannot be reached either.
 - When an HLS recording with the mesio engine fails, the log now says why, for example `HTTP 404 Not Found during playlist refresh`. Until now it only said that the details had been hidden to protect your account.
+- Fixed the mesio engine requesting a failing HLS or DASH segment up to three times as often as **Segment Retries** allows. With the default of 3, it now sends at most 4 requests instead of 12 before skipping the segment. If your recordings now skip segments when a server briefly fails, raise this setting.
 - FLV recordings with the mesio engine now find out why video arrives slowly. They briefly compare the CDN with another one and write to the log whether the CDN is at fault, so that you know when an entry in **Blacklisted CDNs** would help. See [Finding a slow CDN](https://docs.srec.rs/en/concepts/engines#slow-cdn).
 - Fixed FLV recordings with the mesio engine pausing for about 10 seconds when a slow CDN closes the connection. The recording now continues at once in a new file, from another CDN if the platform offers one.
 
