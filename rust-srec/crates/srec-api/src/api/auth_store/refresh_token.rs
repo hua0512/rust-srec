@@ -13,6 +13,9 @@ use super::models::{AuthSessionDbModel, RefreshTokenDbModel};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RefreshTokenRotation {
     Rotated,
+    /// The predecessor had already been consumed, but its replacement was never used and has
+    /// been superseded by the new one.
+    Reissued,
     Revoked {
         revoked_at: i64,
     },
@@ -53,11 +56,16 @@ pub trait RefreshTokenRepository: Send + Sync {
         ))
     }
 
+    /// Like [`Self::rotate`], within a login session. A predecessor consumed at most
+    /// `reuse_grace_ms` ago whose replacement is still unused gets a new replacement, because
+    /// the client may never have received the first one. That one is revoked, so a session
+    /// never has two usable refresh tokens and a client left with it is detected as reuse.
     async fn rotate_session(
         &self,
         _predecessor_id: &str,
         _replacement: &RefreshTokenDbModel,
         _session_expires_at: i64,
+        _reuse_grace_ms: i64,
     ) -> Result<RefreshTokenRotation> {
         Err(crate::Error::other(
             "Session-aware rotation is not supported by this repository",
@@ -129,7 +137,7 @@ impl RefreshTokenRepository for SqlxRefreshTokenRepository {
         predecessor_id: &str,
         replacement: &RefreshTokenDbModel,
     ) -> Result<RefreshTokenRotation> {
-        self.rotate_session(predecessor_id, replacement, replacement.expires_at)
+        self.rotate_session(predecessor_id, replacement, replacement.expires_at, 0)
             .await
     }
 
@@ -138,6 +146,7 @@ impl RefreshTokenRepository for SqlxRefreshTokenRepository {
         predecessor_id: &str,
         replacement: &RefreshTokenDbModel,
         session_expires_at: i64,
+        reuse_grace_ms: i64,
     ) -> Result<RefreshTokenRotation> {
         retry_on_sqlite_busy("rotate_refresh_token", || async {
             let mut tx = begin_immediate(&self.write_pool).await?;
@@ -198,9 +207,29 @@ impl RefreshTokenRepository for SqlxRefreshTokenRepository {
             if session.revoked_at.is_some() {
                 return Ok(RefreshTokenRotation::SessionRevoked);
             }
-            if let Some(revoked_at) = predecessor.revoked_at {
-                return Ok(RefreshTokenRotation::Revoked { revoked_at });
-            }
+            // The token this rotation consumes: the predecessor, or its unused replacement.
+            let consumed_id = match predecessor.revoked_at {
+                None => predecessor.id.clone(),
+                Some(revoked_at) => {
+                    let in_grace =
+                        reuse_grace_ms > 0 && (0..=reuse_grace_ms).contains(&(now - revoked_at));
+                    let unused_replacement: Option<String> = if in_grace {
+                        sqlx::query_scalar(
+                            "SELECT id FROM refresh_tokens WHERE id = ? AND session_id = ? AND revoked_at IS NULL",
+                        )
+                        .bind(&predecessor.replaced_by)
+                        .bind(session_id)
+                        .fetch_optional(&mut *tx)
+                        .await?
+                    } else {
+                        None
+                    };
+                    match unused_replacement {
+                        Some(id) => id,
+                        None => return Ok(RefreshTokenRotation::Revoked { revoked_at }),
+                    }
+                }
+            };
             if predecessor.expires_at <= now || session.expires_at <= now {
                 return Ok(RefreshTokenRotation::Expired);
             }
@@ -213,11 +242,25 @@ impl RefreshTokenRepository for SqlxRefreshTokenRepository {
             if !active {
                 return Ok(RefreshTokenRotation::SessionRevoked);
             }
+            let reissued = consumed_id != predecessor.id;
+            if reissued {
+                // Every token that led to the superseded replacement now leads to the new one,
+                // so losing that response as well can still be recovered from.
+                sqlx::query(
+                    "UPDATE refresh_tokens SET replaced_by = ? WHERE session_id = ? AND replaced_by = ?",
+                )
+                .bind(&replacement.id)
+                .bind(session_id)
+                .bind(&consumed_id)
+                .execute(&mut *tx)
+                .await?;
+            }
             sqlx::query(
-                "UPDATE refresh_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
+                "UPDATE refresh_tokens SET revoked_at = ?, replaced_by = ? WHERE id = ? AND revoked_at IS NULL",
             )
             .bind(now)
-            .bind(predecessor_id)
+            .bind(&replacement.id)
+            .bind(&consumed_id)
             .execute(&mut *tx)
             .await?;
             insert_token(&mut tx, replacement, session_id).await?;
@@ -227,7 +270,11 @@ impl RefreshTokenRepository for SqlxRefreshTokenRepository {
                 .execute(&mut *tx)
                 .await?;
             tx.commit().await?;
-            Ok(RefreshTokenRotation::Rotated)
+            Ok(if reissued {
+                RefreshTokenRotation::Reissued
+            } else {
+                RefreshTokenRotation::Rotated
+            })
         })
         .await
     }

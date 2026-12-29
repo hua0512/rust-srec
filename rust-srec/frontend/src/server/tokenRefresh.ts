@@ -40,9 +40,10 @@ type RefreshOutcome = {
  * `rejected` means `/auth/refresh` answered that the presented refresh token is
  * not usable; it is the only outcome that justifies clearing the session.
  * `transient` covers every other failure — the endpoint was unreachable, timed
- * out, or failed for a reason unrelated to the token. The refresh token in the
- * session is then still whatever it was, so callers keep the session and go on
- * using the access token they already hold.
+ * out, or failed for a reason unrelated to the token. Callers keep the session
+ * and go on using the access token they already hold. The backend may still
+ * have consumed the refresh token, if only its answer was lost; presenting the
+ * same token again within the backend's grace window then gets a new pair.
  */
 type PerformRefreshResult =
   | { status: 'refreshed'; outcome: RefreshOutcome }
@@ -57,7 +58,18 @@ export type TokenRefreshResult =
   // using credentials from a different sign-in.
   | { status: 'superseded' };
 
-const RECENT_ROTATION_TTL_MS = 60_000;
+/**
+ * Longer than the wait between two session checks (`SESSION_POLL_MAX_MS` in
+ * api/session.ts), so a rotation that finished after its callers stopped
+ * waiting is still here when the next check asks for it.
+ */
+const RECENT_ROTATION_TTL_MS = 120_000;
+/**
+ * How long a caller waits for a refresh. The request itself is never aborted
+ * (see performRefresh), so without a limit an unresponsive backend would hold
+ * up navigation and every API call for minutes.
+ */
+const REFRESH_WAIT_MS = 10_000;
 const MAX_MAP_SIZE = 1000;
 const inFlightRefreshByRefreshToken = new Map<
   string,
@@ -188,10 +200,35 @@ async function applyOutcomeToSession({
  * 2. checkAuthFn runs concurrently with API calls
  *
  * The session is cleared only for a `rejected` result. A `transient` result
- * leaves the session — including its never-consumed refresh token — in place so
- * a later call can retry.
+ * leaves the session in place so a later call can retry.
+ *
+ * A refresh that takes longer than REFRESH_WAIT_MS is reported as `transient`
+ * but goes on: the desktop session still receives its outcome, and a web
+ * request made later finds it in recentRotationByOldRefreshToken.
  */
 export async function refreshAuthTokenGlobal(): Promise<TokenRefreshResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let waiting = true;
+  const deadline = new Promise<TokenRefreshResult>((resolve) => {
+    timer = setTimeout(() => {
+      waiting = false;
+      resolve({ status: 'transient' });
+    }, REFRESH_WAIT_MS);
+  });
+  const refresh = refreshSession();
+  refresh.catch((error) => {
+    if (!waiting) {
+      console.error('[TokenRefresh] Could not store a late refresh:', error);
+    }
+  });
+  try {
+    return await Promise.race([refresh, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function refreshSession(): Promise<TokenRefreshResult> {
   const session = await getAppSession();
   const currentData = session.data;
   if (!isValidSession(currentData)) {
@@ -278,15 +315,15 @@ export async function refreshAuthTokenGlobal(): Promise<TokenRefreshResult> {
 /**
  * Whether `/auth/refresh` answered in a way that makes re-presenting the same
  * refresh token pointless. This is the only justification for clearing the
- * session, so each answer is classified deliberately:
+ * session, so each answer is classified deliberately. Every refusal of the
+ * backend carries a `code`. One without it came from something in front of the
+ * backend (a proxy's own sign-in, a WAF, an nginx `deny`) and says nothing
+ * about the token, so it stays transient rather than signing the user out.
  *
  * - 401 — the token is unknown, already revoked, or past its expiry.
  * - 403 carrying ACCOUNT_DISABLED_CODE — the account behind the token was
  *   deactivated. Keeping the session here would strand the user in an app
  *   where every call fails and `/login` bounces them back to `/dashboard`.
- *   A 403 without that code came from something in front of the backend
- *   (a WAF, an nginx `deny`) and says nothing about the token, so it stays
- *   transient rather than signing the user out for good.
  * - 400 / 422 — rejected by the request-body extractor, before the token was
  *   looked up or rotated, so the identical body will be rejected again.
  *
@@ -295,6 +332,7 @@ export async function refreshAuthTokenGlobal(): Promise<TokenRefreshResult> {
  * the backend.
  */
 function isDefinitiveRejection(status: number, code?: string): boolean {
+  if (!code) return false;
   if (status === 400 || status === 401 || status === 422) return true;
   return status === 403 && code === ACCOUNT_DISABLED_CODE;
 }
@@ -371,11 +409,11 @@ async function performRefresh({
 
   let response: Response;
   try {
-    // No client-side abort: `/auth/refresh` revokes the old refresh token
-    // before it answers, so aborting a slow response would leave this session
-    // holding a token the backend has already revoked and the next attempt
-    // would read the resulting 401 as a definitive rejection. The request is
-    // bounded by undici's header timeout instead.
+    // No client-side abort: `/auth/refresh` consumes the old refresh token
+    // before it answers, so aborting a slow response would throw away the only
+    // copy of its replacement. Callers stop waiting on their own
+    // (REFRESH_WAIT_MS); the request is bounded by the header timeout of
+    // undici or the browser.
     response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

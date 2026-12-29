@@ -3,9 +3,10 @@ import { queryKeys } from '@/api/query-keys';
 import { checkAuthFn } from '@/server/functions/auth';
 
 /**
- * Longest a session check is reused. Short enough that a session revoked on
- * another device is noticed promptly, long enough that a burst of navigations
- * costs one check rather than one per route change.
+ * Longest a session check is reused, so that a burst of navigations costs one
+ * check rather than one per route change. The check reads the stored session
+ * and does not ask the backend: a session revoked elsewhere is noticed when an
+ * API call is refused or the backend closes the socket (`verifySessionFn`).
  */
 const SESSION_MAX_STALE_TIME_MS = 30_000;
 

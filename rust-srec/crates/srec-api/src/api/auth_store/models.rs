@@ -196,6 +196,9 @@ pub struct RefreshTokenDbModel {
     /// Stable login-session lineage, retained across refresh rotation.
     #[serde(default)]
     pub session_id: Option<String>,
+    /// The token issued in exchange for this one (None if it was never exchanged).
+    #[serde(default)]
+    pub replaced_by: Option<String>,
 }
 
 impl RefreshTokenDbModel {
@@ -217,6 +220,7 @@ impl RefreshTokenDbModel {
             revoked_at: None,
             device_info,
             session_id: None,
+            replaced_by: None,
         }
     }
 

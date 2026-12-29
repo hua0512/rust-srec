@@ -206,17 +206,42 @@ function tryDesktopAutoLogin(options?: {
   return inFlightDesktopAutoLogin;
 }
 
+async function currentSession(): Promise<ClientSessionData | null> {
+  // Use the global token refresh mechanism to ensure proper coordination
+  // with other concurrent refresh attempts (e.g., from API 401 handling)
+  let sessionData = await ensureValidToken();
+
+  if (!sessionData && isDesktopRuntime() && !hasExplicitDesktopLogout()) {
+    sessionData = await tryDesktopAutoLogin();
+  }
+
+  return sessionData;
+}
+
 export const checkAuthFn = createServerFn({ method: 'POST' }).handler(
+  currentSession,
+);
+
+const VERIFY_SESSION_TIMEOUT_MS = 5_000;
+
+/**
+ * `checkAuthFn`, but the backend is asked whether it still accepts the session.
+ * `checkAuthFn` reads the stored expiry times only, which say nothing about a
+ * session that was revoked.
+ */
+export const verifySessionFn = createServerFn({ method: 'POST' }).handler(
   async () => {
-    // Use the global token refresh mechanism to ensure proper coordination
-    // with other concurrent refresh attempts (e.g., from API 401 handling)
-    let sessionData = await ensureValidToken();
-
-    if (!sessionData && isDesktopRuntime() && !hasExplicitDesktopLogout()) {
-      sessionData = await tryDesktopAutoLogin();
+    try {
+      // Any authenticated endpoint does: fetchBackend answers a 401 with a
+      // refresh, which clears the session when the backend has closed it.
+      await fetchBackend('/auth/sessions', {
+        timeoutMs: VERIFY_SESSION_TIMEOUT_MS,
+      });
+    } catch (error) {
+      // An unreachable backend does not sign anyone out.
+      console.warn('Session check failed:', describeAuthError(error));
     }
-
-    return sessionData;
+    return currentSession();
   },
 );
 

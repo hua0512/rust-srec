@@ -18,9 +18,11 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 const checkAuthFnMock = vi.hoisted(() => vi.fn());
+const verifySessionFnMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/server/functions/auth', () => ({
   checkAuthFn: checkAuthFnMock,
+  verifySessionFn: verifySessionFnMock,
 }));
 
 async function rotateToken(queryClient: QueryClient) {
@@ -86,6 +88,8 @@ describe('WebSocket lifecycle ownership', () => {
     routeContext.user = testSession({ accessToken: 'token-a' });
     checkAuthFnMock.mockReset();
     checkAuthFnMock.mockRejectedValue(new Error('offline'));
+    verifySessionFnMock.mockReset();
+    verifySessionFnMock.mockRejectedValue(new Error('offline'));
     vi.stubGlobal('WebSocket', MockWebSocket);
   });
 
@@ -175,7 +179,9 @@ describe('WebSocket lifecycle ownership', () => {
       firstSocket.emitOpen();
       await vi.advanceTimersByTimeAsync(0);
     });
-    checkAuthFnMock.mockResolvedValue(testSession({ accessToken: 'token-b' }));
+    verifySessionFnMock.mockResolvedValue(
+      testSession({ accessToken: 'token-b' }),
+    );
 
     await act(async () => {
       firstSocket.emitClose();
@@ -185,6 +191,32 @@ describe('WebSocket lifecycle ownership', () => {
     // Reopened with the renewed token without waiting out the backoff.
     expect(MockWebSocket.instances).toHaveLength(2);
     expect(MockWebSocket.instances[1].url).toContain('token-b');
+  });
+
+  it('ends the session when the backend closed the socket for a revoked one', async () => {
+    const queryClient = newQueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <WebSocketProvider>
+          <div>child</div>
+        </WebSocketProvider>
+      </QueryClientProvider>,
+    );
+    const socket = MockWebSocket.instances[0];
+    await act(async () => {
+      socket.emitOpen();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    // The stored session is far from expiry, so only the backend can tell.
+    verifySessionFnMock.mockResolvedValue(null);
+
+    await act(async () => {
+      socket.emitClose();
+      await vi.advanceTimersByTimeAsync(WS_RECONNECT_WINDOW_MS);
+    });
+
+    expect(queryClient.getQueryData(['session'])).toBeNull();
+    expect(MockWebSocket.instances).toHaveLength(1);
   });
 });
 

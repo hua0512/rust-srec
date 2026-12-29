@@ -538,6 +538,7 @@
       "user_id",
       "token_hash",
       "device_info",
+      "replaced_by",
       "session_id"
     ]
   },

@@ -414,7 +414,11 @@ impl AuthService {
             return Err(AuthError::TokenRevoked);
         }
 
-        if let Some(revoked_at) = stored_token.revoked_at {
+        // A recently consumed token goes on to the rotation, which knows whether its
+        // replacement was used.
+        if let Some(revoked_at) = stored_token.revoked_at
+            && !self.within_reuse_grace(revoked_at)
+        {
             self.revoke_sessions_on_refresh_reuse(&stored_token.user_id, &session_id, revoked_at)
                 .await?;
             return Err(AuthError::TokenRevoked);
@@ -484,11 +488,17 @@ impl AuthService {
                 &stored_token.id,
                 &token_model,
                 session_expiration(access_expires_at, token_model.expires_at)?,
+                self.config.refresh_token_reuse_grace_ms(),
             )
             .await
             .map_err(|e| AuthError::Database(e.to_string()))?
         {
             RefreshTokenRotation::Rotated => {}
+            RefreshTokenRotation::Reissued => info!(
+                user_id = %user.id,
+                refresh_token_id = %stored_token.id,
+                "Consumed refresh token presented again before its replacement was used; replacing it"
+            ),
             RefreshTokenRotation::SessionRevoked => return Err(AuthError::TokenRevoked),
             RefreshTokenRotation::Revoked { revoked_at } => {
                 self.revoke_sessions_on_refresh_reuse(
@@ -537,34 +547,43 @@ impl AuthService {
         })
     }
 
+    fn within_reuse_grace(&self, revoked_at: i64) -> bool {
+        let grace_ms = self.config.refresh_token_reuse_grace_ms();
+        let elapsed = crate::database::time::now_ms().saturating_sub(revoked_at);
+        grace_ms > 0 && (0..=grace_ms).contains(&elapsed)
+    }
+
+    /// Outside the grace window, close the session a replayed refresh token belongs to, or all
+    /// of the user's sessions when configured to.
     async fn revoke_sessions_on_refresh_reuse(
         &self,
         user_id: &str,
         session_id: &str,
         revoked_at: i64,
     ) -> Result<(), AuthError> {
-        let elapsed = crate::database::time::now_ms().saturating_sub(revoked_at);
-        let within_grace = self.config.refresh_token_reuse_grace_secs > 0
-            && u64::try_from(elapsed).is_ok_and(|elapsed| {
-                elapsed
-                    <= self
-                        .config
-                        .refresh_token_reuse_grace_secs
-                        .saturating_mul(1000)
-            });
-        if self.config.revoke_all_on_refresh_token_reuse && !within_grace {
+        if self.within_reuse_grace(revoked_at) {
+            debug!(
+                user_id,
+                session_id, "Recent refresh token reuse rejected without closing a session"
+            );
+        } else if self.config.revoke_all_on_refresh_token_reuse {
             self.token_repo
                 .revoke_all_for_active_session(user_id, session_id)
                 .await
                 .map_err(|e| AuthError::Database(e.to_string()))?;
             warn!(
                 user_id,
-                "Revoked all refresh tokens after refresh token reuse"
+                session_id, "Closed all of the user's sessions after refresh token reuse"
             );
         } else {
-            debug!(
+            self.token_repo
+                .revoke_session(user_id, session_id)
+                .await
+                .map_err(|e| AuthError::Database(e.to_string()))?;
+            self.forget_local_desktop_session(session_id);
+            warn!(
                 user_id,
-                within_grace, "Refresh token reuse rejected without revoking other sessions"
+                session_id, "Closed the session after refresh token reuse"
             );
         }
         Ok(())

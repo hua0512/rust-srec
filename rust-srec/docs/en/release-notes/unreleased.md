@@ -45,5 +45,9 @@
 
 ## Web interface
 
+- Fixed being signed out on every device when a connection dropped, or a tab was closed, just as the sign-in was being renewed. The app now recovers by itself if it reconnects within a minute; after that, only the affected browser or app has to sign in again. To sign out all devices when an old refresh token is reused, as before, set `REVOKE_ALL_ON_REFRESH_TOKEN_REUSE=true`. See [Refresh token rotation](https://docs.srec.rs/en/operations/security#refresh-token-rotation).
+- The Docker Compose files now pass `REFRESH_TOKEN_REUSE_GRACE_SECS` and `REVOKE_ALL_ON_REFRESH_TOKEN_REUSE` on to the server. Until now, setting them in `.env` had no effect.
+- A page left open now returns to the sign-in page within seconds when its session is ended from another device.
+- Pages no longer hang for minutes when the server does not answer while the sign-in is being renewed, and an error from a reverse proxy at that moment no longer signs you out.
 - Streamer pages open faster, because the settings are only loaded when you open them.
 - Fixed streamer cards showing the wrong platform when the channel name contains the name of another one, such as a Picarto channel called `huyafan` appearing as Huya.

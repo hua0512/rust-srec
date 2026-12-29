@@ -66,6 +66,14 @@ function refreshResponse(refreshToken: string) {
   });
 }
 
+/** The backend's answer to a refresh token it does not accept. */
+function rejection() {
+  return Response.json(
+    { code: 'UNAUTHORIZED', message: 'Invalid token' },
+    { status: 401 },
+  );
+}
+
 describe('tokenRefresh', () => {
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -130,14 +138,7 @@ describe('tokenRefresh', () => {
 
   it('clears the session when the refresh endpoint returns 401', async () => {
     const session = createSession();
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          Response.json({ message: 'invalid refresh token' }, { status: 401 }),
-        ),
-    );
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(rejection()));
 
     const user = await ensureValidToken();
 
@@ -165,21 +166,43 @@ describe('tokenRefresh', () => {
     expect(user).toBeNull();
   });
 
-  it('keeps the session for a 403 that did not come from the backend', async () => {
-    const session = createSession();
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          new Response('<html>Forbidden</html>', { status: 403 }),
-        ),
-    );
+  it.each([400, 401, 403, 422])(
+    'keeps the session for a %i that did not come from the backend',
+    async (status) => {
+      const session = createSession();
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValue(new Response('<html>Denied</html>', { status })),
+      );
 
-    await expect(refreshAuthTokenGlobal()).resolves.toEqual({
-      status: 'transient',
-    });
-    expect(session.clear).not.toHaveBeenCalled();
+      await expect(refreshAuthTokenGlobal()).resolves.toEqual({
+        status: 'transient',
+      });
+      expect(session.clear).not.toHaveBeenCalled();
+    },
+  );
+
+  it('stops waiting for a slow refresh but still stores its outcome', async () => {
+    vi.useFakeTimers();
+    try {
+      const session = createSession();
+      const answer = deferred<Response>();
+      const fetchMock = vi.fn().mockReturnValue(answer.promise);
+      vi.stubGlobal('fetch', fetchMock);
+
+      const check = ensureValidToken();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await check)?.token.access_token).toBe('access-1');
+
+      answer.resolve(refreshResponse('late'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(session.data.token?.refresh_token).toBe('late');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([404, 429, 500, 502, 503])(
@@ -204,7 +227,11 @@ describe('tokenRefresh', () => {
       const session = createSession();
       vi.stubGlobal(
         'fetch',
-        vi.fn().mockResolvedValue(new Response(null, { status })),
+        vi
+          .fn()
+          .mockResolvedValue(
+            Response.json({ code: 'INVALID_REQUEST_BODY' }, { status }),
+          ),
       );
 
       await expect(refreshAuthTokenGlobal()).resolves.toEqual({
@@ -252,7 +279,7 @@ describe('tokenRefresh', () => {
       const fetchMock = vi
         .fn()
         .mockResolvedValueOnce(refreshResponse(rotated))
-        .mockResolvedValue(new Response(null, { status: 401 }));
+        .mockResolvedValue(rejection());
       vi.stubGlobal('fetch', fetchMock);
       getAppSessionMock.mockResolvedValue(first);
       const firstCall = refreshAuthTokenGlobal().catch(
@@ -337,7 +364,9 @@ describe('tokenRefresh', () => {
       pending.resolve(
         outcome === 'refreshed'
           ? refreshResponse(`${original.token.refresh_token}-rotated`)
-          : new Response(null, { status: outcome === 'rejected' ? 401 : 503 }),
+          : outcome === 'rejected'
+            ? rejection()
+            : new Response(null, { status: 503 }),
       );
       await expect(refresh).resolves.toEqual({ status: 'superseded' });
       expect(session.data).toEqual(expected);
@@ -369,7 +398,7 @@ describe('tokenRefresh', () => {
         refresh_token: 'bob-refresh',
       },
     });
-    pending.resolve(new Response(null, { status: 401 }));
+    pending.resolve(rejection());
     await expect(check).resolves.toMatchObject({
       username: 'bob',
       token: { access_token: 'bob-access' },
@@ -431,7 +460,9 @@ describe('tokenRefresh', () => {
       pending.resolve(
         outcome === 'refreshed'
           ? refreshResponse(r2)
-          : new Response(null, { status: outcome === 'rejected' ? 401 : 503 }),
+          : outcome === 'rejected'
+            ? rejection()
+            : new Response(null, { status: 503 }),
       );
       await successorCall;
       if (outcome === 'rejected') {
@@ -458,10 +489,10 @@ describe('tokenRefresh', () => {
       const fetchMock = vi
         .fn()
         .mockResolvedValueOnce(refreshResponse(r1))
-        .mockResolvedValueOnce(new Response(null, { status: 401 }));
+        .mockResolvedValueOnce(rejection());
       vi.stubGlobal('fetch', fetchMock);
       await refreshAuthTokenGlobal();
-      vi.advanceTimersByTime(59_000);
+      vi.advanceTimersByTime(119_000);
       createSession(original.token);
       await refreshAuthTokenGlobal();
       expect(fetchMock).toHaveBeenCalledTimes(1);

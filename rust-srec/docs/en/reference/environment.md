@@ -98,8 +98,8 @@ Both share the window length set by `API_LOGIN_WINDOW_SECS`.
 |----------|-------------|---------|
 | `ACCESS_TOKEN_EXPIRATION_SECS` | JWT access token lifetime | `3600` (1h) |
 | `REFRESH_TOKEN_EXPIRATION_SECS` | JWT refresh token lifetime | `604800` (7d) |
-| `REFRESH_TOKEN_REUSE_GRACE_SECS` | Seconds after a refresh token is consumed during which a replay is rejected without revoking other sessions; see [refresh token rotation](../operations/security.md#refresh-token-rotation) | `0` |
-| `REVOKE_ALL_ON_REFRESH_TOKEN_REUSE` | Revoke all of the user's sessions when a consumed refresh token is replayed (`true`/`false`, also `1`/`0`, `yes`/`no`, `on`/`off`; anything else counts as `true`) | `true` |
+| `REFRESH_TOKEN_REUSE_GRACE_SECS` | Seconds after a refresh token is consumed during which a client that lost the response can present it again for a new pair; `0` disables this. See [refresh token rotation](../operations/security.md#refresh-token-rotation) | `60` |
+| `REVOKE_ALL_ON_REFRESH_TOKEN_REUSE` | When a consumed refresh token is replayed later than that, close all of the user's sessions instead of only the one it belongs to (`true`/`false`, also `1`/`0`, `yes`/`no`, `on`/`off`; anything else counts as `true`) | `false` |
 
 ## Browser Notifications (Web Push / VAPID) {#browser-notifications-web-push-vapid}
 | Variable | Description | Default |

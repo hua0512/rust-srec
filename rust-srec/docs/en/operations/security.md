@@ -58,22 +58,24 @@ grant. These actions do not revoke separately managed API keys.
 
 ## Refresh Token Rotation
 
-Clients must serialize refresh requests and save the replacement token before
-refreshing again. Each refresh token can issue only one replacement. Consumption
-and replacement storage commit together; a database failure rolls both back.
+Clients must serialize refresh requests, including across tabs or server
+instances, and save the replacement token before refreshing again. Consumption
+of the old token and storage of its replacement commit together; a database
+failure rolls both back. A session never has more than one usable refresh token.
 
-`REVOKE_ALL_ON_REFRESH_TOKEN_REUSE` defaults to `true`. Replaying a consumed
-refresh token from an open session revokes all of the user's login sessions and
-refresh tokens atomically, including already issued access tokens. Set it to
-`false` to reject the replay without revoking other sessions. Replaying a token
-from a session already closed by logout does not sign out other devices.
+A client may lose the response that carries the replacement, for example when
+its connection drops. For `REFRESH_TOKEN_REUSE_GRACE_SECS` (default `60`) after
+a token was consumed, presenting it again returns another token pair, as long as
+the replacement has not been used. The replacement it supersedes is revoked, and
+repeating the request does not extend the window. If the replacement has been
+used, the request fails without closing a session. Set the variable to `0` to
+refuse every reuse.
 
-`REFRESH_TOKEN_REUSE_GRACE_SECS` defaults to `0`. A positive value suppresses
-revocation of other sessions for replays within that many seconds of the original
-revocation, but the replay still fails and never issues another token pair.
-A request that loses the atomic rotation race follows the same reuse policy, so
-with default settings it also revokes the winner's access and refresh tokens. Clients must
-serialize refreshes, including across tabs or server instances.
+After that window, reuse is treated as theft and closes the login session the
+token belongs to, including already issued access tokens. Other devices stay
+signed in. Set `REVOKE_ALL_ON_REFRESH_TOKEN_REUSE=true` to close all of the
+user's login sessions instead. Replaying a token from a session already closed by
+logout never signs out other devices.
 
 Download, log, and `/api/parse/danmu/ws` WebSockets revalidate their issuing session or API key every
 five seconds, with a three-second deadline for each check. Revocation, expiry,

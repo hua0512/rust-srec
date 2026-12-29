@@ -556,7 +556,7 @@ async fn disabling_an_account_cuts_off_sessions_keys_and_sockets() {
 /// before it was bounded can hold any length: the list shows it capped, and a
 /// refresh copies the capped value, not the stored one, into the successor.
 #[tokio::test]
-async fn refresh_rotates_tokens_and_replaying_a_rotated_token_revokes_every_session() {
+async fn refresh_recovers_a_lost_response_and_a_late_replay_closes_only_its_session() {
     let app = TestApp::start().await;
     let a = app.admin().await.clone();
     let device_info = "设".repeat(300);
@@ -644,28 +644,42 @@ async fn refresh_rotates_tokens_and_replaying_a_rotated_token_revokes_every_sess
             .fetch_all(&pool)
             .await
             .expect("read the live tokens");
-    pool.close().await;
     live.sort();
     assert_eq!(live, [Some("界".repeat(256)), Some("设".repeat(256))]);
 
-    // Replaying the rotated token is treated as theft: every session ends.
+    // A client that never received A' presents A again and gets another pair.
+    let reissued = app.refresh(&a.refresh).await.expect_status(StatusCode::OK);
+    let a3 = tokens_from(&reissued.body);
+    assert_ne!(a3.refresh, a2.refresh);
+    // Once that one is used, A is refused, and a prompt duplicate ends no session.
+    let used = app.refresh(&a3.refresh).await.expect_status(StatusCode::OK);
+    let a4 = tokens_from(&used.body);
     app.refresh(&a.refresh)
         .await
         .assert_error(StatusCode::UNAUTHORIZED, "UNAUTHORIZED");
-    for (what, token) in [("A' access", &a2.access), ("B access", &b.access)] {
-        assert_eq!(
-            streamers_status(&app, token).await,
-            StatusCode::UNAUTHORIZED,
-            "{what}"
-        );
-    }
-    for (what, token) in [("A' refresh", &a2.refresh), ("B refresh", &b.refresh)] {
-        assert_eq!(
-            app.refresh(token).await.status,
-            StatusCode::UNAUTHORIZED,
-            "{what}"
-        );
-    }
+    assert_eq!(streamers_status(&app, &a4.access).await, StatusCode::OK);
+
+    // A replay past the grace window is treated as theft of that session.
+    sqlx::query(
+        "UPDATE refresh_tokens SET revoked_at = revoked_at - 61000 WHERE revoked_at IS NOT NULL",
+    )
+    .execute(&pool)
+    .await
+    .expect("age the consumed tokens");
+    pool.close().await;
+    app.refresh(&a.refresh)
+        .await
+        .assert_error(StatusCode::UNAUTHORIZED, "UNAUTHORIZED");
+    assert_eq!(
+        streamers_status(&app, &a4.access).await,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        app.refresh(&a4.refresh).await.status,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(streamers_status(&app, &b.access).await, StatusCode::OK);
+    app.refresh(&b.refresh).await.expect_status(StatusCode::OK);
 
     app.shutdown().await;
 }
