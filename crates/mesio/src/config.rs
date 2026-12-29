@@ -157,11 +157,11 @@ impl Default for SegmentSchedulerConfig {
 pub struct SegmentFetcherConfig {
     pub segment_download_timeout: Duration,
     /// How many times a failed segment is rescheduled before it is skipped
-    /// as a gap. Each reschedule re-reads the latest manifest URL. Within one
-    /// attempt, network errors and 5xx responses are also retried up to twice
-    /// quickly, since the attempt holds a download slot. Rate limiting (429,
-    /// or 503 with `Retry-After`) is not counted: the segment waits for the
-    /// server instead, until five minutes after it was first held back.
+    /// as a gap. Each attempt sends one request, so a segment is requested at
+    /// most once more than this. Each reschedule re-reads the latest manifest
+    /// URL. Rate limiting (429, or 503 with `Retry-After`) is not counted: the
+    /// segment waits for the server instead, until five minutes after it was
+    /// first held back.
     pub max_segment_retries: u32,
     /// Base delay of the exponential backoff between segment reschedules.
     pub segment_retry_delay_base: Duration,
@@ -169,10 +169,9 @@ pub struct SegmentFetcherConfig {
     pub max_segment_retry_delay: Duration,
     /// Time budget for retrying one segment, counted from its first attempt.
     ///
-    /// A segment that keeps timing out is retried by the store, and every
-    /// attempt can pay the download timeout several times over; with the
-    /// retry count alone, a segment that never answers holds the recording
-    /// for minutes. The budget is checked when an attempt fails: a failure
+    /// Every attempt at a segment that never answers takes the full download
+    /// timeout; with the retry count alone, a high count or a long timeout
+    /// would let it hold the recording for minutes. The budget is checked when an attempt fails: a failure
     /// past it gives the segment up, and a running attempt is never cut
     /// short. Waiting out rate limiting restarts it. `None` or a zero duration
     /// removes the cap (the retry count still applies).

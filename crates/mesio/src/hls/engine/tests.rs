@@ -765,9 +765,6 @@ async fn terminal_failure_skips_segment_instead_of_stalling() {
         vec![format!("{base}/seg0.ts"), format!("{base}/seg2.ts")],
         "the dead MSN must be skipped, not waited on"
     );
-    // max_segment_retries sets the reschedule budget: one attempt plus one
-    // reschedule (a 404 is not retried within an attempt).
-    assert_eq!(origin.hits("seg1.ts"), 2);
     assert!(
         events.iter().any(|e| matches!(
             e,
@@ -784,6 +781,23 @@ async fn terminal_failure_skips_segment_instead_of_stalling() {
         "initial attempt + one lifecycle retry, then terminal"
     );
     assert!(ends_with_stream_ended(&events));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failing_segment_is_requested_once_per_configured_retry() {
+    let origin = Origin::new();
+    origin.push_playlist(playlist(0, &["seg0.ts", "seg1.ts"], true));
+    origin.add_file_failing("seg0.ts", b"zero".to_vec(), 500, u32::MAX);
+    origin.add_file("seg1.ts", b"one".to_vec());
+
+    let mut config = fast_config();
+    config.fetcher.max_segment_retries = 3;
+
+    let base = origin.clone().serve().await;
+    let events = run_engine(&base, config).await;
+
+    assert_eq!(data_uris(&events), vec![format!("{base}/seg1.ts")]);
+    assert_eq!(origin.hits("seg0.ts"), 4, "one request plus three retries");
 }
 
 #[tokio::test(flavor = "multi_thread")]

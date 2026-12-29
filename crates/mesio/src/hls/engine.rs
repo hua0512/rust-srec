@@ -383,8 +383,6 @@ pub(crate) fn core_config(
         fetch: FetchConfig {
             params: base.params.clone(),
             segment_download_timeout: fetcher.segment_download_timeout,
-            max_segment_retries: fetcher.max_segment_retries,
-            segment_retry_delay_base: fetcher.segment_retry_delay_base,
             progress_emit_min_bytes: fetcher.progress_emit_min_bytes,
             progress_emit_min_interval: fetcher.progress_emit_min_interval,
             max_segment_size_bytes: engine.max_segment_size_bytes,
