@@ -26,7 +26,7 @@ use crate::credentials::{
     OperationDeadline, PlatformAdmission, ProfileError, ResolvedCredentialPolicy,
     UnavailableReason,
 };
-use crate::downloader::shows_connection_trouble;
+use crate::downloader::{OtherCause, shows_connection_trouble};
 use crate::monitor::{
     BatchAnswer, BatchPrecheck, BigoNotifications, CheckContext, CheckHistoryWriter,
     DetectionResult, FilterReason, GroupKey, LiveStatus, Poll, ServerChoice, StreamDetector,
@@ -723,16 +723,24 @@ impl RecorderProber {
                 };
 
                 let Ok(result) = tokio::time::timeout_at(deadline.instant(), check).await else {
-                    self.settle_cdn_failures(&streamer.id, false);
+                    self.settle_cdn_failures(&streamer.id, Some(OtherCause::Connection));
                     return Err(Error::Monitor(format!(
                         "Stream probe timed out after {:?} (streamer_id={})",
                         hard_timeout, streamer.id
                     )));
                 };
-                self.settle_cdn_failures(
-                    &streamer.id,
-                    !matches!(&result, Err(error) if shows_connection_trouble(error)),
-                );
+                let other_cause = match &result {
+                    Err(error) if shows_connection_trouble(error) => Some(OtherCause::Connection),
+                    // An unrecordable room counts as offline but is still live.
+                    Ok(probe)
+                        if matches!(probe.status, LiveStatus::Offline)
+                            && probe.unrecordable.is_none() =>
+                    {
+                        Some(OtherCause::BroadcastEnded)
+                    }
+                    _ => None,
+                };
+                self.settle_cdn_failures(&streamer.id, other_cause);
                 if result.is_ok() {
                     lease.finish();
                 }
@@ -749,17 +757,18 @@ impl RecorderProber {
     }
 
     /// Decides whether the CDN failures recorded since the last live check stay,
-    /// now that this one has shown whether the platform can be reached.
-    fn settle_cdn_failures(&self, streamer_id: &str, platform_reached: bool) {
-        if platform_reached {
+    /// now that this one has shown whether something else explains them.
+    fn settle_cdn_failures(&self, streamer_id: &str, other_cause: Option<OtherCause>) {
+        let Some(other_cause) = other_cause else {
             self.cdn_health.confirm_failures(streamer_id);
             return;
-        }
+        };
         for cdn_key in self.cdn_health.withdraw_unconfirmed(streamer_id) {
             info!(
                 %streamer_id,
                 %cdn_key,
-                "CDN cooldown withdrawn: the platform could not be reached either"
+                reason = other_cause.as_str(),
+                "CDN cooldown withdrawn"
             );
         }
     }

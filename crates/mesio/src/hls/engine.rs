@@ -354,7 +354,7 @@ async fn refresh_expired_source(
         }
         Err(e) => {
             warn!(
-                error = %crate::redact::redact_diagnostic(&e),
+                error = %e.summary(),
                 "could not replace the expired source URL"
             );
             None

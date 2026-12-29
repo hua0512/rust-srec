@@ -283,9 +283,9 @@ impl SegmentedRecorder {
                     lifecycle.settle(false, settle_budget).await;
                     reporter.finish().await;
                     let kind = classify_download_error(&e);
-                    let message = sanitize_engine_message(
-                        &format!("Failed to get first {label} segment: {e}"),
-                        config.managed_credentials,
+                    let message = format!(
+                        "Failed to get first {label} segment: {}",
+                        helpers::download_error_message(&e, config.managed_credentials)
                     );
                     tracing::error!(protocol = label, %streamer_id, ?kind, %message, "Failed to get first segment");
                     observe_segment_event_send(

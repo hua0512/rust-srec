@@ -1,12 +1,12 @@
 //! Shared helpers for FLV and segmented (HLS/DASH) download orchestrators.
 
-use std::fmt::Display;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use futures::StreamExt;
 use jiff::Timestamp;
+use mesio::DownloadError;
 use pipeline_common::{
     PipelineError, PipelineSender, ProgressConfig, RunCompletionError, WriterCallbacks,
     WriterError, WriterStats, settle_run,
@@ -179,6 +179,16 @@ fn setup_segment_callbacks(
 // consume_stream
 // ---------------------------------------------------------------------------
 
+/// The text of `error` for logs and events. With a managed account only its
+/// kind and status are kept, because the rest can hold account material.
+pub(super) fn download_error_message(error: &DownloadError, managed_credentials: bool) -> String {
+    if managed_credentials {
+        error.summary().to_string()
+    } else {
+        error.to_string()
+    }
+}
+
 /// How [`consume_stream`] stopped reading its input stream.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum StreamOutcome {
@@ -219,11 +229,11 @@ pub(super) struct StreamConsumeContext<'a> {
 /// `HlsData::EndMarker(Some(SplitReason::EndOfStream))` to surface
 /// `EngineEndSignal::HlsEndlist` / `DashEnd`). FLV callers pass a no-op
 /// closure.
-pub(super) async fn consume_stream<T: Send, E: Display>(
-    stream: impl futures::Stream<Item = std::result::Result<T, E>> + Unpin,
+pub(super) async fn consume_stream<T: Send>(
+    stream: impl futures::Stream<Item = std::result::Result<T, DownloadError>> + Unpin,
     tx: &PipelineSender<T>,
     context: StreamConsumeContext<'_>,
-    classify: impl Fn(&E) -> DownloadFailureKind,
+    classify: impl Fn(&DownloadError) -> DownloadFailureKind,
     mut inspect: impl FnMut(&T),
 ) -> StreamOutcome {
     let mut stream = std::pin::pin!(stream);
@@ -291,7 +301,7 @@ pub(super) async fn consume_stream<T: Send, E: Display>(
             }
             Err(e) => {
                 let kind = classify(&e);
-                let msg = sanitize_engine_message(&e.to_string(), context.managed_credentials);
+                let msg = download_error_message(&e, context.managed_credentials);
                 error!(
                     protocol = context.protocol,
                     streamer_id = context.streamer_id,
@@ -666,7 +676,10 @@ mod tests {
         ));
         let rendered = format!("{} {terminal:?} {error:?}", captured.contents());
         assert!(rendered.contains("Stream failed"));
-        assert!(rendered.contains("403"));
+        assert!(
+            rendered.contains("HTTP 403 Forbidden during segment"),
+            "{rendered}"
+        );
         assert!(!rendered.contains("sentinel"), "{rendered}");
     }
 
@@ -685,7 +698,7 @@ mod tests {
         let result = tokio::time::timeout(
             std::time::Duration::from_secs(1),
             consume_stream(
-                futures::stream::pending::<std::result::Result<u8, std::io::Error>>(),
+                futures::stream::pending::<std::result::Result<u8, DownloadError>>(),
                 &tx,
                 StreamConsumeContext {
                     managed_credentials: false,
@@ -720,7 +733,7 @@ mod tests {
         let result = tokio::time::timeout(
             std::time::Duration::from_secs(1),
             consume_stream(
-                futures::stream::iter([Ok::<u8, std::io::Error>(2)]),
+                futures::stream::iter([Ok::<u8, DownloadError>(2)]),
                 &tx,
                 StreamConsumeContext {
                     managed_credentials: false,
@@ -765,7 +778,7 @@ mod tests {
         let result = tokio::time::timeout(
             std::time::Duration::from_secs(1),
             consume_stream(
-                futures::stream::iter([Ok::<Vec<u8>, std::io::Error>(vec![2; 4])]),
+                futures::stream::iter([Ok::<Vec<u8>, DownloadError>(vec![2; 4])]),
                 &tx,
                 StreamConsumeContext {
                     managed_credentials: false,

@@ -29,8 +29,8 @@ struct CdnPenalty {
 /// Whether anything but the CDN can still explain its last failure.
 #[derive(Debug, Clone, Copy)]
 enum Blame {
-    /// Holds the failures and the cooldown to return to if the platform turns
-    /// out to be unreachable too.
+    /// Holds the failures and the cooldown to return to if the next live check
+    /// finds another cause.
     Unconfirmed(Option<(u32, Instant)>),
     Confirmed,
 }
@@ -179,8 +179,8 @@ impl CdnHealthRegistry {
         Some((next_failures, cooldown))
     }
 
-    /// The platform answered, so the connection works and the failures recorded
-    /// for `streamer_id` so far are the CDNs' own.
+    /// The platform answered that the broadcast is still on, so the failures
+    /// recorded for `streamer_id` so far are the CDNs' own.
     pub fn confirm_failures(&self, streamer_id: &str) {
         if let Some(mut per_streamer) = self.entries.get_mut(streamer_id) {
             for penalty in per_streamer.values_mut() {
@@ -189,8 +189,8 @@ impl CdnHealthRegistry {
         }
     }
 
-    /// The platform could not be reached either, so take back the failures
-    /// recorded for `streamer_id` since it last answered. Returns their CDNs.
+    /// Something else explains the failures recorded for `streamer_id` since
+    /// the last confirmation, so take them back. Returns their CDNs.
     pub fn withdraw_unconfirmed(&self, streamer_id: &str) -> Vec<String> {
         let mut withdrawn = Vec::new();
         if let Some(mut per_streamer) = self.entries.get_mut(streamer_id) {

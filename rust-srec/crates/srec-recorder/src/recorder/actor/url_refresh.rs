@@ -7,6 +7,7 @@ use std::sync::Arc;
 use futures::future::BoxFuture;
 use parking_lot::Mutex;
 use platforms_parser::media::StreamInfo;
+use tracing::warn;
 
 use super::startup_task::normalized_hostname;
 use crate::credentials::CredentialBinding;
@@ -37,6 +38,31 @@ impl RecordingUrlRefresher {
             sources: Mutex::new(Sources::new(streams)),
         }
     }
+
+    async fn fresh_url(&self, current: &str) -> Result<RefreshedUrl, UrlRefreshError> {
+        let stream = self
+            .sources
+            .lock()
+            .stream_of(current)
+            .ok_or(UrlRefreshError::UnknownSource)?;
+        let resolved = self
+            .prober
+            .resolve_stream_again(
+                &self.streamer_id,
+                self.binding.as_ref(),
+                &stream,
+                ServerChoice::Any,
+            )
+            .await
+            .map_err(|error| UrlRefreshError::Lookup(Box::new(error)))?
+            .ok_or(UrlRefreshError::ServerGone)?;
+        let url = same_server_url(&resolved, current).ok_or(UrlRefreshError::ServerGone)?;
+        self.sources.lock().replace(current, &url, stream);
+        Ok(RefreshedUrl {
+            url,
+            expires_at: resolved.expires_at,
+        })
+    }
 }
 
 impl fmt::Debug for RecordingUrlRefresher {
@@ -53,28 +79,17 @@ impl StreamUrlRefresher for RecordingUrlRefresher {
         current: &'a str,
     ) -> BoxFuture<'a, Result<RefreshedUrl, UrlRefreshError>> {
         Box::pin(async move {
-            let stream = self
-                .sources
-                .lock()
-                .stream_of(current)
-                .ok_or(UrlRefreshError::UnknownSource)?;
-            let resolved = self
-                .prober
-                .resolve_stream_again(
-                    &self.streamer_id,
-                    self.binding.as_ref(),
-                    &stream,
-                    ServerChoice::Any,
-                )
-                .await
-                .map_err(|error| UrlRefreshError::Lookup(Box::new(error)))?
-                .ok_or(UrlRefreshError::ServerGone)?;
-            let url = same_server_url(&resolved, current).ok_or(UrlRefreshError::ServerGone)?;
-            self.sources.lock().replace(current, &url, stream);
-            Ok(RefreshedUrl {
-                url,
-                expires_at: resolved.expires_at,
-            })
+            let refreshed = self.fresh_url(current).await;
+            // The engine leaves the reason out of its log, as it cannot tell
+            // whether the text holds account material.
+            if let Err(error) = &refreshed {
+                warn!(
+                    streamer_id = %self.streamer_id,
+                    %error,
+                    "Could not get a fresh URL for a recording"
+                );
+            }
+            refreshed
         })
     }
 }
