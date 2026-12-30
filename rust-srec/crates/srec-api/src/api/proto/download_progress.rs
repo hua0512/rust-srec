@@ -346,6 +346,12 @@ pub struct StreamerCheckRecorded {
     /// Scheduled restriction end time in Unix epoch milliseconds (UTC); 0 when absent.
     #[prost(int64, tag = "16")]
     pub unrecordable_until_ms: i64,
+    /// How the streamer's account figured in a check with an
+    /// `unrecordable_reason`: `none` (none selected), `unused` (not used for live
+    /// checks), `unavailable` (none could be used) or `used`. Empty string when
+    /// absent.
+    #[prost(string, tag = "17")]
+    pub unrecordable_account: ::prost::alloc::string::String,
 }
 /// A streamer's download is parked on the concurrency queue.
 ///
@@ -565,6 +571,9 @@ pub struct StreamerDanmuLink {
     /// the link is not down.
     #[prost(int64, optional, tag = "2")]
     pub down_since_ms: ::core::option::Option<i64>,
+    /// No selected account could be used, so chat is collected without one.
+    #[prost(bool, tag = "3")]
+    pub signed_out: bool,
 }
 /// Marker: refetch the accounts needing attention.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -648,9 +657,10 @@ pub enum EventType {
     /// payload beyond the marker; clients refetch. Never narrowed by the
     /// streamer subscription.
     BigoNotificationsChanged = 24,
-    /// The chat link of a streamer's running recording went down, or is no
-    /// longer down. Narrowed by the streamer subscription; clients that missed
-    /// one read `danmu_down_since` from the streamer API.
+    /// The chat link of a streamer's running recording changed: whether it is
+    /// down or signed out. Narrowed by the streamer subscription; clients that
+    /// missed one read `danmu_down_since` and `danmu_signed_out` from the
+    /// streamer API.
     StreamerDanmuLink = 25,
 }
 impl EventType {

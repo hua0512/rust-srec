@@ -40,6 +40,7 @@ use crate::proxies::ResolvedRoute;
 use crate::proxies::RouteKey;
 #[cfg(test)]
 use crate::{Error, Result};
+use srec_core::domain::streamer::CheckAccount;
 use srec_sqlite::repositories::CredentialProfileRepository;
 
 #[derive(Clone)]
@@ -76,10 +77,22 @@ impl CredentialSnapshot {
         } else {
             (
                 None,
-                extras.map(|extras| {
-                    crate::credentials::isolate_platform_authentication_extras(platform, extras)
-                }),
+                crate::credentials::guest_authentication_extras(platform, extras, &self.material),
             )
+        }
+    }
+
+    /// How the account figured in an extraction with this snapshot.
+    pub fn extraction_account(&self) -> CheckAccount {
+        let selection = &self.binding.policy.selection;
+        if selection.profile_ids().is_empty() {
+            CheckAccount::None
+        } else if selection.usage().is_some_and(|usage| !usage.extraction) {
+            CheckAccount::Unused
+        } else if matches!(self.binding.identity, super::CredentialIdentity::Anonymous) {
+            CheckAccount::Unavailable
+        } else {
+            CheckAccount::Used
         }
     }
 
@@ -108,6 +121,16 @@ impl CredentialSnapshot {
             self.forward_cookies_to_media,
             updates,
         )
+    }
+
+    /// Whether chat runs without an account although usage explicitly gives it
+    /// one. Whether the platform's chat uses accounts at all is up to the
+    /// caller.
+    pub fn danmu_signed_out(&self) -> bool {
+        let selection = &self.binding.policy.selection;
+        matches!(self.binding.identity, super::CredentialIdentity::Anonymous)
+            && !selection.profile_ids().is_empty()
+            && selection.usage().is_some_and(|usage| usage.danmu)
     }
 
     pub fn playback_danmu_cookies(&self) -> Option<String> {

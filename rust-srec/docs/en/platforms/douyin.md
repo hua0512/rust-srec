@@ -19,16 +19,18 @@ https://live.douyin.com/{room_id}
 
 ## Authentication
 
-Douyin usually records without an account: when no `ttwid` cookie is supplied, one is obtained automatically. Control how automatically fetched `ttwid` cookies are managed with `ttwid_management_mode`:
+Douyin usually records without an account: when the selected account has no `ttwid` cookie, one is obtained automatically. Control how automatically fetched `ttwid` cookies are managed with `ttwid_management_mode`:
 
 - `global` *(default)*: shares one automatically obtained `ttwid` across Douyin extractors.
 - `per_extractor`: fetches an independent `ttwid` per extractor instance.
 
 Add an [account profile](../concepts/configuration.md#account-profiles-and-selection) under **Settings → Platforms → Douyin → Network** and select it. By default, Douyin can use the selected account for live checks and extraction, recording and playback, and chat.
 
-To limit account cookies to chat, set **Credential usage** to **Live chat only** under **Account selection**. Set this on the platform for all Douyin streamers. For a smaller group or a single streamer, change usage in the template's Douyin override or the streamer's settings and leave the account on **Inherit**.
+To limit account cookies to chat, set **Use the account for** to **Chat only** under **Account selection**. Set this on the platform for all Douyin streamers. For a smaller group or a single streamer, change usage in the template's Douyin override or the streamer's settings and leave the account on **Inherit**.
 
-For private streams that require a login or to use your own `ttwid`, choose **Custom** and enable **Live checks and stream extraction**. If media requests also require a login, enable **Recording and playback requests** too. Signed-in room requests may make the account appear in the viewer list.
+If the account's cookies include a `ttwid`, live checks use it even when **Live checks** is off. It identifies the browser rather than the login, and no other account cookie is sent with it, but Douyin may still be able to link these requests to the account. To avoid that, leave `ttwid` out of the account's cookies.
+
+A room that the streamer opened only to some viewers shows **Access restricted** on the streamer card instead of *Offline*, with what to do about it. To record it, use an account that is allowed to watch: choose **Everything**, or choose **Custom** and turn on **Live checks**. If media requests also require a login, turn on **Recording and playback** too. Signed-in room requests may make the account appear in the viewer list.
 
 ## Gifts
 

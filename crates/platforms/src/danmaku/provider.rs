@@ -56,4 +56,10 @@ pub trait DanmuProvider: Send + Sync {
         room_id: &str,
         config: ConnectionConfig,
     ) -> Result<mpsc::Receiver<DanmuItem>>;
+
+    /// Whether connections sign in with [`ConnectionConfig::cookies`]. Where
+    /// they don't, chat is read as a guest whatever the cookies are.
+    fn uses_account(&self) -> bool {
+        true
+    }
 }

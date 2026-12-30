@@ -32,11 +32,11 @@ pub use execution::{
 };
 pub use provider::{
     AccountStatus, CookieProvider, CredentialProvider, ProviderCapabilities, QrLoginPoll,
-    QrLoginStart, provider,
+    QrLoginStart, default_usage, provider,
 };
 #[doc(hidden)]
 pub use provider::{DuplicateProvider, register_provider_for_process};
-pub use resolution::managed_authentication_extras;
+pub use resolution::{guest_authentication_extras, managed_authentication_extras};
 pub use service::CredentialProviderRegistry;
 pub use srec_core::domain::credential::{
     ATTENTION_REFRESH_FAILURES, AUTHENTICATION_FIELDS, AttentionReason, CredentialAttention,

@@ -8,12 +8,12 @@ import { KeyRound, Loader2, Pencil, RotateCw, Settings } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { queryKeys } from '@/api/query-keys';
-import type { Streamer, UnrecordableReason } from '@/api/schemas/streamer';
+import type { Streamer, UnrecordableInfo } from '@/api/schemas/streamer';
 import { Button } from '@/components/ui/button';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { errorMessage } from '@/lib/api-error';
 import { clearStreamerError } from '@/server/functions/streamers';
-import { UNRECORDABLE_REASONS } from '../unrecordable-reason';
+import { unrecordableDetail } from '../unrecordable-reason';
 import type { MonitoringState } from './recovery-state';
 import { RelativeTime } from './relative-time';
 import { blockDetail } from './use-streamer-status';
@@ -43,13 +43,13 @@ function PausedReason({ until }: { until: Date | null }) {
   );
 }
 
-function UnrecordableDetail({ reason }: { reason: UnrecordableReason }) {
+function UnrecordableDetail({ info }: { info: UnrecordableInfo }) {
   const { i18n } = useLingui();
-  return i18n._(UNRECORDABLE_REASONS[reason].detail);
+  return i18n._(unrecordableDetail(info));
 }
 
 function unrecordableFix(
-  reason: UnrecordableReason,
+  { reason, account }: UnrecordableInfo,
   platformId: string,
 ): Fix | undefined {
   switch (reason) {
@@ -57,6 +57,10 @@ function unrecordableFix(
       return { kind: 'settings' };
     case 'forbidden':
     case 'permission_restricted':
+      // What the account is used for can be changed for this streamer alone.
+      if (reason === 'permission_restricted' && account === 'unused') {
+        return { kind: 'settings' };
+      }
       return { kind: 'accounts', platformId };
     default:
       return undefined;
@@ -126,10 +130,9 @@ export function streamerProblem(
     };
   }
   if (streamer.state === 'NOT_LIVE' && streamer.unrecordable) {
-    const { reason } = streamer.unrecordable;
     return {
-      reason: <UnrecordableDetail reason={reason} />,
-      fix: unrecordableFix(reason, streamer.platform_config_id),
+      reason: <UnrecordableDetail info={streamer.unrecordable} />,
+      fix: unrecordableFix(streamer.unrecordable, streamer.platform_config_id),
     };
   }
   return null;

@@ -88,6 +88,18 @@ pub enum UnrecordableReason {
     PermissionRestricted,
 }
 
+/// How the streamer's account figured in the check that found a room
+/// unrecordable: none is selected, its usage leaves out live checks, no
+/// selected one could be used, or the check used it.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckAccount {
+    None,
+    Unused,
+    Unavailable,
+    Used,
+}
+
 /// Diagnostic details for a room that is temporarily unrecordable.
 #[derive(Serialize, Deserialize, utoipa::ToSchema)]
 pub struct UnrecordableInfo {
@@ -95,6 +107,8 @@ pub struct UnrecordableInfo {
     /// Optional timestamp when the restriction is scheduled to lift.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<CheckAccount>,
 }
 
 /// A copy of an actor's input trace, oldest input first.
@@ -891,6 +905,7 @@ pub enum PoolStrategy {
 }
 
 #[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CredentialUsage {
     pub extraction: bool,
     pub media: bool,

@@ -1383,6 +1383,7 @@ pub async fn commit_session_binding(
             incoming.policy.selection,
             CredentialSelection::None | CredentialSelection::Inherit { .. }
         ) || incoming.policy.selection.anonymous_fallback()
+            || incoming.policy.selection.records_without_account()
             || accounts_optional(connection, &platform_id).await?)
     {
         return Err(ProfileError::SourceChanged.into());

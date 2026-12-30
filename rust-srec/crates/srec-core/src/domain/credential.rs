@@ -270,6 +270,13 @@ impl CredentialSelection {
         )
     }
 
+    /// Whether usage keeps the account out of both extraction and media
+    /// requests. An unusable account then must not stop checks or recordings.
+    pub fn records_without_account(&self) -> bool {
+        self.usage()
+            .is_some_and(|usage| !usage.extraction && !usage.media)
+    }
+
     pub fn profile_ids(&self) -> Vec<&str> {
         match self {
             Self::Fixed { credential_id, .. } => vec![credential_id.as_str()],

@@ -74,6 +74,7 @@ fn convert_unrecordable(info: platforms_parser::media::UnrecordableInfo) -> Unre
     UnrecordableInfo {
         reason,
         until: info.until,
+        account: None,
     }
 }
 

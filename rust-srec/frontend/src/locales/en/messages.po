@@ -430,7 +430,7 @@ msgstr "{activeCount, plural, one {# active download} other {# active downloads}
 msgid "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 msgstr "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 
-#: src/components/credentials/account-selection-section.tsx:270
+#: src/components/credentials/account-selection-section.tsx:271
 msgid "{attempts, plural, one {up to # try} other {up to # tries}}"
 msgstr "{attempts, plural, one {up to # try} other {up to # tries}}"
 
@@ -593,7 +593,7 @@ msgstr "{inheritedFrom} — open to edit"
 msgid "{label} (disabled)"
 msgstr "{label} (disabled)"
 
-#: src/components/credentials/account-selection-section.tsx:129
+#: src/components/credentials/account-selection-section.tsx:130
 msgid "{label} is set up for {sites}, but this streamer is on {host}. Its cookies will be sent to {host}."
 msgstr "{label} is set up for {sites}, but this streamer is on {host}. Its cookies will be sent to {host}."
 
@@ -849,11 +849,11 @@ msgstr "<0>{trimmed}</0> is already in the list."
 msgid "<0>0</0> means unlimited (rclone default). Example: set to <1>10</1> if the provider caps you at 10 requests/second."
 msgstr "<0>0</0> means unlimited (rclone default). Example: set to <1>10</1> if the provider caps you at 10 requests/second."
 
-#: src/components/credentials/account-selection-section.tsx:251
+#: src/components/credentials/account-selection-section.tsx:252
 msgid "<0>Round-robin:</0> {names}"
 msgstr "<0>Round-robin:</0> {names}"
 
-#: src/components/credentials/account-selection-section.tsx:255
+#: src/components/credentials/account-selection-section.tsx:256
 msgid "<0>Selected:</0> {names}"
 msgstr "<0>Selected:</0> {names}"
 
@@ -1097,7 +1097,7 @@ msgstr "Access"
 msgid "Access level"
 msgstr "Access level"
 
-#: src/components/streamers/unrecordable-reason.ts:38
+#: src/components/streamers/unrecordable-reason.ts:42
 msgid "Access restricted"
 msgstr "Access restricted"
 
@@ -1113,7 +1113,7 @@ msgstr "Access was denied. Refresh the stream URL or check the source credential
 msgid "Account"
 msgstr "Account"
 
-#: src/components/streamers/unrecordable-reason.ts:34
+#: src/components/streamers/unrecordable-reason.ts:38
 msgid "Account blocked"
 msgstr "Account blocked"
 
@@ -1121,7 +1121,7 @@ msgstr "Account blocked"
 msgid "Account checks, refreshes, recordings, chat and playback with this account go through this setting. Following the recording uses the proxy of whatever uses the account; checks then use the platform's."
 msgstr "Account checks, refreshes, recordings, chat and playback with this account go through this setting. Following the recording uses the proxy of whatever uses the account; checks then use the platform's."
 
-#: src/components/streamers/card/use-streamer-status.tsx:43
+#: src/components/streamers/card/use-streamer-status.tsx:44
 msgid "Account cooling down"
 msgstr "Account cooling down"
 
@@ -1139,7 +1139,7 @@ msgstr "Account ID"
 msgid "Account ID copied"
 msgstr "Account ID copied"
 
-#: src/components/streamers/card/use-streamer-status.tsx:39
+#: src/components/streamers/card/use-streamer-status.tsx:40
 msgid "Account needs login"
 msgstr "Account needs login"
 
@@ -1147,19 +1147,19 @@ msgstr "Account needs login"
 msgid "Account selection"
 msgstr "Account selection"
 
-#: src/components/credentials/account-selection-section.tsx:284
+#: src/components/credentials/account-selection-section.tsx:285
 msgid "Account selection from the platform"
 msgstr "Account selection from the platform"
 
-#: src/components/credentials/account-selection-section.tsx:288
+#: src/components/credentials/account-selection-section.tsx:289
 msgid "Account selection from the streamer"
 msgstr "Account selection from the streamer"
 
-#: src/components/credentials/account-selection-section.tsx:286
+#: src/components/credentials/account-selection-section.tsx:287
 msgid "Account selection from the template"
 msgstr "Account selection from the template"
 
-#: src/components/streamers/card/use-streamer-status.tsx:49
+#: src/components/streamers/card/use-streamer-status.tsx:50
 msgid "Account unavailable"
 msgstr "Account unavailable"
 
@@ -1188,11 +1188,11 @@ msgstr "Accounts are chosen per platform. Set them in this template's platform o
 msgid "Accounts belong to the platform. Add, edit or log in to them in the platform settings."
 msgstr "Accounts belong to the platform. Add, edit or log in to them in the platform settings."
 
-#: src/components/streamers/card/use-streamer-status.tsx:41
+#: src/components/streamers/card/use-streamer-status.tsx:42
 msgid "Accounts disabled"
 msgstr "Accounts disabled"
 
-#: src/components/streamers/card/use-streamer-status.tsx:45
+#: src/components/streamers/card/use-streamer-status.tsx:46
 msgid "Accounts failing"
 msgstr "Accounts failing"
 
@@ -1693,11 +1693,6 @@ msgstr "Aliyunpan Executable (Optional)"
 msgid "All"
 msgstr "All"
 
-#: src/components/credentials/credential-usage-editor.tsx:120
-msgctxt "credential usage"
-msgid "All"
-msgstr "All"
-
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:51
 msgctxt "day-of-week preset"
 msgid "All"
@@ -1734,19 +1729,15 @@ msgstr "All files from stream"
 msgid "All Levels"
 msgstr "All Levels"
 
-#: src/components/credentials/credential-usage-editor.tsx:52
-msgid "all operations"
-msgstr "all operations"
-
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:377
 msgid "All Platforms"
 msgstr "All Platforms"
 
-#: src/components/credentials/account-selection-section.tsx:58
+#: src/components/credentials/account-selection-section.tsx:59
 msgid "All selected accounts are disabled. Enable one or change the selection."
 msgstr "All selected accounts are disabled. Enable one or change the selection."
 
-#: src/components/credentials/account-selection-section.tsx:47
+#: src/components/credentials/account-selection-section.tsx:48
 msgid "All selected accounts need a new login. Log in again to one of them or replace its cookies."
 msgstr "All selected accounts need a new login. Log in again to one of them or replace its cookies."
 
@@ -2107,7 +2098,7 @@ msgid "Are you sure you want to delete this recording? This action cannot be und
 msgstr "Are you sure you want to delete this recording? This action cannot be undone."
 
 #: src/components/streamers/card/stream-actions-menu.tsx:134
-#: src/components/streamers/detail/streamer-header.tsx:159
+#: src/components/streamers/detail/streamer-header.tsx:157
 msgid "Are you sure you want to delete this streamer?"
 msgstr "Are you sure you want to delete this streamer?"
 
@@ -3166,7 +3157,7 @@ msgstr "Cause:"
 msgid "CDN"
 msgstr "CDN"
 
-#: src/components/credentials/account-selection-section.tsx:526
+#: src/components/credentials/account-selection-section.tsx:544
 #: src/desktop/first-run.tsx:211
 msgid "Change"
 msgstr "Change"
@@ -3252,6 +3243,10 @@ msgctxt "notifications"
 msgid "Channels"
 msgstr "Channels"
 
+#: src/components/credentials/credential-usage-editor.tsx:68
+msgid "chat"
+msgstr "chat"
+
 #: src/components/pipeline/stage-fit.ts:25
 msgctxt "file kind"
 msgid "chat"
@@ -3271,6 +3266,11 @@ msgstr "chat"
 msgid "Chat"
 msgstr "Chat"
 
+#: src/components/credentials/credential-usage-editor.tsx:145
+msgctxt "credential usage"
+msgid "Chat"
+msgstr "Chat"
+
 #: src/components/pipeline/preset-summary.ts:39
 msgctxt "step intent"
 msgid "Chat"
@@ -3280,7 +3280,7 @@ msgstr "Chat"
 msgid "Chat (.xml)"
 msgstr "Chat (.xml)"
 
-#: src/components/streamers/card/danmu-outage-badge.tsx:17
+#: src/components/streamers/card/danmu-outage-badge.tsx:66
 msgid "Chat connection lost"
 msgstr "Chat connection lost"
 
@@ -3307,15 +3307,27 @@ msgstr "Chat ID"
 msgid "Chat is not available on this platform"
 msgstr "Chat is not available on this platform"
 
+#: src/components/streamers/card/danmu-outage-badge.tsx:30
+msgid "Chat is recorded signed out"
+msgstr "Chat is recorded signed out"
+
 #: src/components/sessions/overview-tab.tsx:173
 msgid "Chat messages"
 msgstr "Chat messages"
+
+#: src/components/credentials/credential-usage-editor.tsx:60
+msgid "chat only"
+msgstr "chat only"
+
+#: src/components/credentials/credential-usage-editor.tsx:122
+msgid "Chat only"
+msgstr "Chat only"
 
 #: src/lib/notification-event-types.ts:137
 msgid "Chat reconnected"
 msgstr "Chat reconnected"
 
-#: src/components/streamers/card/danmu-outage-badge.tsx:41
+#: src/components/streamers/card/danmu-outage-badge.tsx:90
 msgid "Chat reconnecting"
 msgstr "Chat reconnecting"
 
@@ -3327,6 +3339,10 @@ msgstr "Chat recording"
 #: src/components/player/player-danmu.tsx:30
 msgid "Chat settings"
 msgstr "Chat settings"
+
+#: src/components/streamers/card/danmu-outage-badge.tsx:52
+msgid "Chat signed out"
+msgstr "Chat signed out"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:97
 #: src/components/sessions/danmu-stats-panel.tsx:509
@@ -3392,7 +3408,7 @@ msgid "Check multiple offline streamers in one request to reduce polling. A stre
 msgstr "Check multiple offline streamers in one request to reduce polling. A stream start can be noticed up to a quarter of the check interval later."
 
 #: src/components/config/desktop/version.tsx:60
-#: src/components/streamers/card/streamer-problem.tsx:165
+#: src/components/streamers/card/streamer-problem.tsx:168
 msgid "Check now"
 msgstr "Check now"
 
@@ -3415,6 +3431,10 @@ msgstr "Check this streamer and record when it goes live."
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:151
 msgid "Check up to 500 Bigo streamers per request without an account. Choosing a Notification Account below layers instant live notifications on top and pauses routine checks between safety checks until notifications fail."
 msgstr "Check up to 500 Bigo streamers per request without an account. Choosing a Notification Account below layers instant live notifications on top and pauses routine checks between safety checks until notifications fail."
+
+#: src/components/credentials/credential-usage-editor.tsx:134
+msgid "Check whether the streamer is live and find the stream. Some streams and qualities need a login."
+msgstr "Check whether the streamer is live and find the stream. Some streams and qualities need a login."
 
 #: src/components/credentials/credential-selection-editor.tsx:444
 msgid "Check without an account when no account can be used"
@@ -3440,7 +3460,7 @@ msgstr "Checkers help"
 msgid "Checking"
 msgstr "Checking"
 
-#: src/components/streamers/card/streamer-problem.tsx:144
+#: src/components/streamers/card/streamer-problem.tsx:147
 msgid "Checking again"
 msgstr "Checking again"
 
@@ -3452,7 +3472,7 @@ msgstr "Checking inherited steps…"
 msgid "Checking installed tools…"
 msgstr "Checking installed tools…"
 
-#: src/components/streamers/card/use-streamer-status.tsx:508
+#: src/components/streamers/card/use-streamer-status.tsx:509
 msgid "Checking stream status..."
 msgstr "Checking stream status..."
 
@@ -3460,15 +3480,15 @@ msgstr "Checking stream status..."
 msgid "Checking…"
 msgstr "Checking…"
 
-#: src/components/streamers/card/use-streamer-status.tsx:564
+#: src/components/streamers/card/use-streamer-status.tsx:565
 msgid "Checks continue, and recording resumes automatically once the restriction lifts."
 msgstr "Checks continue, and recording resumes automatically once the restriction lifts."
 
-#: src/components/streamers/card/use-streamer-status.tsx:107
+#: src/components/streamers/card/use-streamer-status.tsx:108
 msgid "Checks continue, and recording resumes on its own once an account works again."
 msgstr "Checks continue, and recording resumes on its own once an account works again."
 
-#: src/components/streamers/card/streamer-problem.tsx:107
+#: src/components/streamers/card/streamer-problem.tsx:111
 msgid "Checks stopped after an error and do not resume by themselves."
 msgstr "Checks stopped after an error and do not resume by themselves."
 
@@ -3541,10 +3561,6 @@ msgstr "Choose what happens after recording"
 #: src/components/filters/FilterDialog.tsx:243
 msgid "Choose when this streamer should be recorded."
 msgstr "Choose when this streamer should be recorded."
-
-#: src/components/credentials/credential-usage-editor.tsx:107
-msgid "Choose where to use credentials independently of the account selection. An override replaces all three settings."
-msgstr "Choose where to use credentials independently of the account selection. An override replaces all three settings."
 
 #: src/components/config/shared/network-settings-card.tsx:41
 msgid "Choose which accounts sign in to the platform."
@@ -3636,10 +3652,6 @@ msgstr "Clear search"
 #: src/components/shared/batch-action-bar.tsx:95
 msgid "Clear selection"
 msgstr "Clear selection"
-
-#: src/components/credentials/credential-usage-editor.tsx:149
-msgid "Clear usage override"
-msgstr "Clear usage override"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:502
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:520
@@ -3837,6 +3849,10 @@ msgstr "Collapse advanced"
 msgid "Collapse sidebar"
 msgstr "Collapse sidebar"
 
+#: src/components/credentials/credential-usage-editor.tsx:146
+msgid "Collect chat. Some platforms send gifts only to signed-in viewers."
+msgstr "Collect chat. Some platforms send gifts only to signed-in viewers."
+
 #: src/components/config/shared/danmu-statistics-card.tsx:123
 #: src/components/config/shared/danmu-statistics-card.tsx:137
 msgid "Collect statistics"
@@ -3980,7 +3996,7 @@ msgstr "Concatenate multiple same-codec recording parts into a single video with
 msgid "Concurrency"
 msgstr "Concurrency"
 
-#: src/components/streamers/card/use-streamer-status.tsx:442
+#: src/components/streamers/card/use-streamer-status.tsx:443
 msgid "Concurrency limit reached"
 msgstr "Concurrency limit reached"
 
@@ -4802,11 +4818,6 @@ msgstr "Credential refresh failed"
 msgid "Credential refreshed"
 msgstr "Credential refreshed"
 
-#: src/components/credentials/account-selection-section.tsx:536
-#: src/components/credentials/credential-usage-editor.tsx:95
-msgid "Credential usage"
-msgstr "Credential usage"
-
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:123
 msgid "Credentials are handed to BaiduPCS-Go on the server; the login session persists in its config directory. The app itself keeps them only if you enable remembering below."
 msgstr "Credentials are handed to BaiduPCS-Go on the server; the login session persists in its config directory. The app itself keeps them only if you enable remembering below."
@@ -4910,15 +4921,11 @@ msgstr "custom"
 #: src/components/config/engines/forms/setting-fields.tsx:1236
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:100
 #: src/components/config/shared/retry-policy-form.tsx:91
+#: src/components/credentials/credential-usage-editor.tsx:124
 #: src/components/logging/module-log-levels-card.tsx:1545
 #: src/components/pipeline/presets/default-presets-i18n.ts:73
 #: src/components/pipeline/workflows/step-library.tsx:248
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:328
-msgid "Custom"
-msgstr "Custom"
-
-#: src/components/credentials/credential-usage-editor.tsx:138
-msgctxt "credential usage"
 msgid "Custom"
 msgstr "Custom"
 
@@ -5176,6 +5183,7 @@ msgid "default"
 msgstr "default"
 
 #: src/components/config/platforms/platform-card.tsx:66
+#: src/components/credentials/credential-usage-editor.tsx:117
 #: src/components/pipeline/presets/processors/video-encoding.ts:66
 #: src/components/pipeline/presets/processors/video-encoding.ts:82
 #: src/components/pipeline/presets/processors/video-encoding.ts:90
@@ -5266,6 +5274,10 @@ msgstr "Default topic ID"
 #: src/components/pipeline/presets/default-presets-i18n.ts:180
 msgid "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 msgstr "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
+
+#: src/components/credentials/credential-usage-editor.tsx:168
+msgid "Default: {inherited}"
+msgstr "Default: {inherited}"
 
 #: src/hooks/use-default-placeholder.ts:21
 msgid "Default: {value}"
@@ -5501,9 +5513,9 @@ msgid "Delete Step"
 msgstr "Delete Step"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:132
-#: src/components/streamers/detail/streamer-header.tsx:121
-#: src/components/streamers/detail/streamer-header.tsx:122
-#: src/components/streamers/detail/streamer-header.tsx:157
+#: src/components/streamers/detail/streamer-header.tsx:119
+#: src/components/streamers/detail/streamer-header.tsx:120
+#: src/components/streamers/detail/streamer-header.tsx:155
 msgid "Delete streamer"
 msgstr "Delete streamer"
 
@@ -5873,7 +5885,7 @@ msgstr "Directory to scan for new files after command execution"
 
 #: src/components/credentials/account-row.tsx:298
 #: src/components/streamers/card/stream-actions-menu.tsx:110
-#: src/components/streamers/detail/streamer-header.tsx:108
+#: src/components/streamers/detail/streamer-header.tsx:106
 #: src/components/streamers/streamer-batch-action-bar.tsx:95
 msgid "Disable"
 msgstr "Disable"
@@ -5901,10 +5913,10 @@ msgstr "disabled"
 #: src/components/config/engines/forms/setting-fields.tsx:1233
 #: src/components/config/shared/record-danmu-card.tsx:96
 #: src/components/credentials/account-row.tsx:97
-#: src/components/credentials/account-selection-section.tsx:178
+#: src/components/credentials/account-selection-section.tsx:179
 #: src/components/credentials/credential-selection-editor.tsx:108
-#: src/components/streamers/card/use-streamer-status.tsx:211
-#: src/components/streamers/card/use-streamer-status.tsx:215
+#: src/components/streamers/card/use-streamer-status.tsx:212
+#: src/components/streamers/card/use-streamer-status.tsx:216
 #: src/components/streamers/streamer-section-heading.tsx:16
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:311
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:334
@@ -5954,7 +5966,7 @@ msgstr "Disconnect"
 
 #: src/components/connection-status-indicator.tsx:32
 #: src/components/logging/log-viewer.tsx:310
-#: src/components/streamers/card/danmu-outage-badge.tsx:30
+#: src/components/streamers/card/danmu-outage-badge.tsx:79
 msgid "Disconnected"
 msgstr "Disconnected"
 
@@ -6092,7 +6104,7 @@ msgstr "Download .txt"
 msgid "Download a link"
 msgstr "Download a link"
 
-#: src/components/streamers/card/use-streamer-status.tsx:231
+#: src/components/streamers/card/use-streamer-status.tsx:232
 msgid "Download activity looks healthy"
 msgstr "Download activity looks healthy"
 
@@ -6163,6 +6175,10 @@ msgstr "Download started"
 msgid "Download stream"
 msgstr "Download stream"
 
+#: src/components/credentials/credential-usage-editor.tsx:141
+msgid "Download the video and play it in the browser."
+msgstr "Download the video and play it in the browser."
+
 #: src/components/config/backup/cloud-backup-dialogs.tsx:230
 msgctxt "cloud-backup"
 msgid "Downloaded"
@@ -6194,7 +6210,7 @@ msgstr "Drag from edge to link steps"
 msgid "Drive ID Override (Optional)"
 msgstr "Drive ID Override (Optional)"
 
-#: src/components/streamers/unrecordable-reason.ts:30
+#: src/components/streamers/unrecordable-reason.ts:34
 msgid "DRM protected"
 msgstr "DRM protected"
 
@@ -6493,7 +6509,7 @@ msgstr "Edit filter"
 msgid "Edit in Graph"
 msgstr "Edit in Graph"
 
-#: src/components/streamers/card/streamer-problem.tsx:205
+#: src/components/streamers/card/streamer-problem.tsx:208
 msgid "Edit link"
 msgstr "Edit link"
 
@@ -6537,7 +6553,7 @@ msgstr "Empty pattern"
 
 #: src/components/credentials/account-row.tsx:300
 #: src/components/streamers/card/stream-actions-menu.tsx:115
-#: src/components/streamers/detail/streamer-header.tsx:113
+#: src/components/streamers/detail/streamer-header.tsx:111
 #: src/components/streamers/streamer-batch-action-bar.tsx:74
 msgid "Enable"
 msgstr "Enable"
@@ -6834,7 +6850,7 @@ msgid "Environment variable"
 msgstr "Environment variable"
 
 #: src/components/notifications/events/payload-preview.tsx:34
-#: src/components/streamers/card/use-streamer-status.tsx:144
+#: src/components/streamers/card/use-streamer-status.tsx:145
 msgid "Error"
 msgstr "Error"
 
@@ -6842,8 +6858,8 @@ msgstr "Error"
 msgid "Error details"
 msgstr "Error details"
 
-#: src/components/streamers/card/use-streamer-status.tsx:336
-#: src/components/streamers/card/use-streamer-status.tsx:375
+#: src/components/streamers/card/use-streamer-status.tsx:337
+#: src/components/streamers/card/use-streamer-status.tsx:376
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:632
 msgid "Error Details"
 msgstr "Error Details"
@@ -6933,6 +6949,14 @@ msgstr "Every step in your setups has something to work with."
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:241
 msgid "Every video, chat and cover file your recordings produced"
 msgstr "Every video, chat and cover file your recordings produced"
+
+#: src/components/credentials/credential-usage-editor.tsx:57
+msgid "everything"
+msgstr "everything"
+
+#: src/components/credentials/credential-usage-editor.tsx:119
+msgid "Everything"
+msgstr "Everything"
 
 #: src/desktop/files-card.tsx:97
 msgid "Everything else"
@@ -7215,7 +7239,7 @@ msgstr "Failed to change language"
 msgid "Failed to change password"
 msgstr "Failed to change password"
 
-#: src/components/streamers/card/streamer-problem.tsx:150
+#: src/components/streamers/card/streamer-problem.tsx:153
 msgid "Failed to check again"
 msgstr "Failed to check again"
 
@@ -7739,11 +7763,11 @@ msgstr "Failed to upload encrypted cloud backup"
 msgid "Failed, continued"
 msgstr "Failed, continued"
 
-#: src/components/credentials/account-selection-section.tsx:269
+#: src/components/credentials/account-selection-section.tsx:270
 msgid "Failover off"
 msgstr "Failover off"
 
-#: src/components/credentials/account-selection-section.tsx:269
+#: src/components/credentials/account-selection-section.tsx:270
 msgid "Failover on"
 msgstr "Failover on"
 
@@ -7832,7 +7856,7 @@ msgstr "Fastest"
 msgid "Fatal error"
 msgstr "Fatal error"
 
-#: src/components/streamers/card/use-streamer-status.tsx:142
+#: src/components/streamers/card/use-streamer-status.tsx:143
 msgid "Fatal Error"
 msgstr "Fatal Error"
 
@@ -8793,7 +8817,7 @@ msgstr "Healthy"
 msgid "Height"
 msgstr "Height"
 
-#: src/components/streamers/card/use-streamer-status.tsx:525
+#: src/components/streamers/card/use-streamer-status.tsx:526
 msgid "Held back by your recording filters"
 msgstr "Held back by your recording filters"
 
@@ -8871,7 +8895,7 @@ msgstr "High quality H.265/HEVC compression (CRF 22). Smaller files but slower e
 msgid "High Quality MP3"
 msgstr "High Quality MP3"
 
-#: src/components/streamers/card/use-streamer-status.tsx:438
+#: src/components/streamers/card/use-streamer-status.tsx:439
 msgid "High-priority slot waiting (concurrency limit reached)"
 msgstr "High-priority slot waiting (concurrency limit reached)"
 
@@ -9219,7 +9243,7 @@ msgstr "In progress"
 msgid "In the desktop app, the operating system's proxy setting reaches only some requests."
 msgstr "In the desktop app, the operating system's proxy setting reaches only some requests."
 
-#: src/components/credentials/account-selection-section.tsx:448
+#: src/components/credentials/account-selection-section.tsx:461
 msgid "In use by the active recording"
 msgstr "In use by the active recording"
 
@@ -9273,6 +9297,7 @@ msgstr "Incoming token"
 #: src/components/config/shared/proxy-route-picker.tsx:125
 #: src/components/config/shared/proxy-route-picker.tsx:127
 #: src/components/credentials/credential-selection-editor.tsx:253
+#: src/components/credentials/credential-usage-editor.tsx:117
 msgid "Inherit"
 msgstr "Inherit"
 
@@ -9305,23 +9330,15 @@ msgctxt "proxy route"
 msgid "Inherited"
 msgstr "Inherited"
 
-#: src/components/credentials/credential-usage-editor.tsx:61
-msgid "Inherited · Currently {summary}"
-msgstr "Inherited · Currently {summary}"
-
-#: src/components/credentials/credential-usage-editor.tsx:41
-msgid "Inherited · Platform behavior"
-msgstr "Inherited · Platform behavior"
-
 #: src/components/config/shared/output-settings-card.tsx:167
 #: src/components/config/shared/output-settings-card.tsx:207
 #: src/components/config/shared/retry-policy-form.tsx:89
 msgid "Inherited / Default"
 msgstr "Inherited / Default"
 
-#: src/components/credentials/credential-usage-editor.tsx:36
-msgid "Inherited usage unavailable"
-msgstr "Inherited usage unavailable"
+#: src/components/credentials/credential-usage-editor.tsx:170
+msgid "Inherited: {inherited}"
+msgstr "Inherited: {inherited}"
 
 #: src/components/config/shared/pipeline-stage-column.tsx:360
 msgid "Inherits (none configured)"
@@ -9363,8 +9380,8 @@ msgstr "Input Path"
 msgid "Input Paths (one per line)"
 msgstr "Input Paths (one per line)"
 
-#: src/components/streamers/card/use-streamer-status.tsx:496
-#: src/components/streamers/card/use-streamer-status.tsx:505
+#: src/components/streamers/card/use-streamer-status.tsx:497
+#: src/components/streamers/card/use-streamer-status.tsx:506
 msgid "Inspecting"
 msgstr "Inspecting"
 
@@ -9420,8 +9437,8 @@ msgstr "Invalid filter entry “{token}”. Use module=level (for example, rust_
 msgid "Invalid JSON: {error}"
 msgstr "Invalid JSON: {error}"
 
-#: src/api/schemas/streamer.ts:377
-#: src/api/schemas/streamer.ts:412
+#: src/api/schemas/streamer.ts:391
+#: src/api/schemas/streamer.ts:426
 msgid "Invalid URL"
 msgstr "Invalid URL"
 
@@ -9805,7 +9822,7 @@ msgstr "Language"
 msgid "Lapsed · read-only backup recovery only"
 msgstr "Lapsed · read-only backup recovery only"
 
-#: src/components/streamers/card/use-streamer-status.tsx:167
+#: src/components/streamers/card/use-streamer-status.tsx:168
 msgid "Last Activity"
 msgstr "Last Activity"
 
@@ -9834,7 +9851,7 @@ msgstr "Last checked {0}"
 msgid "Last error"
 msgstr "Last error"
 
-#: src/components/streamers/card/use-streamer-status.tsx:300
+#: src/components/streamers/card/use-streamer-status.tsx:301
 msgid "Last Error"
 msgstr "Last Error"
 
@@ -10104,7 +10121,7 @@ msgstr "live"
 #: src/components/downloads/download-card.tsx:145
 #: src/components/downloads/quick-download-bar.tsx:520
 #: src/components/notifications/forms/telegram-preview.tsx:146
-#: src/components/streamers/card/use-streamer-status.tsx:484
+#: src/components/streamers/card/use-streamer-status.tsx:485
 #: src/components/streamers/detail/status-check-history.tsx:438
 #: src/components/streamers/detail/status-check-history.tsx:459
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:164
@@ -10127,29 +10144,21 @@ msgstr "LIVE"
 msgid "Live Bandwidth"
 msgstr "Live Bandwidth"
 
-#: src/components/credentials/credential-usage-editor.tsx:48
-msgid "live chat"
-msgstr "live chat"
+#: src/components/credentials/credential-usage-editor.tsx:66
+msgid "live checks"
+msgstr "live checks"
 
-#: src/components/credentials/credential-usage-editor.tsx:167
-msgid "Live chat collection"
-msgstr "Live chat collection"
+#: src/components/credentials/credential-usage-editor.tsx:133
+msgid "Live checks"
+msgstr "Live checks"
 
-#: src/components/credentials/credential-usage-editor.tsx:54
-msgid "live chat only"
-msgstr "live chat only"
+#: src/components/credentials/credential-usage-editor.tsx:161
+msgid "Live checks and recording stay signed out. If the account cannot be used, the video still records."
+msgstr "Live checks and recording stay signed out. If the account cannot be used, the video still records."
 
-#: src/components/credentials/credential-usage-editor.tsx:129
-msgid "Live chat only"
-msgstr "Live chat only"
-
-#: src/components/credentials/credential-usage-editor.tsx:46
-msgid "live checks and extraction"
-msgstr "live checks and extraction"
-
-#: src/components/credentials/credential-usage-editor.tsx:159
-msgid "Live checks and stream extraction"
-msgstr "Live checks and stream extraction"
+#: src/components/credentials/credential-usage-editor.tsx:62
+msgid "live checks only"
+msgstr "live checks only"
 
 #: src/components/notifications/forms/telegram-form.tsx:278
 msgid "Live cover photo"
@@ -10490,8 +10499,9 @@ msgstr "Maintenance"
 msgid "Makes"
 msgstr "Makes"
 
-#: src/components/streamers/card/streamer-problem.tsx:189
-#: src/components/streamers/card/use-streamer-status.tsx:131
+#: src/components/streamers/card/danmu-outage-badge.tsx:46
+#: src/components/streamers/card/streamer-problem.tsx:192
+#: src/components/streamers/card/use-streamer-status.tsx:132
 msgid "Manage accounts"
 msgstr "Manage accounts"
 
@@ -10948,7 +10958,7 @@ msgstr "Monitored Streamers"
 msgid "Monitoring"
 msgstr "Monitoring"
 
-#: src/components/streamers/card/use-streamer-status.tsx:560
+#: src/components/streamers/card/use-streamer-status.tsx:561
 msgid "Monitoring continues automatically"
 msgstr "Monitoring continues automatically"
 
@@ -10956,8 +10966,8 @@ msgstr "Monitoring continues automatically"
 msgid "Monitoring intervals and the default proxy."
 msgstr "Monitoring intervals and the default proxy."
 
-#: src/components/streamers/card/use-streamer-status.tsx:350
-#: src/components/streamers/card/use-streamer-status.tsx:358
+#: src/components/streamers/card/use-streamer-status.tsx:351
+#: src/components/streamers/card/use-streamer-status.tsx:359
 msgid "Monitoring Stopped"
 msgstr "Monitoring Stopped"
 
@@ -11195,8 +11205,8 @@ msgstr "Name autofilled successfully"
 #: src/api/schemas/notifications.ts:226
 #: src/api/schemas/notifications.ts:232
 #: src/api/schemas/notifications.ts:238
-#: src/api/schemas/streamer.ts:376
-#: src/api/schemas/streamer.ts:411
+#: src/api/schemas/streamer.ts:390
+#: src/api/schemas/streamer.ts:425
 #: src/api/schemas/template.ts:84
 #: src/components/pipeline/presets/preset-editor.tsx:80
 #: src/components/pipeline/workflows/workflow-editor.tsx:58
@@ -11309,6 +11319,10 @@ msgstr "Never miss a stream."
 msgid "Never silent (always alert)"
 msgstr "Never silent (always alert)"
 
+#: src/components/credentials/credential-usage-editor.tsx:196
+msgid "Never uses an account on this platform."
+msgstr "Never uses an account on this platform."
+
 #: src/components/layout/page-breadcrumb.tsx:91
 msgid "New"
 msgstr "New"
@@ -11387,12 +11401,12 @@ msgstr "No {kinds} file reaches it after {upstream}, so it will have nothing to 
 msgid "No {kinds} file reaches it, so it will have nothing to do."
 msgstr "No {kinds} file reaches it, so it will have nothing to do."
 
-#: src/components/credentials/account-selection-section.tsx:235
-#: src/components/credentials/account-selection-section.tsx:332
+#: src/components/credentials/account-selection-section.tsx:236
+#: src/components/credentials/account-selection-section.tsx:340
 msgid "No account — records signed out"
 msgstr "No account — records signed out"
 
-#: src/components/credentials/account-selection-section.tsx:336
+#: src/components/credentials/account-selection-section.tsx:344
 msgid "No account is set up for {host}"
 msgstr "No account is set up for {host}"
 
@@ -11629,10 +11643,6 @@ msgstr "No new media arrived in time, so no safe cut boundary was found. Recordi
 msgid "No notification account is chosen"
 msgstr "No notification account is chosen"
 
-#: src/components/credentials/credential-usage-editor.tsx:57
-msgid "no operations"
-msgstr "no operations"
-
 #: src/components/pipeline/workflows/step-config-dialog.tsx:774
 msgid "No other steps available to depend on."
 msgstr "No other steps available to depend on."
@@ -11759,11 +11769,15 @@ msgstr "No running jobs selected"
 msgid "No safe cut boundary was found. Recording continues."
 msgstr "No safe cut boundary was found. Recording continues."
 
-#: src/components/streamers/card/use-streamer-status.tsx:84
+#: src/components/streamers/card/use-streamer-status.tsx:85
 msgid "No selected account can be used right now."
 msgstr "No selected account can be used right now."
 
-#: src/components/streamers/card/use-streamer-status.tsx:81
+#: src/components/streamers/card/danmu-outage-badge.tsx:34
+msgid "No selected account could be used. Messages that need a login, such as gifts on some platforms, may be missing. Once you fix the account, chat uses it from the next recording or reconnection."
+msgstr "No selected account could be used. Messages that need a login, such as gifts on some platforms, may be missing. Once you fix the account, chat uses it from the next recording or reconnection."
+
+#: src/components/streamers/card/use-streamer-status.tsx:82
 msgid "No selected account worked within the attempt limit."
 msgstr "No selected account worked within the attempt limit."
 
@@ -11916,7 +11930,7 @@ msgstr "None (Strip Audio)"
 msgid "none detected"
 msgstr "none detected"
 
-#: src/components/credentials/account-selection-section.tsx:97
+#: src/components/credentials/account-selection-section.tsx:98
 msgid "None of the selected accounts could sign in within the attempt limit. Check their status or log in again to one of them."
 msgstr "None of the selected accounts could sign in within the attempt limit. Check their status or log in again to one of them."
 
@@ -12088,6 +12102,11 @@ msgstr "Not used while disabled"
 msgid "nothing"
 msgstr "nothing"
 
+#: src/components/credentials/credential-usage-editor.tsx:61
+msgctxt "credential usage"
+msgid "nothing"
+msgstr "nothing"
+
 #: src/components/pipeline/simulation/simulation-result.tsx:661
 msgid "Nothing"
 msgstr "Nothing"
@@ -12100,7 +12119,7 @@ msgstr "Nothing blocked."
 msgid "Nothing is recording right now."
 msgstr "Nothing is recording right now."
 
-#: src/components/credentials/account-selection-section.tsx:337
+#: src/components/credentials/account-selection-section.tsx:345
 msgid "Nothing it inherits from chooses an account"
 msgstr "Nothing it inherits from chooses an account"
 
@@ -12257,8 +12276,8 @@ msgstr "Off records only the website's stream for these streamers. On records th
 msgid "Office proxy"
 msgstr "Office proxy"
 
-#: src/components/streamers/card/use-streamer-status.tsx:591
-#: src/components/streamers/card/use-streamer-status.tsx:595
+#: src/components/streamers/card/use-streamer-status.tsx:592
+#: src/components/streamers/card/use-streamer-status.tsx:596
 #: src/components/streamers/detail/status-check-history.tsx:440
 #: src/components/streamers/detail/status-check-history.tsx:461
 msgid "Offline"
@@ -12402,6 +12421,22 @@ msgstr "Only once after an update. Your recordings stay as they are, and recordi
 msgid "Only one video part was recorded, so there was nothing to merge."
 msgstr "Only one video part was recorded, so there was nothing to merge."
 
+#: src/components/streamers/unrecordable-reason.ts:56
+msgid "Only some viewers can watch this room, and no account is selected. To record it, add an account that can watch it."
+msgstr "Only some viewers can watch this room, and no account is selected. To record it, add an account that can watch it."
+
+#: src/components/streamers/unrecordable-reason.ts:58
+msgid "Only some viewers can watch this room, and none of the selected accounts can be used right now."
+msgstr "Only some viewers can watch this room, and none of the selected accounts can be used right now."
+
+#: src/components/streamers/unrecordable-reason.ts:57
+msgid "Only some viewers can watch this room, and your account is not used for live checks. If the account can watch it, set “Use the account for” to Everything."
+msgstr "Only some viewers can watch this room, and your account is not used for live checks. If the account can watch it, set “Use the account for” to Everything."
+
+#: src/components/streamers/unrecordable-reason.ts:43
+msgid "Only some viewers can watch this room, such as members or people the streamer chose. To record it, use an account with access for live checks."
+msgstr "Only some viewers can watch this room, such as members or people the streamer chose. To record it, use an account with access for live checks."
+
 #: src/components/filters/forms/CategoryFilterForm.tsx:46
 msgid "Only streams in at least one of these categories are recorded. Enter the full name as the platform shows it, then press Enter to add it."
 msgstr "Only streams in at least one of these categories are recorded. Enter the full name as the platform shows it, then press Enter to add it."
@@ -12487,7 +12522,7 @@ msgstr "Open recording"
 msgid "Open Rust-Srec on your computer to change how it starts, closes and records."
 msgstr "Open Rust-Srec on your computer to change how it starts, closes and records."
 
-#: src/components/streamers/card/streamer-problem.tsx:210
+#: src/components/streamers/card/streamer-problem.tsx:213
 msgid "Open settings"
 msgstr "Open settings"
 
@@ -12632,7 +12667,7 @@ msgctxt "terminal-cause"
 msgid "Out of Schedule"
 msgstr "Out of Schedule"
 
-#: src/components/streamers/card/use-streamer-status.tsx:140
+#: src/components/streamers/card/use-streamer-status.tsx:141
 msgid "Out of Space"
 msgstr "Out of Space"
 
@@ -12736,10 +12771,6 @@ msgstr "outputs subtitles only"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:162
 msgid "Overall system status"
 msgstr "Overall system status"
-
-#: src/components/credentials/credential-usage-editor.tsx:59
-msgid "Override · {summary}"
-msgstr "Override · {summary}"
 
 #: src/components/config/shared/output-settings-card.tsx:100
 msgid "Override filename template."
@@ -12984,7 +13015,7 @@ msgstr "Password must contain at least one letter"
 msgid "Password must contain at least one number"
 msgstr "Password must contain at least one number"
 
-#: src/components/streamers/unrecordable-reason.ts:26
+#: src/components/streamers/unrecordable-reason.ts:30
 msgid "Password required"
 msgstr "Password required"
 
@@ -13095,7 +13126,7 @@ msgstr "Pause a comment on hover"
 msgid "Paused"
 msgstr "Paused"
 
-#: src/components/streamers/card/use-streamer-status.tsx:117
+#: src/components/streamers/card/use-streamer-status.tsx:118
 msgid "Paused since"
 msgstr "Paused since"
 
@@ -13128,7 +13159,7 @@ msgstr "Pending"
 msgid "PENDING CONFIRMATION"
 msgstr "PENDING CONFIRMATION"
 
-#: src/components/streamers/card/use-streamer-status.tsx:242
+#: src/components/streamers/card/use-streamer-status.tsx:243
 msgid "Pending Error Clears"
 msgstr "Pending Error Clears"
 
@@ -13215,10 +13246,6 @@ msgstr "Platform"
 #: src/components/credentials/account-usage.tsx:49
 msgid "Platform {label}"
 msgstr "Platform {label}"
-
-#: src/components/credentials/credential-usage-editor.tsx:39
-msgid "Platform behavior"
-msgstr "Platform behavior"
 
 #: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:55
 msgid "Platform configuration updated successfully"
@@ -13897,7 +13924,7 @@ msgid "Queue"
 msgstr "Queue"
 
 #: src/components/pipeline/status-config.ts:188
-#: src/components/streamers/card/use-streamer-status.tsx:425
+#: src/components/streamers/card/use-streamer-status.tsx:426
 msgid "Queued"
 msgstr "Queued"
 
@@ -13906,7 +13933,7 @@ msgctxt "kpi-status"
 msgid "Queued"
 msgstr "Queued"
 
-#: src/components/streamers/card/use-streamer-status.tsx:435
+#: src/components/streamers/card/use-streamer-status.tsx:436
 msgid "Queued for download"
 msgstr "Queued for download"
 
@@ -14078,7 +14105,7 @@ msgid "Real-time status of all system components and resources."
 msgstr "Real-time status of all system components and resources."
 
 #: src/components/notifications/events/payload-preview.tsx:41
-#: src/components/streamers/card/use-streamer-status.tsx:362
+#: src/components/streamers/card/use-streamer-status.tsx:363
 msgid "Reason"
 msgstr "Reason"
 
@@ -14207,6 +14234,10 @@ msgstr "Recorded streams"
 msgid "Recorder"
 msgstr "Recorder"
 
+#: src/components/credentials/credential-usage-editor.tsx:67
+msgid "recording"
+msgstr "recording"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:71
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:68
 #: src/components/notifications/forms/telegram-preview.tsx:177
@@ -14245,7 +14276,7 @@ msgctxt "settings-nav-group"
 msgid "Recording"
 msgstr "Recording"
 
-#: src/components/streamers/card/use-streamer-status.tsx:482
+#: src/components/streamers/card/use-streamer-status.tsx:483
 msgctxt "streamer status"
 msgid "Recording"
 msgstr "Recording"
@@ -14254,13 +14285,9 @@ msgstr "Recording"
 msgid "Recording {sessionLabel}"
 msgstr "Recording {sessionLabel}"
 
-#: src/components/credentials/credential-usage-editor.tsx:47
-msgid "recording and playback"
-msgstr "recording and playback"
-
-#: src/components/credentials/credential-usage-editor.tsx:165
-msgid "Recording and playback requests"
-msgstr "Recording and playback requests"
+#: src/components/credentials/credential-usage-editor.tsx:140
+msgid "Recording and playback"
+msgstr "Recording and playback"
 
 #: src/lib/notification-event-types.ts:102
 msgid "Recording cancelled"
@@ -14312,7 +14339,7 @@ msgstr "Recording ID"
 msgid "Recording is about to start"
 msgstr "Recording is about to start"
 
-#: src/components/streamers/card/use-streamer-status.tsx:103
+#: src/components/streamers/card/use-streamer-status.tsx:104
 msgid "Recording is paused"
 msgstr "Recording is paused"
 
@@ -14332,6 +14359,10 @@ msgstr "Recording not found"
 msgid "Recording now"
 msgstr "Recording now"
 
+#: src/components/credentials/credential-usage-editor.tsx:63
+msgid "recording only"
+msgstr "recording only"
+
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:38
 msgid "Recording pairing (same segment)"
 msgstr "Recording pairing (same segment)"
@@ -14348,7 +14379,7 @@ msgstr "Recording rejected"
 msgid "Recording resumed. Additional details are unavailable."
 msgstr "Recording resumed. Additional details are unavailable."
 
-#: src/components/streamers/card/streamer-problem.tsx:120
+#: src/components/streamers/card/streamer-problem.tsx:124
 msgid "Recording resumes on its own once an account works again."
 msgstr "Recording resumes on its own once an account works again."
 
@@ -14369,7 +14400,7 @@ msgstr "RECORDING STARTED"
 msgid "Recording started. Additional details are unavailable."
 msgstr "Recording started. Additional details are unavailable."
 
-#: src/components/streamers/card/use-streamer-status.tsx:535
+#: src/components/streamers/card/use-streamer-status.tsx:536
 #: src/components/streamers/detail/streamer-overview.tsx:145
 msgid "Recording starts once the stream matches them"
 msgstr "Recording starts once the stream matches them"
@@ -14426,8 +14457,8 @@ msgstr "Recordings go to {folder}"
 msgid "Records the broadcaster's own stream from BIGO's app servers, in its original quality (HEVC or H.264), without an account. The website's stream is recorded instead when this fails, for rooms with several hosts, and when a stream password is set (the platform's default applies to every streamer)."
 msgstr "Records the broadcaster's own stream from BIGO's app servers, in its original quality (HEVC or H.264), without an account. The website's stream is recorded instead when this fails, for rooms with several hosts, and when a stream password is set (the platform's default applies to every streamer)."
 
-#: src/components/streamers/card/use-streamer-status.tsx:221
-#: src/components/streamers/card/use-streamer-status.tsx:230
+#: src/components/streamers/card/use-streamer-status.tsx:222
+#: src/components/streamers/card/use-streamer-status.tsx:231
 msgid "Recovering"
 msgstr "Recovering"
 
@@ -15021,7 +15052,7 @@ msgstr "Resumed after {0}s in pending state."
 msgid "RESUMED START"
 msgstr "RESUMED START"
 
-#: src/components/streamers/card/use-streamer-status.tsx:274
+#: src/components/streamers/card/use-streamer-status.tsx:275
 msgid "Resuming in"
 msgstr "Resuming in"
 
@@ -15159,11 +15190,11 @@ msgctxt "danmaku block mode"
 msgid "Right-to-left"
 msgstr "Right-to-left"
 
-#: src/components/streamers/unrecordable-reason.ts:22
+#: src/components/streamers/unrecordable-reason.ts:26
 msgid "Room hidden"
 msgstr "Room hidden"
 
-#: src/components/streamers/unrecordable-reason.ts:18
+#: src/components/streamers/unrecordable-reason.ts:22
 msgid "Room locked"
 msgstr "Room locked"
 
@@ -15291,7 +15322,7 @@ msgstr "Rust-Srec closes by itself as soon as they are saved."
 msgid "Rust-Srec keeps a log from the moment it starts. Make sure that its log folder can be written to, then try again."
 msgstr "Rust-Srec keeps a log from the moment it starts. Make sure that its log folder can be written to, then try again."
 
-#: src/components/streamers/card/danmu-outage-badge.tsx:21
+#: src/components/streamers/card/danmu-outage-badge.tsx:70
 msgid "rust-srec keeps trying to reconnect. Chat sent while it is disconnected is missing from the recording."
 msgstr "rust-srec keeps trying to reconnect. Chat sent while it is disconnected is missing from the recording."
 
@@ -15520,7 +15551,7 @@ msgstr "Save these post-processing stages as a reusable recipe you can apply acr
 msgid "Save these settings to your preset library so you can reuse them in other stages and workflows."
 msgstr "Save these settings to your preset library so you can reuse them in other stages and workflows."
 
-#: src/components/credentials/account-selection-section.tsx:357
+#: src/components/credentials/account-selection-section.tsx:366
 msgid "Save this configuration to see what it inherits."
 msgstr "Save this configuration to see what it inherits."
 
@@ -15605,7 +15636,7 @@ msgstr "Saved right away, separately from the rest of this page."
 msgid "Saved to {path}"
 msgstr "Saved to {path}"
 
-#: src/components/credentials/account-selection-section.tsx:584
+#: src/components/credentials/account-selection-section.tsx:593
 msgid "Saved together with this configuration."
 msgstr "Saved together with this configuration."
 
@@ -15694,7 +15725,7 @@ msgstr "scans {0}"
 msgid "Schedule recording times"
 msgstr "Schedule recording times"
 
-#: src/components/streamers/card/use-streamer-status.tsx:517
+#: src/components/streamers/card/use-streamer-status.tsx:518
 msgid "Scheduled"
 msgstr "Scheduled"
 
@@ -16054,11 +16085,11 @@ msgctxt "cloud-backup"
 msgid "Selected"
 msgstr "Selected"
 
-#: src/components/streamers/card/use-streamer-status.tsx:63
+#: src/components/streamers/card/use-streamer-status.tsx:64
 msgid "Selected accounts are temporarily cooling down after the platform turned them away."
 msgstr "Selected accounts are temporarily cooling down after the platform turned them away."
 
-#: src/components/credentials/account-selection-section.tsx:71
+#: src/components/credentials/account-selection-section.tsx:72
 msgid "Selected accounts are temporarily cooling down after the platform turned them away. They will be retried automatically, or you can refresh one to try again now."
 msgstr "Selected accounts are temporarily cooling down after the platform turned them away. They will be retried automatically, or you can refresh one to try again now."
 
@@ -16365,11 +16396,11 @@ msgstr "Signature verified locally"
 msgid "Signature verified locally · Last refreshed {refreshedAt}"
 msgstr "Signature verified locally · Last refreshed {refreshedAt}"
 
-#: src/components/credentials/account-selection-section.tsx:104
+#: src/components/credentials/account-selection-section.tsx:105
 msgid "Signing in is temporarily unavailable. Check the account status and try again."
 msgstr "Signing in is temporarily unavailable. Check the account status and try again."
 
-#: src/components/credentials/account-selection-section.tsx:92
+#: src/components/credentials/account-selection-section.tsx:93
 msgid "Signing in with this account kept failing. Check its status or log in again."
 msgstr "Signing in with this account kept failing. Check its status or log in again."
 
@@ -17156,7 +17187,7 @@ msgstr "Streamer ID"
 msgid "Streamer ID is required"
 msgstr "Streamer ID is required"
 
-#: src/components/streamers/card/use-streamer-status.tsx:268
+#: src/components/streamers/card/use-streamer-status.tsx:269
 msgid "Streamer is on cooldown"
 msgstr "Streamer is on cooldown"
 
@@ -17164,12 +17195,12 @@ msgstr "Streamer is on cooldown"
 msgid "Streamer monitoring, recording, credentials & chat"
 msgstr "Streamer monitoring, recording, credentials & chat"
 
-#: src/components/streamers/card/use-streamer-status.tsx:323
+#: src/components/streamers/card/use-streamer-status.tsx:324
 msgid "Streamer no longer exists on the platform"
 msgstr "Streamer no longer exists on the platform"
 
-#: src/components/streamers/card/use-streamer-status.tsx:314
-#: src/components/streamers/card/use-streamer-status.tsx:322
+#: src/components/streamers/card/use-streamer-status.tsx:315
+#: src/components/streamers/card/use-streamer-status.tsx:323
 #: src/routes/_authed/_dashboard/streamers/$id.index.lazy.tsx:49
 msgid "Streamer not found"
 msgstr "Streamer not found"
@@ -17225,15 +17256,15 @@ msgstr "Streaming & Media"
 msgid "Streaming platform defaults for accounts, monitoring, and extractor options."
 msgstr "Streaming platform defaults for accounts, monitoring, and extractor options."
 
-#: src/components/credentials/account-selection-section.tsx:554
+#: src/components/credentials/account-selection-section.tsx:562
 msgid "Streamlink receives only the account's cookies, and the account is not checked automatically."
 msgstr "Streamlink receives only the account's cookies, and the account is not checked automatically."
 
-#: src/components/credentials/account-selection-section.tsx:488
+#: src/components/credentials/account-selection-section.tsx:501
 msgid "Streamlink serves many different sites, so each account names the sites it is for. Streamers on those sites use it unless they choose another account in their settings."
 msgstr "Streamlink serves many different sites, so each account names the sites it is for. Streamers on those sites use it unless they choose another account in their settings."
 
-#: src/components/credentials/account-selection-section.tsx:494
+#: src/components/credentials/account-selection-section.tsx:507
 msgid "Streamlink serves many different sites, so its accounts are chosen by site or on each streamer, not in a template."
 msgstr "Streamlink serves many different sites, so its accounts are chosen by site or on each streamer, not in a template."
 
@@ -17570,9 +17601,9 @@ msgstr "Template updated successfully"
 msgid "Templates"
 msgstr "Templates"
 
-#: src/components/streamers/card/use-streamer-status.tsx:259
-#: src/components/streamers/card/use-streamer-status.tsx:267
-#: src/components/streamers/card/use-streamer-status.tsx:601
+#: src/components/streamers/card/use-streamer-status.tsx:260
+#: src/components/streamers/card/use-streamer-status.tsx:268
+#: src/components/streamers/card/use-streamer-status.tsx:602
 msgid "Temporarily Paused"
 msgstr "Temporarily Paused"
 
@@ -17622,21 +17653,25 @@ msgstr "The access token alone signs in; cookies are optional."
 msgid "The account or the proxy it uses was changed or removed in the meantime. Reload the page and try again."
 msgstr "The account or the proxy it uses was changed or removed in the meantime. Reload the page and try again."
 
-#: src/components/streamers/card/use-streamer-status.tsx:74
+#: src/components/streamers/card/use-streamer-status.tsx:75
 msgid "The account selection changed while the recording was using an account."
 msgstr "The account selection changed while the recording was using an account."
 
-#: src/components/credentials/account-selection-section.tsx:349
+#: src/components/credentials/account-selection-section.tsx:358
 msgid "The account set up for {site}"
 msgstr "The account set up for {site}"
 
-#: src/components/credentials/account-selection-section.tsx:79
+#: src/components/credentials/account-selection-section.tsx:80
 msgid "The account the active recording uses can no longer be used."
 msgstr "The account the active recording uses can no longer be used."
 
-#: src/components/streamers/card/use-streamer-status.tsx:70
+#: src/components/streamers/card/use-streamer-status.tsx:71
 msgid "The account the recording uses can no longer be used."
 msgstr "The account the recording uses can no longer be used."
+
+#: src/components/streamers/unrecordable-reason.ts:59
+msgid "The account used for the check cannot watch this room, or its login has expired."
+msgstr "The account used for the check cannot watch this room, or its login has expired."
 
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:221
 msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
@@ -17654,7 +17689,7 @@ msgstr "The BIGO account that receives live notifications. Recording never signs
 msgid "The browser could not decode this stream. Choose another quality or format."
 msgstr "The browser could not decode this stream. Choose another quality or format."
 
-#: src/components/streamers/card/streamer-problem.tsx:97
+#: src/components/streamers/card/streamer-problem.tsx:101
 msgid "The channel may have been deleted or banned, or the link is wrong."
 msgstr "The channel may have been deleted or banned, or the link is wrong."
 
@@ -17674,7 +17709,7 @@ msgstr "The configuration has been successfully processed. Here is a summary of 
 msgid "The configuration matches existing data"
 msgstr "The configuration matches existing data"
 
-#: src/components/streamers/unrecordable-reason.ts:35
+#: src/components/streamers/unrecordable-reason.ts:39
 msgid "The configured account is blocked from accessing this room."
 msgstr "The configured account is blocked from accessing this room."
 
@@ -17779,7 +17814,7 @@ msgstr "The notification account is missing, disabled or not a BIGO account"
 msgid "The notification account needs a new login"
 msgstr "The notification account needs a new login"
 
-#: src/components/streamers/card/streamer-problem.tsx:81
+#: src/components/streamers/card/streamer-problem.tsx:85
 msgid "The output folder is full or unavailable. Fix that, then check again."
 msgstr "The output folder is full or unavailable. Fix that, then check again."
 
@@ -17791,11 +17826,11 @@ msgstr "The page you are looking for does not exist."
 msgid "The platform asked for a new login"
 msgstr "The platform asked for a new login"
 
-#: src/components/streamers/unrecordable-reason.ts:19
+#: src/components/streamers/unrecordable-reason.ts:23
 msgid "The platform has locked or suspended this room."
 msgstr "The platform has locked or suspended this room."
 
-#: src/components/streamers/card/use-streamer-status.tsx:326
+#: src/components/streamers/card/use-streamer-status.tsx:327
 msgid "The platform reported this streamer as missing. The channel may have been deleted or banned, or the URL or ID is incorrect. Consider removing or updating this streamer."
 msgstr "The platform reported this streamer as missing. The channel may have been deleted or banned, or the URL or ID is incorrect. Consider removing or updating this streamer."
 
@@ -17819,10 +17854,6 @@ msgstr "The recorder stopped."
 msgid "The recording ended before the cut completed."
 msgstr "The recording ended before the cut completed."
 
-#: src/components/streamers/unrecordable-reason.ts:39
-msgid "The room is live, but no playable stream is accessible (such as a membership-only broadcast)."
-msgstr "The room is live, but no playable stream is accessible (such as a membership-only broadcast)."
-
 #: src/components/proxies/proxy-editor-dialog.tsx:295
 msgid "The saved login will be removed."
 msgstr "The saved login will be removed."
@@ -17835,7 +17866,7 @@ msgstr "The screen can still turn off"
 msgid "The secure connection to the site failed"
 msgstr "The secure connection to the site failed"
 
-#: src/components/credentials/account-selection-section.tsx:85
+#: src/components/credentials/account-selection-section.tsx:86
 msgid "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 msgstr "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 
@@ -17927,7 +17958,8 @@ msgstr "The update did not finish."
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 
-#: src/components/streamers/card/danmu-outage-badge.tsx:18
+#: src/components/streamers/card/danmu-outage-badge.tsx:31
+#: src/components/streamers/card/danmu-outage-badge.tsx:67
 msgid "The video keeps recording"
 msgstr "The video keeps recording"
 
@@ -17945,7 +17977,7 @@ msgstr "Theme"
 msgid "Theme mode"
 msgstr "Theme mode"
 
-#: src/components/credentials/account-selection-section.tsx:211
+#: src/components/credentials/account-selection-section.tsx:212
 msgid "then"
 msgstr "then"
 
@@ -17981,7 +18013,7 @@ msgstr "They will fail until their settings are complete, as shown on their stag
 msgid "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 msgstr "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 
-#: src/components/credentials/account-selection-section.tsx:54
+#: src/components/credentials/account-selection-section.tsx:55
 msgid "This account is disabled. Enable it or choose another account."
 msgstr "This account is disabled. Enable it or choose another account."
 
@@ -17989,11 +18021,11 @@ msgstr "This account is disabled. Enable it or choose another account."
 msgid "This account is in use"
 msgstr "This account is in use"
 
-#: src/components/credentials/account-selection-section.tsx:65
+#: src/components/credentials/account-selection-section.tsx:66
 msgid "This account is temporarily cooling down after the platform turned it away. It will be retried automatically, or you can refresh it to try again now."
 msgstr "This account is temporarily cooling down after the platform turned it away. It will be retried automatically, or you can refresh it to try again now."
 
-#: src/components/credentials/account-selection-section.tsx:43
+#: src/components/credentials/account-selection-section.tsx:44
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "This account needs a new login. Log in again or replace its cookies."
 
@@ -18022,15 +18054,15 @@ msgstr "This address uses http, so your password travels unencrypted."
 msgid "This app then shows and controls the server. Nothing records on this computer."
 msgstr "This app then shows and controls the server. Nothing records on this computer."
 
-#: src/components/streamers/unrecordable-reason.ts:43
+#: src/components/streamers/unrecordable-reason.ts:47
 msgid "This broadcast cannot currently be recorded due to a platform restriction."
 msgstr "This broadcast cannot currently be recorded due to a platform restriction."
 
-#: src/components/streamers/unrecordable-reason.ts:27
+#: src/components/streamers/unrecordable-reason.ts:31
 msgid "This broadcast requires a room password that has not been verified."
 msgstr "This broadcast requires a room password that has not been verified."
 
-#: src/components/streamers/unrecordable-reason.ts:31
+#: src/components/streamers/unrecordable-reason.ts:35
 msgid "This broadcast uses DRM protection and cannot be recorded."
 msgstr "This broadcast uses DRM protection and cannot be recorded."
 
@@ -18138,11 +18170,11 @@ msgstr "This permanently removes the job and its logs. This cannot be undone."
 msgid "This permanently removes the step and its logs. This cannot be undone."
 msgstr "This permanently removes the step and its logs. This cannot be undone."
 
-#: src/components/credentials/account-selection-section.tsx:568
+#: src/components/credentials/account-selection-section.tsx:576
 msgid "This platform has no accounts yet. Add them in the platform settings."
 msgstr "This platform has no accounts yet. Add them in the platform settings."
 
-#: src/components/credentials/account-selection-section.tsx:563
+#: src/components/credentials/account-selection-section.tsx:571
 msgid "This platform has no accounts yet. Use Add account above to create one."
 msgstr "This platform has no accounts yet. Use Add account above to create one."
 
@@ -18187,7 +18219,7 @@ msgstr "This removes the recipe “{0}”. Its stage workflows and any existing 
 msgid "This replaces the wrapped encryption key stored for your account. Existing cloud backups encrypted with the previous key will no longer be decryptable with the new key."
 msgstr "This replaces the wrapped encryption key stored for your account. Existing cloud backups encrypted with the previous key will no longer be decryptable with the new key."
 
-#: src/components/streamers/unrecordable-reason.ts:23
+#: src/components/streamers/unrecordable-reason.ts:27
 msgid "This room is currently hidden by the platform or broadcaster."
 msgstr "This room is currently hidden by the platform or broadcaster."
 
@@ -18239,7 +18271,7 @@ msgstr "This STOKEN contains no uppercase letters — it is likely the wrong val
 msgid "This stream is already active"
 msgstr "This stream is already active"
 
-#: src/components/streamers/card/use-streamer-status.tsx:447
+#: src/components/streamers/card/use-streamer-status.tsx:448
 msgid "This stream is live but the global download limit is fully in use. Recording and chat collection will start automatically when a slot frees."
 msgstr "This stream is live but the global download limit is fully in use. Recording and chat collection will start automatically when a slot frees."
 
@@ -18247,15 +18279,15 @@ msgstr "This stream is live but the global download limit is fully in use. Recor
 msgid "This streamer could not be added."
 msgstr "This streamer could not be added."
 
-#: src/components/streamers/card/use-streamer-status.tsx:58
+#: src/components/streamers/card/use-streamer-status.tsx:59
 msgid "This streamer has no account with a valid login."
 msgstr "This streamer has no account with a valid login."
 
-#: src/components/streamers/card/use-streamer-status.tsx:528
+#: src/components/streamers/card/use-streamer-status.tsx:529
 msgid "This streamer is live, but the time, title or category does not match your recording filters."
 msgstr "This streamer is live, but the time, title or category does not match your recording filters."
 
-#: src/components/streamers/card/use-streamer-status.tsx:60
+#: src/components/streamers/card/use-streamer-status.tsx:61
 msgid "This streamer only uses disabled accounts."
 msgstr "This streamer only uses disabled accounts."
 
@@ -18670,7 +18702,7 @@ msgstr "Transfers help"
 msgid "Transient error"
 msgstr "Transient error"
 
-#: src/components/streamers/card/use-streamer-status.tsx:234
+#: src/components/streamers/card/use-streamer-status.tsx:235
 msgid "Transient monitoring errors are being preserved until sustained download progress confirms the stream is healthy."
 msgstr "Transient monitoring errors are being preserved until sustained download progress confirms the stream is healthy."
 
@@ -18959,8 +18991,8 @@ msgid "Unknown"
 msgstr "Unknown"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:324
-#: src/components/credentials/account-selection-section.tsx:197
-#: src/components/credentials/account-selection-section.tsx:430
+#: src/components/credentials/account-selection-section.tsx:198
+#: src/components/credentials/account-selection-section.tsx:443
 #: src/components/credentials/credential-selection-editor.tsx:183
 msgid "Unknown account"
 msgstr "Unknown account"
@@ -19048,11 +19080,11 @@ msgstr "Unreachable"
 msgid "Unrecognised event kind."
 msgstr "Unrecognised event kind."
 
-#: src/components/streamers/unrecordable-reason.ts:42
+#: src/components/streamers/unrecordable-reason.ts:46
 msgid "Unrecordable"
 msgstr "Unrecordable"
 
-#: src/components/credentials/account-selection-section.tsx:376
+#: src/components/credentials/account-selection-section.tsx:385
 msgid "Unsaved"
 msgstr "Unsaved"
 
@@ -19064,8 +19096,8 @@ msgstr "Unsaved changes"
 msgid "Unsupported link"
 msgstr "Unsupported link"
 
-#: src/components/streamers/card/use-streamer-status.tsx:287
-#: src/components/streamers/card/use-streamer-status.tsx:574
+#: src/components/streamers/card/use-streamer-status.tsx:288
+#: src/components/streamers/card/use-streamer-status.tsx:575
 #: src/components/streamers/detail/status-check-history.tsx:328
 msgid "Until"
 msgstr "Until"
@@ -19379,6 +19411,10 @@ msgstr "Use stream start time to keep a midnight-crossing stream in one dated fo
 msgid "Use stream start time to keep a midnight-crossing stream in one dated folder. Execution time preserves the existing copy/move behavior."
 msgstr "Use stream start time to keep a midnight-crossing stream in one dated folder. Execution time preserves the existing copy/move behavior."
 
+#: src/components/credentials/credential-usage-editor.tsx:157
+msgid "Use the account for"
+msgstr "Use the account for"
+
 #: src/components/player/playback-presets.ts:9
 msgid "Use the player's default balance of buffering and delay."
 msgstr "Use the player's default balance of buffering and delay."
@@ -19420,6 +19456,10 @@ msgstr "used by {usage}"
 #: src/components/config/global/network-system-card.tsx:227
 msgid "Used by Telegram buttons, Discord embeds, and Email notifications to link directly to recordings, jobs, and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
 msgstr "Used by Telegram buttons, Discord embeds, and Email notifications to link directly to recordings, jobs, and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
+
+#: src/components/credentials/account-selection-section.tsx:323
+msgid "Used for: {usedFor}"
+msgstr "Used for: {usedFor}"
 
 #: src/components/config/global/network-system-card.tsx:179
 msgid "Used wherever a platform, template, streamer or account does not choose its own."
@@ -19477,7 +19517,7 @@ msgstr "Uses extra disk space and I/O. Temporary chunks are kept if file finaliz
 msgid "Uses Global Output Folder"
 msgstr "Uses Global Output Folder"
 
-#: src/components/credentials/account-selection-section.tsx:355
+#: src/components/credentials/account-selection-section.tsx:364
 msgid "Uses the inherited setting"
 msgstr "Uses the inherited setting"
 
@@ -19809,7 +19849,7 @@ msgstr "Waiting for slot"
 msgid "Waiting for your streamers"
 msgstr "Waiting for your streamers"
 
-#: src/components/streamers/card/use-streamer-status.tsx:458
+#: src/components/streamers/card/use-streamer-status.tsx:459
 msgid "Waiting since"
 msgstr "Waiting since"
 
@@ -19839,7 +19879,7 @@ msgid "Warnings+"
 msgstr "Warnings+"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:77
-#: src/components/streamers/detail/streamer-header.tsx:96
+#: src/components/streamers/detail/streamer-header.tsx:94
 msgid "Watch"
 msgstr "Watch"
 
@@ -19945,6 +19985,10 @@ msgstr "What happens when a segment is missing or the stream stops advancing."
 #: src/components/pipeline/simulation/simulation-result.tsx:568
 msgid "What if this step fails?"
 msgstr "What if this step fails?"
+
+#: src/components/credentials/credential-usage-editor.tsx:166
+msgid "What the selected account signs in for."
+msgstr "What the selected account signs in for."
 
 #: src/components/pipeline/simulation/simulation-dialog.tsx:309
 msgid "What you end up with if “{label}” fails"

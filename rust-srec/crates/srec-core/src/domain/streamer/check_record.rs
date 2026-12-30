@@ -87,6 +87,33 @@ impl UnrecordableReason {
     }
 }
 
+/// How the streamer's account figured in the check that found a room
+/// unrecordable. A room some viewers may watch needs a different fix in each
+/// case.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckAccount {
+    /// No account is selected.
+    None,
+    /// An account is selected, but its usage leaves out live checks.
+    Unused,
+    /// Accounts are selected, but none could be used.
+    Unavailable,
+    /// The check used the account.
+    Used,
+}
+
+impl CheckAccount {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Unused => "unused",
+            Self::Unavailable => "unavailable",
+            Self::Used => "used",
+        }
+    }
+}
+
 /// Diagnostic details for a room that is temporarily unrecordable.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UnrecordableInfo {
@@ -94,6 +121,8 @@ pub struct UnrecordableInfo {
     /// Optional timestamp when the restriction is scheduled to lift.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<CheckAccount>,
 }
 
 /// Outcome of a single monitor poll.

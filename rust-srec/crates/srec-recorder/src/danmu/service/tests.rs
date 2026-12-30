@@ -117,6 +117,7 @@ fn collection_spec(session_id: &str, streamer_id: &str, streamer_url: &str) -> C
         cookies: None,
         extras: None,
         proxy: None,
+        signed_out: false,
         statistics: srec_core::domain::DanmuStatisticsConfig::default(),
     }
 }

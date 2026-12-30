@@ -38,7 +38,7 @@ pub struct DouyinExtractorConfig {
     pub force_origin_quality: bool,
     /// The management mode for the `ttwid` cookie.
     pub ttwid_management_mode: TtwidManagementMode,
-    /// A specific `ttwid` to use when in `PerExtractor` mode.
+    /// A specific `ttwid` to use instead of an automatically fetched one.
     pub ttwid: Option<String>,
     /// Whether to use double screen stream data if available.
     pub double_screen: bool,
@@ -769,6 +769,64 @@ mod tests {
         );
         let media_info = result.unwrap();
         assert!(!media_info.is_live);
+    }
+
+    #[tokio::test]
+    async fn a_private_room_is_unrecordable_and_an_ended_one_is_offline() {
+        use crate::media::UnrecordableReason;
+
+        let user = json!({
+            "id_str": "12345", "sec_uid": "sec_uid_123", "nickname": "Test User"
+        });
+        let private = "你不在主播设置的可见范围内";
+        // Each room is asked for with the user's own `ttwid`, which the global
+        // mode must not replace: only the listed replies are served.
+        for (prompt, user, enter_mode, force_mobile, requests) in [
+            (private, &user, 0, false, 1),
+            (private, &Value::Null, 0, false, 1),
+            (private, &user, 0, true, 2),
+            (private, &user, 1, true, 1),
+            (private, &Value::Null, 0, true, 1),
+            ("直播已结束", &user, 0, false, 1),
+            ("直播已结束", &user, 0, true, 2),
+        ] {
+            let body = json!({
+                "status_code": 0,
+                "data": {
+                    "prompts": prompt, "user": user, "data": [],
+                    "enter_room_id": "7654321", "enter_mode": enter_mode
+                }
+            });
+            let replies = (0..requests)
+                .map(|_| Reply::json("200 OK", body.to_string()))
+                .collect();
+            let (base, received) = serve_in_order(replies).await;
+            let config = Douyin::new(
+                TEST_URL.to_string(),
+                default_client(),
+                None,
+                Some(json!({"ttwid": "own_device", "ttwid_management_mode": "global"})),
+            )
+            .force_mobile_api(force_mobile);
+            let mut request =
+                DouyinRequest::new(Default::default(), &config, "PenguinVal".to_string())
+                    .with_endpoints(local_endpoints(&base));
+            let info = request.extract().await.unwrap();
+
+            let case = format!("{prompt}, user={user}, mode={enter_mode}, mobile={force_mobile}");
+            assert!(!info.is_live, "{case}");
+            assert_eq!(
+                info.unrecordable.map(|info| info.reason),
+                (prompt == private).then_some(UnrecordableReason::PermissionRestricted),
+                "{case}"
+            );
+            let received = received.lock().unwrap();
+            assert_eq!(received.len(), requests, "{case}");
+            assert!(
+                received.iter().all(|r| r.contains("ttwid=own_device")),
+                "{case}"
+            );
+        }
     }
 
     #[test]

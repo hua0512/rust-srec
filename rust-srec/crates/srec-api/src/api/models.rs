@@ -282,6 +282,10 @@ pub struct StreamerResponse {
     /// Set while the running recording has lost its chat connection and keeps
     /// reconnecting. The video is not affected.
     pub danmu_down_since: Option<Timestamp>,
+    /// Whether the running recording collects chat signed out because no
+    /// selected account could be used, although credential usage gives chat
+    /// one. The video is not affected.
+    pub danmu_signed_out: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
     pub streamer_specific_config: Option<serde_json::Value>,

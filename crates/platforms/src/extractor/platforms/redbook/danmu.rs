@@ -1328,6 +1328,11 @@ impl DanmuProtocolFactory for RedBookDanmu {
         "redbook"
     }
 
+    /// Joins with the session of a guest it activates itself.
+    fn uses_account(&self) -> bool {
+        false
+    }
+
     fn supports_url(&self, url: &str) -> bool {
         URL_REGEX.is_match(url)
     }

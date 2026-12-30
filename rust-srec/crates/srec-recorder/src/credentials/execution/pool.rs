@@ -78,7 +78,8 @@ impl CredentialExecutionService {
                 )
                 .await;
         }
-        let accounts_optional = provider.accounts_optional();
+        let records_without_account = policy.selection.records_without_account();
+        let accounts_optional = provider.accounts_optional() || records_without_account;
         let falls_back = policy.selection.anonymous_fallback() || accounts_optional;
         if falls_back && bound_anonymous && !allow_switch {
             return self
@@ -127,7 +128,11 @@ impl CredentialExecutionService {
                     )
                     .await
                 {
-                    Err(Error::Extractor(ExtractorError::Authentication { .. })) => {
+                    // With the account kept out of extraction, a room that
+                    // asks for a login says nothing about the account.
+                    Err(Error::Extractor(ExtractorError::Authentication { .. }))
+                        if !records_without_account =>
+                    {
                         Err(self.unavailable(policy, unavailable.reason).await)
                     }
                     result => result,
@@ -524,7 +529,8 @@ impl CredentialExecutionService {
         let accounts_optional = self
             .providers
             .provider(&attempts.platform)
-            .accounts_optional();
+            .accounts_optional()
+            || step.policy.selection.records_without_account();
         if accounts_optional && refresh_failed_recently(health.as_ref()) {
             attempts.previous = Some((id.to_owned(), "refresh_failed"));
             return Ok(None);

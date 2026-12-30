@@ -157,11 +157,18 @@ mod tests {
     }
 
     /// A platform that needs the cookies here and leaves them out records as a
-    /// guest without an error. The others sign in, as the account or as a
-    /// guest, with messages sent after the upgrade.
+    /// guest without an error. Bilibili signs in with a message sent after the
+    /// upgrade; the others without the cookies always read chat as a guest.
     #[test]
     fn the_upgrade_header_has_the_accounts_cookies_only_where_chat_uses_it() {
-        fn sends_cookies(factory: impl DanmuProtocolFactory) -> bool {
+        #[track_caller]
+        fn check(factory: impl DanmuProtocolFactory, in_header: bool, uses_account: bool) {
+            assert_eq!(
+                factory.uses_account(),
+                uses_account,
+                "{}",
+                factory.platform()
+            );
             let protocol = factory.create_protocol(ConnectionInputs {
                 cookies: Some("session=1".to_owned()),
                 ..ConnectionInputs::default()
@@ -169,19 +176,18 @@ mod tests {
             let headers = protocol.headers("room");
             let sent = headers.get(COOKIE);
             assert!(sent.is_none_or(|cookies| cookies == "session=1"));
-            sent.is_some()
+            assert_eq!(sent.is_some(), in_header, "{}", factory.platform());
         }
 
-        assert!(sends_cookies(HuyaDanmu));
-        assert!(sends_cookies(DouyinDanmu));
-        assert!(sends_cookies(TwitcastingDanmu));
-        assert!(sends_cookies(SoopDanmu));
-        assert!(sends_cookies(TikTokDanmu));
-
-        assert!(!sends_cookies(BilibiliDanmu));
-        assert!(!sends_cookies(DouyuDanmu::default()));
-        assert!(!sends_cookies(TwitchDanmu));
-        assert!(!sends_cookies(BigoDanmu));
-        assert!(!sends_cookies(RedBookDanmu));
+        check(HuyaDanmu, true, true);
+        check(DouyinDanmu, true, true);
+        check(TwitcastingDanmu, true, true);
+        check(SoopDanmu, true, true);
+        check(TikTokDanmu, true, true);
+        check(BilibiliDanmu, false, true);
+        check(DouyuDanmu::default(), false, false);
+        check(TwitchDanmu, false, false);
+        check(BigoDanmu, false, false);
+        check(RedBookDanmu, false, false);
     }
 }

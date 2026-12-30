@@ -94,7 +94,9 @@ describe('the selection summary', () => {
       });
       renderSection('Bilibili', streamerOwner, { mode: 'inherit' });
       await sentence('Selected: Account A → then Account B');
-      await sentence(`${source} · Failover on · up to 3 tries`);
+      await sentence(
+        `Used for: everything · ${source} · Failover on · up to 3 tries`,
+      );
     },
   );
 });

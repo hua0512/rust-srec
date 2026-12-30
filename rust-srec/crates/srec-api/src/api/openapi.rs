@@ -379,6 +379,7 @@ pub struct MessageResponse {
             ExtractMetadataResponse,
             crate::api::schemas::UnrecordableReason,
             crate::api::schemas::UnrecordableInfo,
+            crate::api::schemas::CheckAccount,
             crate::api::models::StreamerCheckHistoryEntry,
             crate::api::models::StreamerCheckHistoryResponse,
             crate::api::schemas::InputTraceDump,

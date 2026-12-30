@@ -10,6 +10,7 @@ import type {
   CredentialProfileDetail,
   PlatformCredentialCapabilities,
 } from '@/api/schemas/credential-profiles';
+import { USAGE_ALL } from '@/api/schemas/credential-profiles';
 import { renderWithProviders } from '@/test/render';
 
 export const profile = {
@@ -44,8 +45,14 @@ const PLATFORM_CAPABILITIES: Record<
     refresh: true,
   },
   soop: { reauth_login: true, check: true, refresh: true },
-  twitch: { access_token: true, token_only: true, check: true },
+  twitch: {
+    access_token: true,
+    token_only: true,
+    check: true,
+    default_usage: { extraction: true, media: true, danmu: false },
+  },
   streamlink: { per_streamer_selection: true },
+  bigo: { default_usage: { extraction: true, media: false, danmu: false } },
 };
 
 /** Serves the capabilities of `platformName` for every platform ID. */
@@ -59,6 +66,7 @@ export function mockPlatformCapabilities(platformName: string) {
     check: false,
     refresh: false,
     per_streamer_selection: false,
+    default_usage: USAGE_ALL,
     ...PLATFORM_CAPABILITIES[platformName.toLowerCase()],
   });
 }

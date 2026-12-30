@@ -10,6 +10,12 @@ const CredentialUsageSchema = z.strictObject({
 });
 export type CredentialUsage = z.infer<typeof CredentialUsageSchema>;
 
+export const USAGE_ALL: CredentialUsage = {
+  extraction: true,
+  media: true,
+  danmu: true,
+};
+
 export const CredentialSelectionSchema = z.discriminatedUnion('mode', [
   z.strictObject({
     mode: z.literal('inherit'),
@@ -158,6 +164,11 @@ export const PlatformCredentialCapabilitiesSchema = z.object({
    * Without a choice, a streamer uses the account for its site.
    */
   per_streamer_selection: z.boolean(),
+  /**
+   * What an account is used for while no usage is set. Turning on an operation
+   * that is off here has no effect. Absent from older backends.
+   */
+  default_usage: CredentialUsageSchema.default(USAGE_ALL),
 });
 export type PlatformCredentialCapabilities = z.infer<
   typeof PlatformCredentialCapabilitiesSchema
@@ -321,6 +332,6 @@ export const CredentialLoginReceiptSchema = z.object({
 export interface CredentialPlatform {
   id: string;
   name: string;
-  /** Omitted for platform behavior, null while the parent is unknown. */
+  /** Omitted while no parent sets it, null while the parent is unknown. */
   inheritedUsage?: CredentialUsage | null;
 }

@@ -45,7 +45,8 @@ use srec_core::CoreError;
 use srec_core::domain::StreamerState;
 use srec_core::domain::filter::Filter;
 use srec_core::domain::streamer::{
-    CheckOutcome, CheckRecord, CheckSource, FilterCause, SelectedStreamSummary, UnrecordableInfo,
+    CheckAccount, CheckOutcome, CheckRecord, CheckSource, FilterCause, SelectedStreamSummary,
+    UnrecordableInfo,
 };
 use srec_sqlite::filter_store::FilterStore;
 use srec_sqlite::repositories::config::SqlxConfigRepository;
@@ -1030,6 +1031,9 @@ impl RecorderProber {
         }
 
         let mut status = result.value;
+        if let Some(info) = &mut status.unrecordable {
+            info.account = Some(result.snapshot.extraction_account());
+        }
         if let LiveStatus::Live {
             credential_binding,
             credential_snapshot,
@@ -1083,6 +1087,9 @@ impl RecorderProber {
                         .observe(platform_id, &config.proxy_route, error);
                 }
             })?;
+        if let Some(info) = &mut status.unrecordable {
+            info.account = Some(CheckAccount::None);
+        }
         if let LiveStatus::Live {
             media_extras: Some(extras),
             ..

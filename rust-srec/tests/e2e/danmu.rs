@@ -89,23 +89,51 @@ async fn a_disabled_account_used_only_for_chat_does_not_stop_the_recording() {
     let token = app.admin_token().await;
 
     app.select_disabled_account(&token, "platform-fake").await;
-    let session_id = record(
-        &app,
-        &token,
-        &room,
-        &danmu,
-        json!({
-            "record_danmu": true,
-            "credential_selection": {
-                "mode": "inherit",
-                "usage": {"extraction": false, "media": false, "danmu": true},
-            },
-        }),
-        &[("viewer-1", "hello")],
-    )
-    .await;
-
+    let mut socket = downloads_socket(&app, &token).await;
+    let first = next_frame(&mut socket).await.payload;
+    assert!(matches!(first, Some(Payload::Snapshot(_))), "{first:?}");
+    let mut next_signed_out = async || loop {
+        if let Some(Payload::StreamerDanmuLink(link)) = next_frame(&mut socket).await.payload {
+            return link.signed_out;
+        }
+    };
+    let id = app
+        .watch(
+            &token,
+            "Signed out",
+            &room,
+            json!({
+                "record_danmu": true,
+                "credential_selection": {
+                    "mode": "inherit",
+                    "usage": {"extraction": false, "media": false, "danmu": true},
+                },
+            }),
+        )
+        .await;
+    room.wait_for_media_connection(1).await;
+    danmu.wait_for_connection(1).await;
     assert_eq!(danmu.cookies(), None);
+    assert!(next_signed_out().await);
+    assert_eq!(
+        app.streamer(&token, &id).await["danmu_signed_out"],
+        Value::Bool(true)
+    );
+
+    room.push(FlvLoop::tiny().stream(3));
+    eventually(WAIT, "the segment's danmu XML", || async {
+        (!xml_files(app.output_dir()).is_empty()).then_some(())
+    })
+    .await;
+    danmu.chat("viewer-1", "hello");
+    room.set_offline();
+    room.end();
+    let session_id = app.ended_session_id(&token, &id).await;
+    assert!(!next_signed_out().await);
+    assert_eq!(
+        app.streamer(&token, &id).await["danmu_signed_out"],
+        Value::Bool(false)
+    );
     let outputs = outputs(&app, &token, &session_id, 2).await;
     assert_eq!(outputs[0]["format"], "DANMU_XML", "{outputs:?}");
     assert_eq!(outputs[1]["format"], "VIDEO", "{outputs:?}");

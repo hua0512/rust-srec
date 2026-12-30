@@ -351,6 +351,11 @@ pub(crate) trait DanmuProtocolFactory: Send + Sync + 'static {
 
     /// Creates the protocol of one connection.
     fn create_protocol(&self, connection: ConnectionInputs) -> Self::Protocol;
+
+    /// Whether the protocol uses [`ConnectionInputs::cookies`].
+    fn uses_account(&self) -> bool {
+        true
+    }
 }
 
 /// Output produced while decoding one WebSocket frame.
@@ -587,6 +592,10 @@ impl<F: DanmuProtocolFactory> DanmuProvider for WebSocketDanmuProvider<F> {
 
     fn supports_url(&self, url: &str) -> bool {
         self.factory.supports_url(url)
+    }
+
+    fn uses_account(&self) -> bool {
+        self.factory.uses_account()
     }
 
     fn room_id(&self, url: &str, extras: Option<&HashMap<String, String>>) -> Option<String> {

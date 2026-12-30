@@ -188,7 +188,7 @@ Cookies、刷新令牌、访问令牌以及 SOOP 登录信息都保存在归属�
 
 请求、响应和备份均通过配置对象中的 `credential_selection` 字段表示凭据选择：在平台配置中它以 JSON 字符串保存，在模板中位于 `platform_overrides[规范平台名]` 内，在主播配置中位于 `streamer_specific_config` 内。这里的平台名区分大小写，必须使用平台配置接口返回的精确名称。
 
-更新时省略 `credential_selection` 会保留已保存的账号选择和凭据用途。传入 `{ "mode": "inherit" }` 会将两项都重置为继承。两项都继承时，响应中会省略 `credential_selection`。如需继承账号，只在采集弹幕时使用该账号，可在模板对应平台的覆盖或主播配置中这样设置。
+更新时省略 `credential_selection` 会保留已保存的账号选择和账号用途。传入 `{ "mode": "inherit" }` 会将两项都重置为继承。两项都继承时，响应中会省略 `credential_selection`。如需继承账号，只在采集弹幕时使用该账号，可在模板对应平台的覆盖或主播配置中这样设置。
 
 ```json
 {
@@ -199,9 +199,9 @@ Cookies、刷新令牌、访问令牌以及 SOOP 登录信息都保存在归属�
 }
 ```
 
-当 `mode` 为 `inherit`、`fixed` 或 `pool` 时，可在与 `mode` 同一级添加 `usage` 对象。设置时须同时提供三个布尔值，分别控制开播检测与流提取（`extraction`）、录制与播放请求（`media`）和弹幕采集（`danmu`）。系统依次查找主播、模板中平台名完全匹配的覆盖和平台，采用第一组明确设置的用途。提交的选择中省略 `usage`，即使换了账号也会整组继承用途。各层都未设置时，沿用平台原有的行为。`mode` 为 `none` 时不能传入 `usage`。
+当 `mode` 为 `inherit`、`fixed` 或 `pool` 时，可在与 `mode` 同一级添加 `usage` 对象。设置时须同时提供三个布尔值，分别控制开播检测与流提取（`extraction`）、录制与播放请求（`media`）和弹幕采集（`danmu`）。系统依次查找主播、模板中平台名完全匹配的覆盖和平台，采用第一组明确设置的用途。提交的选择中省略 `usage`，即使换了账号也会整组继承用途。各层都未设置时，采用 `GET /api/credentials/capabilities` 返回的平台 `default_usage`。`mode` 为 `none` 时不能传入 `usage`。
 
-例如，以下账号池会继承凭据用途。
+例如，以下账号池会继承账号用途。
 
 ```json
 {

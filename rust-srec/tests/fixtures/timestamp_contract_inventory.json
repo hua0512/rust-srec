@@ -118,7 +118,8 @@
       "strategy",
       "failover",
       "max_attempts",
-      "anonymous_fallback"
+      "anonymous_fallback",
+      "usage"
     ]
   },
   "dag_execution": {

@@ -430,7 +430,7 @@ msgstr "{activeCount, plural, other {# 路下载中}}"
 msgid "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 msgstr "{activeUploads, plural, other {# 个上传中}}"
 
-#: src/components/credentials/account-selection-section.tsx:270
+#: src/components/credentials/account-selection-section.tsx:271
 msgid "{attempts, plural, one {up to # try} other {up to # tries}}"
 msgstr "{attempts, plural, other {最多尝试 # 次}}"
 
@@ -593,7 +593,7 @@ msgstr "{inheritedFrom} — 点击前往编辑"
 msgid "{label} (disabled)"
 msgstr "{label}（已禁用）"
 
-#: src/components/credentials/account-selection-section.tsx:129
+#: src/components/credentials/account-selection-section.tsx:130
 msgid "{label} is set up for {sites}, but this streamer is on {host}. Its cookies will be sent to {host}."
 msgstr "{label} 是为 {sites} 设置的账号，但该主播位于 {host}。它的 Cookie 将被发送到 {host}。"
 
@@ -849,11 +849,11 @@ msgstr "<0>{trimmed}</0> 已在列表中。"
 msgid "<0>0</0> means unlimited (rclone default). Example: set to <1>10</1> if the provider caps you at 10 requests/second."
 msgstr "<0>0</0> 表示不限速（rclone 默认值）。例如：当服务方将你限制为每秒 10 次请求时，可设为 <1>10</1>。"
 
-#: src/components/credentials/account-selection-section.tsx:251
+#: src/components/credentials/account-selection-section.tsx:252
 msgid "<0>Round-robin:</0> {names}"
 msgstr "<0>轮询：</0>{names}"
 
-#: src/components/credentials/account-selection-section.tsx:255
+#: src/components/credentials/account-selection-section.tsx:256
 msgid "<0>Selected:</0> {names}"
 msgstr "<0>已选：</0>{names}"
 
@@ -1097,7 +1097,7 @@ msgstr "权限"
 msgid "Access level"
 msgstr "权限级别"
 
-#: src/components/streamers/unrecordable-reason.ts:38
+#: src/components/streamers/unrecordable-reason.ts:42
 msgid "Access restricted"
 msgstr "访问权限受限"
 
@@ -1113,7 +1113,7 @@ msgstr "访问被拒绝。请刷新直播地址或检查源站凭据。如果应
 msgid "Account"
 msgstr "账号"
 
-#: src/components/streamers/unrecordable-reason.ts:34
+#: src/components/streamers/unrecordable-reason.ts:38
 msgid "Account blocked"
 msgstr "账号已被拉黑"
 
@@ -1121,7 +1121,7 @@ msgstr "账号已被拉黑"
 msgid "Account checks, refreshes, recordings, chat and playback with this account go through this setting. Following the recording uses the proxy of whatever uses the account; checks then use the platform's."
 msgstr "使用此账号的账号检查、刷新、录制、弹幕和播放都按此设置连接。选择“跟随录制”时，使用账号的录制用什么代理就走什么代理，账号检查则使用平台的代理设置。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:43
+#: src/components/streamers/card/use-streamer-status.tsx:44
 msgid "Account cooling down"
 msgstr "账号冷却中"
 
@@ -1139,7 +1139,7 @@ msgstr "账号 ID"
 msgid "Account ID copied"
 msgstr "已复制账号 ID"
 
-#: src/components/streamers/card/use-streamer-status.tsx:39
+#: src/components/streamers/card/use-streamer-status.tsx:40
 msgid "Account needs login"
 msgstr "账号需要登录"
 
@@ -1147,19 +1147,19 @@ msgstr "账号需要登录"
 msgid "Account selection"
 msgstr "账号选择"
 
-#: src/components/credentials/account-selection-section.tsx:284
+#: src/components/credentials/account-selection-section.tsx:285
 msgid "Account selection from the platform"
 msgstr "账号选择来自平台"
 
-#: src/components/credentials/account-selection-section.tsx:288
+#: src/components/credentials/account-selection-section.tsx:289
 msgid "Account selection from the streamer"
 msgstr "账号选择来自主播"
 
-#: src/components/credentials/account-selection-section.tsx:286
+#: src/components/credentials/account-selection-section.tsx:287
 msgid "Account selection from the template"
 msgstr "账号选择来自模板"
 
-#: src/components/streamers/card/use-streamer-status.tsx:49
+#: src/components/streamers/card/use-streamer-status.tsx:50
 msgid "Account unavailable"
 msgstr "账号不可用"
 
@@ -1188,11 +1188,11 @@ msgstr "账号按平台选择。请在此模板的平台覆盖中设置。"
 msgid "Accounts belong to the platform. Add, edit or log in to them in the platform settings."
 msgstr "账号归属于平台。请在平台设置中添加、编辑或登录账号。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:41
+#: src/components/streamers/card/use-streamer-status.tsx:42
 msgid "Accounts disabled"
 msgstr "账号已停用"
 
-#: src/components/streamers/card/use-streamer-status.tsx:45
+#: src/components/streamers/card/use-streamer-status.tsx:46
 msgid "Accounts failing"
 msgstr "账号均不可用"
 
@@ -1693,11 +1693,6 @@ msgstr "aliyunpan 可执行文件（可选）"
 msgid "All"
 msgstr "全部"
 
-#: src/components/credentials/credential-usage-editor.tsx:120
-msgctxt "credential usage"
-msgid "All"
-msgstr "全部"
-
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:51
 msgctxt "day-of-week preset"
 msgid "All"
@@ -1734,19 +1729,15 @@ msgstr "本场直播的全部文件"
 msgid "All Levels"
 msgstr "所有级别"
 
-#: src/components/credentials/credential-usage-editor.tsx:52
-msgid "all operations"
-msgstr "全部"
-
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:377
 msgid "All Platforms"
 msgstr "所有平台"
 
-#: src/components/credentials/account-selection-section.tsx:58
+#: src/components/credentials/account-selection-section.tsx:59
 msgid "All selected accounts are disabled. Enable one or change the selection."
 msgstr "所选账号均已禁用。请启用其中一个，或更改账号选择。"
 
-#: src/components/credentials/account-selection-section.tsx:47
+#: src/components/credentials/account-selection-section.tsx:48
 msgid "All selected accounts need a new login. Log in again to one of them or replace its cookies."
 msgstr "所选账号都需要重新登录。请重新登录其中一个，或替换其 Cookie。"
 
@@ -2107,7 +2098,7 @@ msgid "Are you sure you want to delete this recording? This action cannot be und
 msgstr "确定要删除这场录播吗？此操作无法撤销。"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:134
-#: src/components/streamers/detail/streamer-header.tsx:159
+#: src/components/streamers/detail/streamer-header.tsx:157
 msgid "Are you sure you want to delete this streamer?"
 msgstr "确定要删除此主播吗？"
 
@@ -3166,7 +3157,7 @@ msgstr "原因："
 msgid "CDN"
 msgstr "CDN"
 
-#: src/components/credentials/account-selection-section.tsx:526
+#: src/components/credentials/account-selection-section.tsx:544
 #: src/desktop/first-run.tsx:211
 msgid "Change"
 msgstr "更改"
@@ -3252,6 +3243,10 @@ msgctxt "notifications"
 msgid "Channels"
 msgstr "渠道"
 
+#: src/components/credentials/credential-usage-editor.tsx:68
+msgid "chat"
+msgstr "弹幕"
+
 #: src/components/pipeline/stage-fit.ts:25
 msgctxt "file kind"
 msgid "chat"
@@ -3271,6 +3266,11 @@ msgstr "弹幕"
 msgid "Chat"
 msgstr "弹幕"
 
+#: src/components/credentials/credential-usage-editor.tsx:145
+msgctxt "credential usage"
+msgid "Chat"
+msgstr "弹幕"
+
 #: src/components/pipeline/preset-summary.ts:39
 msgctxt "step intent"
 msgid "Chat"
@@ -3280,7 +3280,7 @@ msgstr "弹幕"
 msgid "Chat (.xml)"
 msgstr "弹幕（.xml）"
 
-#: src/components/streamers/card/danmu-outage-badge.tsx:17
+#: src/components/streamers/card/danmu-outage-badge.tsx:66
 msgid "Chat connection lost"
 msgstr "弹幕连接已断开"
 
@@ -3307,15 +3307,27 @@ msgstr "聊天 ID"
 msgid "Chat is not available on this platform"
 msgstr "此平台不支持弹幕"
 
+#: src/components/streamers/card/danmu-outage-badge.tsx:30
+msgid "Chat is recorded signed out"
+msgstr "弹幕以未登录状态录制"
+
 #: src/components/sessions/overview-tab.tsx:173
 msgid "Chat messages"
 msgstr "弹幕数"
+
+#: src/components/credentials/credential-usage-editor.tsx:60
+msgid "chat only"
+msgstr "仅弹幕"
+
+#: src/components/credentials/credential-usage-editor.tsx:122
+msgid "Chat only"
+msgstr "仅弹幕"
 
 #: src/lib/notification-event-types.ts:137
 msgid "Chat reconnected"
 msgstr "弹幕恢复"
 
-#: src/components/streamers/card/danmu-outage-badge.tsx:41
+#: src/components/streamers/card/danmu-outage-badge.tsx:90
 msgid "Chat reconnecting"
 msgstr "弹幕重连中"
 
@@ -3327,6 +3339,10 @@ msgstr "弹幕录制"
 #: src/components/player/player-danmu.tsx:30
 msgid "Chat settings"
 msgstr "弹幕设置"
+
+#: src/components/streamers/card/danmu-outage-badge.tsx:52
+msgid "Chat signed out"
+msgstr "弹幕未登录"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:97
 #: src/components/sessions/danmu-stats-panel.tsx:509
@@ -3392,7 +3408,7 @@ msgid "Check multiple offline streamers in one request to reduce polling. A stre
 msgstr "单次请求同时检测多位未开播主播以减少轮询请求。开播最多可能晚四分之一个检查间隔才被发现。"
 
 #: src/components/config/desktop/version.tsx:60
-#: src/components/streamers/card/streamer-problem.tsx:165
+#: src/components/streamers/card/streamer-problem.tsx:168
 msgid "Check now"
 msgstr "立即检查"
 
@@ -3415,6 +3431,10 @@ msgstr "检查该主播，并在开播时自动录制。"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:151
 msgid "Check up to 500 Bigo streamers per request without an account. Choosing a Notification Account below layers instant live notifications on top and pauses routine checks between safety checks until notifications fail."
 msgstr "无需账号即可单次检查最多 500 位 Bigo 主播。在下方选择通知账号可叠加实时开播通知，在安全复核间隔之间暂停例行检查，通知失效后自动恢复轮询。"
+
+#: src/components/credentials/credential-usage-editor.tsx:134
+msgid "Check whether the streamer is live and find the stream. Some streams and qualities need a login."
+msgstr "检测是否开播并获取直播流。部分直播和画质需要登录。"
 
 #: src/components/credentials/credential-selection-editor.tsx:444
 msgid "Check without an account when no account can be used"
@@ -3440,7 +3460,7 @@ msgstr "校验数帮助"
 msgid "Checking"
 msgstr "检查中"
 
-#: src/components/streamers/card/streamer-problem.tsx:144
+#: src/components/streamers/card/streamer-problem.tsx:147
 msgid "Checking again"
 msgstr "正在重新检查"
 
@@ -3452,7 +3472,7 @@ msgstr "正在读取继承的步骤…"
 msgid "Checking installed tools…"
 msgstr "正在检测已安装的工具…"
 
-#: src/components/streamers/card/use-streamer-status.tsx:508
+#: src/components/streamers/card/use-streamer-status.tsx:509
 msgid "Checking stream status..."
 msgstr "正在检查流状态..."
 
@@ -3460,15 +3480,15 @@ msgstr "正在检查流状态..."
 msgid "Checking…"
 msgstr "正在校验…"
 
-#: src/components/streamers/card/use-streamer-status.tsx:564
+#: src/components/streamers/card/use-streamer-status.tsx:565
 msgid "Checks continue, and recording resumes automatically once the restriction lifts."
 msgstr "系统会继续检测，限制解除后将自动恢复录制。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:107
+#: src/components/streamers/card/use-streamer-status.tsx:108
 msgid "Checks continue, and recording resumes on its own once an account works again."
 msgstr "检查会继续进行，账号恢复可用后录制会自动恢复。"
 
-#: src/components/streamers/card/streamer-problem.tsx:107
+#: src/components/streamers/card/streamer-problem.tsx:111
 msgid "Checks stopped after an error and do not resume by themselves."
 msgstr "检查因出错而停止，不会自动恢复。"
 
@@ -3541,10 +3561,6 @@ msgstr "选择录制完成后要做什么"
 #: src/components/filters/FilterDialog.tsx:243
 msgid "Choose when this streamer should be recorded."
 msgstr "设置该主播在什么情况下会被录制。"
-
-#: src/components/credentials/credential-usage-editor.tsx:107
-msgid "Choose where to use credentials independently of the account selection. An override replaces all three settings."
-msgstr "凭据用途与账号选择分别继承。设置用途后，以下三项会一起覆盖。"
 
 #: src/components/config/shared/network-settings-card.tsx:41
 msgid "Choose which accounts sign in to the platform."
@@ -3636,10 +3652,6 @@ msgstr "清空搜索"
 #: src/components/shared/batch-action-bar.tsx:95
 msgid "Clear selection"
 msgstr "清除选择"
-
-#: src/components/credentials/credential-usage-editor.tsx:149
-msgid "Clear usage override"
-msgstr "清除用途覆盖"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:502
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:520
@@ -3837,6 +3849,10 @@ msgstr "收起高级项"
 msgid "Collapse sidebar"
 msgstr "收起侧边栏"
 
+#: src/components/credentials/credential-usage-editor.tsx:146
+msgid "Collect chat. Some platforms send gifts only to signed-in viewers."
+msgstr "采集弹幕。部分平台只向已登录的观众推送礼物。"
+
 #: src/components/config/shared/danmu-statistics-card.tsx:123
 #: src/components/config/shared/danmu-statistics-card.tsx:137
 msgid "Collect statistics"
@@ -3980,7 +3996,7 @@ msgstr "将同一场直播中编码相同的多个录制分段无损拼接为一
 msgid "Concurrency"
 msgstr "并发"
 
-#: src/components/streamers/card/use-streamer-status.tsx:442
+#: src/components/streamers/card/use-streamer-status.tsx:443
 msgid "Concurrency limit reached"
 msgstr "已达到并发限制"
 
@@ -4802,11 +4818,6 @@ msgstr "凭据刷新失败"
 msgid "Credential refreshed"
 msgstr "凭据已刷新"
 
-#: src/components/credentials/account-selection-section.tsx:536
-#: src/components/credentials/credential-usage-editor.tsx:95
-msgid "Credential usage"
-msgstr "凭据用途"
-
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:123
 msgid "Credentials are handed to BaiduPCS-Go on the server; the login session persists in its config directory. The app itself keeps them only if you enable remembering below."
 msgstr "凭据会交给服务器上的 BaiduPCS-Go 处理，登录会话保存在它的配置目录中。只有勾选下方的记住选项，应用本身才会保存凭据。"
@@ -4910,15 +4921,11 @@ msgstr "自定义"
 #: src/components/config/engines/forms/setting-fields.tsx:1236
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:100
 #: src/components/config/shared/retry-policy-form.tsx:91
+#: src/components/credentials/credential-usage-editor.tsx:124
 #: src/components/logging/module-log-levels-card.tsx:1545
 #: src/components/pipeline/presets/default-presets-i18n.ts:73
 #: src/components/pipeline/workflows/step-library.tsx:248
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:328
-msgid "Custom"
-msgstr "自定义"
-
-#: src/components/credentials/credential-usage-editor.tsx:138
-msgctxt "credential usage"
 msgid "Custom"
 msgstr "自定义"
 
@@ -5176,6 +5183,7 @@ msgid "default"
 msgstr "默认"
 
 #: src/components/config/platforms/platform-card.tsx:66
+#: src/components/credentials/credential-usage-editor.tsx:117
 #: src/components/pipeline/presets/processors/video-encoding.ts:66
 #: src/components/pipeline/presets/processors/video-encoding.ts:82
 #: src/components/pipeline/presets/processors/video-encoding.ts:90
@@ -5266,6 +5274,10 @@ msgstr "默认话题 ID"
 #: src/components/pipeline/presets/default-presets-i18n.ts:180
 msgid "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 msgstr "默认工作流：重封装为 MP4（删除原始文件），生成原始分辨率缩略图，上传两者至云端并删除本地文件。"
+
+#: src/components/credentials/credential-usage-editor.tsx:168
+msgid "Default: {inherited}"
+msgstr "默认：{inherited}"
 
 #: src/hooks/use-default-placeholder.ts:21
 msgid "Default: {value}"
@@ -5501,9 +5513,9 @@ msgid "Delete Step"
 msgstr "删除步骤"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:132
-#: src/components/streamers/detail/streamer-header.tsx:121
-#: src/components/streamers/detail/streamer-header.tsx:122
-#: src/components/streamers/detail/streamer-header.tsx:157
+#: src/components/streamers/detail/streamer-header.tsx:119
+#: src/components/streamers/detail/streamer-header.tsx:120
+#: src/components/streamers/detail/streamer-header.tsx:155
 msgid "Delete streamer"
 msgstr "删除主播"
 
@@ -5873,7 +5885,7 @@ msgstr "命令执行后扫描新文件的目录"
 
 #: src/components/credentials/account-row.tsx:298
 #: src/components/streamers/card/stream-actions-menu.tsx:110
-#: src/components/streamers/detail/streamer-header.tsx:108
+#: src/components/streamers/detail/streamer-header.tsx:106
 #: src/components/streamers/streamer-batch-action-bar.tsx:95
 msgid "Disable"
 msgstr "禁用"
@@ -5901,10 +5913,10 @@ msgstr "禁用"
 #: src/components/config/engines/forms/setting-fields.tsx:1233
 #: src/components/config/shared/record-danmu-card.tsx:96
 #: src/components/credentials/account-row.tsx:97
-#: src/components/credentials/account-selection-section.tsx:178
+#: src/components/credentials/account-selection-section.tsx:179
 #: src/components/credentials/credential-selection-editor.tsx:108
-#: src/components/streamers/card/use-streamer-status.tsx:211
-#: src/components/streamers/card/use-streamer-status.tsx:215
+#: src/components/streamers/card/use-streamer-status.tsx:212
+#: src/components/streamers/card/use-streamer-status.tsx:216
 #: src/components/streamers/streamer-section-heading.tsx:16
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:311
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:334
@@ -5954,7 +5966,7 @@ msgstr "断开连接"
 
 #: src/components/connection-status-indicator.tsx:32
 #: src/components/logging/log-viewer.tsx:310
-#: src/components/streamers/card/danmu-outage-badge.tsx:30
+#: src/components/streamers/card/danmu-outage-badge.tsx:79
 msgid "Disconnected"
 msgstr "已断开"
 
@@ -6092,7 +6104,7 @@ msgstr "下载 .txt"
 msgid "Download a link"
 msgstr "链接下载"
 
-#: src/components/streamers/card/use-streamer-status.tsx:231
+#: src/components/streamers/card/use-streamer-status.tsx:232
 msgid "Download activity looks healthy"
 msgstr "下载活动看起来正常"
 
@@ -6163,6 +6175,10 @@ msgstr "下载已开始"
 msgid "Download stream"
 msgstr "下载此流"
 
+#: src/components/credentials/credential-usage-editor.tsx:141
+msgid "Download the video and play it in the browser."
+msgstr "下载视频，以及在浏览器中播放。"
+
 #: src/components/config/backup/cloud-backup-dialogs.tsx:230
 msgctxt "cloud-backup"
 msgid "Downloaded"
@@ -6194,7 +6210,7 @@ msgstr "从边缘拖动以连接步骤"
 msgid "Drive ID Override (Optional)"
 msgstr "网盘 ID 覆盖（可选）"
 
-#: src/components/streamers/unrecordable-reason.ts:30
+#: src/components/streamers/unrecordable-reason.ts:34
 msgid "DRM protected"
 msgstr "DRM 加密直播"
 
@@ -6493,7 +6509,7 @@ msgstr "编辑过滤器"
 msgid "Edit in Graph"
 msgstr "在流程图中编辑"
 
-#: src/components/streamers/card/streamer-problem.tsx:205
+#: src/components/streamers/card/streamer-problem.tsx:208
 msgid "Edit link"
 msgstr "修改链接"
 
@@ -6537,7 +6553,7 @@ msgstr "表达式为空"
 
 #: src/components/credentials/account-row.tsx:300
 #: src/components/streamers/card/stream-actions-menu.tsx:115
-#: src/components/streamers/detail/streamer-header.tsx:113
+#: src/components/streamers/detail/streamer-header.tsx:111
 #: src/components/streamers/streamer-batch-action-bar.tsx:74
 msgid "Enable"
 msgstr "启用"
@@ -6834,7 +6850,7 @@ msgid "Environment variable"
 msgstr "环境变量"
 
 #: src/components/notifications/events/payload-preview.tsx:34
-#: src/components/streamers/card/use-streamer-status.tsx:144
+#: src/components/streamers/card/use-streamer-status.tsx:145
 msgid "Error"
 msgstr "错误"
 
@@ -6842,8 +6858,8 @@ msgstr "错误"
 msgid "Error details"
 msgstr "错误详情"
 
-#: src/components/streamers/card/use-streamer-status.tsx:336
-#: src/components/streamers/card/use-streamer-status.tsx:375
+#: src/components/streamers/card/use-streamer-status.tsx:337
+#: src/components/streamers/card/use-streamer-status.tsx:376
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:632
 msgid "Error Details"
 msgstr "错误详情"
@@ -6933,6 +6949,14 @@ msgstr "你的设置中每个步骤都有可处理的文件。"
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:241
 msgid "Every video, chat and cover file your recordings produced"
 msgstr "录播产生的视频、弹幕和封面文件"
+
+#: src/components/credentials/credential-usage-editor.tsx:57
+msgid "everything"
+msgstr "所有用途"
+
+#: src/components/credentials/credential-usage-editor.tsx:119
+msgid "Everything"
+msgstr "所有用途"
 
 #: src/desktop/files-card.tsx:97
 msgid "Everything else"
@@ -7215,7 +7239,7 @@ msgstr "切换语言失败"
 msgid "Failed to change password"
 msgstr "修改密码失败"
 
-#: src/components/streamers/card/streamer-problem.tsx:150
+#: src/components/streamers/card/streamer-problem.tsx:153
 msgid "Failed to check again"
 msgstr "重新检查失败"
 
@@ -7739,11 +7763,11 @@ msgstr "上传加密云备份失败"
 msgid "Failed, continued"
 msgstr "失败，已继续"
 
-#: src/components/credentials/account-selection-section.tsx:269
+#: src/components/credentials/account-selection-section.tsx:270
 msgid "Failover off"
 msgstr "故障切换关闭"
 
-#: src/components/credentials/account-selection-section.tsx:269
+#: src/components/credentials/account-selection-section.tsx:270
 msgid "Failover on"
 msgstr "故障切换开启"
 
@@ -7832,7 +7856,7 @@ msgstr "最快"
 msgid "Fatal error"
 msgstr "致命错误"
 
-#: src/components/streamers/card/use-streamer-status.tsx:142
+#: src/components/streamers/card/use-streamer-status.tsx:143
 msgid "Fatal Error"
 msgstr "严重错误"
 
@@ -8793,7 +8817,7 @@ msgstr "正常"
 msgid "Height"
 msgstr "高度"
 
-#: src/components/streamers/card/use-streamer-status.tsx:525
+#: src/components/streamers/card/use-streamer-status.tsx:526
 msgid "Held back by your recording filters"
 msgstr "不符合你的录制过滤器"
 
@@ -8871,7 +8895,7 @@ msgstr "高质量 H.265/HEVC 压缩（CRF 22）。文件更小，但编码更慢
 msgid "High Quality MP3"
 msgstr "高质量 MP3"
 
-#: src/components/streamers/card/use-streamer-status.tsx:438
+#: src/components/streamers/card/use-streamer-status.tsx:439
 msgid "High-priority slot waiting (concurrency limit reached)"
 msgstr "高优先级槽位等待中（已达到并发限制）"
 
@@ -9219,7 +9243,7 @@ msgstr "进行中"
 msgid "In the desktop app, the operating system's proxy setting reaches only some requests."
 msgstr "在桌面应用中，操作系统的代理设置只对部分请求生效。"
 
-#: src/components/credentials/account-selection-section.tsx:448
+#: src/components/credentials/account-selection-section.tsx:461
 msgid "In use by the active recording"
 msgstr "当前录制正在使用"
 
@@ -9273,6 +9297,7 @@ msgstr "待导入令牌"
 #: src/components/config/shared/proxy-route-picker.tsx:125
 #: src/components/config/shared/proxy-route-picker.tsx:127
 #: src/components/credentials/credential-selection-editor.tsx:253
+#: src/components/credentials/credential-usage-editor.tsx:117
 msgid "Inherit"
 msgstr "继承"
 
@@ -9305,23 +9330,15 @@ msgctxt "proxy route"
 msgid "Inherited"
 msgstr "继承"
 
-#: src/components/credentials/credential-usage-editor.tsx:61
-msgid "Inherited · Currently {summary}"
-msgstr "继承 · 当前{summary}"
-
-#: src/components/credentials/credential-usage-editor.tsx:41
-msgid "Inherited · Platform behavior"
-msgstr "继承 · 按平台原有方式使用"
-
 #: src/components/config/shared/output-settings-card.tsx:167
 #: src/components/config/shared/output-settings-card.tsx:207
 #: src/components/config/shared/retry-policy-form.tsx:89
 msgid "Inherited / Default"
 msgstr "继承/默认"
 
-#: src/components/credentials/credential-usage-editor.tsx:36
-msgid "Inherited usage unavailable"
-msgstr "暂时无法获取继承的用途"
+#: src/components/credentials/credential-usage-editor.tsx:170
+msgid "Inherited: {inherited}"
+msgstr "继承：{inherited}"
 
 #: src/components/config/shared/pipeline-stage-column.tsx:360
 msgid "Inherits (none configured)"
@@ -9363,8 +9380,8 @@ msgstr "输入路径"
 msgid "Input Paths (one per line)"
 msgstr "输入路径（每行一个）"
 
-#: src/components/streamers/card/use-streamer-status.tsx:496
-#: src/components/streamers/card/use-streamer-status.tsx:505
+#: src/components/streamers/card/use-streamer-status.tsx:497
+#: src/components/streamers/card/use-streamer-status.tsx:506
 msgid "Inspecting"
 msgstr "检查中"
 
@@ -9420,8 +9437,8 @@ msgstr "无效的过滤项“{token}”。请使用 模块=级别 格式（例�
 msgid "Invalid JSON: {error}"
 msgstr "JSON 格式有误：{error}"
 
-#: src/api/schemas/streamer.ts:377
-#: src/api/schemas/streamer.ts:412
+#: src/api/schemas/streamer.ts:391
+#: src/api/schemas/streamer.ts:426
 msgid "Invalid URL"
 msgstr "无效的 URL"
 
@@ -9805,7 +9822,7 @@ msgstr "语言"
 msgid "Lapsed · read-only backup recovery only"
 msgstr "已过期 · 仅保留只读备份恢复"
 
-#: src/components/streamers/card/use-streamer-status.tsx:167
+#: src/components/streamers/card/use-streamer-status.tsx:168
 msgid "Last Activity"
 msgstr "最后活动"
 
@@ -9834,7 +9851,7 @@ msgstr "上次检查：{0}"
 msgid "Last error"
 msgstr "最后错误"
 
-#: src/components/streamers/card/use-streamer-status.tsx:300
+#: src/components/streamers/card/use-streamer-status.tsx:301
 msgid "Last Error"
 msgstr "最后错误"
 
@@ -10104,7 +10121,7 @@ msgstr "直播中"
 #: src/components/downloads/download-card.tsx:145
 #: src/components/downloads/quick-download-bar.tsx:520
 #: src/components/notifications/forms/telegram-preview.tsx:146
-#: src/components/streamers/card/use-streamer-status.tsx:484
+#: src/components/streamers/card/use-streamer-status.tsx:485
 #: src/components/streamers/detail/status-check-history.tsx:438
 #: src/components/streamers/detail/status-check-history.tsx:459
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:164
@@ -10127,29 +10144,21 @@ msgstr "LIVE"
 msgid "Live Bandwidth"
 msgstr "实时带宽"
 
-#: src/components/credentials/credential-usage-editor.tsx:48
-msgid "live chat"
-msgstr "弹幕"
+#: src/components/credentials/credential-usage-editor.tsx:66
+msgid "live checks"
+msgstr "开播检测"
 
-#: src/components/credentials/credential-usage-editor.tsx:167
-msgid "Live chat collection"
-msgstr "弹幕采集"
+#: src/components/credentials/credential-usage-editor.tsx:133
+msgid "Live checks"
+msgstr "开播检测"
 
-#: src/components/credentials/credential-usage-editor.tsx:54
-msgid "live chat only"
-msgstr "仅弹幕"
+#: src/components/credentials/credential-usage-editor.tsx:161
+msgid "Live checks and recording stay signed out. If the account cannot be used, the video still records."
+msgstr "开播检测和录制不使用账号。即使账号不可用，视频仍会照常录制。"
 
-#: src/components/credentials/credential-usage-editor.tsx:129
-msgid "Live chat only"
-msgstr "仅弹幕"
-
-#: src/components/credentials/credential-usage-editor.tsx:46
-msgid "live checks and extraction"
-msgstr "开播检测与流提取"
-
-#: src/components/credentials/credential-usage-editor.tsx:159
-msgid "Live checks and stream extraction"
-msgstr "开播检测与流提取"
+#: src/components/credentials/credential-usage-editor.tsx:62
+msgid "live checks only"
+msgstr "仅开播检测"
 
 #: src/components/notifications/forms/telegram-form.tsx:278
 msgid "Live cover photo"
@@ -10490,8 +10499,9 @@ msgstr "维护"
 msgid "Makes"
 msgstr "生成"
 
-#: src/components/streamers/card/streamer-problem.tsx:189
-#: src/components/streamers/card/use-streamer-status.tsx:131
+#: src/components/streamers/card/danmu-outage-badge.tsx:46
+#: src/components/streamers/card/streamer-problem.tsx:192
+#: src/components/streamers/card/use-streamer-status.tsx:132
 msgid "Manage accounts"
 msgstr "管理账号"
 
@@ -10948,7 +10958,7 @@ msgstr "监控主播"
 msgid "Monitoring"
 msgstr "监控"
 
-#: src/components/streamers/card/use-streamer-status.tsx:560
+#: src/components/streamers/card/use-streamer-status.tsx:561
 msgid "Monitoring continues automatically"
 msgstr "监控仍在自动运行"
 
@@ -10956,8 +10966,8 @@ msgstr "监控仍在自动运行"
 msgid "Monitoring intervals and the default proxy."
 msgstr "监控间隔与默认代理。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:350
-#: src/components/streamers/card/use-streamer-status.tsx:358
+#: src/components/streamers/card/use-streamer-status.tsx:351
+#: src/components/streamers/card/use-streamer-status.tsx:359
 msgid "Monitoring Stopped"
 msgstr "已停止监控"
 
@@ -11195,8 +11205,8 @@ msgstr "名称自动填充成功"
 #: src/api/schemas/notifications.ts:226
 #: src/api/schemas/notifications.ts:232
 #: src/api/schemas/notifications.ts:238
-#: src/api/schemas/streamer.ts:376
-#: src/api/schemas/streamer.ts:411
+#: src/api/schemas/streamer.ts:390
+#: src/api/schemas/streamer.ts:425
 #: src/api/schemas/template.ts:84
 #: src/components/pipeline/presets/preset-editor.tsx:80
 #: src/components/pipeline/workflows/workflow-editor.tsx:58
@@ -11309,6 +11319,10 @@ msgstr "不错过每一场直播。"
 msgid "Never silent (always alert)"
 msgstr "从不静音（始终提醒）"
 
+#: src/components/credentials/credential-usage-editor.tsx:196
+msgid "Never uses an account on this platform."
+msgstr "在此平台上不会使用账号。"
+
 #: src/components/layout/page-breadcrumb.tsx:91
 msgid "New"
 msgstr "新建"
@@ -11387,12 +11401,12 @@ msgstr "经过 {upstream} 后没有{kinds}文件传到这里，这一步不会�
 msgid "No {kinds} file reaches it, so it will have nothing to do."
 msgstr "没有{kinds}文件传到这里，这一步不会处理任何文件。"
 
-#: src/components/credentials/account-selection-section.tsx:235
-#: src/components/credentials/account-selection-section.tsx:332
+#: src/components/credentials/account-selection-section.tsx:236
+#: src/components/credentials/account-selection-section.tsx:340
 msgid "No account — records signed out"
 msgstr "不使用账号——以未登录状态录制"
 
-#: src/components/credentials/account-selection-section.tsx:336
+#: src/components/credentials/account-selection-section.tsx:344
 msgid "No account is set up for {host}"
 msgstr "没有为 {host} 设置账号"
 
@@ -11629,10 +11643,6 @@ msgstr "未在时限内收到新的媒体数据，未找到安全分割点，录
 msgid "No notification account is chosen"
 msgstr "未选择通知账号"
 
-#: src/components/credentials/credential-usage-editor.tsx:57
-msgid "no operations"
-msgstr "均不使用"
-
 #: src/components/pipeline/workflows/step-config-dialog.tsx:774
 msgid "No other steps available to depend on."
 msgstr "没有其他可依赖的步骤。"
@@ -11759,11 +11769,15 @@ msgstr "未选择运行中的任务"
 msgid "No safe cut boundary was found. Recording continues."
 msgstr "未找到安全分割点，录制仍在继续。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:84
+#: src/components/streamers/card/use-streamer-status.tsx:85
 msgid "No selected account can be used right now."
 msgstr "所选账号目前都无法使用。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:81
+#: src/components/streamers/card/danmu-outage-badge.tsx:34
+msgid "No selected account could be used. Messages that need a login, such as gifts on some platforms, may be missing. Once you fix the account, chat uses it from the next recording or reconnection."
+msgstr "所选账号都无法使用。需要登录才能收到的消息（例如部分平台的礼物）可能会缺失。修复账号后，弹幕会从下一场录制或重新连接时开始使用该账号。"
+
+#: src/components/streamers/card/use-streamer-status.tsx:82
 msgid "No selected account worked within the attempt limit."
 msgstr "在尝试次数上限内，所选账号均未成功。"
 
@@ -11916,7 +11930,7 @@ msgstr "无（剥离音频）"
 msgid "none detected"
 msgstr "未检测到"
 
-#: src/components/credentials/account-selection-section.tsx:97
+#: src/components/credentials/account-selection-section.tsx:98
 msgid "None of the selected accounts could sign in within the attempt limit. Check their status or log in again to one of them."
 msgstr "所选账号在尝试次数内都未能登录。请检查它们的状态，或重新登录其中一个。"
 
@@ -12088,6 +12102,11 @@ msgstr "已禁用，不会使用"
 msgid "nothing"
 msgstr "无文件"
 
+#: src/components/credentials/credential-usage-editor.tsx:61
+msgctxt "credential usage"
+msgid "nothing"
+msgstr "不使用"
+
 #: src/components/pipeline/simulation/simulation-result.tsx:661
 msgid "Nothing"
 msgstr "无"
@@ -12100,7 +12119,7 @@ msgstr "暂无屏蔽内容。"
 msgid "Nothing is recording right now."
 msgstr "当前没有正在进行的录制。"
 
-#: src/components/credentials/account-selection-section.tsx:337
+#: src/components/credentials/account-selection-section.tsx:345
 msgid "Nothing it inherits from chooses an account"
 msgstr "继承来源未选择任何账号"
 
@@ -12257,8 +12276,8 @@ msgstr "选择“关”时，这些主播只录制网页版直播流；选择“
 msgid "Office proxy"
 msgstr "办公室代理"
 
-#: src/components/streamers/card/use-streamer-status.tsx:591
-#: src/components/streamers/card/use-streamer-status.tsx:595
+#: src/components/streamers/card/use-streamer-status.tsx:592
+#: src/components/streamers/card/use-streamer-status.tsx:596
 #: src/components/streamers/detail/status-check-history.tsx:440
 #: src/components/streamers/detail/status-check-history.tsx:461
 msgid "Offline"
@@ -12402,6 +12421,22 @@ msgstr "更新后只需进行一次。录制文件不会改变，完成后立即
 msgid "Only one video part was recorded, so there was nothing to merge."
 msgstr "本场只录到了一个视频分段，无需合并。"
 
+#: src/components/streamers/unrecordable-reason.ts:56
+msgid "Only some viewers can watch this room, and no account is selected. To record it, add an account that can watch it."
+msgstr "只有部分观众可以观看此直播间，且未选择账号。要录制，请添加有权观看的账号。"
+
+#: src/components/streamers/unrecordable-reason.ts:58
+msgid "Only some viewers can watch this room, and none of the selected accounts can be used right now."
+msgstr "只有部分观众可以观看此直播间，而所选账号目前均不可用。"
+
+#: src/components/streamers/unrecordable-reason.ts:57
+msgid "Only some viewers can watch this room, and your account is not used for live checks. If the account can watch it, set “Use the account for” to Everything."
+msgstr "只有部分观众可以观看此直播间，而你的账号未用于开播检测。如果该账号有权观看，请将“账号用途”设为“所有用途”。"
+
+#: src/components/streamers/unrecordable-reason.ts:43
+msgid "Only some viewers can watch this room, such as members or people the streamer chose. To record it, use an account with access for live checks."
+msgstr "只有部分观众可以观看此直播间，例如会员或主播指定的人。要录制，请使用有权观看的账号进行开播检测。"
+
 #: src/components/filters/forms/CategoryFilterForm.tsx:46
 msgid "Only streams in at least one of these categories are recorded. Enter the full name as the platform shows it, then press Enter to add it."
 msgstr "仅录制至少属于其中一个分类的直播。请按平台显示的写法输入完整名称，然后按 Enter 添加。"
@@ -12487,7 +12522,7 @@ msgstr "打开录播"
 msgid "Open Rust-Srec on your computer to change how it starts, closes and records."
 msgstr "请在电脑上打开 Rust-Srec，更改它的启动、关闭和录制方式。"
 
-#: src/components/streamers/card/streamer-problem.tsx:210
+#: src/components/streamers/card/streamer-problem.tsx:213
 msgid "Open settings"
 msgstr "打开设置"
 
@@ -12632,7 +12667,7 @@ msgctxt "terminal-cause"
 msgid "Out of Schedule"
 msgstr "不在计划时间内"
 
-#: src/components/streamers/card/use-streamer-status.tsx:140
+#: src/components/streamers/card/use-streamer-status.tsx:141
 msgid "Out of Space"
 msgstr "空间不足"
 
@@ -12736,10 +12771,6 @@ msgstr "仅输出字幕"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:162
 msgid "Overall system status"
 msgstr "整体系统状态"
-
-#: src/components/credentials/credential-usage-editor.tsx:59
-msgid "Override · {summary}"
-msgstr "覆盖 · {summary}"
 
 #: src/components/config/shared/output-settings-card.tsx:100
 msgid "Override filename template."
@@ -12984,7 +13015,7 @@ msgstr "密码至少需要包含一个字母"
 msgid "Password must contain at least one number"
 msgstr "密码至少需要包含一个数字"
 
-#: src/components/streamers/unrecordable-reason.ts:26
+#: src/components/streamers/unrecordable-reason.ts:30
 msgid "Password required"
 msgstr "需要房间密码"
 
@@ -13095,7 +13126,7 @@ msgstr "悬停时暂停弹幕"
 msgid "Paused"
 msgstr "已暂停"
 
-#: src/components/streamers/card/use-streamer-status.tsx:117
+#: src/components/streamers/card/use-streamer-status.tsx:118
 msgid "Paused since"
 msgstr "暂停开始于"
 
@@ -13128,7 +13159,7 @@ msgstr "待处理"
 msgid "PENDING CONFIRMATION"
 msgstr "待确认"
 
-#: src/components/streamers/card/use-streamer-status.tsx:242
+#: src/components/streamers/card/use-streamer-status.tsx:243
 msgid "Pending Error Clears"
 msgstr "待清除错误"
 
@@ -13215,10 +13246,6 @@ msgstr "平台"
 #: src/components/credentials/account-usage.tsx:49
 msgid "Platform {label}"
 msgstr "平台 {label}"
-
-#: src/components/credentials/credential-usage-editor.tsx:39
-msgid "Platform behavior"
-msgstr "按平台原有方式使用"
 
 #: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:55
 msgid "Platform configuration updated successfully"
@@ -13897,7 +13924,7 @@ msgid "Queue"
 msgstr "队列"
 
 #: src/components/pipeline/status-config.ts:188
-#: src/components/streamers/card/use-streamer-status.tsx:425
+#: src/components/streamers/card/use-streamer-status.tsx:426
 msgid "Queued"
 msgstr "排队中"
 
@@ -13906,7 +13933,7 @@ msgctxt "kpi-status"
 msgid "Queued"
 msgstr "排队中"
 
-#: src/components/streamers/card/use-streamer-status.tsx:435
+#: src/components/streamers/card/use-streamer-status.tsx:436
 msgid "Queued for download"
 msgstr "等待下载"
 
@@ -14078,7 +14105,7 @@ msgid "Real-time status of all system components and resources."
 msgstr "所有系统组件与资源的实时状态。"
 
 #: src/components/notifications/events/payload-preview.tsx:41
-#: src/components/streamers/card/use-streamer-status.tsx:362
+#: src/components/streamers/card/use-streamer-status.tsx:363
 msgid "Reason"
 msgstr "原因"
 
@@ -14207,6 +14234,10 @@ msgstr "录制过的直播"
 msgid "Recorder"
 msgstr "录制端"
 
+#: src/components/credentials/credential-usage-editor.tsx:67
+msgid "recording"
+msgstr "录制"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:71
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:68
 #: src/components/notifications/forms/telegram-preview.tsx:177
@@ -14245,7 +14276,7 @@ msgctxt "settings-nav-group"
 msgid "Recording"
 msgstr "录制配置"
 
-#: src/components/streamers/card/use-streamer-status.tsx:482
+#: src/components/streamers/card/use-streamer-status.tsx:483
 msgctxt "streamer status"
 msgid "Recording"
 msgstr "录制中"
@@ -14254,13 +14285,9 @@ msgstr "录制中"
 msgid "Recording {sessionLabel}"
 msgstr "录播 {sessionLabel}"
 
-#: src/components/credentials/credential-usage-editor.tsx:47
-msgid "recording and playback"
+#: src/components/credentials/credential-usage-editor.tsx:140
+msgid "Recording and playback"
 msgstr "录制与播放"
-
-#: src/components/credentials/credential-usage-editor.tsx:165
-msgid "Recording and playback requests"
-msgstr "录制与播放请求"
 
 #: src/lib/notification-event-types.ts:102
 msgid "Recording cancelled"
@@ -14312,7 +14339,7 @@ msgstr "录播 ID"
 msgid "Recording is about to start"
 msgstr "即将开始录制"
 
-#: src/components/streamers/card/use-streamer-status.tsx:103
+#: src/components/streamers/card/use-streamer-status.tsx:104
 msgid "Recording is paused"
 msgstr "录制已暂停"
 
@@ -14332,6 +14359,10 @@ msgstr "未找到录播"
 msgid "Recording now"
 msgstr "正在录制"
 
+#: src/components/credentials/credential-usage-editor.tsx:63
+msgid "recording only"
+msgstr "仅录制"
+
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:38
 msgid "Recording pairing (same segment)"
 msgstr "录播配对（同一分段）"
@@ -14348,7 +14379,7 @@ msgstr "录制被拒绝"
 msgid "Recording resumed. Additional details are unavailable."
 msgstr "录播已恢复。其他详细信息不可用。"
 
-#: src/components/streamers/card/streamer-problem.tsx:120
+#: src/components/streamers/card/streamer-problem.tsx:124
 msgid "Recording resumes on its own once an account works again."
 msgstr "账号恢复可用后，录制会自动恢复。"
 
@@ -14369,7 +14400,7 @@ msgstr "录播已开始"
 msgid "Recording started. Additional details are unavailable."
 msgstr "录播已开始。其他详细信息不可用。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:535
+#: src/components/streamers/card/use-streamer-status.tsx:536
 #: src/components/streamers/detail/streamer-overview.tsx:145
 msgid "Recording starts once the stream matches them"
 msgstr "直播符合过滤器后将开始录制"
@@ -14426,8 +14457,8 @@ msgstr "录制保存到 {folder}"
 msgid "Records the broadcaster's own stream from BIGO's app servers, in its original quality (HEVC or H.264), without an account. The website's stream is recorded instead when this fails, for rooms with several hosts, and when a stream password is set (the platform's default applies to every streamer)."
 msgstr "从 BIGO 的 App 服务器录制主播推送的原始直播流，保持原画质（HEVC 或 H.264），无需账号。失败时、多人连麦的直播间以及设置了直播间密码时（平台的默认密码适用于所有主播），会改为录制网页版直播流。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:221
-#: src/components/streamers/card/use-streamer-status.tsx:230
+#: src/components/streamers/card/use-streamer-status.tsx:222
+#: src/components/streamers/card/use-streamer-status.tsx:231
 msgid "Recovering"
 msgstr "恢复中"
 
@@ -15021,7 +15052,7 @@ msgstr "在待确认状态 {0} 秒后恢复。"
 msgid "RESUMED START"
 msgstr "恢复启动"
 
-#: src/components/streamers/card/use-streamer-status.tsx:274
+#: src/components/streamers/card/use-streamer-status.tsx:275
 msgid "Resuming in"
 msgstr "将在…后恢复"
 
@@ -15159,11 +15190,11 @@ msgctxt "danmaku block mode"
 msgid "Right-to-left"
 msgstr "正向滚动"
 
-#: src/components/streamers/unrecordable-reason.ts:22
+#: src/components/streamers/unrecordable-reason.ts:26
 msgid "Room hidden"
 msgstr "直播间已隐藏"
 
-#: src/components/streamers/unrecordable-reason.ts:18
+#: src/components/streamers/unrecordable-reason.ts:22
 msgid "Room locked"
 msgstr "直播间被封禁"
 
@@ -15291,7 +15322,7 @@ msgstr "保存完成后，Rust-Srec 会自动关闭。"
 msgid "Rust-Srec keeps a log from the moment it starts. Make sure that its log folder can be written to, then try again."
 msgstr "Rust-Srec 从启动时就开始记录日志。请确保日志文件夹可以写入，然后重试。"
 
-#: src/components/streamers/card/danmu-outage-badge.tsx:21
+#: src/components/streamers/card/danmu-outage-badge.tsx:70
 msgid "rust-srec keeps trying to reconnect. Chat sent while it is disconnected is missing from the recording."
 msgstr "rust-srec 会持续尝试重新连接。断开期间的弹幕不会出现在录制文件中。"
 
@@ -15520,7 +15551,7 @@ msgstr "将这些后处理阶段保存为可复用配方，方便在模板和主
 msgid "Save these settings to your preset library so you can reuse them in other stages and workflows."
 msgstr "将这些设置保存到预设库，以便在其他阶段和工作流中复用。"
 
-#: src/components/credentials/account-selection-section.tsx:357
+#: src/components/credentials/account-selection-section.tsx:366
 msgid "Save this configuration to see what it inherits."
 msgstr "保存此配置后即可查看其继承结果。"
 
@@ -15605,7 +15636,7 @@ msgstr "立即保存，与本页其他设置分开保存。"
 msgid "Saved to {path}"
 msgstr "已保存到 {path}"
 
-#: src/components/credentials/account-selection-section.tsx:584
+#: src/components/credentials/account-selection-section.tsx:593
 msgid "Saved together with this configuration."
 msgstr "随此配置一起保存。"
 
@@ -15694,7 +15725,7 @@ msgstr "扫描 {0}"
 msgid "Schedule recording times"
 msgstr "安排录制时间"
 
-#: src/components/streamers/card/use-streamer-status.tsx:517
+#: src/components/streamers/card/use-streamer-status.tsx:518
 msgid "Scheduled"
 msgstr "已计划"
 
@@ -16054,11 +16085,11 @@ msgctxt "cloud-backup"
 msgid "Selected"
 msgstr "已选择"
 
-#: src/components/streamers/card/use-streamer-status.tsx:63
+#: src/components/streamers/card/use-streamer-status.tsx:64
 msgid "Selected accounts are temporarily cooling down after the platform turned them away."
 msgstr "所选账号因被平台暂时拒绝，正处于冷却中。"
 
-#: src/components/credentials/account-selection-section.tsx:71
+#: src/components/credentials/account-selection-section.tsx:72
 msgid "Selected accounts are temporarily cooling down after the platform turned them away. They will be retried automatically, or you can refresh one to try again now."
 msgstr "所选账号因被平台暂时拒绝，正处于冷却中。系统会自动重试，你也可以刷新其中一个账号立即重试。"
 
@@ -16365,11 +16396,11 @@ msgstr "本地签名校验通过"
 msgid "Signature verified locally · Last refreshed {refreshedAt}"
 msgstr "本地签名校验通过 · 上次在线刷新：{refreshedAt}"
 
-#: src/components/credentials/account-selection-section.tsx:104
+#: src/components/credentials/account-selection-section.tsx:105
 msgid "Signing in is temporarily unavailable. Check the account status and try again."
 msgstr "暂时无法登录。请检查账号状态后重试。"
 
-#: src/components/credentials/account-selection-section.tsx:92
+#: src/components/credentials/account-selection-section.tsx:93
 msgid "Signing in with this account kept failing. Check its status or log in again."
 msgstr "该账号多次登录失败。请检查其状态，或重新登录。"
 
@@ -17156,7 +17187,7 @@ msgstr "主播 ID"
 msgid "Streamer ID is required"
 msgstr "主播 ID 是必需的"
 
-#: src/components/streamers/card/use-streamer-status.tsx:268
+#: src/components/streamers/card/use-streamer-status.tsx:269
 msgid "Streamer is on cooldown"
 msgstr "主播处于冷却期"
 
@@ -17164,12 +17195,12 @@ msgstr "主播处于冷却期"
 msgid "Streamer monitoring, recording, credentials & chat"
 msgstr "主播监控、录制、账号与弹幕"
 
-#: src/components/streamers/card/use-streamer-status.tsx:323
+#: src/components/streamers/card/use-streamer-status.tsx:324
 msgid "Streamer no longer exists on the platform"
 msgstr "主播在平台上已不存在"
 
-#: src/components/streamers/card/use-streamer-status.tsx:314
-#: src/components/streamers/card/use-streamer-status.tsx:322
+#: src/components/streamers/card/use-streamer-status.tsx:315
+#: src/components/streamers/card/use-streamer-status.tsx:323
 #: src/routes/_authed/_dashboard/streamers/$id.index.lazy.tsx:49
 msgid "Streamer not found"
 msgstr "主播不存在"
@@ -17225,15 +17256,15 @@ msgstr "流媒体与解析"
 msgid "Streaming platform defaults for accounts, monitoring, and extractor options."
 msgstr "各直播平台的默认账号、监控与解析选项。"
 
-#: src/components/credentials/account-selection-section.tsx:554
+#: src/components/credentials/account-selection-section.tsx:562
 msgid "Streamlink receives only the account's cookies, and the account is not checked automatically."
 msgstr "Streamlink 只会收到该账号的 Cookie，且不会自动检查账号状态。"
 
-#: src/components/credentials/account-selection-section.tsx:488
+#: src/components/credentials/account-selection-section.tsx:501
 msgid "Streamlink serves many different sites, so each account names the sites it is for. Streamers on those sites use it unless they choose another account in their settings."
 msgstr "Streamlink 支持许多不同的网站，因此每个账号需注明其适用的网站。这些网站上的主播会使用该账号，除非在主播设置中选择了其他账号。"
 
-#: src/components/credentials/account-selection-section.tsx:494
+#: src/components/credentials/account-selection-section.tsx:507
 msgid "Streamlink serves many different sites, so its accounts are chosen by site or on each streamer, not in a template."
 msgstr "Streamlink 支持许多不同的网站，因此其账号按网站或在每个主播上选择，而不是在模板中选择。"
 
@@ -17570,9 +17601,9 @@ msgstr "模板更新成功"
 msgid "Templates"
 msgstr "模板"
 
-#: src/components/streamers/card/use-streamer-status.tsx:259
-#: src/components/streamers/card/use-streamer-status.tsx:267
-#: src/components/streamers/card/use-streamer-status.tsx:601
+#: src/components/streamers/card/use-streamer-status.tsx:260
+#: src/components/streamers/card/use-streamer-status.tsx:268
+#: src/components/streamers/card/use-streamer-status.tsx:602
 msgid "Temporarily Paused"
 msgstr "暂时暂停"
 
@@ -17622,21 +17653,25 @@ msgstr "仅凭访问令牌即可登录；Cookie 可选。"
 msgid "The account or the proxy it uses was changed or removed in the meantime. Reload the page and try again."
 msgstr "账号或其使用的代理已在此期间被修改或删除。请刷新页面后重试。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:74
+#: src/components/streamers/card/use-streamer-status.tsx:75
 msgid "The account selection changed while the recording was using an account."
 msgstr "录制使用账号期间，账号选择发生了变更。"
 
-#: src/components/credentials/account-selection-section.tsx:349
+#: src/components/credentials/account-selection-section.tsx:358
 msgid "The account set up for {site}"
 msgstr "为 {site} 设置的账号"
 
-#: src/components/credentials/account-selection-section.tsx:79
+#: src/components/credentials/account-selection-section.tsx:80
 msgid "The account the active recording uses can no longer be used."
 msgstr "当前录制使用的账号已无法使用。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:70
+#: src/components/streamers/card/use-streamer-status.tsx:71
 msgid "The account the recording uses can no longer be used."
 msgstr "录制使用的账号已无法使用。"
+
+#: src/components/streamers/unrecordable-reason.ts:59
+msgid "The account used for the check cannot watch this room, or its login has expired."
+msgstr "检测所用的账号无权观看此直播间，或登录已过期。"
 
 #: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:221
 msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
@@ -17654,7 +17689,7 @@ msgstr "接收开播通知的 BIGO 账号。录制从不使用它登录 BIGO 的
 msgid "The browser could not decode this stream. Choose another quality or format."
 msgstr "浏览器无法解码此直播流。请选择其他画质或格式。"
 
-#: src/components/streamers/card/streamer-problem.tsx:97
+#: src/components/streamers/card/streamer-problem.tsx:101
 msgid "The channel may have been deleted or banned, or the link is wrong."
 msgstr "频道可能已被删除或封禁，或者链接有误。"
 
@@ -17674,7 +17709,7 @@ msgstr "配置已成功处理。以下是更改摘要："
 msgid "The configuration matches existing data"
 msgstr "配置与现有数据一致"
 
-#: src/components/streamers/unrecordable-reason.ts:35
+#: src/components/streamers/unrecordable-reason.ts:39
 msgid "The configured account is blocked from accessing this room."
 msgstr "当前配置的账号已被此直播间拉黑或禁止访问。"
 
@@ -17779,7 +17814,7 @@ msgstr "通知账号不存在、已禁用或不是 BIGO 账号"
 msgid "The notification account needs a new login"
 msgstr "通知账号需要重新登录"
 
-#: src/components/streamers/card/streamer-problem.tsx:81
+#: src/components/streamers/card/streamer-problem.tsx:85
 msgid "The output folder is full or unavailable. Fix that, then check again."
 msgstr "输出文件夹已满或不可用。请先解决该问题，再重新检查。"
 
@@ -17791,11 +17826,11 @@ msgstr "你要访问的页面不存在。"
 msgid "The platform asked for a new login"
 msgstr "平台要求重新登录"
 
-#: src/components/streamers/unrecordable-reason.ts:19
+#: src/components/streamers/unrecordable-reason.ts:23
 msgid "The platform has locked or suspended this room."
 msgstr "平台已封禁或锁定此直播间。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:326
+#: src/components/streamers/card/use-streamer-status.tsx:327
 msgid "The platform reported this streamer as missing. The channel may have been deleted or banned, or the URL or ID is incorrect. Consider removing or updating this streamer."
 msgstr "平台报告该主播不存在。直播间可能已被删除或封禁，或者 URL 或 ID 有误。建议删除或更新该主播。"
 
@@ -17819,10 +17854,6 @@ msgstr "录制端已停止。"
 msgid "The recording ended before the cut completed."
 msgstr "分段完成前录制已结束。"
 
-#: src/components/streamers/unrecordable-reason.ts:39
-msgid "The room is live, but no playable stream is accessible (such as a membership-only broadcast)."
-msgstr "主播正在开播，但当前账号无法获取可播放的流（例如大航海或专属权限直播）。"
-
 #: src/components/proxies/proxy-editor-dialog.tsx:295
 msgid "The saved login will be removed."
 msgstr "保存的登录信息将被移除。"
@@ -17835,7 +17866,7 @@ msgstr "屏幕仍可关闭"
 msgid "The secure connection to the site failed"
 msgstr "与站点的安全连接失败"
 
-#: src/components/credentials/account-selection-section.tsx:85
+#: src/components/credentials/account-selection-section.tsx:86
 msgid "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 msgstr "当前录制期间账号选择已更改，录制下次重新连接时将使用新的选择。"
 
@@ -17927,7 +17958,8 @@ msgstr "更新未完成。"
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "{name} 的上传将立即停止。已完成的文件会保留在目标位置，之后可以重试该任务。"
 
-#: src/components/streamers/card/danmu-outage-badge.tsx:18
+#: src/components/streamers/card/danmu-outage-badge.tsx:31
+#: src/components/streamers/card/danmu-outage-badge.tsx:67
 msgid "The video keeps recording"
 msgstr "视频仍在继续录制"
 
@@ -17945,7 +17977,7 @@ msgstr "跟随主题"
 msgid "Theme mode"
 msgstr "明暗模式"
 
-#: src/components/credentials/account-selection-section.tsx:211
+#: src/components/credentials/account-selection-section.tsx:212
 msgid "then"
 msgstr "然后"
 
@@ -17981,7 +18013,7 @@ msgstr "在设置填写完整之前，这些步骤都会失败，下方对应的
 msgid "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 msgstr "该账号已存在云备份密钥（可能已在其他设备上设置）。建议用已有同步口令或恢复码解锁以保留对历史快照的访问，或覆盖密钥重新开始。"
 
-#: src/components/credentials/account-selection-section.tsx:54
+#: src/components/credentials/account-selection-section.tsx:55
 msgid "This account is disabled. Enable it or choose another account."
 msgstr "该账号已禁用。请启用它或选择其他账号。"
 
@@ -17989,11 +18021,11 @@ msgstr "该账号已禁用。请启用它或选择其他账号。"
 msgid "This account is in use"
 msgstr "该账号正在使用中"
 
-#: src/components/credentials/account-selection-section.tsx:65
+#: src/components/credentials/account-selection-section.tsx:66
 msgid "This account is temporarily cooling down after the platform turned it away. It will be retried automatically, or you can refresh it to try again now."
 msgstr "该账号因被平台暂时拒绝，正处于冷却中。系统会自动重试，你也可以刷新该账号立即重试。"
 
-#: src/components/credentials/account-selection-section.tsx:43
+#: src/components/credentials/account-selection-section.tsx:44
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "该账号需要重新登录。请重新登录，或替换其 Cookie。"
 
@@ -18022,15 +18054,15 @@ msgstr "此地址使用 http，你的密码会以未加密的方式传输。"
 msgid "This app then shows and controls the server. Nothing records on this computer."
 msgstr "之后此应用只用来查看和控制服务器，这台电脑不再录制。"
 
-#: src/components/streamers/unrecordable-reason.ts:43
+#: src/components/streamers/unrecordable-reason.ts:47
 msgid "This broadcast cannot currently be recorded due to a platform restriction."
 msgstr "受平台限制，当前暂无法录制此直播。"
 
-#: src/components/streamers/unrecordable-reason.ts:27
+#: src/components/streamers/unrecordable-reason.ts:31
 msgid "This broadcast requires a room password that has not been verified."
 msgstr "此直播需要验证房间密码后才能观看和录制。"
 
-#: src/components/streamers/unrecordable-reason.ts:31
+#: src/components/streamers/unrecordable-reason.ts:35
 msgid "This broadcast uses DRM protection and cannot be recorded."
 msgstr "此直播受 DRM 加密保护，暂不支持录制。"
 
@@ -18138,11 +18170,11 @@ msgstr "这将永久删除此任务及其日志，且无法撤销。"
 msgid "This permanently removes the step and its logs. This cannot be undone."
 msgstr "这将永久删除此步骤及其日志，且无法撤销。"
 
-#: src/components/credentials/account-selection-section.tsx:568
+#: src/components/credentials/account-selection-section.tsx:576
 msgid "This platform has no accounts yet. Add them in the platform settings."
 msgstr "该平台还没有账号，请在平台设置中添加。"
 
-#: src/components/credentials/account-selection-section.tsx:563
+#: src/components/credentials/account-selection-section.tsx:571
 msgid "This platform has no accounts yet. Use Add account above to create one."
 msgstr "该平台还没有账号。请使用上方的“添加账号”创建一个。"
 
@@ -18187,7 +18219,7 @@ msgstr "这将移除配方“{0}”。其关联的阶段工作流以及现有主
 msgid "This replaces the wrapped encryption key stored for your account. Existing cloud backups encrypted with the previous key will no longer be decryptable with the new key."
 msgstr "这会替换云端为你的账号保存的加密密钥。此前使用旧密钥加密的云端备份将无法再用新密钥解密。"
 
-#: src/components/streamers/unrecordable-reason.ts:23
+#: src/components/streamers/unrecordable-reason.ts:27
 msgid "This room is currently hidden by the platform or broadcaster."
 msgstr "此直播间当前已被平台或主播隐藏。"
 
@@ -18239,7 +18271,7 @@ msgstr "此 STOKEN 不含大写字母，很可能取错了值。请从网盘页�
 msgid "This stream is already active"
 msgstr "该流已处于活动状态"
 
-#: src/components/streamers/card/use-streamer-status.tsx:447
+#: src/components/streamers/card/use-streamer-status.tsx:448
 msgid "This stream is live but the global download limit is fully in use. Recording and chat collection will start automatically when a slot frees."
 msgstr "该主播正在直播，但全局下载并发已用满。一旦有空闲槽位，录制和弹幕采集将自动开始。"
 
@@ -18247,15 +18279,15 @@ msgstr "该主播正在直播，但全局下载并发已用满。一旦有空闲
 msgid "This streamer could not be added."
 msgstr "无法添加此主播。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:58
+#: src/components/streamers/card/use-streamer-status.tsx:59
 msgid "This streamer has no account with a valid login."
 msgstr "该主播没有登录有效的账号。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:528
+#: src/components/streamers/card/use-streamer-status.tsx:529
 msgid "This streamer is live, but the time, title or category does not match your recording filters."
 msgstr "该主播正在直播，但时间、标题或分类不符合你的录制过滤器。"
 
-#: src/components/streamers/card/use-streamer-status.tsx:60
+#: src/components/streamers/card/use-streamer-status.tsx:61
 msgid "This streamer only uses disabled accounts."
 msgstr "该主播只使用已禁用的账号。"
 
@@ -18670,7 +18702,7 @@ msgstr "传输数帮助"
 msgid "Transient error"
 msgstr "瞬时错误"
 
-#: src/components/streamers/card/use-streamer-status.tsx:234
+#: src/components/streamers/card/use-streamer-status.tsx:235
 msgid "Transient monitoring errors are being preserved until sustained download progress confirms the stream is healthy."
 msgstr "在持续的下载进度确认流状态健康之前，暂时的监控错误会继续保留。"
 
@@ -18959,8 +18991,8 @@ msgid "Unknown"
 msgstr "未知"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:324
-#: src/components/credentials/account-selection-section.tsx:197
-#: src/components/credentials/account-selection-section.tsx:430
+#: src/components/credentials/account-selection-section.tsx:198
+#: src/components/credentials/account-selection-section.tsx:443
 #: src/components/credentials/credential-selection-editor.tsx:183
 msgid "Unknown account"
 msgstr "未知账号"
@@ -19048,11 +19080,11 @@ msgstr "无法访问"
 msgid "Unrecognised event kind."
 msgstr "未识别的事件类型。"
 
-#: src/components/streamers/unrecordable-reason.ts:42
+#: src/components/streamers/unrecordable-reason.ts:46
 msgid "Unrecordable"
 msgstr "暂不可录制"
 
-#: src/components/credentials/account-selection-section.tsx:376
+#: src/components/credentials/account-selection-section.tsx:385
 msgid "Unsaved"
 msgstr "未保存"
 
@@ -19064,8 +19096,8 @@ msgstr "有未保存的更改"
 msgid "Unsupported link"
 msgstr "不支持的链接"
 
-#: src/components/streamers/card/use-streamer-status.tsx:287
-#: src/components/streamers/card/use-streamer-status.tsx:574
+#: src/components/streamers/card/use-streamer-status.tsx:288
+#: src/components/streamers/card/use-streamer-status.tsx:575
 #: src/components/streamers/detail/status-check-history.tsx:328
 msgid "Until"
 msgstr "直到"
@@ -19379,6 +19411,10 @@ msgstr "使用直播开始时间可让跨午夜直播保存在同一个日期文
 msgid "Use stream start time to keep a midnight-crossing stream in one dated folder. Execution time preserves the existing copy/move behavior."
 msgstr "使用直播开始时间可让跨午夜直播保存在同一个日期文件夹中。执行时间会保留现有 copy/move 行为。"
 
+#: src/components/credentials/credential-usage-editor.tsx:157
+msgid "Use the account for"
+msgstr "账号用途"
+
 #: src/components/player/playback-presets.ts:9
 msgid "Use the player's default balance of buffering and delay."
 msgstr "使用播放器默认的缓冲与延迟平衡设置。"
@@ -19420,6 +19456,10 @@ msgstr "被 {usage} 处使用"
 #: src/components/config/global/network-system-card.tsx:227
 msgid "Used by Telegram buttons, Discord embeds, and Email notifications to link directly to recordings, jobs, and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
 msgstr "供 Telegram 按钮、Discord 嵌入式卡片与邮件通知生成指向录播、任务和设置的直达链接。留空时回退至环境变量 RUST_SREC_PUBLIC_URL。Telegram 按钮要求使用域名或非回环地址。"
+
+#: src/components/credentials/account-selection-section.tsx:323
+msgid "Used for: {usedFor}"
+msgstr "用途：{usedFor}"
 
 #: src/components/config/global/network-system-card.tsx:179
 msgid "Used wherever a platform, template, streamer or account does not choose its own."
@@ -19477,7 +19517,7 @@ msgstr "会占用额外的磁盘空间和 I/O。文件收尾失败时会保留�
 msgid "Uses Global Output Folder"
 msgstr "使用全局输出文件夹"
 
-#: src/components/credentials/account-selection-section.tsx:355
+#: src/components/credentials/account-selection-section.tsx:364
 msgid "Uses the inherited setting"
 msgstr "使用继承的设置"
 
@@ -19809,7 +19849,7 @@ msgstr "等待空闲槽位"
 msgid "Waiting for your streamers"
 msgstr "正在等待主播开播"
 
-#: src/components/streamers/card/use-streamer-status.tsx:458
+#: src/components/streamers/card/use-streamer-status.tsx:459
 msgid "Waiting since"
 msgstr "等待时长"
 
@@ -19839,7 +19879,7 @@ msgid "Warnings+"
 msgstr "警告及以上"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:77
-#: src/components/streamers/detail/streamer-header.tsx:96
+#: src/components/streamers/detail/streamer-header.tsx:94
 msgid "Watch"
 msgstr "观看"
 
@@ -19945,6 +19985,10 @@ msgstr "分段缺失或流停止推进时的处理方式。"
 #: src/components/pipeline/simulation/simulation-result.tsx:568
 msgid "What if this step fails?"
 msgstr "如果这一步失败会怎样？"
+
+#: src/components/credentials/credential-usage-editor.tsx:166
+msgid "What the selected account signs in for."
+msgstr "所选账号用于哪些操作。"
 
 #: src/components/pipeline/simulation/simulation-dialog.tsx:309
 msgid "What you end up with if “{label}” fails"

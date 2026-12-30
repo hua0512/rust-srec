@@ -14,6 +14,7 @@ use std::time::Duration;
 use dashmap::DashMap;
 use jiff::Timestamp;
 use pipeline_common::expand_path_template;
+use platforms_parser::danmaku::ProviderRegistry;
 use platforms_parser::extractor::platforms::bigo::native::stream::NativeRoom;
 use platforms_parser::extractor::platforms::bilibili::drm::BiliDrmStreamInfo;
 use tokio::sync::{Notify, mpsc};
@@ -1365,10 +1366,19 @@ async fn run_startup_task(
             snapshot.recording_danmu_cookies(extractor_cookie_updates.iter().map(String::as_str))
         })
         .filter(|cookies| !cookies.is_empty());
+    let signed_out = credential_snapshot
+        .as_ref()
+        .is_some_and(|snapshot| snapshot.danmu_signed_out())
+        && ProviderRegistry::builtin()
+            .get_by_url(&streamer_url)
+            .is_some_and(|chat| chat.uses_account());
+    if signed_out {
+        warn!(%session_id, %streamer_id, "No selected account could be used; collecting danmu signed out");
+    }
     if deps.danmu_service.is_collecting(&session_id) {
         if !deps
             .danmu_service
-            .update_authentication(&session_id, cookies, media_extras, danmu_proxy)
+            .update_authentication(&session_id, cookies, media_extras, danmu_proxy, signed_out)
             .await
         {
             debug!(%session_id, "Danmu collection ended before authentication could be updated");
@@ -1384,6 +1394,7 @@ async fn run_startup_task(
                     cookies,
                     extras: media_extras,
                     proxy: danmu_proxy,
+                    signed_out,
                     statistics: danmu_statistics,
                 },
                 &cancel,

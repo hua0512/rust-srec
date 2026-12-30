@@ -2,182 +2,209 @@ import { useId, useState } from 'react';
 import { Trans } from '@lingui/react/macro';
 import { t } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import { KeyRound, Undo2 } from 'lucide-react';
 import type {
   CredentialSelection,
   CredentialUsage,
 } from '@/api/schemas/credential-profiles';
+import { USAGE_ALL } from '@/api/schemas/credential-profiles';
 import {
-  CONFIG_DESCRIPTION,
-  ConfigFieldLabel,
-} from '@/components/config/shared/config-field';
-import { Button } from '@/components/ui/button';
-import { SwitchCard } from '@/components/ui/switch-card';
+  FormControl,
+  FormDescription,
+  FormItem,
+  FormLabel,
+} from '@/components/ui/form';
+import {
+  SegmentedChoice,
+  type SegmentedOption,
+} from '@/components/ui/segmented-choice';
+import { SETTING_ROW_CLASS, SwitchCard } from '@/components/ui/switch-card';
+import { cn } from '@/lib/utils';
 
-const ALL = { extraction: true, media: true, danmu: true };
 const CHAT_ONLY = { extraction: false, media: false, danmu: true };
 
-function preset(usage: CredentialUsage | undefined) {
-  if (!usage) return 'inherit';
+type Operation = keyof CredentialUsage;
+type Choice = 'default' | 'all' | 'chat' | 'custom';
+
+/** What `usage` amounts to on a platform that can only use `platform`. */
+function effective(
+  usage: CredentialUsage,
+  platform: CredentialUsage,
+): CredentialUsage {
+  return {
+    extraction: usage.extraction && platform.extraction,
+    media: usage.media && platform.media,
+    danmu: usage.danmu && platform.danmu,
+  };
+}
+
+function isChatOnly(usage: CredentialUsage) {
+  return usage.danmu && !usage.extraction && !usage.media;
+}
+
+function choiceOf(usage: CredentialUsage | undefined): Choice {
+  if (!usage) return 'default';
   if (usage.extraction && usage.media && usage.danmu) return 'all';
-  if (!usage.extraction && !usage.media && usage.danmu) return 'chat';
-  return 'custom';
+  return isChatOnly(usage) ? 'chat' : 'custom';
 }
 
-interface UsageProps {
-  usage?: CredentialUsage;
-  inheritedUsage?: CredentialUsage | null;
-  topLevel: boolean;
-}
-
-export function UsageSummary({ usage, inheritedUsage, topLevel }: UsageProps) {
-  const { i18n } = useLingui();
-  const current = usage ?? inheritedUsage;
-  if (current === null) return <Trans>Inherited usage unavailable</Trans>;
-  if (!current)
-    return topLevel ? (
-      <Trans>Platform behavior</Trans>
-    ) : (
-      <Trans>Inherited · Platform behavior</Trans>
-    );
-
-  const kind = preset(current);
-  const enabled = [
-    current.extraction && t(i18n)`live checks and extraction`,
-    current.media && t(i18n)`recording and playback`,
-    current.danmu && t(i18n)`live chat`,
-  ].filter((label): label is string => !!label);
-  const summary =
-    kind === 'all'
-      ? t(i18n)`all operations`
-      : kind === 'chat'
-        ? t(i18n)`live chat only`
-        : enabled.length
-          ? new Intl.ListFormat(i18n.locale).format(enabled)
-          : t(i18n)`no operations`;
-  return usage ? (
-    <Trans>Override · {summary}</Trans>
-  ) : (
-    <Trans>Inherited · Currently {summary}</Trans>
+/** Names the operations that really use the account, as the end of a phrase. */
+export function usageText(
+  usage: CredentialUsage,
+  platform: CredentialUsage,
+  i18n: ReturnType<typeof useLingui>['i18n'],
+): string {
+  const { extraction, media, danmu } = effective(usage, platform);
+  if (extraction && media && danmu) return t(i18n)`everything`;
+  if (!extraction && !media)
+    return danmu
+      ? t(i18n)`chat only`
+      : t(i18n)({ context: 'credential usage', message: 'nothing' });
+  if (!danmu && !media) return t(i18n)`live checks only`;
+  if (!danmu && !extraction) return t(i18n)`recording only`;
+  return new Intl.ListFormat(i18n.locale).format(
+    [
+      extraction && t(i18n)`live checks`,
+      media && t(i18n)`recording`,
+      danmu && t(i18n)`chat`,
+    ].filter((name): name is string => !!name),
   );
 }
 
+/**
+ * Chooses what the scope's account is used for, apart from which account that
+ * is. Any choice but the first replaces the inherited usage as a whole.
+ */
 export function CredentialUsageEditor({
   selection,
   inheritedUsage,
+  platformUsage,
   topLevel,
   onChange,
-}: Omit<UsageProps, 'usage'> & {
+}: {
   selection: Exclude<CredentialSelection, { mode: 'none' }>;
+  /** Omitted while no parent sets it, null while the parent is unknown. */
+  inheritedUsage?: CredentialUsage | null;
+  /** What the platform uses an account for by itself, and can at most. */
+  platformUsage: CredentialUsage;
+  /** The scope has nothing to inherit from, as for a platform. */
+  topLevel: boolean;
   onChange: (selection: CredentialSelection) => void;
 }) {
-  const id = useId();
+  const { i18n } = useLingui();
+  const labelId = useId();
+  const name = useId();
   const { usage, ...account } = selection;
-  const selected = preset(usage);
-  const [expanded, setExpanded] = useState(selected === 'custom');
-  // A preset is only written on an explicit choice. Opening Custom alone
-  // leaves provider-specific behavior intact.
-  const draft = usage ?? inheritedUsage ?? ALL;
-  const apply = (next?: CredentialUsage) => {
-    setExpanded(false);
+  // Keeps the switches open when they happen to match another choice.
+  const [customizing, setCustomizing] = useState(false);
+  const choice = customizing && usage ? 'custom' : choiceOf(usage);
+  const fallback =
+    inheritedUsage === null ? undefined : (inheritedUsage ?? platformUsage);
+  const current = usage ?? fallback;
+  const apply = (next?: CredentialUsage) =>
     onChange(next ? { ...account, usage: next } : account);
+  const changeChoice = (next: Choice) => {
+    setCustomizing(next === 'custom');
+    if (next === 'default') apply();
+    else if (next === 'all') apply(USAGE_ALL);
+    else if (next === 'chat') apply(CHAT_ONLY);
+    // Starts from what happens now, so only the switches changed matter.
+    else apply(current ?? platformUsage);
   };
+  const inherited = fallback && usageText(fallback, platformUsage, i18n);
+  const options: SegmentedOption<Choice>[] = [
+    {
+      value: 'default',
+      label: topLevel ? <Trans>Default</Trans> : <Trans>Inherit</Trans>,
+    },
+    { value: 'all', label: <Trans>Everything</Trans> },
+    // Still shown where it is set, so the row always has a choice marked.
+    ...(platformUsage.danmu || choice === 'chat'
+      ? [{ value: 'chat' as const, label: <Trans>Chat only</Trans> }]
+      : []),
+    { value: 'custom', label: <Trans>Custom</Trans> },
+  ];
+  const operations: {
+    operation: Operation;
+    label: string;
+    description: string;
+  }[] = [
+    {
+      operation: 'extraction',
+      label: t(i18n)`Live checks`,
+      description: t(
+        i18n,
+      )`Check whether the streamer is live and find the stream. Some streams and qualities need a login.`,
+    },
+    {
+      operation: 'media',
+      label: t(i18n)`Recording and playback`,
+      description: t(i18n)`Download the video and play it in the browser.`,
+    },
+    {
+      operation: 'danmu',
+      label: t(i18n)({ context: 'credential usage', message: 'Chat' }),
+      description: t(
+        i18n,
+      )`Collect chat. Some platforms send gifts only to signed-in viewers.`,
+    },
+  ];
 
   return (
-    <div
-      role="group"
-      aria-labelledby={id}
-      className="mt-4 max-w-2xl space-y-2 border-t border-border/50 pt-4"
-    >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <ConfigFieldLabel plain icon={KeyRound}>
-          <span id={id}>
-            <Trans>Credential usage</Trans>
-          </span>
-        </ConfigFieldLabel>
-        <span className={CONFIG_DESCRIPTION} aria-live="polite">
-          <UsageSummary
-            usage={usage}
-            inheritedUsage={inheritedUsage}
-            topLevel={topLevel}
+    <div className="mt-4 max-w-2xl space-y-3">
+      <FormItem className={cn(SETTING_ROW_CLASS, 'flex-wrap gap-y-3')}>
+        <div className="min-w-0 grow basis-48 space-y-1">
+          <FormLabel id={labelId}>
+            <Trans>Use the account for</Trans>
+          </FormLabel>
+          <FormDescription className="text-xs leading-relaxed">
+            {current && isChatOnly(effective(current, platformUsage)) ? (
+              <Trans>
+                Live checks and recording stay signed out. If the account cannot
+                be used, the video still records.
+              </Trans>
+            ) : !inherited ? (
+              <Trans>What the selected account signs in for.</Trans>
+            ) : topLevel ? (
+              <Trans>Default: {inherited}</Trans>
+            ) : (
+              <Trans>Inherited: {inherited}</Trans>
+            )}
+          </FormDescription>
+        </div>
+        <FormControl>
+          <SegmentedChoice
+            name={name}
+            aria-labelledby={labelId}
+            value={choice}
+            options={options}
+            onChange={changeChoice}
           />
-        </span>
-      </div>
-      <p className={CONFIG_DESCRIPTION}>
-        <Trans>
-          Choose where to use credentials independently of the account
-          selection. An override replaces all three settings.
-        </Trans>
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={selected === 'all' ? 'default' : 'outline'}
-          aria-pressed={selected === 'all'}
-          onClick={() => apply(ALL)}
-        >
-          <Trans context="credential usage">All</Trans>
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={selected === 'chat' ? 'default' : 'outline'}
-          aria-pressed={selected === 'chat'}
-          onClick={() => apply(CHAT_ONLY)}
-        >
-          <Trans>Live chat only</Trans>
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={selected === 'custom' ? 'default' : 'outline'}
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          <Trans context="credential usage">Custom</Trans>
-        </Button>
-        {usage && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="text-muted-foreground"
-            onClick={() => apply()}
-          >
-            <Undo2 className="size-3.5" />
-            <Trans>Clear usage override</Trans>
-          </Button>
-        )}
-      </div>
-      {expanded && (
-        <div className="space-y-2 pt-1">
-          {(
-            [
-              [
-                'extraction',
-                <Trans key="extraction">
-                  Live checks and stream extraction
-                </Trans>,
-              ],
-              [
-                'media',
-                <Trans key="media">Recording and playback requests</Trans>,
-              ],
-              ['danmu', <Trans key="danmu">Live chat collection</Trans>],
-            ] as const
-          ).map(([key, label]) => (
+        </FormControl>
+      </FormItem>
+      {choice === 'custom' &&
+        usage &&
+        operations.map(({ operation, label, description }) => {
+          const usable = platformUsage[operation];
+          return (
             <SwitchCard
-              key={key}
+              key={operation}
               label={label}
-              checked={draft[key]}
+              description={
+                usable ? (
+                  description
+                ) : (
+                  <Trans>Never uses an account on this platform.</Trans>
+                )
+              }
+              checked={usable && usage[operation]}
+              disabled={!usable}
               onCheckedChange={(checked) => {
-                onChange({ ...account, usage: { ...draft, [key]: checked } });
+                setCustomizing(true);
+                apply({ ...usage, [operation]: checked });
               }}
             />
-          ))}
-        </div>
-      )}
+          );
+        })}
     </div>
   );
 }

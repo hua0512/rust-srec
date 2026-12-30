@@ -2301,6 +2301,89 @@ async fn an_unusable_account_never_stops_a_platform_that_works_without_one() {
             "no account was reported unavailable"
         );
 
+        // Where the platform needs an account, usage that keeps it out of
+        // extraction and media has the same effect.
+        let (repository, mut service, policy, profiles) = fixture().await;
+        Arc::get_mut(&mut service.providers)
+            .unwrap()
+            .register_provider(
+                "huya",
+                Arc::new(OptionalAccounts {
+                    optional: false,
+                    refreshes: Default::default(),
+                }),
+            );
+        let limited = |profile: &CredentialProfile, extraction, media| {
+            ResolvedCredentialPolicy::new(
+                policy.platform_id.clone(),
+                policy.owner.clone(),
+                CredentialSelection::Fixed {
+                    usage: Some(CredentialUsage {
+                        extraction,
+                        media,
+                        danmu: true,
+                    }),
+                    credential_id: profile.id.clone(),
+                },
+            )
+            .unwrap()
+        };
+        // Revoked, unchecked and unrepaired accounts in turn.
+        for (profile, chat) in profiles.iter().zip(["", "account=B", ""]) {
+            let chat_only = limited(profile, false, false);
+            for _ in 0..2 {
+                assert_eq!(extract_cookies(&service, &chat_only).await.unwrap(), chat);
+            }
+        }
+        for (extraction, media) in [(true, false), (false, true)] {
+            assert!(matches!(
+                extract_cookies(&service, &limited(&profiles[0], extraction, media)).await,
+                Err(Error::Core(CoreError::CredentialUnavailable(_)))
+            ));
+        }
+        // A recording that started with the account keeps being polled, and a
+        // room that asks for a login is not blamed on the account.
+        let chat_only = limited(&profiles[0], false, false);
+        let bound = CredentialBinding {
+            identity: CredentialIdentity::Profile {
+                profile_id: profiles[0].id.clone(),
+            },
+            revision: repository.get(&profiles[0].id).await.unwrap().revision as u64,
+            policy: chat_only.clone(),
+            epoch: 1,
+        };
+        for login_wall in [false, true] {
+            let polled = service
+                .execute(
+                    &chat_only,
+                    Some(&bound),
+                    false,
+                    OperationDeadline::new(Duration::from_secs(5)),
+                    direct(),
+                    |_| async move {
+                        if login_wall {
+                            return Err(Error::Extractor(ExtractorError::Authentication {
+                                code: "login_required".into(),
+                            }));
+                        }
+                        Ok(Extracted {
+                            preserve_health: false,
+                            value: (),
+                            session_cookies: None,
+                        })
+                    },
+                )
+                .await;
+            match polled {
+                Ok(polled) if !login_wall => assert!(matches!(
+                    polled.snapshot.binding.identity,
+                    CredentialIdentity::Anonymous
+                )),
+                Err(Error::Extractor(ExtractorError::Authentication { .. })) if login_wall => {}
+                _ => panic!("unexpected outcome with login_wall = {login_wall}"),
+            }
+        }
+
         // Elsewhere the failed check ends the operation.
         let (_, mut service, policy, profiles) = fixture().await;
         Arc::get_mut(&mut service.providers)

@@ -283,7 +283,8 @@ three booleans together. They control live checks and stream extraction (`extrac
 recording and playback requests (`media`) and chat collection (`danmu`). The first explicit
 group wins, starting with the streamer, then the template override for the exact platform,
 then the platform. A selection without `usage` inherits the group even if it changes accounts.
-If no layer sets it, the platform's usual behavior applies. Omit `usage` for `none`.
+If no layer sets it, the platform's `default_usage` from
+`GET /api/credentials/capabilities` applies. Omit `usage` for `none`.
 
 For example, this pool inherits its usage.
 

@@ -766,8 +766,8 @@ impl TestApp {
     /// Make a cookie account the selection on `platform_id`, then disable it,
     /// so the platform's only account is unusable and a managed parse there
     /// fails before any request. Cookie-only platforms make no request to
-    /// create, select or disable an account.
-    pub async fn select_disabled_account(&self, token: &str, platform_id: &str) {
+    /// create, select or disable an account. Returns the account's ID.
+    pub async fn select_disabled_account(&self, token: &str, platform_id: &str) -> String {
         let profile = self.select_account(token, platform_id, "session=e2e").await;
         let profile_id = id_of(&profile);
 
@@ -778,6 +778,7 @@ impl TestApp {
         )
         .await
         .expect_status(StatusCode::OK);
+        profile_id
     }
 
     /// Open a WebSocket to `path`, sending `bearer` as an `Authorization`

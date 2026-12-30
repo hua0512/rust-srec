@@ -48,6 +48,8 @@ Published danmu statistics persist roughly once a minute (`60s`) during recordin
 
 If the chat connection is lost, the video keeps recording and rust-srec keeps reconnecting until the recording ends. The streamer card shows **Chat reconnecting** until the new connection has held for 30 seconds. An outage longer than 2 minutes also appears in **System Health**, and after 5 minutes rust-srec sends the **Chat disconnected** [notification](../concepts/notifications.md#priority). Chat sent during an outage cannot be recovered.
 
+If [**Use the account for**](../concepts/configuration.md#account-profiles-and-selection) is set to a choice that includes chat but no account can be used, chat is collected signed out and the streamer card shows **Chat signed out**. Messages that need a login, such as Douyin gifts, are then missing. After you fix the account, chat uses it from the next recording, or when the current one reconnects. A login that expired without the platform reporting it, as on Douyin, does not show this badge.
+
 A connection that stops responding without closing is noticed within 1 to 3 minutes, depending on the platform. This does not work on SOOP, where such a connection is only replaced once the network reports it as closed.
 
 ## What a chat file contains {#chat-file}

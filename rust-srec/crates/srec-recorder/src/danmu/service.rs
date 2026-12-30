@@ -339,6 +339,7 @@ impl DanmuService {
             cookies,
             extras,
             proxy,
+            signed_out,
             statistics,
         } = spec;
 
@@ -498,6 +499,7 @@ impl DanmuService {
             room,
             statistics,
             outages: self.outages.clone(),
+            signed_out,
             command_rx,
             cancel_token: cancel_token.clone(),
             collections: self.collections.clone(),
@@ -735,6 +737,7 @@ impl DanmuService {
         cookies: Option<String>,
         extras: Option<std::collections::HashMap<String, String>>,
         proxy: Option<platforms_parser::danmaku::DanmuProxy>,
+        signed_out: bool,
     ) -> bool {
         // Clone the sender out of the DashMap guard before awaiting.
         let Some(command_tx) = self
@@ -750,6 +753,7 @@ impl DanmuService {
                     cookies,
                     extras,
                     proxy,
+                    signed_out,
                 },
             ))
             .await
@@ -771,7 +775,7 @@ impl DanmuService {
         self.taps.clone()
     }
 
-    /// The collections whose chat link is down.
+    /// The collections whose chat link is down or signed out.
     pub fn outages(&self) -> Arc<DanmuOutages> {
         self.outages.clone()
     }
@@ -988,6 +992,7 @@ struct CollectionTaskContext {
     room: DanmuRoom,
     statistics: StatisticsSession,
     outages: Arc<DanmuOutages>,
+    signed_out: bool,
     command_rx: mpsc::Receiver<CollectionCommand>,
     cancel_token: CancellationToken,
     collections: Arc<DashMap<String, CollectionState>>,
@@ -1043,6 +1048,7 @@ async fn collection_task(ctx: CollectionTaskContext) -> CollectionTaskReport {
         room,
         statistics,
         outages,
+        signed_out,
         command_rx,
         cancel_token,
         collections,
@@ -1069,6 +1075,7 @@ async fn collection_task(ctx: CollectionTaskContext) -> CollectionTaskReport {
                 room,
                 statistics,
                 outages,
+                signed_out,
                 events: events.clone(),
                 tap: Some(tap),
             }),

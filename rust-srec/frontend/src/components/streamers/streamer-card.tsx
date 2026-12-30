@@ -6,7 +6,7 @@ import { ProgressIndicator } from './progress-indicator';
 import { StatusBadge } from './card/stream-status-badge';
 import { useStreamerLiveState } from './card/use-live-state';
 import { MonitoringMethodBadge } from './card/monitoring-method-badge';
-import { DanmuOutageBadge } from './card/danmu-outage-badge';
+import { DanmuLinkBadge } from './card/danmu-outage-badge';
 import { StreamActionsMenu } from './card/stream-actions-menu';
 import { LosslessCutBadge } from './card/lossless-cut-action';
 import { StreamAvatarInfo } from './card/stream-avatar-info';
@@ -97,9 +97,7 @@ export const StreamerCard = memo(
             <MonitoringMethodBadge streamer={streamer} />
             {/* A room often closes its chat when the stream ends, which is no
                 outage of a recording. */}
-            {isRecording && streamer.danmu_down_since && (
-              <DanmuOutageBadge downSince={streamer.danmu_down_since} />
-            )}
+            {isRecording && <DanmuLinkBadge streamer={streamer} />}
             {activeDownloadId !== undefined && (
               <LosslessCutBadge downloadId={activeDownloadId} />
             )}

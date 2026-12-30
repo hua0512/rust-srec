@@ -24,7 +24,7 @@ use crate::{Error, Result};
 
 use super::events::{CollectionCommand, DanmuAuthentication, DanmuEvent, DanmuEventPublisher};
 use super::lifecycle::{CollectionExitReason, CollectionOutcome};
-use super::outages::{DanmuOutages, OutageRegistration};
+use super::outages::{DanmuOutages, OutageRegistration, SignedOutRegistration};
 use super::statistics_session::StatisticsSession;
 use super::tap::TapRegistration;
 
@@ -127,6 +127,8 @@ pub(crate) struct CollectionRunner {
     /// The current outage, or `None` while the link works.
     outage: Option<Outage>,
     outages: Arc<DanmuOutages>,
+    /// Held while chat runs without the account it was meant to use.
+    signed_out: Option<SignedOutRegistration>,
     /// When the current connection was opened.
     connected_at: Instant,
 
@@ -157,6 +159,7 @@ pub(crate) struct RunnerParams {
     pub room: DanmuRoom,
     pub statistics: StatisticsSession,
     pub outages: Arc<DanmuOutages>,
+    pub signed_out: bool,
     pub events: DanmuEventPublisher,
     pub tap: Option<TapRegistration>,
 }
@@ -171,11 +174,13 @@ impl CollectionRunner {
             room,
             statistics,
             outages,
+            signed_out,
             events,
             tap,
         } = params;
 
         let items = room.connect().await?;
+        let signed_out = signed_out.then(|| outages.begin_signed_out(&streamer_id, &session_id));
 
         Ok((
             Self {
@@ -188,6 +193,7 @@ impl CollectionRunner {
                 statistics,
                 outage: None,
                 outages,
+                signed_out,
                 connected_at: Instant::now(),
                 events,
                 tap,
@@ -504,6 +510,14 @@ impl CollectionRunner {
     /// whether either differs from what is in use, i.e. whether the link must be
     /// reopened.
     fn replace_authentication(&mut self, authentication: DanmuAuthentication) -> bool {
+        if !authentication.signed_out {
+            self.signed_out = None;
+        } else if self.signed_out.is_none() {
+            self.signed_out = Some(
+                self.outages
+                    .begin_signed_out(&self.streamer_id, &self.session_id),
+            );
+        }
         let config = &mut self.room.config;
         if config.cookies == authentication.cookies
             && config.extras == authentication.extras
@@ -846,6 +860,7 @@ mod tests {
             )
             .await,
             outages: Arc::default(),
+            signed_out: false,
             events,
             tap: None,
         })
@@ -936,7 +951,7 @@ mod tests {
 
         // Sit in the outage long enough for several reconnect attempts.
         tokio::time::sleep(Duration::from_secs(config::RECONNECT_ALERT_AFTER_SECS + 90)).await;
-        assert!(outages.since("streamer-1").is_some());
+        assert!(outages.link("streamer-1").down_since.is_some());
 
         // Rotate to a second segment while the link is still down.
         let (ack_tx, ack_rx) = tokio::sync::oneshot::channel();
@@ -1026,7 +1041,7 @@ mod tests {
         let mut events = event_publisher.subscribe();
         let (runner, items) = runner_for(provider.clone(), event_publisher).await;
         let outages = runner.outages.clone();
-        let down = || outages.since("streamer-1").is_some();
+        let down = || outages.link("streamer-1").down_since.is_some();
         let settle = || tokio::time::sleep(Duration::from_millis(50));
         let (command_tx, command_rx) = mpsc::channel(8);
         let handle = tokio::spawn(runner.run(command_rx, items, CancellationToken::new()));
@@ -1353,6 +1368,7 @@ mod tests {
         let (third_tx, third_rx) = mpsc::channel(8);
         let provider = Arc::new(FakeProvider::new(vec![first_rx, second_rx, third_rx]));
         let (runner, items) = runner_for(provider.clone(), DanmuEventPublisher::new(64)).await;
+        let mut changes = runner.outages.subscribe();
         let (command_tx, command_rx) = mpsc::channel(8);
         let handle = tokio::spawn(runner.run(command_rx, items, CancellationToken::new()));
         let proxy = platforms_parser::danmaku::DanmuProxy::parse(
@@ -1365,12 +1381,16 @@ mod tests {
                 cookies: cookies.map(str::to_owned),
                 extras: None,
                 proxy: proxy.cloned(),
+                signed_out: cookies.is_none(),
             })
         };
-        command_tx
-            .send(update(None, None))
-            .await
-            .expect("send unchanged");
+        // The second one must not clear what the first one shows.
+        for _ in 0..2 {
+            command_tx
+                .send(update(None, None))
+                .await
+                .expect("send unchanged");
+        }
         command_tx
             .send(update(Some("account=B"), None))
             .await
@@ -1389,6 +1409,10 @@ mod tests {
             "a replaced link stayed connected"
         );
         assert!(!third_tx.is_closed(), "the current link was dropped");
+        let shown: Vec<bool> = std::iter::from_fn(|| changes.try_recv().ok())
+            .map(|change| change.link.signed_out)
+            .collect();
+        assert_eq!(shown, [true, false]);
         command_tx
             .send(CollectionCommand::Stop(CollectionStopReason::SessionEnded))
             .await

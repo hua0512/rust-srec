@@ -2534,7 +2534,18 @@ async fn account_capabilities_and_checks_answer_without_a_provider_request() {
             "check": true,
             "refresh": false,
             "per_streamer_selection": false,
+            // Twitch chat is always read as a guest.
+            "default_usage": {"extraction": true, "media": true, "danmu": false},
         })
+    );
+    assert_eq!(
+        capabilities("platform-douyin").await.ok()["default_usage"],
+        json!({"extraction": true, "media": true, "danmu": true})
+    );
+    // Bigo's media and chat have no use for the account.
+    assert_eq!(
+        capabilities("platform-bigo").await.ok()["default_usage"],
+        json!({"extraction": true, "media": false, "danmu": false})
     );
     // Streamlink serves many sites, so only its accounts are chosen per streamer.
     let streamlink = capabilities("platform-streamlink").await.ok();

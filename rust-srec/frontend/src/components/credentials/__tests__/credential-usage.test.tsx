@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import {
   PlatformConfigSchema,
   StreamerSchema,
@@ -8,7 +8,11 @@ import { PlatformEditor } from '@/components/config/platforms/platform-editor';
 import { TemplateEditor } from '@/components/config/templates/template-editor';
 import { StreamerEditor } from '@/components/streamers/streamer-editor';
 import { chooseOption, renderWithProviders } from '@/test/render';
-import { mockCredentialApi, profile } from './credential-test-utils';
+import {
+  mockCredentialApi,
+  mockPlatformCapabilities,
+  profile,
+} from './credential-test-utils';
 
 vi.mock('@tanstack/react-router', async () => ({
   Link: (await import('@/test/router')).MockLink,
@@ -31,7 +35,7 @@ beforeEach(mockCredentialApi);
 
 const all = { extraction: true, media: true, danmu: true };
 const chat = { extraction: false, media: false, danmu: true };
-const fixed = { mode: 'fixed', credential_id: profile.id };
+const fixed = { mode: 'fixed' as const, credential_id: profile.id };
 const platform = PlatformConfigSchema.parse({
   id: 'platform-douyin',
   name: 'douyin',
@@ -56,6 +60,13 @@ async function tab(name: string) {
   fireEvent.mouseDown(await screen.findByRole('tab', { name }), { button: 0 });
 }
 
+const usageChoice = () =>
+  screen.getByRole('radiogroup', { name: 'Use the account for' });
+const chooseUsage = (name: string) =>
+  fireEvent.click(within(usageChoice()).getByRole('radio', { name }));
+const expectUsage = (name: string) =>
+  expect(within(usageChoice()).getByRole('radio', { name })).toBeChecked();
+
 async function click(name: string) {
   fireEvent.click(await screen.findByRole('button', { name }));
 }
@@ -71,11 +82,8 @@ it('keeps usage across account mode changes and clears it independently of pool 
   );
   await tab('Network');
   await click('Change');
-  expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await click('Live chat only');
+  expectUsage('Everything');
+  chooseUsage('Chat only');
   expect(screen.getByText('Unsaved')).toBeInTheDocument();
   await chooseOption(
     screen.getByLabelText('Account selection'),
@@ -91,8 +99,7 @@ it('keeps usage across account mode changes and clears it independently of pool 
     usage: chat,
   });
 
-  await click('Clear usage override');
-  expect(screen.getByText('Platform behavior')).toBeInTheDocument();
+  chooseUsage('Default');
   await click('Save Changes');
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
   expect(onSubmit.mock.calls[1][0].credential_selection).toEqual({
@@ -100,13 +107,13 @@ it('keeps usage across account mode changes and clears it independently of pool 
     usage: undefined,
   });
 
-  await click('All');
+  chooseUsage('Everything');
   await chooseOption(
     screen.getByLabelText('Account selection'),
     'No authentication',
   );
   expect(
-    screen.queryByRole('group', { name: 'Credential usage' }),
+    screen.queryByRole('radiogroup', { name: 'Use the account for' }),
   ).not.toBeInTheDocument();
   await click('Save Changes');
   await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(3));
@@ -128,14 +135,11 @@ it('edits a template usage group while inheriting the account and keeps other pl
   );
   await tab('Accounts');
   await click('Change');
-  expect(screen.getByText('Override · live chat only')).toBeInTheDocument();
-  await click('Clear usage override');
-  expect(
-    screen.getByText('Inherited · Currently all operations'),
-  ).toBeInTheDocument();
-  await click('Custom');
+  expectUsage('Chat only');
+  chooseUsage('Inherit');
+  chooseUsage('Custom');
   fireEvent.click(
-    screen.getByRole('switch', { name: 'Recording and playback requests' }),
+    screen.getByRole('switch', { name: 'Recording and playback' }),
   );
   await click('Save Changes');
   await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
@@ -175,10 +179,11 @@ it('previews the selected template and saves a streamer usage override without p
   await tab('Advanced');
   await tab('Network');
   await click('Change');
+  expectUsage('Inherit');
   expect(
-    screen.getByText('Inherited · Currently live chat only'),
+    screen.getByText('Used for: chat only', { exact: false }),
   ).toBeInTheDocument();
-  await click('All');
+  chooseUsage('Everything');
   await chooseOption(
     screen.getByLabelText('Account selection'),
     'Fixed account',
@@ -192,4 +197,28 @@ it('previews the selected template and saves a streamer usage override without p
       credential_selection: { mode: 'inherit', usage: all },
     },
   });
+});
+
+it('says what a platform does by itself and offers only what it can use', async () => {
+  mockPlatformCapabilities('bigo');
+  renderWithProviders(
+    <PlatformEditor
+      platform={{ ...platform, credential_selection: fixed }}
+      isUpdating={false}
+      onSubmit={vi.fn()}
+    />,
+  );
+  await tab('Network');
+  expect(
+    await screen.findByText('Used for: live checks only'),
+  ).toBeInTheDocument();
+  await click('Change');
+  chooseUsage('Custom');
+  expect(
+    screen.getByRole('switch', {
+      name: 'Live checks',
+    }),
+  ).toBeChecked();
+  for (const name of ['Recording and playback', 'Chat'])
+    expect(screen.getByRole('switch', { name })).toBeDisabled();
 });

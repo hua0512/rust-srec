@@ -15,6 +15,8 @@ pub struct CollectionSpec {
     pub extras: Option<HashMap<String, String>>,
     /// The proxy the recording uses. Without one danmu connects directly.
     pub proxy: Option<DanmuProxy>,
+    /// Chat was meant to use an account, and none could be used.
+    pub signed_out: bool,
     pub statistics: DanmuStatisticsConfig,
 }
 

@@ -17,6 +17,6 @@ pub mod test_support;
 pub use events::DanmuEvent;
 pub use lifecycle::CollectionSpec;
 pub(crate) use lifecycle::CollectionStopReason;
-pub use outages::{DanmuOutage, DanmuOutageChange, DanmuOutages};
+pub use outages::{DanmuLink, DanmuOutage, DanmuOutageChange, DanmuOutages};
 pub use service::DanmuService;
 pub use tap::DanmuTaps;
