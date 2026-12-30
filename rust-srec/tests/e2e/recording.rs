@@ -82,18 +82,6 @@ async fn finished_dags(app: &TestApp, token: &str, session_id: &str, count: usiz
     finished
 }
 
-/// Wait until the backend has decided on the session's session-complete
-/// workflow, whether it ran one or not; no workflow is added for the
-/// session after that.
-async fn wait_for_session_complete_decision(app: &TestApp, session_id: &str) {
-    let query =
-        format!("SELECT session_complete_dispatched FROM live_sessions WHERE id = '{session_id}'");
-    eventually(WAIT, "the session-complete decision", || async {
-        (app.query_i64(&query).await == 1).then_some(())
-    })
-    .await;
-}
-
 fn file_size(path: &str) -> u64 {
     std::fs::metadata(path)
         .unwrap_or_else(|error| panic!("{path}: {error}"))
@@ -594,7 +582,7 @@ async fn segments_smaller_than_the_minimum_are_discarded_and_not_pipelined() {
 
     let session = app.ended_session(&token, &short_id).await;
     let id = session_id(&session);
-    wait_for_session_complete_decision(&app, id).await;
+    app.wait_for_session_complete_decision(id).await;
     assert_eq!(app.segments(&token, id).await, Vec::<Value>::new());
     assert_eq!(outputs(&app, &token, id).await, Vec::<Value>::new());
     assert_eq!(app.dags(&token, id).await, Vec::<Value>::new());

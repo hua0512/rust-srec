@@ -80,6 +80,40 @@ async fn record(
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_disabled_account_used_only_for_chat_does_not_stop_the_recording() {
+    let fake = FakePlatform::start().await;
+    let room = fake.room("signed-out-chat");
+    let danmu = FakeDanmu::of(&room);
+    room.set_live(room.live("Signed out"));
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+
+    app.select_disabled_account(&token, "platform-fake").await;
+    let session_id = record(
+        &app,
+        &token,
+        &room,
+        &danmu,
+        json!({
+            "record_danmu": true,
+            "credential_selection": {
+                "mode": "inherit",
+                "usage": {"extraction": false, "media": false, "danmu": true},
+            },
+        }),
+        &[("viewer-1", "hello")],
+    )
+    .await;
+
+    assert_eq!(danmu.cookies(), None);
+    let outputs = outputs(&app, &token, &session_id, 2).await;
+    assert_eq!(outputs[0]["format"], "DANMU_XML", "{outputs:?}");
+    assert_eq!(outputs[1]["format"], "VIDEO", "{outputs:?}");
+
+    app.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn danmu_chat_is_recorded_beside_the_video_as_a_danmu_output() {
     let fake = FakePlatform::start().await;
     let room = fake.room("chatty");
@@ -115,6 +149,8 @@ async fn danmu_chat_is_recorded_beside_the_video_as_a_danmu_output() {
         }
     }
 
+    // Even with no final workflow, a restart must not replay this recording.
+    app.wait_for_session_complete_decision(&session_id).await;
     let outputs = outputs(&app, &token, &session_id, 2).await;
     assert_eq!(outputs[0]["format"], "DANMU_XML", "{outputs:?}");
     assert_eq!(outputs[1]["format"], "VIDEO", "{outputs:?}");
@@ -300,12 +336,7 @@ async fn without_record_danmu_no_danmu_is_collected_and_no_paired_pipeline_runs(
 
     // The backend decides on the session-complete workflow only after the
     // segment's own work, so nothing is added for the session after it.
-    let query =
-        format!("SELECT session_complete_dispatched FROM live_sessions WHERE id = '{session_id}'");
-    eventually(WAIT, "the session-complete decision", || async {
-        (app.query_i64(&query).await == 1).then_some(())
-    })
-    .await;
+    app.wait_for_session_complete_decision(&session_id).await;
     let outputs = outputs(&app, &token, &session_id, 1).await;
     assert_eq!(outputs[0]["format"], "VIDEO", "{outputs:?}");
     assert_eq!(xml_files(app.output_dir()), Vec::<String>::new());

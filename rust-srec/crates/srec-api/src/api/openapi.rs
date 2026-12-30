@@ -3,12 +3,18 @@
 //! This module configures OpenAPI 3.0 specification generation using `utoipa`
 //! and serves Swagger UI for interactive API exploration.
 
+use std::sync::Arc;
+
+use axum::{Router, body::Bytes, http::header, response::IntoResponse, routing::get};
+use tokio::sync::Mutex;
 use utoipa::OpenApi;
+use utoipa_swagger_ui::{Config, SwaggerUi};
 
 #[cfg(test)]
 mod coverage;
 
 use crate::api::backup::{ConfigExport, ImportMode, ImportRequest, ImportResult, ImportStats};
+use crate::api::error::ApiResult;
 use crate::api::models::{
     ComponentHealth, CreateFilterRequest, CreateStreamerRequest, CreateTemplateRequest,
     DanmuHighlight, DanmuHighlightKind, DanmuHighlightPhrase, DanmuPhraseCount, DanmuRatePoint,
@@ -629,6 +635,32 @@ pub struct MessageResponse {
     modifiers(&SecurityAddon)
 )]
 pub struct ApiDoc;
+
+pub(super) fn router() -> Router<crate::api::server::AppState> {
+    const SPEC: &str = "/api/docs/openapi.json";
+    let cache = Arc::new(Mutex::new(None));
+    Router::new()
+        .merge(SwaggerUi::new("/api/docs").config(Config::new([SPEC])))
+        .route(SPEC, get(move || openapi_json(cache)))
+}
+
+async fn openapi_json(cache: Arc<Mutex<Option<Bytes>>>) -> ApiResult<impl IntoResponse> {
+    let mut cached = cache.lock_owned().await;
+    let json = if let Some(bytes) = cached.as_ref() {
+        bytes.clone()
+    } else {
+        // The worker owns the guard so a disconnected first client cannot start
+        // a second build. Keep only the serialized document for later requests.
+        tokio::task::spawn_blocking(move || -> serde_json::Result<Bytes> {
+            let json = serde_json::to_vec(&ApiDoc::openapi())?;
+            let bytes = Bytes::from(json.into_boxed_slice());
+            *cached = Some(bytes.clone());
+            Ok(bytes)
+        })
+        .await??
+    };
+    Ok(([(header::CONTENT_TYPE, "application/json")], json))
+}
 
 /// Security scheme addon for Bearer authentication with a JWT or API key.
 struct SecurityAddon;

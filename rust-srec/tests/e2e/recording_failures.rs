@@ -435,12 +435,7 @@ async fn a_recording_cancelled_while_queued_never_starts_and_runs_no_workflow() 
     );
     let session_id = session["id"].as_str().expect("session id");
     // Once the session-complete decision is made, no workflow is added.
-    let decided =
-        format!("SELECT session_complete_dispatched FROM live_sessions WHERE id = '{session_id}'");
-    eventually(WAIT, "the session-complete decision", || async {
-        (app.query_i64(&decided).await == 1).then_some(())
-    })
-    .await;
+    app.wait_for_session_complete_decision(session_id).await;
     let dags = app
         .get_ok(
             &format!("/api/pipeline/dags?session_id={session_id}"),

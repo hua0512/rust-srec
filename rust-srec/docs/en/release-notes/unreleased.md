@@ -20,6 +20,9 @@
 
 ## Recording and recovery
 
+- Reduced memory use while rust-srec is idle and after recordings finish, especially for recordings split into many parts.
+- Prevented rust-srec from trying to recover finished recordings on restart when chat recording stopped after the video and no **Stream ended** workflow was set.
+- Fixed failures in BIGO batch live checks, live notifications and original stream recording when one server refused a valid login. rust-srec now tries other servers and can request fresh addresses if the known ones fail.
 - Fixed HLS recordings of Bilibili with the mesio engine breaking off about an hour in, when the stream address from Bilibili expires. The recording now switches to a fresh address beforehand and continues in the same file.
 - Fixed **Blacklisted CDNs** and **Preferred CDNs** matching random characters elsewhere in a stream address, so that an entry such as `26` could exclude a healthy server. Entries now match only the CDN name or the server's host name. See [Stream selection](https://docs.srec.rs/en/reference/configuration-overrides#stream-selection-merged-by-streamselectionconfig-merge).
 - When a server fails, the next attempt no longer goes back to it under another CDN name, as could happen on Douyu, while a CDN with a server of its own is left.
