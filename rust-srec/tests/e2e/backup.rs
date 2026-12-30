@@ -407,6 +407,7 @@ async fn the_export_carries_what_a_restore_needs_and_leaves_out_sessions_and_api
     assert_eq!(profiles[0]["platform"], "huya");
     assert_eq!(profiles[0]["label"], "Huya main");
     assert_eq!(profiles[0]["cookies"], "session=cookie-secret");
+    assert!(profiles[0].get("usage").is_none());
     assert_eq!(
         bundle["proxies"],
         json!([{
@@ -1057,20 +1058,11 @@ async fn backups_carry_account_selections_through_replace_and_merge_imports() {
     }
     let (a, b) = (accounts[0].as_str(), accounts[1].as_str());
     let fixed = |id: &str| json!({ "mode": "fixed", "credential_id": id });
-    let set_platform_selection = |selection: Value| {
-        let app = &app;
-        let token = &token;
-        async move {
-            let mut huya = app
-                .get_ok("/api/config/platforms/platform-huya", token)
-                .await;
-            huya["credential_selection"] = json!(selection.to_string());
-            app.put("/api/config/platforms/platform-huya", token, &huya)
-                .await
-                .expect_status(StatusCode::OK);
-        }
-    };
-    set_platform_selection(fixed(a)).await;
+    let mut platform_selection = fixed(a);
+    platform_selection["usage"] = json!({"extraction": true, "media": false, "danmu": true});
+    app.set_platform_selection(&token, "platform-huya", platform_selection.clone())
+        .await;
+    let pool_usage = json!({"extraction": false, "media": true, "danmu": false});
     let template = app
         .post(
             "/api/templates",
@@ -1078,7 +1070,9 @@ async fn backups_carry_account_selections_through_replace_and_merge_imports() {
             &json!({
                 "name": "Selecting",
                 "platform_overrides": {"huya": {
-                    "credential_selection": {"mode": "pool", "credential_ids": [b, a]},
+                    "credential_selection": {
+                        "mode": "pool", "credential_ids": [b, a], "usage": pool_usage,
+                    },
                     "quality": 1,
                 }},
             }),
@@ -1126,6 +1120,7 @@ async fn backups_carry_account_selections_through_replace_and_merge_imports() {
             "credential_selection": {
                 "mode": "pool",
                 "credential_ids": [b, a],
+                "usage": pool_usage,
                 "strategy": "priority",
                 "failover": true,
                 "max_attempts": 3,
@@ -1133,7 +1128,7 @@ async fn backups_carry_account_selections_through_replace_and_merge_imports() {
             "quality": quality,
         }})
     };
-    assert_eq!(huya_selection(&selected), fixed(a));
+    assert_eq!(huya_selection(&selected), platform_selection);
     assert_eq!(template_overrides(&selected), spelled_pool(1));
     let mut bundle = selected.clone();
     assert_eq!(
@@ -1142,7 +1137,8 @@ async fn backups_carry_account_selections_through_replace_and_merge_imports() {
     );
 
     // A replace restores exactly the selections the bundle holds.
-    set_platform_selection(json!({"mode": "inherit"})).await;
+    app.set_platform_selection(&token, "platform-huya", json!({"mode": "inherit"}))
+        .await;
     app.put(
         &streamer_path,
         &token,
@@ -1155,7 +1151,7 @@ async fn backups_carry_account_selections_through_replace_and_merge_imports() {
         .expect_status(StatusCode::OK);
     let token = sign_in_again(&app, ADMIN_PASSWORD).await;
     let mut restored = export(&app, &token).await;
-    assert_eq!(huya_selection(&restored), fixed(a));
+    assert_eq!(huya_selection(&restored), platform_selection);
     assert_eq!(template_overrides(&restored), spelled_pool(1));
     assert_eq!(
         streamer_named(&mut restored, "Selecting")["streamer_specific_config"],
@@ -1193,7 +1189,7 @@ async fn backups_carry_account_selections_through_replace_and_merge_imports() {
         .expect_status(StatusCode::OK);
     let token = sign_in_again(&app, ADMIN_PASSWORD).await;
     let mut merged = export(&app, &token).await;
-    assert_eq!(huya_selection(&merged), fixed(a));
+    assert_eq!(huya_selection(&merged), platform_selection);
     assert_eq!(template_overrides(&merged), spelled_pool(2));
     assert_eq!(
         streamer_named(&mut merged, "Selecting")["streamer_specific_config"],
@@ -1257,7 +1253,13 @@ async fn an_import_keeps_settings_written_as_json_strings() {
     bundle["version"] = json!("1.0.0");
     let config = json!({ "record_danmu": false, "credential_selection": {"mode": "none"} });
     streamer_named(&mut bundle, "Encoded")["streamer_specific_config"] = json!(config.to_string());
-    let overrides = json!({"huya": {"quality": 2}});
+    let overrides = json!({"huya": {
+        "quality": 2,
+        "credential_selection": {
+            "mode": "inherit",
+            "usage": {"extraction": false, "media": false, "danmu": true},
+        },
+    }});
     template_named(&mut bundle, "Encoded")["platform_overrides"] = json!(overrides.to_string());
     import(&app, &token, &bundle, "merge")
         .await

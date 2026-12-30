@@ -430,7 +430,7 @@ msgstr "{activeCount, plural, one {# active download} other {# active downloads}
 msgid "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 msgstr "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 
-#: src/components/credentials/account-selection-section.tsx:269
+#: src/components/credentials/account-selection-section.tsx:270
 msgid "{attempts, plural, one {up to # try} other {up to # tries}}"
 msgstr "{attempts, plural, one {up to # try} other {up to # tries}}"
 
@@ -593,7 +593,7 @@ msgstr "{inheritedFrom} — open to edit"
 msgid "{label} (disabled)"
 msgstr "{label} (disabled)"
 
-#: src/components/credentials/account-selection-section.tsx:127
+#: src/components/credentials/account-selection-section.tsx:129
 msgid "{label} is set up for {sites}, but this streamer is on {host}. Its cookies will be sent to {host}."
 msgstr "{label} is set up for {sites}, but this streamer is on {host}. Its cookies will be sent to {host}."
 
@@ -849,13 +849,13 @@ msgstr "<0>{trimmed}</0> is already in the list."
 msgid "<0>0</0> means unlimited (rclone default). Example: set to <1>10</1> if the provider caps you at 10 requests/second."
 msgstr "<0>0</0> means unlimited (rclone default). Example: set to <1>10</1> if the provider caps you at 10 requests/second."
 
-#: src/components/credentials/account-selection-section.tsx:249
-msgid "<0>Recording rotates between</0> {names}"
-msgstr "<0>Recording rotates between</0> {names}"
+#: src/components/credentials/account-selection-section.tsx:251
+msgid "<0>Round-robin:</0> {names}"
+msgstr "<0>Round-robin:</0> {names}"
 
-#: src/components/credentials/account-selection-section.tsx:254
-msgid "<0>Recording uses</0> {names}"
-msgstr "<0>Recording uses</0> {names}"
+#: src/components/credentials/account-selection-section.tsx:255
+msgid "<0>Selected:</0> {names}"
+msgstr "<0>Selected:</0> {names}"
 
 #. placeholder {0}: layout.maxLanes
 #: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:628
@@ -1021,7 +1021,7 @@ msgstr "A language tag. Any language is used when none matches."
 msgid "A one-time recovery key will be displayed next."
 msgstr "A one-time recovery key will be displayed next."
 
-#: src/components/credentials/credential-selection-editor.tsx:268
+#: src/components/credentials/credential-selection-editor.tsx:277
 msgid "A recording keeps using the account it started with."
 msgstr "A recording keeps using the account it started with."
 
@@ -1109,7 +1109,7 @@ msgstr "Access token"
 msgid "Access was denied. Refresh the stream URL or check the source credentials. If your app session expired, sign in again."
 msgstr "Access was denied. Refresh the stream URL or check the source credentials. If your app session expired, sign in again."
 
-#: src/components/credentials/credential-selection-editor.tsx:282
+#: src/components/credentials/credential-selection-editor.tsx:291
 msgid "Account"
 msgstr "Account"
 
@@ -1143,16 +1143,28 @@ msgstr "Account ID copied"
 msgid "Account needs login"
 msgstr "Account needs login"
 
-#: src/components/credentials/credential-selection-editor.tsx:225
+#: src/components/credentials/credential-selection-editor.tsx:234
 msgid "Account selection"
 msgstr "Account selection"
+
+#: src/components/credentials/account-selection-section.tsx:284
+msgid "Account selection from the platform"
+msgstr "Account selection from the platform"
+
+#: src/components/credentials/account-selection-section.tsx:288
+msgid "Account selection from the streamer"
+msgstr "Account selection from the streamer"
+
+#: src/components/credentials/account-selection-section.tsx:286
+msgid "Account selection from the template"
+msgstr "Account selection from the template"
 
 #: src/components/streamers/card/use-streamer-status.tsx:49
 msgid "Account unavailable"
 msgstr "Account unavailable"
 
 #: src/components/config/templates/tabs/platform-override-card.tsx:99
-#: src/components/credentials/credential-selection-editor.tsx:320
+#: src/components/credentials/credential-selection-editor.tsx:329
 #: src/components/credentials/platform-accounts-section.tsx:128
 #: src/components/credentials/read-only-accounts-section.tsx:25
 msgid "Accounts"
@@ -1184,7 +1196,7 @@ msgstr "Accounts disabled"
 msgid "Accounts failing"
 msgstr "Accounts failing"
 
-#: src/components/credentials/credential-selection-editor.tsx:318
+#: src/components/credentials/credential-selection-editor.tsx:327
 msgid "Accounts, in the order they are tried"
 msgstr "Accounts, in the order they are tried"
 
@@ -1308,8 +1320,8 @@ msgstr "Add a streamer"
 msgid "Add a streamer to start"
 msgstr "Add a streamer to start"
 
-#: src/components/credentials/credential-selection-editor.tsx:391
-#: src/components/credentials/credential-selection-editor.tsx:394
+#: src/components/credentials/credential-selection-editor.tsx:400
+#: src/components/credentials/credential-selection-editor.tsx:403
 #: src/components/credentials/platform-accounts-section.tsx:121
 #: src/components/credentials/profile-editor-dialog.tsx:205
 msgid "Add account"
@@ -1327,7 +1339,7 @@ msgstr "Add aliyunpan argument"
 msgid "Add an action to run it here."
 msgstr "Add an action to run it here."
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:155
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:156
 msgid "Add an override to customize behavior for specific platforms."
 msgstr "Add an override to customize behavior for specific platforms."
 
@@ -1442,7 +1454,7 @@ msgid "Add one with its cookies or tokens to record signed in."
 msgstr "Add one with its cookies or tokens to record signed in."
 
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:79
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:120
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:121
 msgid "Add Override"
 msgstr "Add Override"
 
@@ -1488,7 +1500,7 @@ msgid "Add stream room and Web UI quick-open links below cards."
 msgstr "Add stream room and Web UI quick-open links below cards."
 
 #: src/components/streamers/add-streamer-step.tsx:176
-#: src/components/streamers/streamer-editor.tsx:225
+#: src/components/streamers/streamer-editor.tsx:241
 msgid "Add streamer"
 msgstr "Add streamer"
 
@@ -1566,7 +1578,7 @@ msgid "Address to check"
 msgstr "Address to check"
 
 #: src/components/config/engines/forms/setting-sections.tsx:559
-#: src/components/streamers/streamer-editor.tsx:145
+#: src/components/streamers/streamer-editor.tsx:161
 msgid "Advanced"
 msgstr "Advanced"
 
@@ -1574,7 +1586,7 @@ msgstr "Advanced"
 msgid "Advanced · Import Custom CSS"
 msgstr "Advanced · Import Custom CSS"
 
-#: src/components/streamers/streamer-editor.tsx:149
+#: src/components/streamers/streamer-editor.tsx:165
 msgid "Advanced Configuration"
 msgstr "Advanced Configuration"
 
@@ -1681,6 +1693,11 @@ msgstr "Aliyunpan Executable (Optional)"
 msgid "All"
 msgstr "All"
 
+#: src/components/credentials/credential-usage-editor.tsx:120
+msgctxt "credential usage"
+msgid "All"
+msgstr "All"
+
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:51
 msgctxt "day-of-week preset"
 msgid "All"
@@ -1717,15 +1734,19 @@ msgstr "All files from stream"
 msgid "All Levels"
 msgstr "All Levels"
 
+#: src/components/credentials/credential-usage-editor.tsx:52
+msgid "all operations"
+msgstr "all operations"
+
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:377
 msgid "All Platforms"
 msgstr "All Platforms"
 
-#: src/components/credentials/account-selection-section.tsx:56
+#: src/components/credentials/account-selection-section.tsx:58
 msgid "All selected accounts are disabled. Enable one or change the selection."
 msgstr "All selected accounts are disabled. Enable one or change the selection."
 
-#: src/components/credentials/account-selection-section.tsx:45
+#: src/components/credentials/account-selection-section.tsx:47
 msgid "All selected accounts need a new login. Log in again to one of them or replace its cookies."
 msgstr "All selected accounts need a new login. Log in again to one of them or replace its cookies."
 
@@ -2460,7 +2481,7 @@ msgstr "Back to Home"
 msgid "Back to Jobs"
 msgstr "Back to Jobs"
 
-#: src/components/streamers/streamer-editor.tsx:203
+#: src/components/streamers/streamer-editor.tsx:219
 msgid "Back to link"
 msgstr "Back to link"
 
@@ -2642,7 +2663,7 @@ msgstr "Basic Information"
 msgid "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 msgstr "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 
-#: src/components/streamers/streamer-editor.tsx:127
+#: src/components/streamers/streamer-editor.tsx:143
 msgid "Basic settings for the streamer."
 msgstr "Basic settings for the streamer."
 
@@ -3145,7 +3166,7 @@ msgstr "Cause:"
 msgid "CDN"
 msgstr "CDN"
 
-#: src/components/credentials/account-selection-section.tsx:522
+#: src/components/credentials/account-selection-section.tsx:526
 #: src/desktop/first-run.tsx:211
 msgid "Change"
 msgstr "Change"
@@ -3395,7 +3416,7 @@ msgstr "Check this streamer and record when it goes live."
 msgid "Check up to 500 Bigo streamers per request without an account. Choosing a Notification Account below layers instant live notifications on top and pauses routine checks between safety checks until notifications fail."
 msgstr "Check up to 500 Bigo streamers per request without an account. Choosing a Notification Account below layers instant live notifications on top and pauses routine checks between safety checks until notifications fail."
 
-#: src/components/credentials/credential-selection-editor.tsx:435
+#: src/components/credentials/credential-selection-editor.tsx:444
 msgid "Check without an account when no account can be used"
 msgstr "Check without an account when no account can be used"
 
@@ -3455,7 +3476,7 @@ msgstr "Checks stopped after an error and do not resume by themselves."
 msgid "Chinese Simplified"
 msgstr "Chinese Simplified"
 
-#: src/components/credentials/credential-settings-field.tsx:125
+#: src/components/credentials/credential-settings-field.tsx:135
 msgid "Choose a single platform to manage its accounts."
 msgstr "Choose a single platform to manage its accounts."
 
@@ -3520,6 +3541,10 @@ msgstr "Choose what happens after recording"
 #: src/components/filters/FilterDialog.tsx:243
 msgid "Choose when this streamer should be recorded."
 msgstr "Choose when this streamer should be recorded."
+
+#: src/components/credentials/credential-usage-editor.tsx:107
+msgid "Choose where to use credentials independently of the account selection. An override replaces all three settings."
+msgstr "Choose where to use credentials independently of the account selection. An override replaces all three settings."
 
 #: src/components/config/shared/network-settings-card.tsx:41
 msgid "Choose which accounts sign in to the platform."
@@ -3611,6 +3636,10 @@ msgstr "Clear search"
 #: src/components/shared/batch-action-bar.tsx:95
 msgid "Clear selection"
 msgstr "Clear selection"
+
+#: src/components/credentials/credential-usage-editor.tsx:149
+msgid "Clear usage override"
+msgstr "Clear usage override"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:502
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:520
@@ -4773,6 +4802,11 @@ msgstr "Credential refresh failed"
 msgid "Credential refreshed"
 msgstr "Credential refreshed"
 
+#: src/components/credentials/account-selection-section.tsx:536
+#: src/components/credentials/credential-usage-editor.tsx:95
+msgid "Credential usage"
+msgstr "Credential usage"
+
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:123
 msgid "Credentials are handed to BaiduPCS-Go on the server; the login session persists in its config directory. The app itself keeps them only if you enable remembering below."
 msgstr "Credentials are handed to BaiduPCS-Go on the server; the login session persists in its config directory. The app itself keeps them only if you enable remembering below."
@@ -4880,6 +4914,11 @@ msgstr "custom"
 #: src/components/pipeline/presets/default-presets-i18n.ts:73
 #: src/components/pipeline/workflows/step-library.tsx:248
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:328
+msgid "Custom"
+msgstr "Custom"
+
+#: src/components/credentials/credential-usage-editor.tsx:138
+msgctxt "credential usage"
 msgid "Custom"
 msgstr "Custom"
 
@@ -5862,8 +5901,8 @@ msgstr "disabled"
 #: src/components/config/engines/forms/setting-fields.tsx:1233
 #: src/components/config/shared/record-danmu-card.tsx:96
 #: src/components/credentials/account-row.tsx:97
-#: src/components/credentials/account-selection-section.tsx:176
-#: src/components/credentials/credential-selection-editor.tsx:107
+#: src/components/credentials/account-selection-section.tsx:178
+#: src/components/credentials/credential-selection-editor.tsx:108
 #: src/components/streamers/card/use-streamer-status.tsx:211
 #: src/components/streamers/card/use-streamer-status.tsx:215
 #: src/components/streamers/streamer-section-heading.tsx:16
@@ -7154,7 +7193,7 @@ msgstr "Failed to activate license"
 msgid "Failed to add streamer"
 msgstr "Failed to add streamer"
 
-#: src/hooks/use-streamer-form.ts:128
+#: src/hooks/use-streamer-form.ts:129
 msgid "Failed to autofill name"
 msgstr "Failed to autofill name"
 
@@ -7324,7 +7363,7 @@ msgstr "Failed to enable Web Push"
 msgid "Failed to export configuration"
 msgstr "Failed to export configuration"
 
-#: src/hooks/use-streamer-form.ts:124
+#: src/hooks/use-streamer-form.ts:125
 msgid "Failed to extract name from URL"
 msgstr "Failed to extract name from URL"
 
@@ -7700,11 +7739,11 @@ msgstr "Failed to upload encrypted cloud backup"
 msgid "Failed, continued"
 msgstr "Failed, continued"
 
-#: src/components/credentials/account-selection-section.tsx:268
+#: src/components/credentials/account-selection-section.tsx:269
 msgid "Failover off"
 msgstr "Failover off"
 
-#: src/components/credentials/account-selection-section.tsx:268
+#: src/components/credentials/account-selection-section.tsx:269
 msgid "Failover on"
 msgstr "Failover on"
 
@@ -8092,7 +8131,7 @@ msgstr "Fix FLV Streams"
 msgid "Fix HLS Streams"
 msgstr "Fix HLS Streams"
 
-#: src/components/credentials/credential-selection-editor.tsx:251
+#: src/components/credentials/credential-selection-editor.tsx:260
 msgid "Fixed account"
 msgstr "Fixed account"
 
@@ -8428,11 +8467,11 @@ msgid "GB"
 msgstr "GB"
 
 #: src/components/config/templates/template-editor.tsx:239
-#: src/components/streamers/streamer-editor.tsx:122
+#: src/components/streamers/streamer-editor.tsx:138
 msgid "General"
 msgstr "General"
 
-#: src/components/streamers/streamer-editor.tsx:126
+#: src/components/streamers/streamer-editor.tsx:142
 msgid "General Configuration"
 msgstr "General Configuration"
 
@@ -9180,7 +9219,7 @@ msgstr "In progress"
 msgid "In the desktop app, the operating system's proxy setting reaches only some requests."
 msgstr "In the desktop app, the operating system's proxy setting reaches only some requests."
 
-#: src/components/credentials/account-selection-section.tsx:444
+#: src/components/credentials/account-selection-section.tsx:448
 msgid "In use by the active recording"
 msgstr "In use by the active recording"
 
@@ -9233,7 +9272,7 @@ msgstr "Incoming token"
 #: src/components/config/shared/pipeline-stage-column.tsx:388
 #: src/components/config/shared/proxy-route-picker.tsx:125
 #: src/components/config/shared/proxy-route-picker.tsx:127
-#: src/components/credentials/credential-selection-editor.tsx:244
+#: src/components/credentials/credential-selection-editor.tsx:253
 msgid "Inherit"
 msgstr "Inherit"
 
@@ -9250,7 +9289,7 @@ msgstr "Inherit — {resolved}"
 msgid "Inherit — each streamer's platform setting"
 msgstr "Inherit — each streamer's platform setting"
 
-#: src/components/credentials/credential-selection-editor.tsx:242
+#: src/components/credentials/credential-selection-editor.tsx:251
 msgid "Inherit (the site's account)"
 msgstr "Inherit (the site's account)"
 
@@ -9266,11 +9305,23 @@ msgctxt "proxy route"
 msgid "Inherited"
 msgstr "Inherited"
 
+#: src/components/credentials/credential-usage-editor.tsx:61
+msgid "Inherited · Currently {summary}"
+msgstr "Inherited · Currently {summary}"
+
+#: src/components/credentials/credential-usage-editor.tsx:41
+msgid "Inherited · Platform behavior"
+msgstr "Inherited · Platform behavior"
+
 #: src/components/config/shared/output-settings-card.tsx:167
 #: src/components/config/shared/output-settings-card.tsx:207
 #: src/components/config/shared/retry-policy-form.tsx:89
 msgid "Inherited / Default"
 msgstr "Inherited / Default"
+
+#: src/components/credentials/credential-usage-editor.tsx:36
+msgid "Inherited usage unavailable"
+msgstr "Inherited usage unavailable"
 
 #: src/components/config/shared/pipeline-stage-column.tsx:360
 msgid "Inherits (none configured)"
@@ -10076,6 +10127,30 @@ msgstr "LIVE"
 msgid "Live Bandwidth"
 msgstr "Live Bandwidth"
 
+#: src/components/credentials/credential-usage-editor.tsx:48
+msgid "live chat"
+msgstr "live chat"
+
+#: src/components/credentials/credential-usage-editor.tsx:167
+msgid "Live chat collection"
+msgstr "Live chat collection"
+
+#: src/components/credentials/credential-usage-editor.tsx:54
+msgid "live chat only"
+msgstr "live chat only"
+
+#: src/components/credentials/credential-usage-editor.tsx:129
+msgid "Live chat only"
+msgstr "Live chat only"
+
+#: src/components/credentials/credential-usage-editor.tsx:46
+msgid "live checks and extraction"
+msgstr "live checks and extraction"
+
+#: src/components/credentials/credential-usage-editor.tsx:159
+msgid "Live checks and stream extraction"
+msgstr "Live checks and stream extraction"
+
 #: src/components/notifications/forms/telegram-form.tsx:278
 msgid "Live cover photo"
 msgstr "Live cover photo"
@@ -10642,7 +10717,7 @@ msgstr "Max transactions/second to the remote API (--tpslimit)."
 msgid "Max Uploads"
 msgstr "Max Uploads"
 
-#: src/components/credentials/credential-selection-editor.tsx:442
+#: src/components/credentials/credential-selection-editor.tsx:451
 msgid "Maximum attempts (1–10)"
 msgstr "Maximum attempts (1–10)"
 
@@ -10940,11 +11015,11 @@ msgstr "move (deletes local)"
 msgid "move (removes original)"
 msgstr "move (removes original)"
 
-#: src/components/credentials/credential-selection-editor.tsx:356
+#: src/components/credentials/credential-selection-editor.tsx:365
 msgid "Move account down"
 msgstr "Move account down"
 
-#: src/components/credentials/credential-selection-editor.tsx:345
+#: src/components/credentials/credential-selection-editor.tsx:354
 msgid "Move account up"
 msgstr "Move account up"
 
@@ -11109,7 +11184,7 @@ msgstr "Name (Optional)"
 msgid "Name A-Z"
 msgstr "Name A-Z"
 
-#: src/hooks/use-streamer-form.ts:122
+#: src/hooks/use-streamer-form.ts:123
 msgid "Name autofilled successfully"
 msgstr "Name autofilled successfully"
 
@@ -11312,12 +11387,12 @@ msgstr "No {kinds} file reaches it after {upstream}, so it will have nothing to 
 msgid "No {kinds} file reaches it, so it will have nothing to do."
 msgstr "No {kinds} file reaches it, so it will have nothing to do."
 
-#: src/components/credentials/account-selection-section.tsx:233
-#: src/components/credentials/account-selection-section.tsx:331
+#: src/components/credentials/account-selection-section.tsx:235
+#: src/components/credentials/account-selection-section.tsx:332
 msgid "No account — records signed out"
 msgstr "No account — records signed out"
 
-#: src/components/credentials/account-selection-section.tsx:335
+#: src/components/credentials/account-selection-section.tsx:336
 msgid "No account is set up for {host}"
 msgstr "No account is set up for {host}"
 
@@ -11354,7 +11429,7 @@ msgstr "No answer within 10 seconds"
 msgid "No API keys yet"
 msgstr "No API keys yet"
 
-#: src/components/credentials/credential-selection-editor.tsx:248
+#: src/components/credentials/credential-selection-editor.tsx:257
 msgid "No authentication"
 msgstr "No authentication"
 
@@ -11554,6 +11629,10 @@ msgstr "No new media arrived in time, so no safe cut boundary was found. Recordi
 msgid "No notification account is chosen"
 msgstr "No notification account is chosen"
 
+#: src/components/credentials/credential-usage-editor.tsx:57
+msgid "no operations"
+msgstr "no operations"
+
 #: src/components/pipeline/workflows/step-config-dialog.tsx:774
 msgid "No other steps available to depend on."
 msgstr "No other steps available to depend on."
@@ -11578,11 +11657,11 @@ msgstr "No Overlap (-1)"
 msgid "No overrides configured"
 msgstr "No overrides configured"
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:128
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:129
 msgid "No platform found."
 msgstr "No platform found."
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:152
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:153
 msgid "No platform overrides configured"
 msgstr "No platform overrides configured"
 
@@ -11837,7 +11916,7 @@ msgstr "None (Strip Audio)"
 msgid "none detected"
 msgstr "none detected"
 
-#: src/components/credentials/account-selection-section.tsx:95
+#: src/components/credentials/account-selection-section.tsx:97
 msgid "None of the selected accounts could sign in within the attempt limit. Check their status or log in again to one of them."
 msgstr "None of the selected accounts could sign in within the attempt limit. Check their status or log in again to one of them."
 
@@ -12021,7 +12100,7 @@ msgstr "Nothing blocked."
 msgid "Nothing is recording right now."
 msgstr "Nothing is recording right now."
 
-#: src/components/credentials/account-selection-section.tsx:336
+#: src/components/credentials/account-selection-section.tsx:337
 msgid "Nothing it inherits from chooses an account"
 msgstr "Nothing it inherits from chooses an account"
 
@@ -12658,6 +12737,10 @@ msgstr "outputs subtitles only"
 msgid "Overall system status"
 msgstr "Overall system status"
 
+#: src/components/credentials/credential-usage-editor.tsx:59
+msgid "Override · {summary}"
+msgstr "Override · {summary}"
+
 #: src/components/config/shared/output-settings-card.tsx:100
 msgid "Override filename template."
 msgstr "Override filename template."
@@ -12666,7 +12749,7 @@ msgstr "Override filename template."
 msgid "Override global default."
 msgstr "Override global default."
 
-#: src/components/streamers/streamer-editor.tsx:151
+#: src/components/streamers/streamer-editor.tsx:167
 msgid "Override global defaults for this streamer."
 msgstr "Override global defaults for this streamer."
 
@@ -12686,7 +12769,7 @@ msgstr "Override individual CSS color tokens for the active mode without affecti
 msgid "Override output folder."
 msgstr "Override output folder."
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:107
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:108
 msgid "Override post-processing and platform options for specific platforms."
 msgstr "Override post-processing and platform options for specific platforms."
 
@@ -13133,6 +13216,10 @@ msgstr "Platform"
 msgid "Platform {label}"
 msgstr "Platform {label}"
 
+#: src/components/credentials/credential-usage-editor.tsx:39
+msgid "Platform behavior"
+msgstr "Platform behavior"
+
 #: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:55
 msgid "Platform configuration updated successfully"
 msgstr "Platform configuration updated successfully"
@@ -13165,7 +13252,7 @@ msgstr "Platform override"
 msgid "Platform Override Settings"
 msgstr "Platform Override Settings"
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:105
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:106
 msgid "Platform Overrides"
 msgstr "Platform Overrides"
 
@@ -13275,7 +13362,7 @@ msgstr "Please enter your new password details"
 
 #: src/components/config/platforms/platform-editor.tsx:134
 #: src/components/config/templates/template-editor.tsx:165
-#: src/hooks/use-streamer-form.ts:155
+#: src/hooks/use-streamer-form.ts:156
 msgid "Please fix validation errors"
 msgstr "Please fix validation errors"
 
@@ -13571,7 +13658,7 @@ msgctxt "theme-color-token"
 msgid "Primary"
 msgstr "Primary"
 
-#: src/components/credentials/credential-selection-editor.tsx:256
+#: src/components/credentials/credential-selection-editor.tsx:265
 msgid "Primary and backups"
 msgstr "Primary and backups"
 
@@ -14167,6 +14254,14 @@ msgstr "Recording"
 msgid "Recording {sessionLabel}"
 msgstr "Recording {sessionLabel}"
 
+#: src/components/credentials/credential-usage-editor.tsx:47
+msgid "recording and playback"
+msgstr "recording and playback"
+
+#: src/components/credentials/credential-usage-editor.tsx:165
+msgid "Recording and playback requests"
+msgstr "Recording and playback requests"
+
 #: src/lib/notification-event-types.ts:102
 msgid "Recording cancelled"
 msgstr "Recording cancelled"
@@ -14474,7 +14569,7 @@ msgstr "Remove {module}"
 msgid "Remove {tag}"
 msgstr "Remove {tag}"
 
-#: src/components/credentials/credential-selection-editor.tsx:375
+#: src/components/credentials/credential-selection-editor.tsx:384
 msgid "Remove account"
 msgstr "Remove account"
 
@@ -15072,7 +15167,7 @@ msgstr "Room hidden"
 msgid "Room locked"
 msgstr "Room locked"
 
-#: src/components/credentials/credential-selection-editor.tsx:259
+#: src/components/credentials/credential-selection-editor.tsx:268
 msgid "Round-robin pool"
 msgstr "Round-robin pool"
 
@@ -15369,7 +15464,7 @@ msgstr "Save Blocked as Comments"
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:272
 #: src/components/proxies/proxy-editor-dialog.tsx:361
 #: src/components/shared/save-fab.tsx:93
-#: src/components/streamers/streamer-editor.tsx:227
+#: src/components/streamers/streamer-editor.tsx:243
 msgid "Save changes"
 msgstr "Save changes"
 
@@ -15425,11 +15520,11 @@ msgstr "Save these post-processing stages as a reusable recipe you can apply acr
 msgid "Save these settings to your preset library so you can reuse them in other stages and workflows."
 msgstr "Save these settings to your preset library so you can reuse them in other stages and workflows."
 
-#: src/components/credentials/account-selection-section.tsx:356
+#: src/components/credentials/account-selection-section.tsx:357
 msgid "Save this configuration to see what it inherits."
 msgstr "Save this configuration to see what it inherits."
 
-#: src/components/credentials/credential-settings-field.tsx:117
+#: src/components/credentials/credential-settings-field.tsx:127
 msgid "Save this template or streamer before choosing its accounts."
 msgstr "Save this template or streamer before choosing its accounts."
 
@@ -15510,7 +15605,7 @@ msgstr "Saved right away, separately from the rest of this page."
 msgid "Saved to {path}"
 msgstr "Saved to {path}"
 
-#: src/components/credentials/account-selection-section.tsx:562
+#: src/components/credentials/account-selection-section.tsx:584
 msgid "Saved together with this configuration."
 msgstr "Saved together with this configuration."
 
@@ -15686,7 +15781,7 @@ msgstr "Search logs..."
 msgid "Search or enter module..."
 msgstr "Search or enter module..."
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:125
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:126
 msgid "Search platform..."
 msgstr "Search platform..."
 
@@ -15963,7 +16058,7 @@ msgstr "Selected"
 msgid "Selected accounts are temporarily cooling down after the platform turned them away."
 msgstr "Selected accounts are temporarily cooling down after the platform turned them away."
 
-#: src/components/credentials/account-selection-section.tsx:69
+#: src/components/credentials/account-selection-section.tsx:71
 msgid "Selected accounts are temporarily cooling down after the platform turned them away. They will be retried automatically, or you can refresh one to try again now."
 msgstr "Selected accounts are temporarily cooling down after the platform turned them away. They will be retried automatically, or you can refresh one to try again now."
 
@@ -16270,11 +16365,11 @@ msgstr "Signature verified locally"
 msgid "Signature verified locally · Last refreshed {refreshedAt}"
 msgstr "Signature verified locally · Last refreshed {refreshedAt}"
 
-#: src/components/credentials/account-selection-section.tsx:102
+#: src/components/credentials/account-selection-section.tsx:104
 msgid "Signing in is temporarily unavailable. Check the account status and try again."
 msgstr "Signing in is temporarily unavailable. Check the account status and try again."
 
-#: src/components/credentials/account-selection-section.tsx:90
+#: src/components/credentials/account-selection-section.tsx:92
 msgid "Signing in with this account kept failing. Check its status or log in again."
 msgstr "Signing in with this account kept failing. Check its status or log in again."
 
@@ -17130,15 +17225,15 @@ msgstr "Streaming & Media"
 msgid "Streaming platform defaults for accounts, monitoring, and extractor options."
 msgstr "Streaming platform defaults for accounts, monitoring, and extractor options."
 
-#: src/components/credentials/account-selection-section.tsx:540
+#: src/components/credentials/account-selection-section.tsx:554
 msgid "Streamlink receives only the account's cookies, and the account is not checked automatically."
 msgstr "Streamlink receives only the account's cookies, and the account is not checked automatically."
 
-#: src/components/credentials/account-selection-section.tsx:484
+#: src/components/credentials/account-selection-section.tsx:488
 msgid "Streamlink serves many different sites, so each account names the sites it is for. Streamers on those sites use it unless they choose another account in their settings."
 msgstr "Streamlink serves many different sites, so each account names the sites it is for. Streamers on those sites use it unless they choose another account in their settings."
 
-#: src/components/credentials/account-selection-section.tsx:490
+#: src/components/credentials/account-selection-section.tsx:494
 msgid "Streamlink serves many different sites, so its accounts are chosen by site or on each streamer, not in a template."
 msgstr "Streamlink serves many different sites, so its accounts are chosen by site or on each streamer, not in a template."
 
@@ -17271,7 +17366,7 @@ msgstr "Switch Theme"
 msgid "Switch to local backend"
 msgstr "Switch to local backend"
 
-#: src/components/credentials/credential-selection-editor.tsx:422
+#: src/components/credentials/credential-selection-editor.tsx:431
 msgid "Switch to the next account when one stops working"
 msgstr "Switch to the next account when one stops working"
 
@@ -17531,11 +17626,11 @@ msgstr "The account or the proxy it uses was changed or removed in the meantime.
 msgid "The account selection changed while the recording was using an account."
 msgstr "The account selection changed while the recording was using an account."
 
-#: src/components/credentials/account-selection-section.tsx:348
+#: src/components/credentials/account-selection-section.tsx:349
 msgid "The account set up for {site}"
 msgstr "The account set up for {site}"
 
-#: src/components/credentials/account-selection-section.tsx:77
+#: src/components/credentials/account-selection-section.tsx:79
 msgid "The account the active recording uses can no longer be used."
 msgstr "The account the active recording uses can no longer be used."
 
@@ -17740,7 +17835,7 @@ msgstr "The screen can still turn off"
 msgid "The secure connection to the site failed"
 msgstr "The secure connection to the site failed"
 
-#: src/components/credentials/account-selection-section.tsx:83
+#: src/components/credentials/account-selection-section.tsx:85
 msgid "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 msgstr "The selection changed during the active recording. The recording switches to the new selection when it next reconnects."
 
@@ -17850,7 +17945,7 @@ msgstr "Theme"
 msgid "Theme mode"
 msgstr "Theme mode"
 
-#: src/components/credentials/account-selection-section.tsx:209
+#: src/components/credentials/account-selection-section.tsx:211
 msgid "then"
 msgstr "then"
 
@@ -17886,7 +17981,7 @@ msgstr "They will fail until their settings are complete, as shown on their stag
 msgid "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 msgstr "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 
-#: src/components/credentials/account-selection-section.tsx:52
+#: src/components/credentials/account-selection-section.tsx:54
 msgid "This account is disabled. Enable it or choose another account."
 msgstr "This account is disabled. Enable it or choose another account."
 
@@ -17894,11 +17989,11 @@ msgstr "This account is disabled. Enable it or choose another account."
 msgid "This account is in use"
 msgstr "This account is in use"
 
-#: src/components/credentials/account-selection-section.tsx:63
+#: src/components/credentials/account-selection-section.tsx:65
 msgid "This account is temporarily cooling down after the platform turned it away. It will be retried automatically, or you can refresh it to try again now."
 msgstr "This account is temporarily cooling down after the platform turned it away. It will be retried automatically, or you can refresh it to try again now."
 
-#: src/components/credentials/account-selection-section.tsx:41
+#: src/components/credentials/account-selection-section.tsx:43
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "This account needs a new login. Log in again or replace its cookies."
 
@@ -18043,11 +18138,11 @@ msgstr "This permanently removes the job and its logs. This cannot be undone."
 msgid "This permanently removes the step and its logs. This cannot be undone."
 msgstr "This permanently removes the step and its logs. This cannot be undone."
 
-#: src/components/credentials/account-selection-section.tsx:554
+#: src/components/credentials/account-selection-section.tsx:568
 msgid "This platform has no accounts yet. Add them in the platform settings."
 msgstr "This platform has no accounts yet. Add them in the platform settings."
 
-#: src/components/credentials/account-selection-section.tsx:549
+#: src/components/credentials/account-selection-section.tsx:563
 msgid "This platform has no accounts yet. Use Add account above to create one."
 msgstr "This platform has no accounts yet. Use Add account above to create one."
 
@@ -18864,9 +18959,9 @@ msgid "Unknown"
 msgstr "Unknown"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:324
-#: src/components/credentials/account-selection-section.tsx:195
-#: src/components/credentials/account-selection-section.tsx:426
-#: src/components/credentials/credential-selection-editor.tsx:182
+#: src/components/credentials/account-selection-section.tsx:197
+#: src/components/credentials/account-selection-section.tsx:430
+#: src/components/credentials/credential-selection-editor.tsx:183
 msgid "Unknown account"
 msgstr "Unknown account"
 
@@ -18957,7 +19052,7 @@ msgstr "Unrecognised event kind."
 msgid "Unrecordable"
 msgstr "Unrecordable"
 
-#: src/components/credentials/account-selection-section.tsx:375
+#: src/components/credentials/account-selection-section.tsx:376
 msgid "Unsaved"
 msgstr "Unsaved"
 
@@ -19382,21 +19477,9 @@ msgstr "Uses extra disk space and I/O. Temporary chunks are kept if file finaliz
 msgid "Uses Global Output Folder"
 msgstr "Uses Global Output Folder"
 
-#: src/components/credentials/account-selection-section.tsx:354
+#: src/components/credentials/account-selection-section.tsx:355
 msgid "Uses the inherited setting"
 msgstr "Uses the inherited setting"
-
-#: src/components/credentials/account-selection-section.tsx:283
-msgid "Uses the platform's setting"
-msgstr "Uses the platform's setting"
-
-#: src/components/credentials/account-selection-section.tsx:287
-msgid "Uses the streamer's setting"
-msgstr "Uses the streamer's setting"
-
-#: src/components/credentials/account-selection-section.tsx:285
-msgid "Uses the template's setting"
-msgstr "Uses the template's setting"
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:872
 msgid "Using fixed dimensions because Canvas Width or Height is set. Choose a match mode explicitly to probe the segment video and use those dimensions as the fallback."

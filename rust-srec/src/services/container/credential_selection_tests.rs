@@ -150,6 +150,7 @@ impl Fixture {
 
 fn fixed(id: &str) -> CredentialSelection {
     CredentialSelection::Fixed {
+        usage: None,
         credential_id: id.into(),
     }
 }

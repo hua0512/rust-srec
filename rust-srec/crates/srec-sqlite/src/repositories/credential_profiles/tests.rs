@@ -33,6 +33,7 @@ async fn session_binding_is_revision_and_epoch_checked() {
         .await
         .unwrap();
     let selection = CredentialSelection::Fixed {
+        usage: None,
         credential_id: profile.id.clone(),
     };
     crate::repositories::credential_selections::test_support::set_platform_selection(
@@ -193,6 +194,7 @@ async fn a_fixed_selection_records_without_its_account_where_accounts_are_option
             .await
             .unwrap();
         let selection = CredentialSelection::Fixed {
+            usage: None,
             credential_id: profile.id.clone(),
         };
         crate::repositories::credential_selections::test_support::set_platform_selection(

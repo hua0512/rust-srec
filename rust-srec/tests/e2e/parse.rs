@@ -488,26 +488,8 @@ async fn parse_metadata_uses_managed_account_without_resolving_streams() {
     let app = TestApp::start_with(Seed::live()).await;
     let token = app.admin_token().await;
     let profile = app
-        .post(
-            "/api/credentials/profiles",
-            &token,
-            &json!({
-                "platform_id": "platform-fake",
-                "label": "Metadata account",
-                "enabled": true,
-                "material": { "cookies": "session=managed-meta" },
-            }),
-        )
-        .await
-        .ok();
-    let mut platform = app
-        .get_ok("/api/config/platforms/platform-fake", &token)
+        .select_account(&token, "platform-fake", "session=managed-meta")
         .await;
-    platform["credential_selection"] =
-        json!(json!({ "mode": "fixed", "credential_id": id_of(&profile) }).to_string());
-    app.put("/api/config/platforms/platform-fake", &token, &platform)
-        .await
-        .expect_status(StatusCode::OK);
 
     let metadata = parse(
         &app,
@@ -588,6 +570,31 @@ async fn parse_metadata_uses_managed_account_without_resolving_streams() {
             "error": null,
         })
     );
+
+    // A manual preview can supply the account even when the platform
+    // specifies only where an account may be used.
+    let manual = json!({"url": room.url(), "credential_id": id_of(&profile)});
+    for (selection, expected) in [
+        (
+            json!({"mode": "inherit", "usage": {
+                "extraction": false, "media": false, "danmu": true,
+            }}),
+            None,
+        ),
+        (json!({"mode": "inherit"}), Some("session=managed-meta")),
+    ] {
+        app.set_platform_selection(&token, "platform-fake", selection)
+            .await;
+        let metadata = parse(&app, &token, "/api/parse/metadata", manual.clone()).await;
+        assert_eq!(metadata["success"], true);
+        assert_eq!(
+            fake.requests_to(&room, "status")
+                .last()
+                .unwrap()
+                .header("cookie"),
+            expected
+        );
+    }
 
     app.shutdown().await;
 }

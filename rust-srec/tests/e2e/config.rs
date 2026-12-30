@@ -1958,6 +1958,21 @@ async fn account_selections_round_trip_on_streamers_and_templates() {
             "PROXY_CONFIG_REPLACED",
         ),
         (
+            "Usage with mode none",
+            json!({"credential_selection": {
+                "mode": "none",
+                "usage": {"extraction": false, "media": false, "danmu": true},
+            }}),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "VALIDATION_ERROR",
+        ),
+        (
+            "Partial usage",
+            json!({"credential_selection": {"mode": "inherit", "usage": {"danmu": true}}}),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "VALIDATION_ERROR",
+        ),
+        (
             "Foreign account",
             json!({"credential_selection": {"mode": "fixed", "credential_id": huya_account["id"]}}),
             StatusCode::CONFLICT,

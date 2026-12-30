@@ -746,18 +746,21 @@ impl TestApp {
             )
             .await
             .expect_status(StatusCode::OK);
-        let profile_id = id_of(&profile.body);
-
-        let path = format!("/api/config/platforms/{platform_id}");
-        let mut platform = self.get(&path, token).await.ok();
-        // The platform route carries the selection as a JSON document in a string.
-        platform["credential_selection"] =
-            json!(json!({ "mode": "fixed", "credential_id": profile_id }).to_string());
-        self.put(&path, token, &platform)
-            .await
-            .expect_status(StatusCode::OK);
-
+        self.set_platform_selection(
+            token,
+            platform_id,
+            json!({"mode": "fixed", "credential_id": id_of(&profile.body)}),
+        )
+        .await;
         profile.body
+    }
+
+    /// The platform route carries the selection as a JSON document in a string.
+    pub async fn set_platform_selection(&self, token: &str, platform_id: &str, selection: Value) {
+        let path = format!("/api/config/platforms/{platform_id}");
+        let mut platform = self.get_ok(&path, token).await;
+        platform["credential_selection"] = json!(selection.to_string());
+        self.put(&path, token, &platform).await.ok();
     }
 
     /// Make a cookie account the selection on `platform_id`, then disable it,

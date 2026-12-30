@@ -574,6 +574,7 @@ async fn a_session_ended_by_account_retirement_runs_the_session_complete_pipelin
                 platform_id: "platform-huya".into(),
             },
             CredentialSelection::Fixed {
+                usage: None,
                 credential_id: profile.id.clone(),
             },
         )

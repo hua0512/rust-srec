@@ -116,6 +116,7 @@ async fn explicit_policy_reference_blocks_profile_delete_and_owner_delete_remove
         .await
         .unwrap();
     let selection = CredentialSelection::Fixed {
+        usage: None,
         credential_id: profile.id.clone(),
     };
     let config = SqlxConfigRepository::new(pool.clone(), pool.clone());

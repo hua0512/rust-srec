@@ -20,6 +20,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Trans } from '@lingui/react/macro';
 import type { Stage } from '@/api/schemas';
+import { selectionUsage } from '@/api/schemas/credential-profiles';
 
 import { formatPlatformName } from '@/lib/platform';
 import { platformOptionsFormValue } from '../../platforms/platform-options-value';
@@ -166,7 +167,15 @@ export function PlatformOverridesTab({
             key={platformName}
             platformName={platformName}
             platform={
-              matched ? { id: matched.id, name: matched.name } : undefined
+              matched
+                ? {
+                    id: matched.id,
+                    name: matched.name,
+                    inheritedUsage: selectionUsage(
+                      matched.credential_selection,
+                    ),
+                  }
+                : undefined
             }
             danmuUnsupported={matched?.danmu_supported === false}
             defaultOpen={isLinked}

@@ -3,13 +3,28 @@ import { ProxyRouteSchema } from './proxies';
 
 const ProfileId = z.string().refine((value) => value.trim().length > 0);
 
+const CredentialUsageSchema = z.strictObject({
+  extraction: z.boolean(),
+  media: z.boolean(),
+  danmu: z.boolean(),
+});
+export type CredentialUsage = z.infer<typeof CredentialUsageSchema>;
+
 export const CredentialSelectionSchema = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('inherit') }).strict(),
+  z.strictObject({
+    mode: z.literal('inherit'),
+    usage: CredentialUsageSchema.optional(),
+  }),
   z.object({ mode: z.literal('none') }).strict(),
-  z.object({ mode: z.literal('fixed'), credential_id: ProfileId }).strict(),
+  z.strictObject({
+    mode: z.literal('fixed'),
+    credential_id: ProfileId,
+    usage: CredentialUsageSchema.optional(),
+  }),
   z
     .object({
       mode: z.literal('pool'),
+      usage: CredentialUsageSchema.optional(),
       credential_ids: z
         .array(ProfileId)
         .min(1)
@@ -23,6 +38,12 @@ export const CredentialSelectionSchema = z.discriminatedUnion('mode', [
     .strict(),
 ]);
 export type CredentialSelection = z.infer<typeof CredentialSelectionSchema>;
+
+export function selectionUsage(
+  selection: CredentialSelection | null | undefined,
+) {
+  return selection?.mode === 'none' ? undefined : selection?.usage;
+}
 
 const CredentialOwnerSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('platform'), platform_id: ProfileId }).strict(),
@@ -300,4 +321,6 @@ export const CredentialLoginReceiptSchema = z.object({
 export interface CredentialPlatform {
   id: string;
   name: string;
+  /** Omitted for platform behavior, null while the parent is unknown. */
+  inheritedUsage?: CredentialUsage | null;
 }

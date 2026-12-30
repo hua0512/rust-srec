@@ -8,17 +8,13 @@ use serde_json::{Value, json};
 use crate::support::fake_provider::FakeAccounts;
 use crate::support::{FakePlatform, Seed, TestApp, id_of};
 
-const PLATFORM: &str = "/api/config/platforms/platform-fake";
-
-/// Make the profile `profile_id` the fake platform's fixed account.
 async fn select_account(app: &TestApp, token: &str, profile_id: &str) {
-    let mut platform = app.get_ok(PLATFORM, token).await;
-    // The platform route carries the selection as a JSON document in a string.
-    platform["credential_selection"] =
-        json!(json!({ "mode": "fixed", "credential_id": profile_id }).to_string());
-    app.put(PLATFORM, token, &platform)
-        .await
-        .expect_status(StatusCode::OK);
+    app.set_platform_selection(
+        token,
+        "platform-fake",
+        json!({"mode": "fixed", "credential_id": profile_id}),
+    )
+    .await;
 }
 
 async fn poll_login(app: &TestApp, token: &str, login_id: &str) -> Value {
@@ -81,6 +77,7 @@ async fn a_qr_account_is_used_refreshed_and_kept_separate_from_other_accounts() 
     assert_eq!(profile["enabled"], true);
     assert_eq!(profile["has_cookies"], true);
     assert_eq!(profile["version"], completed["version"]);
+    assert!(profile.get("usage").is_none());
     assert_eq!(detail["capabilities"]["qr_login"], true);
 
     select_account(&app, &token, profile_id).await;
@@ -178,6 +175,28 @@ async fn a_qr_account_is_used_refreshed_and_kept_separate_from_other_accounts() 
             cookies
         );
     }
+
+    app.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_new_douyin_account_keeps_platform_behavior_without_an_explicit_usage() {
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    let account = app
+        .select_account(&token, "platform-douyin", "session=douyin-e2e")
+        .await;
+    assert!(account.get("usage").is_none());
+    let effective = app
+        .get_ok(
+            "/api/credentials/selection?scope_type=platform&scope_id=platform-douyin&platform_id=platform-douyin",
+            &token,
+        )
+        .await;
+    assert_eq!(
+        effective["resolved"]["selection"],
+        json!({"mode": "fixed", "credential_id": id_of(&account)})
+    );
 
     app.shutdown().await;
 }

@@ -1381,7 +1381,7 @@ pub async fn commit_session_binding(
         || incoming.revision != 0
         || !(matches!(
             incoming.policy.selection,
-            CredentialSelection::None | CredentialSelection::Inherit
+            CredentialSelection::None | CredentialSelection::Inherit { .. }
         ) || incoming.policy.selection.anonymous_fallback()
             || accounts_optional(connection, &platform_id).await?)
     {

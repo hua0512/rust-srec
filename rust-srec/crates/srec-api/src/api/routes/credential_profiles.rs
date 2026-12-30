@@ -863,6 +863,7 @@ mod tests {
         let id = profile["id"].as_str().unwrap().to_owned();
         assert_eq!(profile["last_used_at"], serde_json::Value::Null);
         let selection = CredentialSelection::Fixed {
+            usage: None,
             credential_id: id.clone(),
         };
         let platforms = SqlxConfigRepository::new(fixture.pool.clone(), fixture.pool.clone());
@@ -1022,6 +1023,7 @@ mod tests {
             .await
             .unwrap();
         let selection = CredentialSelection::Fixed {
+            usage: None,
             credential_id: profile.id.clone(),
         };
         let platform = config_repo

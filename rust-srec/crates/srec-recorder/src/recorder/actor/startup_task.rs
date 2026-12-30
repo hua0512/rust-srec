@@ -1098,13 +1098,13 @@ async fn run_startup_task(
     config.managed_credentials = managed;
     config.credential_binding = committed_binding;
 
-    let cookies = credential_snapshot
+    let media_cookies = credential_snapshot
         .as_ref()
         .map(|snapshot: &Arc<CredentialSnapshot>| {
             snapshot.media_cookies(extractor_cookie_updates.iter().map(String::as_str))
         })
         .filter(|cookies| !cookies.is_empty());
-    if let Some(ref cookies) = cookies {
+    if let Some(ref cookies) = media_cookies {
         config = config.with_cookies(cookies);
     }
 
@@ -1172,7 +1172,7 @@ async fn run_startup_task(
     }
 
     if let Some(ref drm_info) = bili_drm_info {
-        let drm_cookies = cookies.clone().or_else(|| {
+        let drm_cookies = media_cookies.clone().or_else(|| {
             config
                 .headers
                 .iter()
@@ -1359,6 +1359,12 @@ async fn run_startup_task(
             }
         };
 
+    let cookies = credential_snapshot
+        .as_ref()
+        .map(|snapshot| {
+            snapshot.recording_danmu_cookies(extractor_cookie_updates.iter().map(String::as_str))
+        })
+        .filter(|cookies| !cookies.is_empty());
     if deps.danmu_service.is_collecting(&session_id) {
         if !deps
             .danmu_service

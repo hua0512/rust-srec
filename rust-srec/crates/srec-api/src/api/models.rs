@@ -561,7 +561,8 @@ pub struct PlatformConfigResponse {
     pub danmu_statistics: Option<String>,
     /// JSON `CredentialSelection` the platform stores; absent when it stores
     /// none. In a request, absent keeps the stored selection and
-    /// `{"mode":"inherit"}` removes it.
+    /// `{"mode":"inherit"}` removes it. Optional `usage` overrides extraction,
+    /// media and danmu together, independently of the selected account.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub credential_selection: Option<String>,
     /// Not accepted: accounts are credential profiles. A request carrying

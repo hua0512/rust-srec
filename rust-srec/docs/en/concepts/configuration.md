@@ -22,7 +22,7 @@ For example, if the global output format is `flv` and a template sets `mp4`, str
 3. Leave fields inherited unless that streamer needs a different value.
 4. Edit the template to update the group. Check the rules below for recordings already in progress.
 
-A template can also provide platform-specific overrides for pipelines, credential selection, and platform options (extractor settings). For streamers on that platform they take precedence over the template's own pipelines and are merged into its platform options. Other settings cannot be overridden per platform within a template.
+A template can also override pipelines, account selection, credential usage, and platform options (extractor settings) for each platform. For streamers on that platform they take precedence over the template's own pipelines and are merged into its platform options. Other settings cannot be overridden per platform within a template.
 
 ## Important merge rules
 
@@ -64,19 +64,25 @@ A pipeline job that is already queued keeps the DAG definition it was created wi
 
 ## Account profiles and selection
 
-A profile stores one account's complete cookies and supported refresh or login material for one platform. Save accounts separately; never concatenate cookies from different accounts. Profiles belong to their platform and are managed on the platform page. The platform, a template's override for that platform, and any streamer on it can each select from the platform's profiles; a selection cannot name another platform's profile. Cookies, tokens and account logins are not stored in configuration itself.
+Save each account separately on its platform page. A profile stores one account's complete cookies and any supported refresh or login details. Never combine cookies from different accounts. Other settings refer to profiles from the same platform without copying their login details.
+
+Under **Account selection**, you can choose an account and decide which operations use its credentials. These choices inherit independently. For each one, rust-srec checks the streamer first, then the template override for the exact platform name, then the platform. For example, you can inherit an account and change its usage, or choose another account and inherit the usage.
 
 | Selection | Behavior |
 | --- | --- |
-| Inherit (or not set) | Follows the next layer; at the platform, it means no account. |
-| None | Stops inheritance and uses no stored account credentials or automatic re-login. |
-| Fixed | Uses exactly one profile; refresh and re-login target that account. |
-| Pool: priority (default) | Starts with the first eligible profile in saved order; later profiles are backups. |
-| Pool: round robin | Distributes independent checks across eligible profiles in saved order. Most useful when the accounts [connect through different proxies](#account-proxies). |
+| **Inherit** (or not set) | Follows the next layer; at the platform, it means no account. |
+| **No authentication** | Stops account inheritance and disables automatic re-login. Credential usage does not apply. |
+| **Fixed account** | Uses exactly one profile; refresh and re-login target that account. |
+| **Primary and backups** (default pool) | Starts with the first eligible profile in saved order; later profiles are backups. |
+| **Round-robin pool** | Distributes independent checks across eligible profiles in saved order. Most useful when the accounts [connect through different proxies](#account-proxies). |
 
-Resolution walks the streamer, the template override for the exact platform name, then the platform, and uses the first selection other than inherit. A pool replaces the inherited pool; lists are never combined. Global configuration does not store accounts. Pools have optional failover and a total attempt limit from 1 to 10; disabled and invalid accounts are skipped. Priority is the recommended pool: one main account with automatic backups draws less attention from platform anti-abuse checks than spreading every check across all accounts. Fixed selection never switches accounts. Unavailable credentials do not silently fall back to anonymous access, unless a pool turns on **Check without an account when no account can be used**: then, while none of its accounts can be used, checks and new recordings go on without an account, and the pool's accounts are used again once one works. Ordinary checks do not move a recording that started without an account onto one.
+With **Inherit**, a fixed account or a pool, you can set **Credential usage** for three operations. Choose **Custom** to set **Live checks and stream extraction**, **Recording and playback requests** and **Live chat collection** separately. An override replaces all three settings together. Choose **Clear usage override** to inherit the whole group. If no layer sets usage, the platform's usual behavior applies. Neither global settings nor individual profiles set a default.
 
-A recording keeps its selected account through extraction, download startup, and chat collection. Ordinary polls cannot rotate a recording already running. If recovery switches the recording to another account, chat collection reconnects with that account. Account/material changes require fresh extraction for the next attempt; changing a policy or disabling a profile does not by itself stop an engine already running. Use the existing stop/disable action to stop immediately. Credential exhaustion backs off without counting as a generic streamer error or entering temporary disable. A recording that is waiting for credentials restarts as soon as an account is edited, re-enabled or logged in again, or its selection changes, without waiting for the next check.
+For example, select account A in the Douyin platform settings and set **Credential usage** to **All**. In a template's Douyin override, keep **Account selection** on **Inherit** and choose **Live chat only**. For one streamer using that template, keep **Inherit** and choose **All**. That streamer uses A for all three operations. Other Douyin streamers inheriting the template use A only for chat.
+
+A pool replaces the inherited pool in full. Pools have optional failover and a total attempt limit from 1 to 10; disabled and invalid accounts are skipped. Priority is the recommended pool: one main account with automatic backups draws less attention from platform anti-abuse checks than spreading every check across all accounts. Fixed selection never switches accounts. Unavailable credentials do not silently fall back to anonymous access, unless a pool turns on **Check without an account when no account can be used**: then, while none of its accounts can be used, checks and new recordings go on without an account, and the pool's accounts are used again once one works. Ordinary checks do not move a recording that started without an account onto one.
+
+All operations that use account credentials during a recording share one account. Routine checks do not switch accounts mid-recording. If recovery switches accounts and chat uses account credentials, chat reconnects with the new account. Account/material changes require fresh extraction for the next attempt; changing a policy or disabling a profile does not by itself stop an engine already running. Use the existing stop/disable action to stop immediately. Credential exhaustion backs off without counting as a generic streamer error or entering temporary disable. A recording that is waiting for credentials restarts as soon as an account is edited, re-enabled or logged in again, or its selection changes, without waiting for the next check.
 
 When no account can be used, the account status says why: every usable account needs a new login, or every selected account is disabled.
 

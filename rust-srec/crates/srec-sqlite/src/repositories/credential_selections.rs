@@ -2,7 +2,8 @@
 //!
 //! A selection belongs to a platform, to one template for one platform, or to
 //! one streamer, and lists its accounts in order. A scope without a row
-//! inherits from the next layer, so `inherit` is never stored. SQLite keeps
+//! inherits both account choice and usage. An `inherit` row overrides only
+//! usage, without copying accounts from another scope. SQLite keeps
 //! every member on the selection's platform, refuses to delete a selected
 //! profile and removes the rows of a deleted owner, a streamer marked deleted
 //! and a streamer that moves to another platform. Rules it cannot express are
@@ -30,7 +31,8 @@ use sqlx::SqliteConnection;
 use crate::repositories::credential_profiles;
 use crate::{DbError as Error, DbResult as Result};
 use srec_core::domain::credential::{
-    CredentialOwner, CredentialSelection, PoolStrategy, ProfileError, SelectionReference,
+    CredentialOwner, CredentialSelection, CredentialUsage, PoolStrategy, ProfileError,
+    SelectionReference,
 };
 pub use srec_core::domain::credential::{SELECTION_KEY, StoredSelection};
 
@@ -65,10 +67,11 @@ struct SelectionRow {
     failover: Option<bool>,
     max_attempts: Option<i64>,
     anonymous_fallback: bool,
+    usage: Option<sqlx::types::Json<CredentialUsage>>,
     profile_id: Option<String>,
 }
 
-const SELECT_ROWS: &str = "SELECT s.id, s.platform_config_id, p.platform_name, s.template_config_id, s.streamer_id, s.mode, s.strategy, s.failover, s.max_attempts, s.anonymous_fallback, m.profile_id FROM credential_selections s JOIN platform_config p ON p.id = s.platform_config_id LEFT JOIN credential_selection_members m ON m.selection_id = s.id";
+const SELECT_ROWS: &str = "SELECT s.id, s.platform_config_id, p.platform_name, s.template_config_id, s.streamer_id, s.mode, s.strategy, s.failover, s.max_attempts, s.anonymous_fallback, s.usage, m.profile_id FROM credential_selections s JOIN platform_config p ON p.id = s.platform_config_id LEFT JOIN credential_selection_members m ON m.selection_id = s.id";
 const ORDER_ROWS: &str = " ORDER BY s.id, m.position";
 
 fn malformed(id: i64) -> Error {
@@ -84,15 +87,19 @@ fn decode(row: SelectionRow, members: Vec<String>) -> Result<StoredSelection> {
         (None, Some(streamer_id)) => CredentialOwner::Streamer { streamer_id },
         (Some(_), Some(_)) => return Err(malformed(row.id)),
     };
+    let usage = row.usage.map(|value| value.0);
     let selection = match (row.mode.as_str(), members.len()) {
+        ("inherit", 0) if usage.is_some() => CredentialSelection::Inherit { usage },
         ("none", 0) => CredentialSelection::None,
         ("fixed", 1) => CredentialSelection::Fixed {
+            usage,
             credential_id: members
                 .into_iter()
                 .next()
                 .ok_or_else(|| malformed(row.id))?,
         },
         ("pool", 1..) => CredentialSelection::Pool {
+            usage,
             credential_ids: members,
             strategy: match row.strategy.as_deref() {
                 Some("priority") => PoolStrategy::Priority,
@@ -262,7 +269,10 @@ async fn site_layer(
         },
         platform_id: platform_id.to_owned(),
         platform_name,
-        selection: CredentialSelection::Fixed { credential_id },
+        selection: CredentialSelection::Fixed {
+            credential_id,
+            usage: None,
+        },
         site: Some(site),
     }))
 }
@@ -417,7 +427,7 @@ pub async fn clear_owner(
         > 0)
 }
 
-/// Store `selection` as `owner`'s choice on `platform_id`; `inherit` removes
+/// Store `selection` on `platform_id`; `inherit` without a usage override removes
 /// the stored one. Returns whether anything changed. Writing the selection that
 /// is already stored is a no-op, so saving a form unchanged never fails on a
 /// profile that is being retired.
@@ -469,8 +479,8 @@ pub async fn set(
         CredentialOwner::Template { template_id } => (Some(template_id.as_str()), None),
         CredentialOwner::Streamer { streamer_id } => (None, Some(streamer_id.as_str())),
     };
-    let id: i64 = sqlx::query_scalar("INSERT INTO credential_selections(platform_config_id, template_config_id, streamer_id, mode, strategy, failover, max_attempts, anonymous_fallback) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
-        .bind(platform_id).bind(template_id).bind(streamer_id).bind(mode).bind(strategy).bind(failover).bind(max_attempts).bind(anonymous_fallback)
+    let id: i64 = sqlx::query_scalar("INSERT INTO credential_selections(platform_config_id, template_config_id, streamer_id, mode, strategy, failover, max_attempts, anonymous_fallback, usage) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+        .bind(platform_id).bind(template_id).bind(streamer_id).bind(mode).bind(strategy).bind(failover).bind(max_attempts).bind(anonymous_fallback).bind(selection.usage().map(sqlx::types::Json))
         .fetch_one(&mut *connection).await?;
     for (position, profile_id) in (0_i64..).zip(selection.profile_ids()) {
         sqlx::query("INSERT INTO credential_selection_members(selection_id, platform_config_id, position, profile_id) VALUES (?, ?, ?, ?)")
@@ -513,10 +523,13 @@ type StoredMode = (
     bool,
 );
 
-/// Column values for a selection that is stored; `inherit` is not.
+/// A fully inherited scope has no row.
 fn stored_mode(selection: &CredentialSelection) -> Option<StoredMode> {
     match selection {
-        CredentialSelection::Inherit => None,
+        CredentialSelection::Inherit { usage: None } => None,
+        CredentialSelection::Inherit { usage: Some(_) } => {
+            Some(("inherit", None, None, None, false))
+        }
         CredentialSelection::None => Some(("none", None, None, None, false)),
         CredentialSelection::Fixed { .. } => Some(("fixed", None, None, None, false)),
         CredentialSelection::Pool {

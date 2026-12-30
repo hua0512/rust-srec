@@ -102,6 +102,7 @@ async fn platform_delete_waits_for_active_binding_then_removes_its_profiles_and_
             .await
             .unwrap();
         let selection = CredentialSelection::Fixed {
+            usage: None,
             credential_id: account.id.clone(),
         };
         // The platform's own policy disappears with it.

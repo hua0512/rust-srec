@@ -11,6 +11,7 @@ use axum::response::{IntoResponse, Response as UpstreamResponse};
 use reqwest::{Method, StatusCode};
 use serde_json::{Map, Value, json};
 
+use crate::support::fake_danmu::FakeDanmu;
 use crate::support::{
     ClosedPort, FakePlatform, LocalHttpServer, ReceivedRequest, Response, Seed, TestApp, id_of,
     with_query,
@@ -984,7 +985,8 @@ async fn managed_hls_manifest_links_relay_segments_without_leaking_credentials_c
     let app = TestApp::start_with(Seed::live()).await;
     let token = app.admin_token().await;
     allow_private_targets(&app, &token, true).await;
-    app.select_account(&token, "platform-fake", "session=managed-hls-secret")
+    let account = app
+        .select_account(&token, "platform-fake", "session=managed-hls-secret")
         .await;
 
     let parsed = app
@@ -1130,6 +1132,220 @@ async fn managed_hls_manifest_links_relay_segments_without_leaking_credentials_c
         query_value(&web_links[2], "source_url").as_deref(),
         Some(room.url())
     );
+
+    // Authenticated extraction may echo account cookies. Anonymous
+    // extraction can still supply an independent guest cookie to the CDN.
+    for (extraction, extracted_cookie, room_cookie, media_cookie) in [
+        (
+            true,
+            "session=managed-hls-secret",
+            Some("session=managed-hls-secret"),
+            None,
+        ),
+        (false, "session=guest", None, Some("session=guest")),
+    ] {
+        room.set_live(
+            room.live("Managed HLS")
+                .header("Cookie", extracted_cookie)
+                .stream(json!({
+                    "url": manifest_url,
+                    "format": "hls",
+                    "media": "fmp4",
+                    "quality": "origin"
+                })),
+        );
+        app.set_platform_selection(
+            &token,
+            "platform-fake",
+            json!({
+                "mode": "fixed", "credential_id": id_of(&account),
+                "usage": {"extraction": extraction, "media": false, "danmu": true},
+            }),
+        )
+        .await;
+        let parsed = app
+            .post("/api/parse", &token, &json!({ "url": room.url() }))
+            .await
+            .ok();
+        let new_handle = parsed["playback"]["handle"].as_str().unwrap();
+        let rewritten = fetch(
+            &app,
+            &proxy_path(&[
+                ("url", manifest_url.as_str()),
+                ("playback_handle", new_handle),
+                ("stream", stream_index.as_str()),
+                ("token", token.as_str()),
+            ]),
+        )
+        .await
+        .expect_status(StatusCode::OK);
+        assert_eq!(
+            primary_cdn.received().last().unwrap().header("cookie"),
+            media_cookie
+        );
+        let segment = &manifest_links(&rewritten.text)[1];
+        fetch(&app, &segment[url::Position::BeforePath..])
+            .await
+            .expect_status(StatusCode::OK);
+        let segment_cookie = media_cookie.map_or_else(
+            || "edge=cdn".to_owned(),
+            |guest| format!("{guest}; edge=cdn"),
+        );
+        assert_eq!(
+            primary_cdn.received().last().unwrap().header("cookie"),
+            Some(segment_cookie.as_str())
+        );
+        assert_eq!(
+            fake.requests_to(&room, "status")
+                .last()
+                .unwrap()
+                .header("cookie"),
+            room_cookie
+        );
+    }
+
+    app.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn playback_inherits_the_account_and_its_usage_independently() {
+    let fake = FakePlatform::start().await;
+    let room = fake.room("layered-usage");
+    let danmu = FakeDanmu::of(&room);
+    let cdn = LocalHttpServer::start_with(upstream_reply).await;
+    let media_url = cdn.url("/live/seg-1.ts");
+    room.set_live(room.live("Layered").stream(json!({
+        "url": media_url, "format": "hls", "media": "ts", "quality": "origin",
+    })));
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    allow_private_targets(&app, &token, true).await;
+    let account = app
+        .select_account(&token, "platform-fake", "session=platform")
+        .await;
+    let other = app
+        .post(
+            "/api/credentials/profiles",
+            &token,
+            &json!({
+                "platform_id": "platform-fake", "label": "Preview", "enabled": true,
+                "material": {"cookies": "session=preview"},
+            }),
+        )
+        .await
+        .ok();
+    let all = json!({"extraction": true, "media": true, "danmu": true});
+    app.set_platform_selection(
+        &token,
+        "platform-fake",
+        json!({"mode": "fixed", "credential_id": id_of(&account), "usage": all}),
+    )
+    .await;
+    let template = app
+        .post(
+            "/api/templates",
+            &token,
+            &json!({
+                "name": "Chat only",
+                "platform_overrides": {
+                    "fake": {"credential_selection": {
+                        "mode": "inherit",
+                        "usage": {"extraction": false, "media": false, "danmu": true},
+                    }},
+                    "huya": {"credential_selection": {"mode": "none"}},
+                },
+            }),
+        )
+        .await
+        .created();
+    let streamer = app
+        .create_disabled_streamer(
+            &token,
+            json!({"name": "Layered", "url": room.url(), "template_id": id_of(&template)}),
+        )
+        .await;
+    let set_streamer = async |selection: Value| {
+        app.put(
+            &format!("/api/streamers/{}", id_of(&streamer)),
+            &token,
+            &json!({"streamer_specific_config": {"credential_selection": selection}}),
+        )
+        .await
+        .ok();
+    };
+
+    let preview =
+        async |body: Value, extraction: Option<&str>, media: Option<&str>, chat: Option<&str>| {
+            let parsed = app.post("/api/parse", &token, &body).await.ok();
+            let playback = &parsed["playback"];
+            assert_eq!(playback["streams"][1]["url"], media_url);
+            assert_eq!(
+                fake.requests_to(&room, "status")
+                    .last()
+                    .unwrap()
+                    .header("cookie"),
+                extraction
+            );
+            let path = proxy_path(&[
+                ("url", &media_url),
+                ("playback_handle", playback["handle"].as_str().unwrap()),
+                ("stream", "1"),
+                ("token", &token),
+            ]);
+            fetch(&app, &path).await.expect_status(StatusCode::OK);
+            assert_eq!(cdn.received().last().unwrap().header("cookie"), media);
+
+            let socket_path = with_query(
+                "/api/parse/danmu/ws",
+                &[
+                    ("handle", parsed["danmu_handle"].as_str().unwrap()),
+                    ("token", &token),
+                ],
+            );
+            let next = danmu.connections() + 1;
+            let mut socket = app.connect_socket(&socket_path, None).await;
+            danmu.wait_for_connection(next).await;
+            assert_eq!(danmu.cookies().as_deref(), chat);
+            socket.close(None).await.expect("close the socket");
+            path
+        };
+
+    let source = json!({"url": room.url()});
+    let platform = Some("session=platform");
+    let alternate = Some("session=preview");
+    preview(source.clone(), None, None, platform).await;
+    // A one-off account and a saved pool both inherit the template's usage.
+    preview(
+        json!({"url": room.url(), "credential_id": id_of(&other)}),
+        None,
+        None,
+        alternate,
+    )
+    .await;
+    set_streamer(json!({"mode": "pool", "credential_ids": [id_of(&other)]})).await;
+    preview(source.clone(), None, None, alternate).await;
+
+    set_streamer(json!({"mode": "inherit", "usage": all})).await;
+    let old_path = preview(source.clone(), platform, platform, platform).await;
+    set_streamer(json!({"mode": "inherit"})).await;
+    fetch(&app, &old_path)
+        .await
+        .assert_error(StatusCode::CONFLICT, "PLAYBACK_RENEWAL_REQUIRED");
+    preview(source.clone(), None, None, platform).await;
+
+    app.put(
+        &format!("/api/templates/{}", id_of(&template)),
+        &token,
+        &json!({"platform_overrides": {"fake": {"credential_selection": {"mode": "inherit"}}}}),
+    )
+    .await
+    .ok();
+    preview(source.clone(), platform, platform, platform).await;
+    set_streamer(json!({"mode": "inherit", "usage": {
+        "extraction": false, "media": true, "danmu": false,
+    }}))
+    .await;
+    preview(source, None, platform, None).await;
 
     app.shutdown().await;
 }

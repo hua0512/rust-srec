@@ -311,6 +311,7 @@ pub(crate) fn test_bundle(target: &str) -> (PlaybackSource, CredentialSnapshot, 
         "test-platform".into(),
         owner.clone(),
         CredentialSelection::Fixed {
+            usage: None,
             credential_id: "profile-a".into(),
         },
     )

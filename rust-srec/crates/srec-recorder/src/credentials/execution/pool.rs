@@ -65,7 +65,7 @@ impl CredentialExecutionService {
         let forward_cookies_to_media = provider.forward_cookies_to_media();
         if matches!(
             policy.selection,
-            CredentialSelection::Inherit | CredentialSelection::None
+            CredentialSelection::Inherit { .. } | CredentialSelection::None
         ) {
             return self
                 .execute_anonymous(
@@ -274,7 +274,7 @@ impl CredentialExecutionService {
         // configured selection's accounts have recovered.
         if matches!(
             policy.selection,
-            CredentialSelection::Inherit | CredentialSelection::None
+            CredentialSelection::Inherit { .. } | CredentialSelection::None
         ) {
             self.unavailable.lock().remove(&policy.generation);
         }
@@ -492,6 +492,11 @@ impl CredentialExecutionService {
                 self.settle_success(step, attempts, &profile, snapshot, result)
                     .await
             }
+            Err(error @ Error::Extractor(ExtractorError::Authentication { .. }))
+                if !snapshot.uses_extraction_credentials() =>
+            {
+                Err(error)
+            }
             Err(error) => {
                 self.classify_failure(step, attempts, &profile, error)
                     .await?;
@@ -631,16 +636,18 @@ impl CredentialExecutionService {
             }
             return Err(ProfileError::SourceChanged.into());
         }
-        if let Some(cookies) = result
-            .session_cookies
-            .filter(|cookies| cookies != &profile.cookies)
-        {
-            self.store_session(profile, &attempts.platform, cookies, &mut snapshot)
-                .await?;
-        } else if !result.preserve_health {
-            self.confirm_health(profile).await?;
+        if snapshot.uses_extraction_credentials() {
+            if let Some(cookies) = result
+                .session_cookies
+                .filter(|cookies| cookies != &profile.cookies)
+            {
+                self.store_session(profile, &attempts.platform, cookies, &mut snapshot)
+                    .await?;
+            } else if !result.preserve_health {
+                self.confirm_health(profile).await?;
+            }
+            self.resting.lock().remove(step.id);
         }
-        self.resting.lock().remove(step.id);
         self.unavailable.lock().remove(&step.policy.generation);
         self.unavailable_notified
             .lock()

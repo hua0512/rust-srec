@@ -81,8 +81,8 @@ describe('the selection summary', () => {
   });
 
   it.each([
-    ['platform', platformOwner, "Uses the platform's setting"],
-    ['template', templateOwner, "Uses the template's setting"],
+    ['platform', platformOwner, 'Account selection from the platform'],
+    ['template', templateOwner, 'Account selection from the template'],
   ] as const)(
     'resolves an unchanged inherit selection from the %s',
     async (_, owner, source) => {
@@ -93,7 +93,7 @@ describe('the selection summary', () => {
         unavailable_reason: null,
       });
       renderSection('Bilibili', streamerOwner, { mode: 'inherit' });
-      await sentence('Recording uses Account A → then Account B');
+      await sentence('Selected: Account A → then Account B');
       await sentence(`${source} · Failover on · up to 3 tries`);
     },
   );
@@ -159,7 +159,7 @@ describe('a Streamlink streamer', () => {
         site: site('youtube.com', accounts),
       });
       renderSection('streamlink', streamerOwner);
-      await sentence('Recording uses Account A');
+      await sentence('Selected: Account A');
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
     },
   );

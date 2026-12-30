@@ -482,6 +482,7 @@ pub struct MessageResponse {
             ImportResult,
             ImportStats,
             // Credentials schemas
+            crate::api::schemas::CredentialUsage,
             crate::api::schemas::CredentialSelection,
             crate::api::schemas::CredentialOwner,
             crate::api::schemas::CredentialProfileSummary,

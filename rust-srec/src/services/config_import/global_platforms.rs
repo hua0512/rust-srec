@@ -77,7 +77,7 @@ pub(super) async fn apply_platforms(
         let model = platform_model(existing, item);
         let selection = match &item.credential_selection {
             Some(selection) => Some(selection.clone()),
-            None if replace => Some(CredentialSelection::Inherit),
+            None if replace => Some(CredentialSelection::Inherit { usage: None }),
             None => None,
         };
         crate::database::repositories::credential_profiles::reject_platform_authentication(&model)
@@ -107,9 +107,13 @@ pub(super) async fn apply_platforms(
                 continue;
             }
             let reset = reset_platform_model(existing, has_default_streamlink);
-            persist_platform(tx, &reset, Some(&CredentialSelection::Inherit))
-                .await
-                .map_err(write_error)?;
+            persist_platform(
+                tx,
+                &reset,
+                Some(&CredentialSelection::Inherit { usage: None }),
+            )
+            .await
+            .map_err(write_error)?;
             imported_proxies
                 .write_route(tx, &RouteOwner::Platform(reset.id), None, true)
                 .await?;

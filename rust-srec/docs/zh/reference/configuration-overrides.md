@@ -186,7 +186,22 @@ Cookies、刷新令牌、访问令牌以及 SOOP 登录信息都保存在归属�
 
 ## 凭据选择 JSON {#凭据选择-json}
 
-请求、响应和备份均通过配置对象中的 `credential_selection` 字段表示凭据选择：在平台配置中它以 JSON 字符串保存，在模板中位于 `platform_overrides[规范平台名]` 内，在主播配置中位于 `streamer_specific_config` 内。这里的平台名区分大小写，必须使用平台配置接口返回的精确名称。更新配置时省略该字段会保留已有策略；传入 `{ "mode": "inherit" }` 则显式将该作用域重置为继承。平台、模板和主播的保存逻辑均遵循这一规则：不含 `credential_selection` 的模板覆盖或主播配置不会改动已有选择。处于继承状态的作用域在响应中不包含 `credential_selection`。
+请求、响应和备份均通过配置对象中的 `credential_selection` 字段表示凭据选择：在平台配置中它以 JSON 字符串保存，在模板中位于 `platform_overrides[规范平台名]` 内，在主播配置中位于 `streamer_specific_config` 内。这里的平台名区分大小写，必须使用平台配置接口返回的精确名称。
+
+更新时省略 `credential_selection` 会保留已保存的账号选择和凭据用途。传入 `{ "mode": "inherit" }` 会将两项都重置为继承。两项都继承时，响应中会省略 `credential_selection`。如需继承账号，只在采集弹幕时使用该账号，可在模板对应平台的覆盖或主播配置中这样设置。
+
+```json
+{
+  "credential_selection": {
+    "mode": "inherit",
+    "usage": { "extraction": false, "media": false, "danmu": true }
+  }
+}
+```
+
+当 `mode` 为 `inherit`、`fixed` 或 `pool` 时，可在与 `mode` 同一级添加 `usage` 对象。设置时须同时提供三个布尔值，分别控制开播检测与流提取（`extraction`）、录制与播放请求（`media`）和弹幕采集（`danmu`）。系统依次查找主播、模板中平台名完全匹配的覆盖和平台，采用第一组明确设置的用途。提交的选择中省略 `usage`，即使换了账号也会整组继承用途。各层都未设置时，沿用平台原有的行为。`mode` 为 `none` 时不能传入 `usage`。
+
+例如，以下账号池会继承凭据用途。
 
 ```json
 {
@@ -203,7 +218,7 @@ Cookies、刷新令牌、访问令牌以及 SOOP 登录信息都保存在归属�
 
 其他可用策略包括 `{ "mode": "none" }`、`{ "mode": "inherit" }` 和 `{ "mode": "fixed", "credential_id": "profile-uuid-a" }`。账号池支持 `priority` 或 `round_robin` 策略，要求有序的 `credential_ids` 列表非空且无重复，总尝试次数范围为 1–10。省略 `strategy`、`failover`、`max_attempts` 和 `anonymous_fallback` 时，默认值依次为 `priority`、`true`、`3` 和 `false`。将 `anonymous_fallback` 设为 `true` 后，如果池中所有账号均不可用或尝试失败，检查会回退到匿名请求。仅包含单个账号的账号池也是合法的。未知的模式或字段会被拒绝。如果引用了不存在的凭据配置或归属其他平台的凭据配置，请求会报错并返回 HTTP 409（`CREDENTIAL_REFERENCE_INACCESSIBLE`），同时列出引用了该凭据的配置。已禁用的凭据配置仍可保留引用，但执行时不可用。已被引用的凭据配置无法删除：删除请求会报错并返回 HTTP 409（`CREDENTIAL_PROFILE_REFERENCED`），同时列出引用它的配置。当主播的 URL 变更并切换到其他平台时，该主播原有的凭据选择会被清除，并在新平台上改为继承（即使本次请求中再次提交了旧选择）；删除主播时，其凭据引用会立即解除。参见[选择和继承](../concepts/configuration.md#账号配置与选择)。
 
-在 `streamlink` 平台上，只有主播层级可以保存凭据选择，且模式仅限 `none` 或 `fixed`。如果在平台层或模板的 `platform_overrides["streamlink"]` 中保存凭据选择，或为 Streamlink 主播配置账号池，请求都会报错并返回 HTTP 422（`CREDENTIAL_SELECTION_PER_STREAMER`）。导入备份时，这类选择会自动迁移到各个 Streamlink 主播上。未单独设置凭据选择的 Streamlink 主播，会自动使用 `sites` 列表匹配其 URL 的凭据配置；若无匹配项，则不使用账号。创建和更新凭据配置时均可传入 `sites`（更新时省略则保留原值）；仅 Streamlink 凭据配置支持该字段，无效的网站条目会报错并返回 HTTP 422，已被其他凭据配置占用的网站会报错并返回 HTTP 409（`CREDENTIAL_SITE_TAKEN`）并指明占用方。对于 Streamlink 主播，`GET /api/credentials/selection` 还会返回 `site` 信息，包含该主播的主机名、决定其继承账号的匹配网站，以及 `sites` 涵盖该主机名的所有凭据配置。参见 [Streamlink 账号](../concepts/configuration.md#streamlink-accounts)。
+在 `streamlink` 平台上，只有主播可以通过 `none` 或 `fixed` 覆盖账号选择。如果在平台层或模板的 `platform_overrides["streamlink"]` 中保存凭据选择，或为 Streamlink 主播配置账号池，请求都会报错并返回 HTTP 422（`CREDENTIAL_SELECTION_PER_STREAMER`）。导入备份时，这类选择会自动迁移到各个 Streamlink 主播上。继承账号的 Streamlink 主播，会自动使用 `sites` 列表匹配其 URL 的凭据配置；若无匹配项，则不使用账号。创建和更新凭据配置时均可传入 `sites`（更新时省略则保留原值）；仅 Streamlink 凭据配置支持该字段，无效的网站条目会报错并返回 HTTP 422，已被其他凭据配置占用的网站会报错并返回 HTTP 409（`CREDENTIAL_SITE_TAKEN`）并指明占用方。对于 Streamlink 主播，`GET /api/credentials/selection` 还会返回 `site` 信息，包含该主播的主机名、决定其继承账号的匹配网站，以及 `sites` 涵盖该主机名的所有凭据配置。参见 [Streamlink 账号](../concepts/configuration.md#streamlink-accounts)。
 
 ## 代理连接 JSON {#proxy-route-json}
 

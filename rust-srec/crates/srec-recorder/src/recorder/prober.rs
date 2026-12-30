@@ -428,17 +428,16 @@ impl RecorderProber {
                         deadline,
                         &config.proxy_route,
                         |snapshot| {
-                            let extras = crate::credentials::managed_authentication_extras(
+                            let (cookies, extras) = snapshot.extraction_authentication(
                                 streamer.platform(),
                                 config.platform_extras.clone(),
-                                &snapshot.material,
                             );
                             let proxy = snapshot.route.target.clone();
                             let (streamer, config) = (&streamer, &config);
                             let platform_metadata = platform_metadata.as_ref();
                             async move {
                                 let context = CheckContext {
-                                    cookies: Some(snapshot.material.cookies),
+                                    cookies,
                                     selection_config: Some(&config.stream_selection),
                                     platform_extras: extras,
                                     platform_metadata,
@@ -956,10 +955,9 @@ impl RecorderProber {
                 deadline,
                 &config.proxy_route,
                 |snapshot| {
-                    let extras = crate::credentials::managed_authentication_extras(
+                    let (cookies, extras) = snapshot.extraction_authentication(
                         streamer.platform(),
                         config.platform_extras.clone(),
-                        &snapshot.material,
                     );
                     let platform_metadata = platform_metadata.clone();
                     let proxy = snapshot.route.target.clone();
@@ -970,7 +968,7 @@ impl RecorderProber {
                                 streamer,
                                 filters,
                                 CheckContext {
-                                    cookies: Some(snapshot.material.cookies),
+                                    cookies,
                                     selection_config: Some(&config.stream_selection),
                                     platform_extras: extras,
                                     platform_metadata: platform_metadata.as_ref(),

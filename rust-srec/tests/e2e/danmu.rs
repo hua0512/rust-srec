@@ -88,15 +88,32 @@ async fn danmu_chat_is_recorded_beside_the_video_as_a_danmu_output() {
     let app = TestApp::start_with(Seed::live()).await;
     let token = app.admin_token().await;
 
+    app.select_account(&token, "platform-fake", "session=recorded-chat")
+        .await;
     let session_id = record(
         &app,
         &token,
         &room,
         &danmu,
-        json!({ "record_danmu": true }),
+        json!({
+            "record_danmu": true,
+            "credential_selection": {
+                "mode": "inherit",
+                "usage": {"extraction": false, "media": false, "danmu": true},
+            },
+        }),
         &[("viewer-1", "hello"), ("viewer-2", "fish & <chips>")],
     )
     .await;
+
+    assert_eq!(danmu.cookies().as_deref(), Some("session=recorded-chat"));
+    for resource in ["status", "live.flv"] {
+        let requests = fake.requests_to(&room, resource);
+        assert!(!requests.is_empty(), "missing {resource} request");
+        for request in requests {
+            assert_eq!(request.header("cookie"), None, "{resource}");
+        }
+    }
 
     let outputs = outputs(&app, &token, &session_id, 2).await;
     assert_eq!(outputs[0]["format"], "DANMU_XML", "{outputs:?}");

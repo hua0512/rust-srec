@@ -16,6 +16,7 @@ import type {
   CredentialOwner,
   CredentialProfileDetail,
   CredentialSelection,
+  CredentialUsage,
   EffectiveCredentialSelection,
   UnavailableReason,
 } from '@/api/schemas/credential-profiles';
@@ -23,6 +24,7 @@ import { HealthDot, isAccountResting } from './account-health';
 import { DotSeparated, PANEL_BAND } from '@/components/shared/list-panel';
 import { Callout } from '@/components/shared/callout';
 import { CredentialSelectionEditor } from './credential-selection-editor';
+import { CredentialUsageEditor, UsageSummary } from './credential-usage-editor';
 
 /**
  * Why the saved selection cannot sign in. `single` is set when the selection
@@ -247,12 +249,11 @@ function SelectionSentence({
   );
   return rotates ? (
     <Trans>
-      <span className="text-muted-foreground">Recording rotates between</span>{' '}
-      {names}
+      <span className="text-muted-foreground">Round-robin:</span> {names}
     </Trans>
   ) : (
     <Trans>
-      <span className="text-muted-foreground">Recording uses</span> {names}
+      <span className="text-muted-foreground">Selected:</span> {names}
     </Trans>
   );
 }
@@ -280,16 +281,16 @@ function inheritedFrom(
 ): string {
   switch (owner.type) {
     case 'platform':
-      return t(i18n)`Uses the platform's setting`;
+      return t(i18n)`Account selection from the platform`;
     case 'template':
-      return t(i18n)`Uses the template's setting`;
+      return t(i18n)`Account selection from the template`;
     default:
-      return t(i18n)`Uses the streamer's setting`;
+      return t(i18n)`Account selection from the streamer`;
   }
 }
 
 /**
- * The selection in words: a sentence naming the accounts recording uses, in
+ * The selection in words: a summary naming the selected accounts, in
  * order and with their health, and a muted line with where an inherited
  * selection comes from and how a pool fails over. The effective selection
  * describes the saved configuration, so an inherit selection is resolved only
@@ -400,12 +401,14 @@ function SelectionSummary({
 export function AccountSelectionSection({
   scope,
   platformId,
+  inheritedUsage,
   selection,
   onSelectionChange,
   dirty = false,
 }: {
   scope: CredentialOwner;
   platformId: string;
+  inheritedUsage?: CredentialUsage | null;
   selection?: CredentialSelection;
   onSelectionChange: (selection: CredentialSelection) => void;
   /** The form holds a selection that is not saved yet. */
@@ -421,6 +424,7 @@ export function AccountSelectionSection({
   const onPlatformPage = scope.type === 'platform';
   const capabilities = useQuery(platformCapabilitiesQueryOptions(platformId));
   const perStreamer = capabilities.data?.per_streamer_selection;
+  const parentUsage = perStreamer ? undefined : inheritedUsage;
   const labelOf = (id: string) =>
     accounts.data?.find((entry) => entry.profile.id === id)?.profile.label ??
     i18n._(msg`Unknown account`);
@@ -527,6 +531,16 @@ export function AccountSelectionSection({
             )
           }
         />
+        {!editing && selection?.mode !== 'none' && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            <Trans>Credential usage</Trans> ·{' '}
+            <UsageSummary
+              usage={selection?.usage}
+              inheritedUsage={parentUsage}
+              topLevel={onPlatformPage}
+            />
+          </p>
+        )}
       </div>
       {notices}
       <DisclosureContent id={editorId} className="px-3 pt-1 pb-4 sm:px-4">
@@ -558,6 +572,14 @@ export function AccountSelectionSection({
             ))
           }
         />
+        {editing && selection?.mode !== 'none' && (
+          <CredentialUsageEditor
+            selection={selection ?? { mode: 'inherit' }}
+            onChange={onSelectionChange}
+            inheritedUsage={parentUsage}
+            topLevel={onPlatformPage}
+          />
+        )}
         <p className="mt-4 text-xs text-muted-foreground">
           <Trans>Saved together with this configuration.</Trans>
         </p>

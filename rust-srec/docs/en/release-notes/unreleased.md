@@ -9,6 +9,8 @@
 
 ## New features
 
+- **Choose when to use account credentials** at the platform level, in a template override for that platform or for one streamer. For example, you can [inherit an account and use it only for chat](https://docs.srec.rs/en/concepts/configuration#account-profiles-and-selection), keeping its credentials out of live checks, stream extraction, recording and playback requests.
+
 - **Less memory while the desktop app records in the tray:** After 5 minutes in the tray or the macOS menu bar, the app now unloads its window to free the memory of the page. Recordings, notifications and downloads go on, and opening the window brings you back to the page you left. The app keeps the window while something is playing, being saved or not saved yet. To keep it loaded all the time, turn off **Save memory in the tray** (**Save memory in the menu bar** on macOS) under **Settings → Desktop**. See [Desktop app](https://docs.srec.rs/en/getting-started/installation#desktop-app).
 
 - **Choose what reaches the next stage:** A post-processing stage passes on only the files of its last steps, so adding a thumbnail after a conversion kept the video from a later merge or upload. Turn on **Also send files to the next stage** on a step to pass its files on too. The editor now warns you when a video would be left behind and can turn the option on for you. See [What the next stage receives](https://docs.srec.rs/en/concepts/pipeline#what-the-next-stage-receives).

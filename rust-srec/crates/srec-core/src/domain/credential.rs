@@ -112,14 +112,29 @@ pub enum PoolStrategy {
     Priority,
 }
 
-/// A scope that stores no selection inherits; at the platform that is anonymous.
+/// A complete override for the operations allowed to use selected account material.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CredentialUsage {
+    pub extraction: bool,
+    pub media: bool,
+    pub danmu: bool,
+}
+
+/// Account choice and usage inherit independently. An omitted usage keeps
+/// the nearest explicit group, or the provider defaults if none was set.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CredentialSelection {
-    Inherit,
+    Inherit {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        usage: Option<CredentialUsage>,
+    },
     None,
     Fixed {
         credential_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        usage: Option<CredentialUsage>,
     },
     Pool {
         credential_ids: Vec<String>,
@@ -131,6 +146,8 @@ pub enum CredentialSelection {
         /// their policy generation and the sessions bound to it.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         anonymous_fallback: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        usage: Option<CredentialUsage>,
     },
 }
 
@@ -141,10 +158,13 @@ impl<'de> Deserialize<'de> for CredentialSelection {
         #[derive(Deserialize)]
         #[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
         enum Wire {
-            Inherit {},
+            Inherit {
+                usage: Option<CredentialUsage>,
+            },
             None {},
             Fixed {
                 credential_id: String,
+                usage: Option<CredentialUsage>,
             },
             Pool {
                 credential_ids: Vec<String>,
@@ -156,24 +176,33 @@ impl<'de> Deserialize<'de> for CredentialSelection {
                 max_attempts: u8,
                 #[serde(default)]
                 anonymous_fallback: bool,
+                usage: Option<CredentialUsage>,
             },
         }
         let selection = match Wire::deserialize(deserializer)? {
-            Wire::Inherit {} => Self::Inherit,
+            Wire::Inherit { usage } => Self::Inherit { usage },
             Wire::None {} => Self::None,
-            Wire::Fixed { credential_id } => Self::Fixed { credential_id },
+            Wire::Fixed {
+                credential_id,
+                usage,
+            } => Self::Fixed {
+                credential_id,
+                usage,
+            },
             Wire::Pool {
                 credential_ids,
                 strategy,
                 failover,
                 max_attempts,
                 anonymous_fallback,
+                usage,
             } => Self::Pool {
                 credential_ids,
                 strategy,
                 failover,
                 max_attempts,
                 anonymous_fallback,
+                usage,
             },
         };
         selection.validate().map_err(serde::de::Error::custom)?;
@@ -194,10 +223,29 @@ fn default_max_attempts() -> u8 {
 }
 
 impl CredentialSelection {
+    pub fn usage(&self) -> Option<CredentialUsage> {
+        match self {
+            Self::Inherit { usage } | Self::Fixed { usage, .. } | Self::Pool { usage, .. } => {
+                *usage
+            }
+            Self::None => None,
+        }
+    }
+
+    fn with_usage(mut self, effective: Option<CredentialUsage>) -> Self {
+        match &mut self {
+            Self::Inherit { usage } | Self::Fixed { usage, .. } | Self::Pool { usage, .. } => {
+                *usage = effective
+            }
+            Self::None => {}
+        }
+        self
+    }
+
     /// Stable label for structured logs.
     pub fn strategy_name(&self) -> &'static str {
         match self {
-            Self::Inherit => "inherit",
+            Self::Inherit { .. } => "inherit",
             Self::None => "none",
             Self::Fixed { .. } => "fixed",
             Self::Pool {
@@ -224,11 +272,11 @@ impl CredentialSelection {
 
     pub fn profile_ids(&self) -> Vec<&str> {
         match self {
-            Self::Fixed { credential_id } => vec![credential_id.as_str()],
+            Self::Fixed { credential_id, .. } => vec![credential_id.as_str()],
             Self::Pool { credential_ids, .. } => {
                 credential_ids.iter().map(String::as_str).collect()
             }
-            Self::Inherit | Self::None => Vec::new(),
+            Self::Inherit { .. } | Self::None => Vec::new(),
         }
     }
 
@@ -1159,28 +1207,45 @@ pub const AUTHENTICATION_FIELDS: &[&str] = &[
 /// Objects inside configuration extras that carry extractor options too.
 pub const NESTED_EXTRAS: [&str; 2] = ["platform_specific_config", "platform_extras"];
 
-/// The first stored selection from streamer to platform wins; a scope that
-/// stores none inherits, and with no selection at any layer the scope has no
-/// managed policy.
+fn applicable_layers<'a>(
+    platform_id: &'a str,
+    layers: &'a [StoredSelection],
+) -> impl Iterator<Item = &'a StoredSelection> {
+    layers.iter().filter(move |layer| {
+        layer.platform_id == platform_id
+            && (matches!(layer.owner, CredentialOwner::Streamer { .. })
+                || layer.site.is_some()
+                || !crate::domain::is_streamlink_platform(&layer.platform_name))
+    })
+}
+
+/// A manual account choice is subject to the same usage limits, even when
+/// automatic selection is disabled or no account was selected at any layer.
+pub fn resolve_credential_usage(
+    platform_id: &str,
+    layers: &[StoredSelection],
+) -> Option<CredentialUsage> {
+    applicable_layers(platform_id, layers)
+        .filter_map(|layer| Some((layer.owner.precedence(), layer.selection.usage()?)))
+        .min_by_key(|(rank, _)| *rank)
+        .map(|(_, usage)| usage)
+}
+
+/// Resolve the two choices before computing the generation. Changing just
+/// usage must invalidate snapshots, even if the account owner did not change.
 pub fn resolve_authentication(
     platform_id: &str,
     layers: &[StoredSelection],
 ) -> Result<Option<ResolvedCredentialPolicy>> {
-    layers
-        .iter()
-        .filter(|layer| {
-            layer.platform_id == platform_id
-                && !matches!(layer.selection, CredentialSelection::Inherit)
-                && (matches!(layer.owner, CredentialOwner::Streamer { .. })
-                    || layer.site.is_some()
-                    || !crate::domain::is_streamlink_platform(&layer.platform_name))
-        })
+    applicable_layers(platform_id, layers)
+        .filter(|layer| !matches!(layer.selection, CredentialSelection::Inherit { .. }))
         .min_by_key(|layer| layer.owner.precedence())
         .map(|layer| {
+            let usage = resolve_credential_usage(platform_id, layers);
             ResolvedCredentialPolicy::new(
                 platform_id.to_owned(),
                 layer.owner.clone(),
-                layer.selection.clone(),
+                layer.selection.clone().with_usage(usage),
             )
         })
         .transpose()

@@ -559,7 +559,8 @@ fn localize_streamlink_selections(export: &mut ConfigExport, kept: &HashSet<Stri
         }
     }
     let stored = |selection: Option<CredentialSelection>| {
-        selection.filter(|selection| !matches!(selection, CredentialSelection::Inherit))
+        selection
+            .filter(|selection| !matches!(selection, CredentialSelection::Inherit { usage: None }))
     };
     let platform_selection = stored(platform_selection);
     for streamer in &mut export.streamers {
@@ -589,10 +590,12 @@ fn localize_streamlink_selections(export: &mut ConfigExport, kept: &HashSet<Stri
                     .template
                     .as_ref()
                     .and_then(|template| template_selections.get(template))
-                    .filter(|selection| !matches!(selection, CredentialSelection::Inherit))
+                    .filter(|selection| {
+                        !matches!(selection, CredentialSelection::Inherit { usage: None })
+                    })
                     .or(platform_selection.as_ref());
                 match inherited {
-                    Some(CredentialSelection::Fixed { credential_id }) => {
+                    Some(CredentialSelection::Fixed { credential_id, .. }) => {
                         Some(fixed(credential_id))
                     }
                     Some(CredentialSelection::Pool { credential_ids, .. }) => {
@@ -829,6 +832,7 @@ fn strip_streamer(config: &mut Value, platform: &str, selected: Option<&String>)
 
 fn fixed(id: &str) -> CredentialSelection {
     CredentialSelection::Fixed {
+        usage: None,
         credential_id: id.to_owned(),
     }
 }
