@@ -14,7 +14,7 @@ use parking_lot::Mutex;
 use platforms_parser::media::StreamInfo;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::Instant;
-use tracing::debug;
+use tracing::info;
 
 use crate::credentials::CredentialBinding;
 use crate::downloader::engine::{ComparisonSource, ComparisonSources};
@@ -97,11 +97,11 @@ impl ComparisonSources for RecordingComparisonSources {
                     })
                 }
                 Ok(None) => {
-                    debug!(%streamer_id, "Video arrives slowly, and the platform offers no other CDN");
+                    info!(%streamer_id, "Video arrives slowly, and the platform offers no other CDN");
                     None
                 }
                 Err(error) => {
-                    debug!(
+                    info!(
                         %streamer_id,
                         %error,
                         "Video arrives slowly, but asking for another CDN failed"
