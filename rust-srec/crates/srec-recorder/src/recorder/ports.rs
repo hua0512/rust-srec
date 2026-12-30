@@ -42,10 +42,11 @@ pub const OBSERVE_RETIREMENT: RetirementBounds = RetirementBounds {
 
 /// Whether a persisted streamer state should have a resident monitoring actor.
 ///
-/// Deleted rows, disabled streamers, fatal states, generic errors, and
-/// persisted [`StreamerState::OutOfSpace`] rows stay dormant until cleared
-/// (for `OutOfSpace`, by output-root gate recovery). Only active states,
-/// including [`StreamerState::TemporalDisabled`], run a resident actor.
+/// Deleted rows, disabled streamers, fatal states and generic errors stay
+/// dormant until cleared. [`StreamerState::TemporalDisabled`] and
+/// [`StreamerState::OutOfSpace`] end by themselves, so they keep an actor that
+/// retries. Output-root gate state does not survive a restart, so for
+/// `OutOfSpace` that actor is what notices that the folder works again.
 pub fn should_spawn_actor(state: StreamerState, deleted: bool) -> bool {
     !deleted
         && matches!(
@@ -55,6 +56,7 @@ pub fn should_spawn_actor(state: StreamerState, deleted: bool) -> bool {
                 | StreamerState::OutOfSchedule
                 | StreamerState::InspectingLive
                 | StreamerState::TemporalDisabled
+                | StreamerState::OutOfSpace
         )
 }
 

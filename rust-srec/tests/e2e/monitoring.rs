@@ -76,16 +76,16 @@ async fn clear_error(app: &TestApp, token: &str, id: &str) -> Value {
 
 /// Fatal answers stop monitoring and are recorded in the check history;
 /// clearing the error resumes monitoring. A streamer a previous run stopped
-/// for lack of disk space stays stopped the same way, and a row a crash left
+/// after such an answer stays stopped the same way, and a row a crash left
 /// marked for deletion is reaped at startup without being checked.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn fatal_platform_answers_stop_monitoring_until_the_error_is_cleared() {
     let fake = FakePlatform::start().await;
-    let full_room = fake.room("full");
+    let removed_room = fake.room("removed");
     let marked_room = fake.room("marked");
     let marked_at = now_ms().to_string();
     let seed = Seed::live()
-        .rows(&seeded_streamer("full", &full_room, "OUT_OF_SPACE", &[]))
+        .rows(&seeded_streamer("removed", &removed_room, "NOT_FOUND", &[]))
         .rows(&seeded_streamer(
             "marked",
             &marked_room,
@@ -195,7 +195,7 @@ async fn fatal_platform_answers_stop_monitoring_until_the_error_is_cleared() {
     // later rows mean the fatal checks' rows are in too.
     app.wait_for_more_checks(&token, &control_id, QUIET_WINDOW_CHECKS)
         .await;
-    assert!(fake.requests_to(&full_room, "status").is_empty());
+    assert!(fake.requests_to(&removed_room, "status").is_empty());
     assert!(fake.requests_to(&marked_room, "status").is_empty());
     eventually(WAIT, "the marked row to be reaped", || async {
         (app.query_i64("SELECT COUNT(*) FROM streamers WHERE id = 'marked'")
@@ -265,8 +265,8 @@ async fn fatal_platform_answers_stop_monitoring_until_the_error_is_cleared() {
     let (gone, gone_id) = &watched[0];
     gone.set_offline();
     clear_error(&app, &token, gone_id).await;
-    // Clearing a stored out-of-space error resets that streamer as well.
-    clear_error(&app, &token, "full").await;
+    // Clearing an error stored by a previous run resets that streamer as well.
+    clear_error(&app, &token, "removed").await;
     eventually(WAIT, "a check after clear-error", || async {
         let history = app.checks(&token, gone_id).await;
         history
@@ -276,10 +276,10 @@ async fn fatal_platform_answers_stop_monitoring_until_the_error_is_cleared() {
     })
     .await;
     assert_eq!(app.streamer(&token, gone_id).await["state"], "NOT_LIVE");
-    // Waking a cleared streamer is the path `gone` took above; what is
-    // specific to out-of-space is the state reset.
+    // Waking a cleared streamer is the path `gone` took above; only the reset
+    // of the stored state is left to check.
     eventually(WAIT, "the cleared streamer to read NOT_LIVE", || async {
-        (app.streamer(&token, "full").await["state"] == "NOT_LIVE").then_some(())
+        (app.streamer(&token, "removed").await["state"] == "NOT_LIVE").then_some(())
     })
     .await;
 

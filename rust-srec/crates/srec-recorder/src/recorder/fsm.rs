@@ -67,9 +67,10 @@ impl Timer {
 impl StreamerFsm {
     /// Construct a new [`StreamerFsm`] from a persisted streamer snapshot.
     ///
-    /// Persisted [`StreamerState::OutOfSpace`] and other inactive states start
-    /// dormant ([`MonitorPhase::Terminated`]); only active states (including
-    /// [`StreamerState::TemporalDisabled`]) schedule polling.
+    /// Inactive states start dormant ([`MonitorPhase::Terminated`]). A persisted
+    /// [`StreamerState::TemporalDisabled`] or [`StreamerState::OutOfSpace`]
+    /// waits out what is left of its backoff, and an `OutOfSpace` streamer then
+    /// tests its output root before the first platform check.
     pub fn new(snapshot: InitialStreamerSnapshot, now: Instant, wall_now: Timestamp) -> Self {
         let errors = ErrorTracker::from_persisted(
             snapshot.consecutive_error_count,
@@ -79,12 +80,16 @@ impl StreamerFsm {
 
         let monitor = match snapshot.state {
             _ if !should_spawn_actor(snapshot.state, snapshot.deleted) => MonitorPhase::Terminated,
-            StreamerState::TemporalDisabled => {
+            StreamerState::TemporalDisabled | StreamerState::OutOfSpace => {
                 let remaining = errors
                     .remaining_backoff(wall_now)
                     .unwrap_or(std::time::Duration::ZERO);
                 MonitorPhase::Blocked {
-                    kind: BlockedKind::TemporalDisabled,
+                    kind: if snapshot.state == StreamerState::OutOfSpace {
+                        BlockedKind::OutputRootCooldown
+                    } else {
+                        BlockedKind::TemporalDisabled
+                    },
                     retry_at: now.checked_add(remaining).unwrap_or(now),
                 }
             }

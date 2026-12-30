@@ -140,7 +140,7 @@ Then choose a VA-API, QSV or Vulkan encoder under **Hardware Acceleration** in a
 
 Delete files inside the mounted output directory; do not rename, replace, or move the host directory that is itself bind-mounted while the container is running. File managers that implement deletion by moving the root to trash can leave the active container attached to an orphaned directory.
 
-If System Health reports output-root `not_found`, verify the host directory and restart the container to recreate the mount namespace. For `storage_full`, free capacity without replacing the directory; the gate can recover on a later probe. See [Storage and Capacity](../operations/storage.md) and the [FAQ](./faq.md#i-freed-disk-space-but-recording-did-not-resume).
+If System Health reports output-root `not_found`, verify the host directory and restart the container to recreate the mount namespace; the streamers it stopped then resume by themselves. For `storage_full`, free capacity without replacing the directory; the gate can recover on a later probe. See [Storage and Capacity](../operations/storage.md) and the [FAQ](./faq.md#i-freed-disk-space-but-recording-did-not-resume).
 
 ## Stop, Update, and Remove
 

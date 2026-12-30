@@ -48,7 +48,6 @@ use crate::session::TerminalCause;
 use crate::streamer::{StreamerManager, StreamerMetadata};
 use platforms_parser::danmaku::DanmuControlEvent;
 use srec_core::CoreError;
-use srec_core::domain::StreamerState;
 use srec_core::utils::failure_samples::FailureSamples;
 use srec_core::utils::required_channel::Delivery;
 use srec_core::utils::task_supervisor::TaskSupervisor;
@@ -1297,14 +1296,7 @@ impl ActorRegistry {
             return;
         }
 
-        // Inactive states (`Disabled`, `OutOfSpace`, `NotFound`, `FatalError`, `Cancelled`).
-        // A live actor that itself transitioned into `OutOfSpace` stays alive in
-        // `OutputRootCooldown` until cooldown expires or the output-root gate recovers;
-        // persisted `OutOfSpace` at startup has no actor and stays dormant until recovery.
-        if metadata.state == StreamerState::OutOfSpace {
-            return;
-        }
-
+        // Inactive states (`Disabled`, `NotFound`, `FatalError`, `Error`).
         self.deps.prober.clear_streamer_diagnostics(streamer_id);
         if let Some(entry) = self.actors.get(streamer_id) {
             let _ = entry.handle.send_input(FsmInput::Disable);
@@ -2396,7 +2388,7 @@ impl ActorRegistry {
         let generation = self.generation_counter.fetch_add(1, Ordering::AcqRel);
         let snapshot = InitialStreamerSnapshot {
             streamer_id: streamer_id.to_owned(),
-            state: StreamerState::TemporalDisabled,
+            state: srec_core::domain::StreamerState::TemporalDisabled,
             deleted: false,
             consecutive_error_count: 1,
             disabled_until: Timestamp::now()

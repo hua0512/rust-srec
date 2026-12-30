@@ -327,3 +327,102 @@ async fn startup_recovery_runs_what_an_ended_session_still_owes_exactly_once() {
 
     app.shutdown().await;
 }
+
+/// Streamers that a previous run stopped because their output folder was full
+/// or unavailable are monitored again after a restart with a folder that can
+/// be written, live or not, and lose the stored error. A streamer whose folder
+/// still fails keeps its state and message without a request to the platform,
+/// and one stopped for another reason or disabled stays that way.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_restart_resumes_streamers_whose_output_folder_works_again() {
+    const BLOCKED: &str = "output-root blocked: /recordings (storage_full)";
+    let fake = FakePlatform::start().await;
+    let expired = (now_ms() - 60_000).to_string();
+    let blocked = sql_text(BLOCKED);
+    let stopped_by_folder = [("last_error", &*blocked), ("disabled_until", &*expired)];
+    // No test directory can share this folder's first two components, which
+    // group folders for the write check.
+    let unavailable = if cfg!(windows) {
+        r"C:\\srec-e2e-unavailable\\recordings"
+    } else {
+        "/srec-e2e-unavailable/recordings"
+    };
+    let unavailable = sql_text(&format!(r#"{{"output_folder":"{unavailable}"}}"#));
+    let removed = sql_text("Streamer not found on platform");
+
+    let offline = fake.room("offline");
+    let live = fake.room("live");
+    live.set_live(live.live("Back again"));
+    // A check that found the streamer offline could clear the message alone.
+    let unexplained = fake.room("unexplained");
+    let still_failing = fake.room("still-failing");
+    let not_found = fake.room("not-found");
+    let fatal = fake.room("fatal");
+    let disabled = fake.room("disabled");
+    let mut seed = Seed::live();
+    for row in [
+        seeded_streamer("offline", &offline, "OUT_OF_SPACE", &stopped_by_folder),
+        seeded_streamer("live", &live, "OUT_OF_SPACE", &stopped_by_folder),
+        seeded_streamer("unexplained", &unexplained, "OUT_OF_SPACE", &[]),
+        seeded_streamer(
+            "still-failing",
+            &still_failing,
+            "OUT_OF_SPACE",
+            &[
+                stopped_by_folder[0],
+                stopped_by_folder[1],
+                ("streamer_specific_config", &unavailable),
+            ],
+        ),
+        seeded_streamer(
+            "not-found",
+            &not_found,
+            "NOT_FOUND",
+            &[("last_error", &removed)],
+        ),
+        seeded_streamer("fatal", &fatal, "FATAL_ERROR", &stopped_by_folder),
+        seeded_streamer("disabled", &disabled, "DISABLED", &stopped_by_folder),
+    ] {
+        seed = seed.rows(&row);
+    }
+    let app = TestApp::start_with(seed).await;
+    let token = app.admin_token().await;
+
+    for id in ["offline", "unexplained"] {
+        let resumed = eventually(WAIT, &format!("{id} to resume"), || async {
+            let streamer = app.streamer(&token, id).await;
+            (streamer["state"] == "NOT_LIVE").then_some(streamer)
+        })
+        .await;
+        assert!(resumed["last_error"].is_null(), "{id}: {resumed}");
+        assert!(resumed["disabled_until"].is_null(), "{id}: {resumed}");
+        app.wait_for_more_checks(&token, id, 2).await;
+    }
+    live.wait_for_media_connection(1).await;
+    live.push(FlvLoop::tiny().stream(1));
+    eventually(WAIT, "the live streamer's error to clear", || async {
+        let streamer = app.streamer(&token, "live").await;
+        (streamer["state"] == "LIVE" && streamer["last_error"].is_null()).then_some(())
+    })
+    .await;
+
+    for (id, room, state) in [
+        ("still-failing", &still_failing, "OUT_OF_SPACE"),
+        ("fatal", &fatal, "FATAL_ERROR"),
+        ("disabled", &disabled, "DISABLED"),
+        ("not-found", &not_found, "NOT_FOUND"),
+    ] {
+        let streamer = app.streamer(&token, id).await;
+        assert_eq!(streamer["state"], state, "{id}: {streamer}");
+        assert!(streamer["last_error"].is_string(), "{id}: {streamer}");
+        assert!(fake.requests_to(room, "status").is_empty(), "{id}");
+    }
+    assert_eq!(
+        app.streamer(&token, "still-failing").await["last_error"],
+        BLOCKED
+    );
+
+    live.set_offline();
+    live.end();
+    app.shutdown().await;
+}

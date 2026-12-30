@@ -1,9 +1,9 @@
 //! Streamers and their filters: creation, the list the streamers page reads,
 //! batch actions, partial updates, deletion and the per-streamer side routes.
 //!
-//! Every streamer here is either created disabled or seeded in a state the
-//! scheduler never monitors (ERROR, FATAL_ERROR, OUT_OF_SPACE, NOT_FOUND,
-//! DISABLED), so no check ever reaches a platform. For the same
+//! Every streamer here is either created disabled, seeded in a state the
+//! scheduler never monitors (ERROR, FATAL_ERROR, NOT_FOUND, DISABLED), or
+//! waiting for a retry an hour away, so no check ever reaches a platform. For the same
 //! reason nothing here calls `clear-error` on an existing streamer or sends
 //! `enabled: true` to a state it would move to NOT_LIVE: both would start
 //! monitoring.
@@ -444,7 +444,8 @@ async fn batch_actions_validate_up_front_and_report_a_result_per_item() {
 
 #[tokio::test]
 async fn list_filters_sorts_and_paginates_like_the_streamers_page() {
-    // States the scheduler never monitors, so nothing is checked.
+    // States the scheduler never monitors, and an out-of-space streamer whose
+    // retry is an hour away, so nothing is checked.
     // (id, platform, state, priority); each name is the capitalized id.
     let rows = [
         ("yankee", "bilibili", "ERROR", "HIGH"),
@@ -476,6 +477,9 @@ async fn list_filters_sorts_and_paginates_like_the_streamers_page() {
         + "UPDATE streamers SET name = 'delta' WHERE id = 'delta';\n\
            UPDATE streamers SET last_live_time = 1700000000000 WHERE id = 'bravo';\n\
            UPDATE streamers SET last_live_time = 1700000500000 WHERE id = 'delta';\n";
+    let retry_at = now_ms() + 3_600_000;
+    let seed =
+        format!("{seed}UPDATE streamers SET disabled_until = {retry_at} WHERE id = 'oscar';\n");
     let app = TestApp::start_seeded(&seed).await;
     let token = app.admin_token().await;
     let template = create_template(&app, &token, "Night shift").await;

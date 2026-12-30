@@ -157,17 +157,26 @@ fn out_of_schedule_stops_active_session_with_smart_wake_while_metadata_mismatch_
 }
 
 #[test]
-fn persisted_out_of_space_is_dormant_while_temporal_disabled_blocks_and_runtime_output_root_cools_down()
- {
+fn persisted_backoffs_resume_and_runtime_output_root_cools_down() {
     let clock = TestClock::new();
 
     let dormant = StreamerFsm::new(
-        base_snapshot(StreamerState::OutOfSpace, base_config()),
+        base_snapshot(StreamerState::FatalError, base_config()),
         clock.now,
         clock.wall,
     );
     assert!(matches!(dormant.monitor, MonitorPhase::Terminated));
     assert_eq!(dormant.next_deadline(clock.now, clock.wall), None);
+
+    let mut blocked_snap = base_snapshot(StreamerState::OutOfSpace, base_config());
+    blocked_snap.disabled_until = Some(clock.wall + SignedDuration::from_secs(20));
+    assert_eq!(
+        StreamerFsm::new(blocked_snap, clock.now, clock.wall).monitor,
+        MonitorPhase::Blocked {
+            kind: BlockedKind::OutputRootCooldown,
+            retry_at: clock.now + Duration::from_secs(20),
+        }
+    );
 
     let mut deleted_snap = base_snapshot(StreamerState::Live, base_config());
     deleted_snap.deleted = true;
@@ -367,6 +376,63 @@ fn an_unwritable_output_root_is_retried_without_opening_sessions() {
         find_db_commit(&effects),
         Some((_, DbCommitOp::StartOrResumeSession { .. }))
     ));
+}
+
+/// A streamer stored as out of space keeps testing its output root after a
+/// restart, one gate cooldown apart and without a write, and the first test
+/// that passes lifts the stored state even when the streamer is offline.
+#[test]
+fn a_persisted_out_of_space_streamer_retries_until_its_output_root_works() {
+    let mut clock = TestClock::new();
+    let mut snapshot = base_snapshot(StreamerState::OutOfSpace, base_config());
+    snapshot.last_error = Some("output-root blocked: /mnt/rec (storage_full)".into());
+    let mut fsm = StreamerFsm::new(snapshot, clock.now, clock.wall);
+
+    for _ in 0..3 {
+        let probe = find_probe(&fsm.step(clock.ctx(), FsmInput::TimerFired))
+            .unwrap()
+            .clone();
+        assert!(probe.test_output_root);
+        let effects = fsm.step(
+            clock.ctx(),
+            FsmInput::ProbeCompleted {
+                probe_id: probe.probe_id,
+                result: Err(ProbeFailure::OutputRootUnavailable {
+                    message: "disk full".into(),
+                }),
+            },
+        );
+        assert!(find_db_commit(&effects).is_none());
+        assert_eq!(
+            fsm.next_deadline(clock.now, clock.wall),
+            Some(clock.now + Duration::from_secs(30))
+        );
+        clock.advance(Duration::from_secs(30));
+    }
+
+    let probe_id = find_probe(&fsm.step(clock.ctx(), FsmInput::TimerFired))
+        .unwrap()
+        .probe_id;
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::ProbeCompleted {
+            probe_id,
+            result: Ok(ProbeStatus::Offline {
+                batch_live_hint_armed: false,
+            }),
+        },
+    );
+    assert!(matches!(
+        find_db_commit(&effects),
+        Some((
+            _,
+            DbCommitOp::ClearErrors {
+                set_state: Some(StreamerState::NotLive),
+                ..
+            }
+        ))
+    ));
+    assert!(matches!(fsm.monitor, MonitorPhase::Idle { .. }));
 }
 
 /// A check requested while a probe runs (a Bigo live push, say) may report a

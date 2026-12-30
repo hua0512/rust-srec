@@ -87,6 +87,27 @@ impl StreamerFsm {
             _ => None,
         };
 
+        // A persisted output-root block: the probe tested the root first, so any
+        // of these results means that it works. The other results store a state
+        // of their own.
+        if self.initial_reconcile_pending
+            && matches!(
+                self.monitor,
+                MonitorPhase::Blocked {
+                    kind: BlockedKind::OutputRootCooldown,
+                    ..
+                }
+            )
+            && matches!(
+                result,
+                Ok(ProbeStatus::Offline { .. } | ProbeStatus::Filtered { .. })
+                    | Err(ProbeFailure::CredentialUnavailable { .. }
+                        | ProbeFailure::CredentialSourceChanged)
+            )
+        {
+            self.clear_output_root_block(ctx, effects);
+        }
+
         let recheck = std::mem::take(&mut self.check_requested_during_probe)
             && matches!(result, Ok(ProbeStatus::Offline { .. }));
         match result {
@@ -118,6 +139,25 @@ impl StreamerFsm {
             *next_check = Some(ctx.now);
             *recurring_interval_ms = None;
         }
+    }
+
+    /// Lift an `OutOfSpace` state that an earlier run stored. An offline commit
+    /// keeps that state for the gate's recovery hook to lift, but the hook runs
+    /// only for a root that this process saw fail.
+    fn clear_output_root_block(&mut self, ctx: StepContext, effects: &mut Vec<FsmEffect>) {
+        self.enqueue_or_dispatch_db(
+            PendingDbKind::ClearErrors,
+            DbCommitOp::ClearErrors {
+                streamer_id: self.streamer_id.clone(),
+                streamer_name: self.config.streamer_name.clone(),
+                checks_restored_threshold: download_failure_threshold(
+                    self.config.offline_check_count,
+                ),
+                set_state: Some(StreamerState::NotLive),
+                now: ctx.wall_now,
+            },
+            effects,
+        );
     }
 
     fn handle_probe_status(

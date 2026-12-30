@@ -34,6 +34,7 @@
 - Fixed FLV recordings with the mesio engine pausing for about 10 seconds when a slow CDN closes the connection. The recording now continues at once in a new file, from another CDN if the platform offers one.
 - Private Douyin rooms, which the streamer opened only to some viewers, now show **Access restricted** on the streamer card instead of *Offline*. An account that is allowed to watch can record them. See [Douyin](https://docs.srec.rs/en/platforms/douyin#authentication).
 - **Access restricted** now says why a room that only some viewers can watch is not recorded: no account is selected, the account is not used for live checks, no selected account can be used, or the account cannot watch the room.
+- Fixed streamers staying stopped after a restart when a full or unavailable output folder had stopped them. They now resume by themselves once the folder can be written, while streamers stopped for another reason stay stopped. See [I freed disk space, but recording did not resume](https://docs.srec.rs/en/getting-started/faq#i-freed-disk-space-but-recording-did-not-resume).
 
 ## Workflows and file processing
 

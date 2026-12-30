@@ -30,7 +30,9 @@
 //!   failure mode requires `CAP_SYS_ADMIN` in the host mount namespace,
 //!   which an unprivileged container does not have. The gate stays Degraded
 //!   until the container is restarted; at that point the gate state is
-//!   in-memory only and is rebuilt from scratch.
+//!   in-memory only and is rebuilt from scratch. Streamers stored as
+//!   `OutOfSpace` test their own root again after the restart, because the
+//!   recovery hook fires only for a root this process saw fail.
 //! - It does not run a background probe. See above.
 //! - It does not reset engine circuit breakers explicitly. Engine breakers
 //!   recover via their own half-open mechanism on the first download attempt
@@ -440,8 +442,8 @@ impl OutputRootGate {
     /// Ends the cooldown of every tracked root, as if a cooldown had passed
     /// since its last attempt. The cooldown counts wall-clock seconds, which
     /// paused Tokio time does not move.
-    #[cfg(test)]
-    pub(crate) fn end_cooldown_for_test(&self) {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn end_cooldown_for_test(&self) {
         let cooldown = self.cooldown.as_secs().max(1);
         for entry in self.roots.iter() {
             let last = entry.last_attempt_unix.load(Ordering::Acquire);

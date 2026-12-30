@@ -1327,3 +1327,86 @@ async fn disabling_a_streamer_without_an_actor_stops_its_recording() {
         "the recording left without an actor kept running"
     );
 }
+
+/// Two streamers share an output folder that still fails at startup and a
+/// third uses another. Repairing the shared folder resumes both of its
+/// streamers on the next retry and leaves the third one stopped.
+#[tokio::test]
+async fn repairing_an_output_folder_after_startup_resumes_only_its_streamers() {
+    let harness = ActorHarness::new().await;
+    let container = &harness.container;
+    // A file in place of the folder fails the write test on every platform.
+    let repaired = harness._temp_dir.path().join("recordings");
+    std::fs::write(&repaired, b"").unwrap();
+    // The first two components group folders, so this one is a group of its own.
+    let broken = std::path::PathBuf::from(if cfg!(windows) {
+        r"C:\srec-test-unavailable\recordings"
+    } else {
+        "/srec-test-unavailable/recordings"
+    });
+    let gate = container.output_root_gate.clone();
+    let blocked = |folder: &std::path::Path| {
+        format!(
+            "{} {} (storage_full)",
+            crate::downloader::LAST_ERROR_GATE_PREFIX,
+            gate.resolve_path(folder).display()
+        )
+    };
+    let rows = [("one", &repaired), ("two", &repaired), ("other", &broken)];
+    for (id, folder) in rows {
+        harness.seed_streamer(id, StreamerState::OutOfSpace).await;
+        sqlx::query(
+            "UPDATE streamers SET last_error = ?, streamer_specific_config = ? WHERE id = ?",
+        )
+        .bind(blocked(folder))
+        .bind(serde_json::json!({ "output_folder": folder }).to_string())
+        .bind(id)
+        .execute(&harness.write_pool)
+        .await
+        .unwrap();
+    }
+    container.streamer_manager.hydrate().await.unwrap();
+    let stored = |id: &str| {
+        let row = container.streamer_manager.get_streamer(id).unwrap();
+        (row.state, row.last_error)
+    };
+
+    let roots = container.collect_output_roots().await;
+    container.run_output_root_startup_probe(&roots).await;
+    harness.registry.start();
+    let waiting = eventually(Duration::from_secs(5), || {
+        rows.iter().all(|(id, _)| {
+            harness
+                .registry
+                .runtime_view(id)
+                .is_some_and(|view| view.monitor_state == StreamerState::OutOfSpace)
+        })
+    })
+    .await;
+    assert!(waiting, "every stopped streamer retries its folder");
+    for (id, folder) in rows {
+        assert_eq!(
+            stored(id),
+            (StreamerState::OutOfSpace, Some(blocked(folder))),
+            "{id}"
+        );
+    }
+
+    std::fs::remove_file(&repaired).unwrap();
+    std::fs::create_dir(&repaired).unwrap();
+    let resumed = eventually(Duration::from_secs(5), || {
+        // Stands in for the retry that follows each 30 s cooldown.
+        gate.end_cooldown_for_test();
+        for (id, _) in rows {
+            harness.registry.check_now(id);
+        }
+        ["one", "two"]
+            .iter()
+            .all(|id| stored(id) == (StreamerState::NotLive, None))
+    })
+    .await;
+    let other = stored("other");
+    harness.shutdown().await;
+    assert!(resumed, "both streamers of the repaired folder resume");
+    assert_eq!(other, (StreamerState::OutOfSpace, Some(blocked(&broken))));
+}

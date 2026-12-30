@@ -139,8 +139,8 @@ pub enum MonitorPhase {
     },
     /// Waiting out a temporary backoff or infrastructure cooldown.
     ///
-    /// Persisted `OutOfSpace` streamers remain dormant at startup; `OutputRootCooldown`
-    /// only holds a running actor while an output-root rejection is cooling down or retiring.
+    /// `OutputRootCooldown` holds an actor after an output-root rejection, or from
+    /// startup when the persisted state is `OutOfSpace`.
     Blocked {
         kind: BlockedKind,
         retry_at: Instant,
