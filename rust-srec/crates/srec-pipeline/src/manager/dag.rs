@@ -320,15 +320,16 @@ impl PipelineManager {
             );
             return false;
         }
+        self.pipeline_coordinator.on_dispatch_recorded(session_id);
         true
     }
 
     /// The end consumer records an explicit skip when no final work is needed.
     /// A failed creation stays owed, and a publication records its own receipt.
     pub(super) async fn record_session_pipeline_settlement(&self, session_id: &str) -> bool {
-        if let Some(outstanding) = self.pipeline_coordinator.session_outstanding(session_id)
-            && outstanding.end_processed
-            && outstanding.is_idle()
+        if self
+            .pipeline_coordinator
+            .prepare_session_settlement(session_id)
         {
             return self.mark_session_complete_dispatched(session_id).await;
         }

@@ -30,6 +30,9 @@ pub struct SessionPipelineState {
     /// definition. Publication failures clear this flag so retirement retains
     /// the dispatch and its configuration for another attempt.
     pub(super) session_complete_settled: bool,
+    /// An end with no video yet can receive its durable skip receipt before
+    /// the last artifact reaches the coordinator.
+    pub(super) dispatch_recorded: bool,
     pub(super) pending_session_complete_start: bool,
     /// Set once `try_finalize` has reported segments whose paired DAG never
     /// ran. Finalization is retried after a failed session-complete
@@ -95,6 +98,7 @@ impl SessionPipelineState {
             session_end_persisted: false,
             session_complete_triggered: false,
             session_complete_settled: false,
+            dispatch_recorded: false,
             pending_session_complete_start: false,
             paired_skip_reported: false,
             paired_waits_for_danmu: false,
@@ -154,6 +158,12 @@ impl SessionPipelineState {
         self.segments.entry(segment_index).or_default()
     }
 
+    fn has_paired_pipeline(&self) -> bool {
+        self.paired_segment_pipeline
+            .as_ref()
+            .is_some_and(|pipeline| !pipeline.is_empty())
+    }
+
     pub(super) fn on_source_artifact(
         &mut self,
         source: SourceType,
@@ -168,6 +178,20 @@ impl SessionPipelineState {
 
         if source == SourceType::Danmu {
             self.danmu_observed = true;
+        }
+
+        // A replay must not repopulate released paths. A new lane or a missing
+        // half of a pair can still start work after session finalization.
+        if self.can_release_paths() {
+            let can_pair = self.has_paired_pipeline()
+                && !self.triggered_paired_segments.contains(&segment_index);
+            let needs_segment_dag = has_segment_pipeline && {
+                let lane = self.segment_mut(segment_index).artifact_mut(source);
+                !lane.dag_started
+            };
+            if !can_pair && !needs_segment_dag {
+                return Vec::new();
+            }
         }
 
         if has_segment_pipeline {
@@ -564,8 +588,7 @@ impl SessionPipelineState {
                 session_id = %self.session_id,
                 "Session became ready but no session_complete_pipeline definition was captured"
             );
-            self.session_complete_triggered = true;
-            self.session_complete_settled = true;
+            self.settle_session_complete();
             return commands;
         };
 
@@ -596,10 +619,7 @@ impl SessionPipelineState {
             return None;
         }
         self.paired_skip_reported = true;
-        let paired_configured = self
-            .paired_segment_pipeline
-            .as_ref()
-            .is_some_and(|pipeline| !pipeline.is_empty());
+        let paired_configured = self.has_paired_pipeline();
         if !paired_configured && !self.paired_waits_for_danmu {
             return None;
         }
@@ -711,6 +731,44 @@ impl SessionPipelineState {
         unmet
     }
 
+    pub(super) fn settle_session_complete(&mut self) {
+        self.pending_session_complete_start = false;
+        self.session_complete_triggered = true;
+        self.session_complete_settled = true;
+        self.release_settled_paths();
+    }
+
+    fn can_release_paths(&self) -> bool {
+        // The receipt write yields. Recheck under the coordinator lock, including
+        // sessions that look idle solely because no video has arrived yet.
+        self.dispatch_recorded
+            && self.session_end_persisted
+            && self.session_complete_settled
+            && self.pending_dag_count() == 0
+    }
+
+    pub(super) fn release_settled_paths(&mut self) {
+        if !self.can_release_paths() {
+            return;
+        }
+        let can_pair = self.has_paired_pipeline();
+        for (index, segment) in &mut self.segments {
+            // A late companion can still trigger a previously unmatched pair.
+            if can_pair && !self.triggered_paired_segments.contains(index) {
+                continue;
+            }
+            // Keep each lane's DAG flags and the paired reservations for replays.
+            for lane in [&mut segment.video, &mut segment.danmu] {
+                lane.source_inputs = Vec::new();
+                lane.final_outputs = Vec::new();
+                lane.left_by_failed_dag = Vec::new();
+            }
+            if let Some(paths) = &mut segment.paired_outputs {
+                *paths = Vec::new();
+            }
+        }
+    }
+
     /// The DAG work this session is still waiting on, in the same terms
     /// `artifacts_drained_for_session_complete` and `is_ready` gate
     /// finalization on.
@@ -815,10 +873,7 @@ impl SessionPipelineState {
                 !self.triggered_paired_segments.contains(idx)
                     && (!segment.video.final_outputs.is_empty()
                         || !segment.danmu.final_outputs.is_empty())
-                    && self
-                        .paired_segment_pipeline
-                        .as_ref()
-                        .is_some_and(|pipeline| !pipeline.is_empty())
+                    && self.has_paired_pipeline()
             })
             .count()
     }

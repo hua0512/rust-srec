@@ -2892,6 +2892,52 @@ fn session_ended(
 }
 
 #[tokio::test]
+async fn no_final_workflow_is_acknowledged_only_after_both_session_end_and_danmu_stop() {
+    let sessions = Arc::new(TestSessionRepository::new(None));
+    let manager = PipelineManager::with_repository(
+        PipelineManagerConfig::default(),
+        Arc::new(TestJobRepository::new()),
+    )
+    .with_session_port(session_port(sessions.clone()));
+
+    for (id, stop_first) in [("stop-first", true), ("end-first", false)] {
+        let recorded = || {
+            sessions
+                .session_complete_dispatched
+                .lock()
+                .unwrap()
+                .contains(id)
+        };
+        let send = |event| manager.handle_recorder_notification(event);
+        send(PipelineNotification::DanmuCollectionStarted {
+            session_id: id.into(),
+            streamer_id: "streamer".into(),
+        })
+        .await
+        .unwrap();
+        send(PipelineNotification::VideoSegmentCompleted {
+            session_id: id.into(),
+            streamer_id: "streamer".into(),
+            segment_index: 0,
+            path: "/seg0.flv".into(),
+            auto_thumbnail_candidate: false,
+        })
+        .await
+        .unwrap();
+        let end = session_ended(id, "streamer_offline", true);
+        let stop = PipelineNotification::DanmuCollectionStopped {
+            session_id: id.into(),
+            total_count: 1,
+        };
+        let (first, last) = if stop_first { (stop, end) } else { (end, stop) };
+        send(first).await.unwrap();
+        assert!(!recorded(), "{id} settled early");
+        send(last).await.unwrap();
+        assert!(recorded(), "{id} would replay on restart");
+    }
+}
+
+#[tokio::test]
 async fn non_completing_session_end_settles_without_a_config_lookup() {
     let (manager, _dags, sessions) = manager_with_failing_config().await;
 
