@@ -1061,6 +1061,11 @@ impl DownloadManager {
         self.active_downloads.len()
     }
 
+    /// Includes attempts that are stopping but still draining progress events.
+    pub(crate) fn is_download_registered(&self, download_id: &str) -> bool {
+        self.active_downloads.contains_key(download_id)
+    }
+
     /// Admit database maintenance without waiting for recordings or in-flight
     /// admission work. Holding the guard prevents new recordings from starting;
     /// active attempts can finish and release their entries independently.

@@ -400,6 +400,27 @@ impl PipelineCoordinator {
         self.inner.lock().cleanup_stale(session_ttl_secs);
     }
 
+    pub(crate) fn on_dispatch_recorded(&self, session_id: &str) {
+        if let Some(session) = self.inner.lock().sessions.get_mut(session_id) {
+            session.dispatch_recorded = true;
+            session.release_settled_paths();
+        }
+    }
+
+    /// Release any late outputs covered by an existing receipt. Return true
+    /// only when the caller still needs to persist a decision.
+    pub(crate) fn prepare_session_settlement(&self, session_id: &str) -> bool {
+        let mut state = self.inner.lock();
+        let Some(session) = state.sessions.get_mut(session_id) else {
+            return false;
+        };
+        if session.dispatch_recorded {
+            session.release_settled_paths();
+            return false;
+        }
+        session.session_end_persisted && session.outstanding().is_idle()
+    }
+
     #[cfg(test)]
     pub fn active_session_count(&self) -> usize {
         self.inner.lock().active_session_count()
@@ -561,9 +582,7 @@ impl PipelineCoordinatorState {
                 streamer_id,
             } => {
                 let session = self.session_mut(&session_id, &streamer_id);
-                session.pending_session_complete_start = false;
-                session.session_complete_triggered = true;
-                session.session_complete_settled = true;
+                session.settle_session_complete();
                 Vec::new()
             }
             PipelineCoordinationEvent::SessionCompleteDagCreationFailed { session_id } => {

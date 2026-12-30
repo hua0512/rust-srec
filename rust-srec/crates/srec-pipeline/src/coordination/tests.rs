@@ -162,6 +162,32 @@ fn pipeline_coordinator_waits_for_video_and_danmu_stop_in_either_order() {
 }
 
 #[test]
+fn a_receipt_before_the_last_video_releases_paths_only_after_finalization() {
+    let coord = PipelineCoordinator::new();
+    let (id, streamer) = ("session", "streamer");
+    coord.apply_event(configure_event(id, streamer, false, None, None, None));
+    coord.apply_event(end_event(id, streamer));
+    coord.apply_event(persisted_event(id));
+    assert!(coord.prepare_session_settlement(id));
+    coord.on_dispatch_recorded(id);
+
+    let video = PipelineCoordinationEvent::VideoSegmentCompleted {
+        session_id: id.into(),
+        streamer_id: streamer.into(),
+        segment_index: 0,
+        path: "/seg0.flv".into(),
+    };
+    for event in [video.clone(), video] {
+        assert!(coord.apply_event(event).is_empty());
+        let state = coord.inner.lock();
+        let session = &state.sessions[id];
+        assert!(session.session_complete_settled);
+        assert_eq!(session.segments[&0].video.final_outputs.capacity(), 0);
+    }
+    assert!(!coord.prepare_session_settlement(id));
+}
+
+#[test]
 fn pipeline_coordinator_session_complete_is_exactly_once() {
     let coord = PipelineCoordinator::new();
     let session_id = "session1";
@@ -229,9 +255,11 @@ fn session_complete_acknowledges_only_after_dag_creation() {
             session_id: session_id.to_string(),
         },
     );
+    assert!(!coord.prepare_session_settlement(session_id));
     assert!(matches!(
         coord.apply_event(persisted_event(session_id)).as_slice(),
-        [PipelineCommand::CreateSessionCompleteDag { .. }]
+        [PipelineCommand::CreateSessionCompleteDag { outputs, .. }]
+            if outputs.video_outputs[0].path == Path::new("/seg0.flv")
     ));
 
     coord.apply_event(PipelineCoordinationEvent::SessionCompleteDagStarted {
@@ -239,6 +267,17 @@ fn session_complete_acknowledges_only_after_dag_creation() {
         streamer_id: streamer_id.to_string(),
     });
     assert!(coord.apply_event(persisted_event(session_id)).is_empty());
+    // A failed receipt write must leave the inputs and the write retryable.
+    assert!(coord.prepare_session_settlement(session_id));
+    assert!(coord.prepare_session_settlement(session_id));
+    assert_eq!(
+        coord.inner.lock().sessions[session_id].segments[&0]
+            .video
+            .final_outputs,
+        [PathBuf::from("/seg0.flv")]
+    );
+    coord.on_dispatch_recorded(session_id);
+    assert!(!coord.prepare_session_settlement(session_id));
 }
 
 #[test]
@@ -412,49 +451,49 @@ fn pipeline_coordinator_failed_segment_dag_can_be_retried_before_finalization() 
 
 #[test]
 fn pipeline_coordinator_paired_pipeline_waits_for_same_index() {
-    let coord = PipelineCoordinator::new();
-    let session_id = "session1";
-    let streamer_id = "streamer1";
+    let (id, streamer) = ("session1", "streamer1");
+    let danmu = |segment_index| PipelineCoordinationEvent::DanmuSegmentCompleted {
+        session_id: id.into(),
+        streamer_id: streamer.into(),
+        segment_index,
+        path: PathBuf::from(format!("/seg{segment_index}.xml")),
+    };
 
-    coord.apply_event(configure_event(
-        session_id,
-        streamer_id,
-        true,
-        None,
-        Some(non_empty_pipeline("paired")),
-        None,
-    ));
-    assert!(
-        coord
-            .apply_event(PipelineCoordinationEvent::VideoSegmentCompleted {
-                session_id: session_id.to_string(),
-                streamer_id: streamer_id.to_string(),
-                segment_index: 0,
-                path: PathBuf::from("/seg0.flv"),
-            })
-            .is_empty()
-    );
-    assert!(
-        coord
-            .apply_event(PipelineCoordinationEvent::DanmuSegmentCompleted {
-                session_id: session_id.to_string(),
-                streamer_id: streamer_id.to_string(),
-                segment_index: 1,
-                path: PathBuf::from("/seg1.xml"),
-            })
-            .is_empty()
-    );
+    for late in [false, true] {
+        let coord = PipelineCoordinator::new();
+        coord.apply_event(configure_event(
+            id,
+            streamer,
+            true,
+            None,
+            Some(non_empty_pipeline("paired")),
+            None,
+        ));
+        let video = PipelineCoordinationEvent::VideoSegmentCompleted {
+            session_id: id.into(),
+            streamer_id: streamer.into(),
+            segment_index: 0,
+            path: "/seg0.flv".into(),
+        };
+        assert!(coord.apply_event(video).is_empty());
+        assert!(coord.apply_event(danmu(1)).is_empty());
 
-    let commands = coord.apply_event(PipelineCoordinationEvent::DanmuSegmentCompleted {
-        session_id: session_id.to_string(),
-        streamer_id: streamer_id.to_string(),
-        segment_index: 0,
-        path: PathBuf::from("/seg0.xml"),
-    });
-    assert!(matches!(
-        commands.as_slice(),
-        [PipelineCommand::CreatePairedSegmentDag { .. }]
-    ));
+        if late {
+            coord.apply_event(PipelineCoordinationEvent::DanmuCollectionStopped {
+                session_id: id.into(),
+            });
+            coord.apply_event(end_event(id, streamer));
+            coord.apply_event(persisted_event(id));
+            coord.on_dispatch_recorded(id);
+        }
+
+        assert!(matches!(
+            coord.apply_event(danmu(0)).as_slice(),
+            [PipelineCommand::CreatePairedSegmentDag { outputs, .. }]
+                if outputs.video_outputs == [PathBuf::from("/seg0.flv")]
+                    && outputs.danmu_outputs == [PathBuf::from("/seg0.xml")]
+        ));
+    }
 }
 
 /// When the last segment's video DAG completes after the session has
@@ -591,6 +630,48 @@ fn pipeline_coordinator_session_complete_waits_for_just_triggered_paired() {
     assert_eq!(segments[0].video, ["/seg0.mp4"]);
     assert_eq!(segments[0].danmu, ["/seg0.xml"]);
     assert_eq!(segments[0].paired, ["/seg0_burnin.mp4"]);
+
+    coord.apply_event(PipelineCoordinationEvent::SessionCompleteDagStarted {
+        session_id: session_id.into(),
+        streamer_id: streamer_id.into(),
+    });
+    coord.on_dispatch_recorded(session_id);
+    let mut state = coord.inner.lock();
+    let session = state.sessions.get_mut(session_id).unwrap();
+    let sources = [
+        (SourceType::Video, "/seg0.flv"),
+        (SourceType::Danmu, "/seg0.xml"),
+    ];
+    for (source, path) in sources {
+        assert!(
+            session
+                .on_source_artifact(source, 0, path.into())
+                .is_empty()
+        );
+        let lane = session.segment_mut(0).artifact_mut(source);
+        assert_eq!(lane.source_inputs.capacity(), 0);
+        assert_eq!(lane.final_outputs.capacity(), 0);
+    }
+    let paired = &session.segments[&0].paired_outputs;
+    assert!(paired.as_ref().is_none_or(|paths| paths.capacity() == 0));
+
+    // Replayed DAG outcomes must not publish the same pair again.
+    for (source, path) in sources {
+        assert!(
+            session
+                .on_segment_dag_completed(source, 0, vec![path.into()])
+                .is_empty()
+        );
+    }
+    assert!(matches!(
+        session
+            .on_source_artifact(SourceType::Video, 1, "/seg1.flv".into())
+            .as_slice(),
+        [PipelineCommand::CreateSegmentDag {
+            segment_index: 1,
+            ..
+        }]
+    ));
 }
 
 /// Retrying a paired DAG makes one segment finish twice, and the retry is not

@@ -92,6 +92,17 @@ impl TestApp {
         self.session(token, &id).await
     }
 
+    /// Wait for a durable decision to run or skip the session-complete workflow.
+    pub async fn wait_for_session_complete_decision(&self, session_id: &str) {
+        let query = format!(
+            "SELECT session_complete_dispatched FROM live_sessions WHERE id = '{session_id}'"
+        );
+        eventually(WAIT, "the session-complete decision", || async {
+            (self.query_i64(&query).await == 1).then_some(())
+        })
+        .await;
+    }
+
     /// The session's segments, oldest first.
     pub async fn segments(&self, token: &str, session_id: &str) -> Vec<Value> {
         let path = format!("/api/sessions/{session_id}/segments");

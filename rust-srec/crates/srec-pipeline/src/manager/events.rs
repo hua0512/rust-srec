@@ -177,10 +177,14 @@ impl PipelineManager {
                 self.execute_pipeline_commands(commands).await;
             }
             PipelineNotification::DanmuCollectionStopped { session_id, .. } => {
-                let commands = self
-                    .pipeline_coordinator
-                    .apply_event(PipelineCoordinationEvent::DanmuCollectionStopped { session_id });
+                let commands = self.pipeline_coordinator.apply_event(
+                    PipelineCoordinationEvent::DanmuCollectionStopped {
+                        session_id: session_id.clone(),
+                    },
+                );
                 self.execute_pipeline_commands(commands).await;
+                // Danmu can be the last gate to open even when there is no final DAG.
+                self.record_session_pipeline_settlement(&session_id).await;
             }
             PipelineNotification::SessionEnded {
                 session_id,

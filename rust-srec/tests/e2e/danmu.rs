@@ -98,6 +98,8 @@ async fn danmu_chat_is_recorded_beside_the_video_as_a_danmu_output() {
     )
     .await;
 
+    // Even with no final workflow, a restart must not replay this recording.
+    app.wait_for_session_complete_decision(&session_id).await;
     let outputs = outputs(&app, &token, &session_id, 2).await;
     assert_eq!(outputs[0]["format"], "DANMU_XML", "{outputs:?}");
     assert_eq!(outputs[1]["format"], "VIDEO", "{outputs:?}");
@@ -283,12 +285,7 @@ async fn without_record_danmu_no_danmu_is_collected_and_no_paired_pipeline_runs(
 
     // The backend decides on the session-complete workflow only after the
     // segment's own work, so nothing is added for the session after it.
-    let query =
-        format!("SELECT session_complete_dispatched FROM live_sessions WHERE id = '{session_id}'");
-    eventually(WAIT, "the session-complete decision", || async {
-        (app.query_i64(&query).await == 1).then_some(())
-    })
-    .await;
+    app.wait_for_session_complete_decision(&session_id).await;
     let outputs = outputs(&app, &token, &session_id, 1).await;
     assert_eq!(outputs[0]["format"], "VIDEO", "{outputs:?}");
     assert_eq!(xml_files(app.output_dir()), Vec::<String>::new());

@@ -29,13 +29,11 @@ pub mod streamers;
 pub mod templates;
 
 use axum::Router;
-use utoipa::OpenApi;
-use utoipa_swagger_ui::SwaggerUi;
 
 use crate::api::auth_service::AuthPrincipal;
 use crate::api::error::{ApiError, ApiResult};
 use crate::api::middleware::AuthLayer;
-use crate::api::openapi::ApiDoc;
+use crate::api::openapi;
 use crate::api::server::AppState;
 
 /// Owner of playback contexts and login sessions while authentication is
@@ -172,7 +170,7 @@ pub fn create_router(state: AppState) -> Router {
     // Build the main router with public routes first, then merge protected routes
     Router::new()
         // Swagger UI for API documentation
-        .merge(SwaggerUi::new("/api/docs").url("/api/docs/openapi.json", ApiDoc::openapi()))
+        .merge(openapi::router())
         // Public routes (no authentication required)
         .nest("/api/health", health::router())
         .nest("/api/auth", auth::public_router())

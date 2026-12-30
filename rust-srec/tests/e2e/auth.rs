@@ -107,10 +107,16 @@ fn mint(claims: &Value, secret: &str) -> String {
 async fn anonymous_callers_get_401_on_every_route_except_the_public_ones() {
     let app = TestApp::start().await;
 
+    let initializer = app
+        .send(Method::GET, "/api/docs/swagger-initializer.js", None, None)
+        .await
+        .expect_status(StatusCode::OK);
+    assert!(initializer.text.contains("/api/docs/openapi.json"));
     let spec = app
         .send(Method::GET, "/api/docs/openapi.json", None, None)
         .await
         .expect_status(StatusCode::OK);
+    assert_eq!(spec.header(header::CONTENT_TYPE), Some("application/json"));
     let paths = spec.body["paths"].as_object().expect("OpenAPI paths");
 
     // Reachable without any credential; each is checked separately below.
