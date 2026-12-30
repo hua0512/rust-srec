@@ -84,4 +84,4 @@ With `price`, **Minimum Gift Price (CNY)** in **Chat to subtitles** works for gi
 | `twitch_bit` | `100` | Estimate, US$1.40 for 100 |
 | `soop_balloon` (별풍선) | `550` | Estimate, ₩110 each |
 
-The estimates do not follow exchange rates or discounts, so the same gift has the same `price` in every recording. Use `coins` when you need the exact amount. Gifts from a Douyu viewer's backpack, such as free fan glow sticks, and SOOP gifts other than balloons are saved without a price.
+The estimates do not follow exchange rates or discounts, so the same gift has the same `price` in every recording. Use `coins` when you need the exact amount. Twitch subscriptions are the exception: their `coins` are an [estimate in Bits](../platforms/twitch.md). Gifts from a Douyu viewer's backpack, such as free fan glow sticks, and SOOP gifts other than balloons are saved without a price.
