@@ -359,7 +359,6 @@ impl MetadataProcessor {
             "custom_fields": config.custom.keys().collect::<Vec<_>>(),
             "input": input_path,
             "output": output_path,
-            "input_removed": config.remove_input_on_success,
         });
 
         Ok(ProcessorOutput {
@@ -486,16 +485,13 @@ impl Processor for MetadataProcessor {
             },
         )
         .await?;
-        if is_batch {
-            output.metadata = Some(serde_json::json!({
-                "batch": true, "inputs": input.inputs.len(), "input_removed": config.remove_input_on_success,
-            }).to_string());
-        }
 
+        let mut input_removed = false;
         // Source deletion is only allowed after every output has been published.
         if config.remove_input_on_success {
             let summary =
                 super::utils::remove_sources(&output.succeeded_inputs, "input file", ctx).await;
+            input_removed = !summary.removed.is_empty();
             for input_path in &output.succeeded_inputs {
                 let message = if summary.absent.contains(input_path) {
                     format!("Input file was already absent: {input_path}")
@@ -509,6 +505,19 @@ impl Processor for MetadataProcessor {
                     .push(srec_core::domain::processor::JobLogEntry::info(message));
             }
         }
+
+        let mut metadata = if is_batch {
+            serde_json::json!({ "batch": true, "inputs": input.inputs.len() })
+        } else {
+            match output.metadata.as_deref() {
+                Some(summary) if !output.succeeded_inputs.is_empty() => {
+                    serde_json::from_str(summary)?
+                }
+                _ => return Ok(output),
+            }
+        };
+        metadata["input_removed"] = input_removed.into();
+        output.metadata = Some(metadata.to_string());
         Ok(output)
     }
 }

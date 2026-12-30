@@ -259,6 +259,23 @@ Re-encoding (such as `ass_burnin`) is CPU-intensive. Set a low **Max CPU Jobs** 
 
 </Callout>
 
+### Files of failed parts {#failed-parts}
+
+Under **Stream ended**, no step removes the files of a part whose workflow under **Every part** or **Part + chat ready** failed or was cancelled, whether for the video or for its chat. Those files may be the only good copy. The rule covers every action that can remove its inputs:
+
+- `delete` leaves the files on disk, even with `include_paired_outputs` on.
+- `copy_move` in `move` mode leaves them in place and passes them on to the next steps.
+- `rclone` and `rship` in `move` mode, and `baidupcs`, `aliyunpan` and `clouddrive2` with **Delete local files after upload**, still upload them and keep the local files.
+- `remux`, `merge`, `metadata`, `ass_burnin` and `danmaku_factory` still produce their result and keep the source, whatever their option to remove it says.
+
+The other parts are cleaned up as configured. The job log names each kept file and the workflow that failed. [**What if this step fails?**](#preview-with-last-stream) in the simulation shows the files that would stay.
+
+A step with [**Continue if this step fails**](#steps-that-may-fail) does not make its workflow fail, so the files of that part are not held back.
+
+A part counts as successful if you retry its workflow and the retry succeeds before the stream ends. If it succeeds later, delete the kept files yourself.
+
+A **Run command** script is not held back: read `failed_segments` in [`{manifest_json}`](../reference/processors.md) to spare the same files. A **Stream ended** workflow that v0.9.3 or an earlier version had already queued does not record which parts failed, so it still removes all its files after an upgrade.
+
 ## Error handling {#error-handling}
 
 When a step fails, dependent steps are cancelled; independent branches can finish. The workflow is marked failed after running steps stop. Retry the workflow to restart failed and cancelled steps without repeating completed steps.

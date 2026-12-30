@@ -352,12 +352,13 @@ impl PipelineManager {
 
         let mut segments = outputs.manifest_segments();
         super::inputs::settle_paired_segments(&mut segments, &outputs.paired_outputs).await;
-        let (input_paths, manifest) = super::inputs::build_pipeline_inputs(
+        let (input_paths, mut manifest) = super::inputs::build_pipeline_inputs(
             &outputs.session_id,
             &outputs.streamer_id,
             ManifestScope::Session,
             segments,
         );
+        manifest.failed_segments = outputs.failed_segments;
 
         let skip_reason = if pipeline_def.is_empty() {
             Some("no steps configured")

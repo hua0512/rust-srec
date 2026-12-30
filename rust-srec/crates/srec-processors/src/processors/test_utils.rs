@@ -1,6 +1,32 @@
 //! Shared helpers for processor unit tests.
 
 use jiff::Timestamp;
+use srec_core::domain::processor::{
+    FailedSegment, ManifestScope, ManifestSegment, PipelineInputManifest, SegmentWorkflow,
+};
+
+use super::traits::ProcessorContext;
+
+/// A context for a job after the stream, in which `files` belong to a
+/// recording part whose segment workflow failed.
+pub(super) fn context_with_failed_part(files: &[&str]) -> ProcessorContext {
+    let mut manifest = PipelineInputManifest::new(
+        "session",
+        "streamer",
+        ManifestScope::Session,
+        vec![ManifestSegment {
+            segment_index: 0,
+            video: files.iter().map(|file| (*file).to_owned()).collect(),
+            danmu: Vec::new(),
+            paired: Vec::new(),
+        }],
+    );
+    manifest.failed_segments = vec![FailedSegment {
+        segment_index: 0,
+        workflows: vec![SegmentWorkflow::Video],
+    }];
+    ProcessorContext::noop("failed-part").with_kept_sources(Some(&manifest))
+}
 
 #[cfg(unix)]
 pub(super) fn test_exit_code(code: i32) -> std::process::ExitStatus {

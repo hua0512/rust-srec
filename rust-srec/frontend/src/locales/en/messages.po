@@ -1058,7 +1058,7 @@ msgstr "A unique ID used by other steps to reference this one."
 msgid "A unique name for this configuration template."
 msgstr "A unique name for this configuration template."
 
-#: src/components/pipeline/skip-reasons.ts:23
+#: src/components/pipeline/skip-reasons.ts:24
 msgid "A video with the same name was used instead."
 msgstr "A video with the same name was used instead."
 
@@ -9768,6 +9768,10 @@ msgstr "Keeps source XML"
 msgid "Kept locally"
 msgstr "Kept locally"
 
+#: src/components/pipeline/skip-reasons.ts:22
+msgid "Kept, because a workflow of this part failed."
+msgstr "Kept, because a workflow of this part failed."
+
 #: src/components/pipeline/skip-reasons.ts:21
 msgid "Kept, because it was made under Part + chat ready."
 msgstr "Kept, because it was made under Part + chat ready."
@@ -17963,7 +17967,7 @@ msgstr "The upload for {name} stops now. Files that already finished stay at the
 msgid "The video keeps recording"
 msgstr "The video keeps recording"
 
-#: src/components/pipeline/skip-reasons.ts:22
+#: src/components/pipeline/skip-reasons.ts:23
 msgid "The video parts have different tracks or settings, so they were kept instead of being merged."
 msgstr "The video parts have different tracks or settings, so they were kept instead of being merged."
 
@@ -18029,7 +18033,7 @@ msgstr "This account is temporarily cooling down after the platform turned it aw
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "This account needs a new login. Log in again or replace its cookies."
 
-#: src/components/pipeline/skip-reasons.ts:38
+#: src/components/pipeline/skip-reasons.ts:39
 msgid "This action does not support {format} files."
 msgstr "This action does not support {format} files."
 
@@ -18037,7 +18041,7 @@ msgstr "This action does not support {format} files."
 msgid "This action does not support this file format."
 msgstr "This action does not support this file format."
 
-#: src/components/pipeline/skip-reasons.ts:34
+#: src/components/pipeline/skip-reasons.ts:35
 msgid "This action does not work on {kind} files."
 msgstr "This action does not work on {kind} files."
 

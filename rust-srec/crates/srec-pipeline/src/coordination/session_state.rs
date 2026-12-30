@@ -11,6 +11,7 @@ use super::{
     PairedSegmentOutputs, PipelineCommand, SegmentOutput, SessionCoordinationOutstanding,
     SessionOutputs, SourceType, dedup_paths_preserve_order,
 };
+use srec_core::domain::processor::{FailedSegment, SegmentWorkflow};
 use srec_core::domain::session::{PairedSkipReason, PairedSkipped, SessionPipelineNotes};
 use srec_sqlite::models::job::DagPipelineDefinition;
 
@@ -70,16 +71,21 @@ pub struct SessionPipelineState {
     /// `SegmentDagStarted` before `create_dag_pipeline_internal` publishes any
     /// row, so this is the only record of a segment DAG in that window.
     ///
-    /// Unlike `pending_paired_starts` this does not gate `try_finalize`; it
-    /// exists so `SessionCoordinationOutstanding::pending_dags` stays a
+    /// Like `pending_paired_starts` it gates `try_finalize`. Startup recovery
+    /// ends a session before it runs the commands for segment DAGs that were
+    /// never created, and a session-complete DAG published first could remove
+    /// the files of a segment whose own DAG then fails.
+    ///
+    /// It also keeps `SessionCoordinationOutstanding::pending_dags` a
     /// time-superset of the `dag_execution` rows, which is what lets
     /// `PipelineManager::outstanding_for_session` read the coordinator first.
     ///
     /// An entry is only ever cleared by the command it was inserted for reaching
     /// `PipelineManager::execute_pipeline_commands`, so every emitter has to hand
     /// its commands on: `handle_recorder_notification` and `recover_sessions` both do.
-    /// A command emitted and then dropped leaves the session reported as busy for
-    /// the length of a caller's `drain_for_session` bound.
+    /// A command emitted and then dropped withholds the session-complete DAG until
+    /// the next restart, and leaves the session reported as busy for the length of
+    /// a caller's `drain_for_session` bound.
     pub(super) pending_segment_starts: HashSet<(SourceType, u32)>,
 }
 
@@ -518,14 +524,17 @@ impl SessionPipelineState {
     pub(super) fn recover_paired_dag_triggered(
         &mut self,
         segment_index: u32,
+        failed: bool,
         outputs: Option<Vec<PathBuf>>,
     ) {
         self.last_activity = Instant::now();
         self.triggered_paired_segments.insert(segment_index);
-        // Recovery replays completed DAGs newest first.
-        let paired_outputs = &mut self.segment_mut(segment_index).paired_outputs;
-        if paired_outputs.is_none() {
-            *paired_outputs = outputs;
+        let segment = self.segment_mut(segment_index);
+        // Recovery replays every finished DAG of a segment, grouped by status
+        // and not in the order they ran, so one failure marks the segment.
+        segment.paired_failed |= failed;
+        if segment.paired_outputs.is_none() {
+            segment.paired_outputs = outputs;
         }
     }
 
@@ -534,7 +543,9 @@ impl SessionPipelineState {
         segment_index: u32,
         outputs: Vec<PathBuf>,
     ) -> Vec<PipelineCommand> {
-        self.segment_mut(segment_index).paired_outputs = Some(outputs);
+        let segment = self.segment_mut(segment_index);
+        segment.paired_outputs = Some(outputs);
+        segment.paired_failed = false;
         self.on_paired_dag_finished(segment_index)
     }
 
@@ -545,8 +556,10 @@ impl SessionPipelineState {
         segment_index: u32,
         outputs: Vec<PathBuf>,
     ) -> Vec<PipelineCommand> {
+        let segment = self.segment_mut(segment_index);
+        segment.paired_failed = true;
         if !outputs.is_empty() {
-            self.segment_mut(segment_index).paired_outputs = Some(outputs);
+            segment.paired_outputs = Some(outputs);
         }
         self.on_paired_dag_finished(segment_index)
     }
@@ -708,16 +721,17 @@ impl SessionPipelineState {
         if !self.video_complete {
             unmet.push("video_complete");
         }
+        if !self.pending_segment_starts.is_empty() {
+            unmet.push("pending_segment_starts");
+        }
         if self.pending_video_dags != 0 {
             unmet.push("pending_video_dags");
         }
-        if self.danmu_expected && self.danmu_observed {
-            if !self.danmu_complete {
-                unmet.push("danmu_complete");
-            }
-            if self.pending_danmu_dags != 0 {
-                unmet.push("pending_danmu_dags");
-            }
+        if self.danmu_expected && self.danmu_observed && !self.danmu_complete {
+            unmet.push("danmu_complete");
+        }
+        if self.pending_danmu_dags != 0 {
+            unmet.push("pending_danmu_dags");
         }
         if !self.running_paired_dags.is_empty() {
             unmet.push("running_paired_dags");
@@ -815,13 +829,14 @@ impl SessionPipelineState {
         self.pending_session_complete_start || self.has_video_output() || pending_dags > 0
     }
 
+    /// The session-complete DAG may remove files of a segment whose DAGs all
+    /// succeeded, so it waits for each of them. That includes danmu DAGs of a
+    /// session whose danmu setting was turned off since.
     fn artifacts_drained_for_session_complete(&self) -> bool {
         let danmu_required = self.danmu_expected && self.danmu_observed;
         self.video_complete
-            && self.pending_video_dags == 0
-            && (!danmu_required || (self.danmu_complete && self.pending_danmu_dags == 0))
-            && self.running_paired_dags.is_empty()
-            && self.pending_paired_starts.is_empty()
+            && (!danmu_required || self.danmu_complete)
+            && self.pending_dag_count() == 0
             && self.has_video_output()
     }
 
@@ -861,6 +876,13 @@ impl SessionPipelineState {
                     .paired_outputs
                     .insert(*segment_index, paired.clone());
             }
+            let workflows = segment.failed_workflows();
+            if !workflows.is_empty() {
+                outputs.failed_segments.push(FailedSegment {
+                    segment_index: *segment_index,
+                    workflows,
+                });
+            }
         }
         outputs
     }
@@ -888,6 +910,7 @@ impl SessionPipelineState {
             danmu_expected = %self.danmu_expected,
             danmu_observed = %self.danmu_observed,
             danmu_complete = %self.danmu_complete,
+            pending_segment_starts = ?self.pending_segment_starts,
             pending_video_dags = %self.pending_video_dags,
             pending_danmu_dags = %self.pending_danmu_dags,
             running_paired_dags = %self.running_paired_dags.len(),
@@ -906,9 +929,23 @@ pub struct SegmentState {
     pub(super) danmu: ArtifactLane,
     /// What the segment's paired DAG handed on once it finished.
     pub(super) paired_outputs: Option<Vec<PathBuf>>,
+    /// A paired DAG of the segment failed, and none has completed since in
+    /// this process.
+    pub(super) paired_failed: bool,
 }
 
 impl SegmentState {
+    fn failed_workflows(&self) -> Vec<SegmentWorkflow> {
+        [
+            (self.video.dag_failed, SegmentWorkflow::Video),
+            (self.danmu.dag_failed, SegmentWorkflow::Danmu),
+            (self.paired_failed, SegmentWorkflow::Paired),
+        ]
+        .into_iter()
+        .filter_map(|(failed, workflow)| failed.then_some(workflow))
+        .collect()
+    }
+
     pub(super) fn artifact_mut(&mut self, source: SourceType) -> &mut ArtifactLane {
         match source {
             SourceType::Video => &mut self.video,

@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use srec_core::domain::processor::{JobLogEntry, JobProgressSnapshot};
 use srec_core::domain::proxy::ProxyEndpoint;
 
-use super::super::test_utils::{test_exit_code, utc_datetime};
+use super::super::test_utils::{context_with_failed_part, test_exit_code, utc_datetime};
 use super::super::utils::CommandOutput;
 use super::*;
 
@@ -261,6 +261,59 @@ fn seeded_rship_migration_preset_parses_strictly_and_destination_paths_match_rsh
         RshipProcessor::single_remote_path("/", "clip.mp4", true),
         "/clip.mp4"
     );
+}
+
+/// Files of a failed recording part are uploaded by a copy instead of being
+/// moved away, and stay available to the next step.
+#[tokio::test]
+async fn move_copies_the_files_of_a_failed_part() {
+    let temp_dir = tempfile::tempdir().unwrap();
+    let paths: Vec<PathBuf> = ["a.mp4", "b.mp4"]
+        .iter()
+        .map(|name| temp_dir.path().join(name))
+        .collect();
+    for path in &paths {
+        tokio::fs::write(path, b"video").await.unwrap();
+    }
+    let inputs: Vec<String> = paths
+        .iter()
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect();
+    let context = context_with_failed_part(&[&inputs[0]]);
+    let input = |inputs: &[String]| ProcessorInput {
+        inputs: inputs.to_vec(),
+        config: Some(r#"{"operation":"move","destination_root":"gdrive:records"}"#.to_owned()),
+        ..Default::default()
+    };
+
+    let runner = Arc::new(MockRshipRunner::new(vec![
+        ScriptedCall::ok_json(
+            r#"{"errors":[],"files":[{"path":"a.mp4","status":"transferred","bytes":5,"source_deleted":false}]}"#,
+        ),
+        ScriptedCall {
+            moved_inputs: vec![paths[1].clone()],
+            ..ScriptedCall::ok_json(
+                r#"{"errors":[],"files":[{"path":"b.mp4","status":"transferred","bytes":5,"source_deleted":true}]}"#,
+            )
+        },
+    ]));
+    let output = RshipProcessor::with_command_runner("rship", runner.clone())
+        .process(&input(&inputs), &context)
+        .await
+        .unwrap();
+    let transfers = runner.transfers();
+    assert!(transfers[0].contains(&"copy".to_owned()), "{transfers:?}");
+    assert!(transfers[1].contains(&"move".to_owned()), "{transfers:?}");
+    assert_eq!(runner.manifests(), [["a.mp4"], ["b.mp4"]]);
+    assert_eq!(output.succeeded_inputs, inputs);
+    assert_eq!(output.outputs, inputs[..1]);
+
+    let runner = Arc::new(MockRshipRunner::new(vec![ScriptedCall::ok()]));
+    RshipProcessor::with_command_runner("rship", runner.clone())
+        .process(&input(&inputs[..1]), &context)
+        .await
+        .unwrap();
+    assert!(runner.transfers()[0].contains(&"copyto".to_owned()));
 }
 
 #[tokio::test]

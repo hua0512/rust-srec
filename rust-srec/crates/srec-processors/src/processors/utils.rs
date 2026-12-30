@@ -193,8 +193,10 @@ pub(super) struct RemovalSummary {
 }
 
 /// Best-effort removal of source files after their outputs were published.
-/// A path that is already absent counts as removed. Each failure is logged
-/// once to tracing and once to the job log, as "Failed to remove {what} {path}".
+/// A path that is already absent counts as removed, and one that
+/// [`ProcessorContext::keeps_source`] holds back is left out of the summary.
+/// Each failure is logged once to tracing and once to the job log, as
+/// "Failed to remove {what} {path}".
 pub(super) async fn remove_sources<'a>(
     paths: impl IntoIterator<Item = &'a String>,
     what: &str,
@@ -202,6 +204,9 @@ pub(super) async fn remove_sources<'a>(
 ) -> RemovalSummary {
     let mut summary = RemovalSummary::default();
     for path in paths {
+        if ctx.keeps_source(path).await {
+            continue;
+        }
         match tokio::fs::remove_file(path).await {
             Ok(()) => {
                 summary.removed.insert(path.clone());

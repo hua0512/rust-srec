@@ -3,6 +3,7 @@ mod driver_contracts;
 use std::path::Path;
 use std::time::Duration;
 
+use super::test_utils::context_with_failed_part;
 use super::{
     AssBurnInProcessor, AudioExtractProcessor, MetadataProcessor, Processor, ProcessorContext,
     ProcessorInput, RemuxProcessor, ThumbnailProcessor,
@@ -171,6 +172,25 @@ async fn wait_for_cleanup(dir: &Path) {
 fn assert_sources_preserved(fixture: &Fixture) {
     for input in &fixture.input.inputs {
         assert_eq!(std::fs::read(input).unwrap(), b"source");
+    }
+}
+
+#[tokio::test]
+async fn metadata_reports_whether_its_input_was_removed() {
+    for part_failed in [false, true] {
+        let fixture = fixture(Kind::Metadata, Behavior::Success, false);
+        let source = fixture.input.inputs[0].as_str();
+        let files = [source];
+        let context = context_with_failed_part(if part_failed { &files } else { &[] });
+        let output = fixture
+            .processor
+            .process(&fixture.input, &context)
+            .await
+            .unwrap();
+        let metadata: serde_json::Value =
+            serde_json::from_str(output.metadata.as_deref().unwrap()).unwrap();
+        assert_eq!(Path::new(source).exists(), part_failed);
+        assert_eq!(metadata["input_removed"], !part_failed);
     }
 }
 

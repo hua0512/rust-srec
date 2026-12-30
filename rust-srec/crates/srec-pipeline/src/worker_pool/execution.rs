@@ -351,7 +351,8 @@ impl JobRunner {
         .with_step_retry(has_step_retry)
         .with_step_timeout(step_timeout)
         .with_staged_outputs(staged_outputs.clone())
-        .with_prior_completed_uploads(prior_completed_uploads);
+        .with_prior_completed_uploads(prior_completed_uploads)
+        .with_kept_sources(input.manifest.as_deref());
 
         let outcome = self
             .execute(

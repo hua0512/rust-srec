@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::*;
 use crate::clouddrive2::Connection;
+use crate::processors::test_utils::context_with_failed_part;
 use crate::processors::traits::{JobLogSink, UploadItemStatus};
 use srec_core::domain::processor::{JobProgressUpdate, ProgressReporter, SkipReason};
 
@@ -275,6 +276,28 @@ async fn delete_source_removes_uploaded_files_and_keeps_skipped_ones() {
             client_can_calculate_hashes: true,
         }]
     );
+}
+
+/// The removal shared by the netdisk uploaders spares a failed part's file.
+#[tokio::test]
+async fn delete_source_keeps_an_uploaded_file_of_a_failed_part() {
+    let f = Fixture::start().await;
+    let data = content(1000);
+    let path = f.file("a.flv", &data);
+    f.fake
+        .plan_upload(DEST, UploadPlan::new().content(data).read(0, 1000).finish());
+
+    let output = f
+        .process(
+            &input(&[&path], delete_source_config()),
+            &context_with_failed_part(&[&path]),
+        )
+        .await
+        .expect("the job succeeds");
+
+    assert!(Path::new(&path).exists());
+    assert_eq!(output.uploads[0].status, UploadItemStatus::Completed);
+    assert_eq!(output.outputs, std::slice::from_ref(&path));
 }
 
 /// A status CloudDrive2 sends late for an upload that has ended says nothing

@@ -246,12 +246,16 @@ pub(super) async fn local_file_fingerprint(path: &Path) -> Option<LocalFileFinge
 }
 
 /// Revalidate `path` against `expected` immediately before deleting it so a
-/// source replaced after earlier checks is never deleted.
+/// source replaced after earlier checks is never deleted. A source that
+/// [`ProcessorContext::keeps_source`] holds back stays too.
 pub(super) async fn verify_and_remove_source(
     path: &str,
     expected: LocalFileFingerprint,
     ctx: &ProcessorContext,
 ) -> bool {
+    if ctx.keeps_source(path).await {
+        return false;
+    }
     let path_buf = PathBuf::from(path);
     let outcome =
         tokio::task::spawn_blocking(move || verify_and_remove_sync(&path_buf, expected)).await;

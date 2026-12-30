@@ -825,6 +825,77 @@ fn after_a_failure_the_next_stage_uses_what_is_left_of_a_removed_recording() {
     );
 }
 
+/// The session stage uses the files of a part whose workflow failed, but does
+/// not remove them.
+#[test]
+fn the_session_stage_removes_nothing_of_a_part_whose_workflow_failed() {
+    let after_failure = |failing: Stage, optional: bool, session: ResolvedPreviewStep| {
+        let fails = || ResolvedPreviewStep {
+            continue_on_failure: optional,
+            ..step("remux", "remux", json!({}), &[])
+        };
+        let stages = match failing {
+            Stage::Segment => [vec![fails()], vec![], vec![session]],
+            _ => [vec![], vec![fails()], vec![session]],
+        };
+        simulate(
+            stages,
+            &sample_session(1),
+            &sample_ctx(true),
+            Some((failing, "remux")),
+        )
+    };
+    let removed = |preview: &PipelinePreview| -> usize {
+        preview.removed_local.iter().map(|files| files.count).sum()
+    };
+    let delete = || step("clean", "delete", json!({}), &[]);
+
+    for stage in [Stage::Segment, Stage::Paired] {
+        let preview = after_failure(stage, false, delete());
+        assert_eq!(removed(&preview), 0, "{stage:?}");
+        let clean = &preview.stages[2].steps[0];
+        assert_eq!(clean.files.received.len(), 2, "{stage:?}");
+        assert!(
+            clean
+                .files
+                .skipped
+                .iter()
+                .all(|file| file.reason == SkipReason::KeptFailedSegment),
+            "{stage:?}"
+        );
+        // A step the workflow can do without does not make it fail.
+        assert_eq!(removed(&after_failure(stage, true, delete())), 2);
+    }
+
+    // A move leaves the files in their folder, and an upload sends them.
+    let moved = after_failure(
+        Stage::Segment,
+        false,
+        step(
+            "move",
+            "copy_move",
+            json!({ "operation": "move", "destination": "/archive" }),
+            &[],
+        ),
+    );
+    assert_eq!((removed(&moved), moved.uploaded.len()), (0, 0));
+    assert_eq!(
+        names(&moved, &moved.stages[2].steps[0].files.handed_on),
+        ["part_0.flv", "part_0.xml"]
+    );
+    let uploaded = after_failure(
+        Stage::Segment,
+        false,
+        step(
+            "upload",
+            "rclone",
+            json!({ "operation": "move", "destination_root": "gdrive:/rec" }),
+            &[],
+        ),
+    );
+    assert_eq!((removed(&uploaded), uploaded.uploaded[0].count), (0, 2));
+}
+
 #[test]
 fn an_optional_step_that_fails_hands_on_its_inputs_only_in_place_of_a_new_version() {
     let removed_after_failure = |failing: ResolvedPreviewStep| {

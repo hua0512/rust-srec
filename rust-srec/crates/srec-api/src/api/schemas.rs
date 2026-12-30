@@ -617,6 +617,7 @@ pub enum SkipReason {
     SingleInput,
     TracksDiffer,
     KeptPairedOutput,
+    KeptFailedSegment,
     SameNameVideo,
 }
 

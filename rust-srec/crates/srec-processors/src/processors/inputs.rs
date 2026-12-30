@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use super::traits::ProcessorContext;
+
 /// An unreadable or unavailable path must remain pending. Only a positive
 /// absence result establishes that a previous transfer consumed its source.
 pub(super) async fn is_confirmed_absent(path: &Path) -> bool {
@@ -21,6 +23,25 @@ pub(super) async fn partition_absent_inputs(inputs: &[String]) -> (Vec<String>, 
         }
     }
     (pending, absent)
+}
+
+/// Split the inputs of a transfer that consumes its sources into (kept,
+/// consumable), preserving input order. The kept ones may only be copied; see
+/// [`ProcessorContext::keeps_source`].
+pub(super) async fn partition_kept_inputs(
+    inputs: &[String],
+    ctx: &ProcessorContext,
+) -> (Vec<String>, Vec<String>) {
+    let mut kept = Vec::new();
+    let mut consumable = Vec::new();
+    for input in inputs {
+        if ctx.keeps_source(input).await {
+            kept.push(input.clone());
+        } else {
+            consumable.push(input.clone());
+        }
+    }
+    (kept, consumable)
 }
 
 /// Capture sizes before a transfer can consume local files. Unreadable inputs

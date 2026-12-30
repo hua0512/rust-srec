@@ -9,6 +9,7 @@ use super::resolution::{
     VideoDimensions, parse_ffprobe_video_dimensions, resolve_canvas_dimensions,
 };
 use super::*;
+use crate::processors::test_utils::context_with_failed_part;
 use crate::processors::traits::JobLogSink;
 use srec_core::domain::processor::{LogLevel, ManifestScope, ManifestSegment, ProgressReporter};
 
@@ -225,6 +226,42 @@ async fn source_xml_is_deleted_only_when_its_subtitle_was_published() {
             ass.to_string_lossy().into_owned()
         ]
     );
+}
+
+/// The removal shared by the media processors spares a failed part's file.
+#[tokio::test]
+async fn source_xml_of_a_failed_part_is_kept_after_its_conversion() {
+    let temp = TempDir::new().unwrap();
+    let binary = fake_danmaku_factory(temp.path());
+    let paths = ["good.xml", "kept.xml"].map(|name| temp.path().join(name));
+    for path in &paths {
+        tokio::fs::write(path, "<i></i>").await.unwrap();
+    }
+    let [good, kept] = paths.each_ref().map(|path| path.to_string_lossy());
+    let input = ProcessorInput {
+        inputs: strings(&[&good, &kept]),
+        config: Some(
+            serde_json::json!({
+                "binary_path": binary,
+                "delete_source_xml_on_success": true,
+            })
+            .to_string(),
+        ),
+        ..Default::default()
+    };
+
+    let output = DanmakuFactoryProcessor::new()
+        .process(&input, &context_with_failed_part(&[&kept]))
+        .await
+        .unwrap();
+    assert!(!paths[0].exists());
+    assert!(paths[1].exists());
+    let subtitles = paths
+        .each_ref()
+        .map(|path| path.with_extension("ass").to_string_lossy().into_owned());
+    assert!(Path::new(&subtitles[1]).exists());
+    let [good_ass, kept_ass] = subtitles;
+    assert_eq!(output.outputs, [kept.into_owned(), good_ass, kept_ass]);
 }
 
 #[test]

@@ -8,7 +8,7 @@ use std::time::Instant;
 use parking_lot::Mutex;
 use tracing::{info, trace, warn};
 
-use crate::manifest::ManifestSegment;
+use crate::manifest::{FailedSegment, ManifestSegment};
 use srec_core::domain::session::SessionPipelineNotes;
 use srec_sqlite::models::DagSegmentSource;
 use srec_sqlite::models::job::DagPipelineDefinition;
@@ -127,6 +127,8 @@ pub struct SessionOutputs {
     /// are still there, has no entry, while one whose DAG left no files has an
     /// empty one.
     pub paired_outputs: BTreeMap<u32, Vec<PathBuf>>,
+    /// Segments with a segment or paired-segment DAG that did not succeed.
+    pub failed_segments: Vec<FailedSegment>,
 
     /// Stream completion flags
     pub video_complete: bool,
@@ -146,6 +148,7 @@ impl SessionOutputs {
             video_outputs: Vec::new(),
             danmu_outputs: Vec::new(),
             paired_outputs: BTreeMap::new(),
+            failed_segments: Vec::new(),
             video_complete: false,
             danmu_complete: false,
         }
@@ -246,6 +249,8 @@ pub enum PipelineCoordinationEvent {
         session_id: String,
         streamer_id: String,
         segment_index: u32,
+        /// Whether the DAG failed or was cancelled.
+        failed: bool,
         /// What the DAG handed on, or `None` when it failed or was cancelled
         /// and the files it started from are still there.
         outputs: Option<Vec<PathBuf>>,
@@ -571,10 +576,11 @@ impl PipelineCoordinatorState {
                 session_id,
                 streamer_id,
                 segment_index,
+                failed,
                 outputs,
             } => {
                 let session = self.session_mut(&session_id, &streamer_id);
-                session.recover_paired_dag_triggered(segment_index, outputs);
+                session.recover_paired_dag_triggered(segment_index, failed, outputs);
                 Vec::new()
             }
             PipelineCoordinationEvent::SessionCompleteDagStarted {

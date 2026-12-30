@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use srec_core::domain::processor::{
-    FileKind, MadeFrom, PartVideo, Partner, Produces, Removal, SkipReason, Stage, StepDestination,
-    Tool, VideoRole, WrittenFile, expand_placeholders_at, parts_of_danmu,
+    FileKind, MadeFrom, PartVideo, Partner, Produces, Removal, SegmentWorkflow, SkipReason, Stage,
+    StepDestination, Tool, VideoRole, WrittenFile, expand_placeholders_at, parts_of_danmu,
 };
 use srec_core::utils::fs::path_dedup_key;
 
@@ -19,7 +19,7 @@ use super::{
     PreviewFile, PreviewSessionFiles, SkippedFile, StageDisabledReason, StagePreview, StepFailure,
     StepFiles, StepPreview, StepRef, StepSkipSummary, TracedFile, UploadPreviewSummary,
 };
-use crate::manifest::{ManifestScope, ManifestSegment, PipelineInputManifest};
+use crate::manifest::{FailedSegment, ManifestScope, ManifestSegment, PipelineInputManifest};
 
 /// One resolved step of a stage.
 #[derive(Debug, Clone)]
@@ -437,6 +437,9 @@ struct Simulator<'a> {
     copies_there: HashSet<(Destination, usize)>,
     /// Which part each file belongs to. Only the first stage has none.
     manifest: Option<PipelineInputManifest>,
+    /// The files no step may remove, because a workflow of their part failed
+    /// (matching `ProcessorContext::keeps_source`).
+    kept_sources: HashSet<usize>,
     ctx: &'a PreviewContext,
     failing: Option<&'a StepRef>,
 }
@@ -448,6 +451,7 @@ impl<'a> Simulator<'a> {
             sent: BTreeMap::new(),
             copies_there: HashSet::new(),
             manifest: None,
+            kept_sources: HashSet::new(),
             ctx,
             failing,
         }
@@ -647,7 +651,11 @@ impl<'a> Simulator<'a> {
         Ok(self.pool.live(&handed_on))
     }
 
+    /// Remove `id`, unless it has to stay.
     fn remove(&mut self, id: usize, by: &StepRef, acc: &mut StepAccumulator) {
+        if self.kept_sources.contains(&id) {
+            return;
+        }
         self.pool.files[id].removed_by = Some(by.clone());
         acc.files.removed.push(id);
     }
@@ -977,10 +985,19 @@ impl<'a> Simulator<'a> {
                 excluded.is_match(&file.path()) || excluded.is_match(&file.name())
             })
         });
+        // A move into a folder leaves such a file where it is, while an upload
+        // sends it without removing it.
+        let stays =
+            |id: usize| removes && destination.hands_on_copies && self.kept_sources.contains(&id);
+        let staying: HashSet<usize> = sending.iter().copied().filter(|&id| stays(id)).collect();
         if destination.distinct_names
-            && let Some(name) = self
-                .pool
-                .shared_name(sending.iter().chain(accompanying).copied())
+            && let Some(name) = self.pool.shared_name(
+                sending
+                    .iter()
+                    .chain(accompanying)
+                    .copied()
+                    .filter(|id| !staying.contains(id)),
+            )
         {
             return Err(StepFailure::new(FailureReason::SameName, name));
         }
@@ -996,6 +1013,11 @@ impl<'a> Simulator<'a> {
         let mut handed_on = Vec::new();
         let mut failure = None;
         for id in sending {
+            if staying.contains(&id) {
+                acc.skip(SkipReason::KeptFailedSegment, None, Some(id));
+                handed_on.push((id, id));
+                continue;
+            }
             let file = self.pool.get(id);
             let name = file.name();
             if destination.skips_present && !self.copies_there.insert((place.clone(), id)) {
@@ -1068,7 +1090,9 @@ impl<'a> Simulator<'a> {
             .map(str::to_owned)
             .collect();
         for &id in accepted {
-            if kept.contains(&self.pool.get(id).path()) {
+            if self.kept_sources.contains(&id) {
+                acc.skip(SkipReason::KeptFailedSegment, None, Some(id));
+            } else if kept.contains(&self.pool.get(id).path()) {
                 acc.skip(SkipReason::KeptPairedOutput, None, Some(id));
             } else {
                 acc.run_count += 1;
@@ -1115,6 +1139,8 @@ struct Recording {
     current: HashMap<usize, Vec<usize>>,
     /// What [`Stage::Paired`] made of each part, by its position.
     made_with_chat: HashMap<usize, Vec<usize>>,
+    /// The workflows of each part that failed, by its position.
+    failed: BTreeMap<usize, Vec<SegmentWorkflow>>,
     /// Whether [`Stage::Segment`] left a video. [`Stage::Session`] never starts
     /// without one, whatever [`Stage::Paired`] does with it (matching
     /// `SessionPipelineState::has_video_output`).
@@ -1167,6 +1193,7 @@ impl Recording {
             current: roots.iter().map(|&id| (id, vec![id])).collect(),
             roots,
             made_with_chat: HashMap::new(),
+            failed: BTreeMap::new(),
             has_video: true,
         }
     }
@@ -1175,6 +1202,20 @@ impl Recording {
         root.and_then(|root| self.current.get(&root))
             .map(|files| pool.live(files))
             .unwrap_or_default()
+    }
+
+    /// Note that the first stage failed for `root`.
+    fn fail_root(&mut self, root: usize) {
+        for (i, part) in self.parts.iter().enumerate() {
+            let workflow = if part.media == Some(root) {
+                SegmentWorkflow::Video
+            } else if part.chat == Some(root) {
+                SegmentWorkflow::Danmu
+            } else {
+                continue;
+            };
+            self.failed.entry(i).or_default().push(workflow);
+        }
     }
 
     /// Everything Stage 3 receives, and which part each file belongs to
@@ -1272,8 +1313,12 @@ pub(crate) fn simulate_resolved(
         let invocations = match stage {
             _ if disabled_reason.is_some() => 0,
             Stage::Segment => {
+                let mut failed = Vec::new();
                 for &root in &recording.roots {
                     let run = sim.run_stage(&plan, &[root], &mut accumulators);
+                    if run.failed {
+                        failed.push(root);
+                    }
                     let outputs = if run.failed && run.outputs.is_empty() {
                         vec![root]
                     } else {
@@ -1281,6 +1326,9 @@ pub(crate) fn simulate_resolved(
                     };
                     handed_on.extend(&outputs);
                     recording.current.insert(root, outputs);
+                }
+                for root in failed {
+                    recording.fail_root(root);
                 }
                 recording.has_video = recording.videos.is_empty()
                     || recording
@@ -1312,6 +1360,10 @@ pub(crate) fn simulate_resolved(
                     ));
                     inputs.extend(of_chat);
                     let run = sim.run_stage(&plan, &inputs, &mut accumulators);
+                    if run.failed {
+                        let failed = recording.failed.entry(i).or_default();
+                        failed.push(SegmentWorkflow::Paired);
+                    }
                     handed_on.extend(&run.outputs);
                     recording.made_with_chat.insert(i, run.outputs);
                     count += 1;
@@ -1327,12 +1379,26 @@ pub(crate) fn simulate_resolved(
                 if inputs.is_empty() {
                     0
                 } else {
-                    sim.manifest = Some(PipelineInputManifest::new(
+                    let mut manifest = PipelineInputManifest::new(
                         ctx.session_id.as_str(),
                         ctx.streamer_id.as_str(),
                         ManifestScope::Session,
                         segments,
-                    ));
+                    );
+                    manifest.failed_segments = (0..)
+                        .zip(0..recording.parts.len())
+                        .filter_map(|(segment_index, i)| {
+                            Some(FailedSegment {
+                                segment_index,
+                                workflows: recording.failed.remove(&i)?,
+                            })
+                        })
+                        .collect();
+                    sim.kept_sources = manifest
+                        .failed_segment_files()
+                        .filter_map(|(path, _)| sim.pool.at(path))
+                        .collect();
+                    sim.manifest = Some(manifest);
                     handed_on = sim.run_stage(&plan, &inputs, &mut accumulators).outputs;
                     1
                 }

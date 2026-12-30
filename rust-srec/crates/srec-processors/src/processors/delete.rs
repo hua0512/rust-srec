@@ -231,7 +231,13 @@ impl Processor for DeleteProcessor {
         let mut skipped: Vec<SkippedInput> = Vec::with_capacity(kept.len());
         let mut targets: Vec<&String> = Vec::with_capacity(input.inputs.len());
         for path in &input.inputs {
-            if kept.contains(path) {
+            if ctx.keeps_source(path).await {
+                skipped.push(SkippedInput::new(
+                    path.as_str(),
+                    SkipReason::KeptFailedSegment,
+                    false,
+                ));
+            } else if kept.contains(path) {
                 skipped.push(SkippedInput::new(
                     path.as_str(),
                     SkipReason::KeptPairedOutput,
@@ -243,7 +249,8 @@ impl Processor for DeleteProcessor {
         }
 
         // Single-input jobs report per-file metadata and deletion logs.
-        if let ([file_path], true) = (targets.as_slice(), kept.is_empty()) {
+        let kept_count = skipped.len();
+        if let ([file_path], 0) = (targets.as_slice(), kept_count) {
             let file_path: &str = file_path;
             let path = Path::new(file_path);
 
@@ -389,7 +396,7 @@ impl Processor for DeleteProcessor {
             "status": if failed.is_empty() { "deleted" } else { "failed" },
             "total": input.inputs.len(),
             "deleted": succeeded,
-            "kept": kept.len(),
+            "kept": kept_count,
             "skipped_missing": missing,
             "failed": failed.len(),
         });

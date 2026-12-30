@@ -226,6 +226,11 @@ place. A segment whose paired pipeline never ran, or failed while its files are
 all still there, contributes only its own files, and a file missing from it fails the step that needs it. When nothing
 is left for any segment, the session-complete pipeline is not created.
 
+The session pairing also lists, as `failed_segments`, every segment with a
+segment or paired pipeline that failed or was cancelled. A processor must ask
+`ProcessorContext::keeps_source` before it removes or moves away an input, and
+leave the file in place when it says so. The shared removal helpers already ask.
+
 Normal completion and restart recovery collect these outputs in DAG definition
 order, keeping the first occurrence of each path with case folding on Windows
 and macOS.

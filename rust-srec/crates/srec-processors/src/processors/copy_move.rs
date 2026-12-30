@@ -14,14 +14,14 @@
 use async_trait::async_trait;
 use regex::RegexSet;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::ErrorKind;
 use std::path::Path;
 use std::time::{Duration, Instant};
 use tokio::fs;
 use tracing::{debug, error, info};
 
-use super::inputs::input_size_map;
+use super::inputs::{input_size_map, partition_kept_inputs};
 use super::outputs::TempOutputGuard;
 use super::traits::{
     ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
@@ -462,11 +462,22 @@ impl Processor for CopyMoveProcessor {
             }
         }
 
+        // A kept input is not moved, and the next steps get it where it is.
+        let kept: HashSet<String> = if config.operation == CopyMoveOperation::Move {
+            partition_kept_inputs(&input.inputs, ctx)
+                .await
+                .0
+                .into_iter()
+                .collect()
+        } else {
+            HashSet::new()
+        };
+
         // Every input lands directly under the destination, so two inputs with
         // the same file name (fan-in from two branches) would silently replace
         // each other. Refuse the whole job before any transfer.
         let mut destinations: HashMap<std::path::PathBuf, &String> = HashMap::new();
-        for source_path in &input.inputs {
+        for source_path in input.inputs.iter().filter(|path| !kept.contains(*path)) {
             let Some(filename) = Path::new(source_path).file_name() else {
                 continue;
             };
@@ -547,6 +558,16 @@ impl Processor for CopyMoveProcessor {
                     SkipReason::ExcludedByFilter,
                     false,
                 ));
+                continue;
+            }
+
+            if kept.contains(source_path) {
+                skipped_inputs.push(SkippedInput::new(
+                    source_path.as_str(),
+                    SkipReason::KeptFailedSegment,
+                    true,
+                ));
+                outputs.push(source_path.clone());
                 continue;
             }
 

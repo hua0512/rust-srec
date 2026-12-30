@@ -1506,6 +1506,7 @@ impl RshipProcessor {
     async fn process_batch(
         &self,
         inputs: &[String],
+        base_dir: &Path,
         execution: &RshipExecution<'_>,
     ) -> Result<ProcessorOutput> {
         let RshipExecution {
@@ -1525,15 +1526,6 @@ impl RshipProcessor {
             RshipOperation::Sync => "sync",
         };
 
-        let base_dir = Self::find_common_base_dir(inputs).ok_or_else(|| {
-            srec_core::CoreError::Validation(
-                "Could not determine common base directory for batch upload".to_string(),
-            )
-        })?;
-        // rship reads such a line as a comment, or without its spaces.
-        ensure_listable("rship", &base_dir, inputs, |path| {
-            path.starts_with(['#', ';']) || path.trim() != path
-        })?;
         let base_dir_str = base_dir.to_string_lossy().to_string();
         let (mut pending_inputs, already_moved_inputs) =
             if matches!(*operation, RshipOperation::Move) && context.is_retry {
@@ -1575,7 +1567,7 @@ impl RshipProcessor {
                     };
                     uploads.push(UploadResultItem {
                         local_path: input.clone(),
-                        remote_path: Self::batch_remote_path(&base_dir, remote_destination, input),
+                        remote_path: Self::batch_remote_path(base_dir, remote_destination, input),
                         size_bytes: file_sizes.get(input).copied(),
                         status: item_status,
                         error: None,
@@ -1670,10 +1662,10 @@ impl RshipProcessor {
                 &pending_inputs
             };
 
-            let files_from_path = Self::create_files_from_list(manifest_inputs, &base_dir)
+            let files_from_path = Self::create_files_from_list(manifest_inputs, base_dir)
                 .await
                 .map_err(|e| {
-                    srec_core::CoreError::io_path("creating rship files-from list", &base_dir, e)
+                    srec_core::CoreError::io_path("creating rship files-from list", base_dir, e)
                 })?;
             let files_from_path_str = files_from_path.to_string_lossy().to_string();
 
@@ -1746,7 +1738,7 @@ impl RshipProcessor {
                         rep.files.iter().map(|f| (f.path.as_str(), f)).collect();
 
                     for input in &attempt_inputs_snapshot {
-                        let Some(rel) = Self::relative_key(&base_dir, input) else {
+                        let Some(rel) = Self::relative_key(base_dir, input) else {
                             continue;
                         };
                         match by_rel.get(rel.as_str()).copied() {
@@ -1918,7 +1910,7 @@ impl RshipProcessor {
                     succeeded_inputs.push(input.clone());
                     uploads.push(UploadResultItem {
                         local_path: input.clone(),
-                        remote_path: Self::batch_remote_path(&base_dir, remote_destination, input),
+                        remote_path: Self::batch_remote_path(base_dir, remote_destination, input),
                         size_bytes: file_sizes.get(input).copied(),
                         status: UploadItemStatus::Completed,
                         error: None,
@@ -1932,7 +1924,7 @@ impl RshipProcessor {
                     ));
                     uploads.push(UploadResultItem {
                         local_path: input.clone(),
-                        remote_path: Self::batch_remote_path(&base_dir, remote_destination, input),
+                        remote_path: Self::batch_remote_path(base_dir, remote_destination, input),
                         size_bytes: file_sizes.get(input).copied(),
                         status: UploadItemStatus::Skipped,
                         error: None,
@@ -2165,6 +2157,12 @@ impl Processor for RshipProcessor {
         let result = async {
             let skip_absent_inputs =
                 matches!(config.operation, RshipOperation::Move) && ctx.is_retry;
+            // A move uploads the inputs it has to keep as a copy.
+            let (kept, consumable) = if matches!(config.operation, RshipOperation::Move) {
+                super::inputs::partition_kept_inputs(&input.inputs, ctx).await
+            } else {
+                (Vec::new(), input.inputs.clone())
+            };
 
             if input.inputs.len() == 1 {
                 let input_path = &input.inputs[0];
@@ -2182,7 +2180,11 @@ impl Processor for RshipProcessor {
                     binary_path,
                     remote_destination: &full_destination,
                     proxy: &proxy,
-                    operation: config.operation,
+                    operation: if kept.is_empty() {
+                        config.operation
+                    } else {
+                        RshipOperation::Copy
+                    },
                     config_path,
                     state_dir,
                     global_args: &global_args,
@@ -2212,20 +2214,47 @@ impl Processor for RshipProcessor {
                     attempts,
                     context: ctx,
                 };
-                let targets = match Self::find_common_base_dir(&input.inputs) {
-                    Some(base_dir) => {
-                        Self::mkdir_targets(
-                            &input.inputs,
-                            &remote_destination,
-                            Some(&base_dir),
-                            skip_absent_inputs,
-                        )
-                        .await
-                    }
-                    None => Vec::new(),
-                };
+                let base_dir = Self::find_common_base_dir(&input.inputs).ok_or_else(|| {
+                    srec_core::CoreError::Validation(
+                        "Could not determine common base directory for batch upload".to_string(),
+                    )
+                })?;
+                // rship reads such a line as a comment, or without its spaces.
+                ensure_listable("rship", &base_dir, &input.inputs, |path| {
+                    path.starts_with(['#', ';']) || path.trim() != path
+                })?;
+                let targets = Self::mkdir_targets(
+                    &input.inputs,
+                    &remote_destination,
+                    Some(&base_dir),
+                    skip_absent_inputs,
+                )
+                .await;
                 self.ensure_remote_dirs(&targets, &execution).await?;
-                self.process_batch(&input.inputs, &execution).await
+                if kept.is_empty() {
+                    return self
+                        .process_batch(&input.inputs, &base_dir, &execution)
+                        .await;
+                }
+                // Both runs lay their files out from the base directory of the
+                // whole batch, so the split does not change a remote path.
+                let copied = self
+                    .process_batch(
+                        &kept,
+                        &base_dir,
+                        &RshipExecution {
+                            operation: RshipOperation::Copy,
+                            ..execution
+                        },
+                    )
+                    .await?;
+                if consumable.is_empty() {
+                    return Ok(copied);
+                }
+                let moved = self
+                    .process_batch(&consumable, &base_dir, &execution)
+                    .await?;
+                Ok(copied.followed_by(moved))
             }
         }
         .await;

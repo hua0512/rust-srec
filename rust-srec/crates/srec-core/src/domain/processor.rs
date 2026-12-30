@@ -4,8 +4,8 @@
 //! orchestration, processors, and external upload tools:
 //!
 //! - [`LogLevel`], [`JobLogEntry`] — structured execution log entries.
-//! - [`ManifestScope`], [`ManifestSegment`], [`PipelineInputManifest`] —
-//!   per-segment video/danmu pairing manifest.
+//! - [`ManifestScope`], [`ManifestSegment`], [`FailedSegment`],
+//!   [`PipelineInputManifest`] — per-segment video/danmu pairing manifest.
 //! - [`ProgressKind`], [`JobPhase`], [`JobProgressSnapshot`],
 //!   [`JobProgressUpdate`], [`ProgressReporter`] — job progress reporting.
 //! - [`temp_path_for`], [`is_temp_path_for`], [`remove_leftover`],
@@ -140,6 +140,25 @@ pub struct ManifestSegment {
     pub paired: Vec<String>,
 }
 
+/// A workflow that runs for one segment before the session-complete pipeline.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SegmentWorkflow {
+    /// The segment pipeline's run on the recorded video.
+    Video,
+    /// The segment pipeline's run on the recorded danmu.
+    Danmu,
+    /// The paired-segment pipeline's run on both.
+    Paired,
+}
+
+/// A segment of which at least one workflow failed or was cancelled.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FailedSegment {
+    pub segment_index: u32,
+    pub workflows: Vec<SegmentWorkflow>,
+}
+
 /// The videos a merge joins, chosen by [`PipelineInputManifest::merge_parts`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct MergeParts {
@@ -169,6 +188,11 @@ pub struct PipelineInputManifest {
     pub scope: ManifestScope,
     /// Ascending by `segment_index`.
     pub segments: Vec<ManifestSegment>,
+    /// Segments whose own workflows did not all succeed, so their files may be
+    /// the only good copies. Only a session-complete manifest lists them.
+    /// Stored manifests may lack the field, which reads as no failure.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub failed_segments: Vec<FailedSegment>,
 }
 
 impl PipelineInputManifest {
@@ -189,7 +213,24 @@ impl PipelineInputManifest {
             streamer_id: streamer_id.into(),
             scope,
             segments,
+            failed_segments: Vec::new(),
         }
+    }
+
+    /// Every file of a segment in `failed_segments`, with the workflows that
+    /// did not succeed.
+    pub fn failed_segment_files(&self) -> impl Iterator<Item = (&str, &[SegmentWorkflow])> {
+        self.failed_segments.iter().flat_map(|failed| {
+            self.segments
+                .iter()
+                .filter(|segment| segment.segment_index == failed.segment_index)
+                .flat_map(|segment| {
+                    [&segment.video, &segment.danmu, &segment.paired]
+                        .into_iter()
+                        .flatten()
+                })
+                .map(|path| (path.as_str(), failed.workflows.as_slice()))
+        })
     }
 
     /// Every video path in segment order.
@@ -1492,6 +1533,8 @@ pub enum SkipReason {
     /// The paired-segment pipeline made the file, and the step deletes only
     /// what was recorded.
     KeptPairedOutput,
+    /// A workflow of the file's segment failed, so the step did not remove it.
+    KeptFailedSegment,
     /// A video of the same name took the audio file's place.
     SameNameVideo,
 }
@@ -1704,6 +1747,9 @@ mod tests {
             serde_json::from_str::<PipelineInputManifest>(&json).unwrap(),
             manifest
         );
+        // Jobs stored before failures were recorded, and scripts that read the
+        // manifest, see the same JSON as long as no segment failed.
+        assert!(!json.contains("failed_segments"), "{json}");
 
         let segment =
             PipelineInputManifest::new("s", "t", ManifestScope::Segment { index: 7 }, Vec::new());

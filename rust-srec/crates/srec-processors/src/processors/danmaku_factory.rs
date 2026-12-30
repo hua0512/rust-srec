@@ -1248,27 +1248,24 @@ impl DanmakuFactoryProcessor {
         // conversion produced nothing is the only danmu left for that segment.
         let mut removed_xml_count = 0usize;
         let mut failed_remove_xml_count = 0usize;
+        let mut removed_xml = HashSet::new();
         if config.delete_source_xml_on_success {
             let summary = super::utils::remove_sources(&converted_xml, "source XML", ctx).await;
             removed_xml_count = summary.removed.len();
             failed_remove_xml_count = summary.failed.len();
             delete_warnings.extend(summary.failed);
+            removed_xml = summary.removed;
         }
 
         let duration = start.elapsed().as_secs_f64().max(duration_secs);
 
-        let mut exclude_passthrough = HashSet::new();
-        if config.delete_source_xml_on_success && config.passthrough_inputs {
-            // Avoid returning dangling paths when we deleted the sources.
-            exclude_passthrough.extend(converted_xml.iter().cloned());
-        }
-
-        // For downstream steps we keep original inputs (video/xml) and append published `.ass`.
+        // For downstream steps we keep original inputs (video/xml) that still
+        // exist and append published `.ass`.
         let outputs = Self::build_outputs_for_chaining(
             &input.inputs,
             &produced,
             config.passthrough_inputs,
-            &exclude_passthrough,
+            &removed_xml,
         );
         let skipped_inputs = empty_xml
             .into_iter()

@@ -2,7 +2,9 @@ use std::collections::VecDeque;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use super::super::test_utils::{test_exit_code, test_exit_status, utc_datetime};
+use super::super::test_utils::{
+    context_with_failed_part, test_exit_code, test_exit_status, utc_datetime,
+};
 use super::*;
 use srec_core::domain::processor::{JobPhase, JobProgressSnapshot};
 
@@ -353,6 +355,103 @@ async fn batch_move_partial_failure_reports_per_file_results() {
         ]
     );
     assert!(paths[3].exists(), "the unmoved source stays for a retry");
+}
+
+/// Files of a failed recording part are uploaded to the path a move gives
+/// them, but by a copy, and stay available to the next step.
+#[tokio::test]
+async fn move_copies_the_files_of_a_failed_part() {
+    let temp_dir = tempfile::tempdir().unwrap();
+    let paths: Vec<PathBuf> = ["day1/a.mp4", "day2/b.mp4"]
+        .iter()
+        .map(|name| temp_dir.path().join(name))
+        .collect();
+    for path in &paths {
+        tokio::fs::create_dir_all(path.parent().unwrap())
+            .await
+            .unwrap();
+        tokio::fs::write(path, b"video").await.unwrap();
+    }
+    let inputs: Vec<String> = paths
+        .iter()
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect();
+    let context = context_with_failed_part(&[&inputs[0]]);
+    let input = |inputs: &[String]| ProcessorInput {
+        inputs: inputs.to_vec(),
+        config: Some(
+            r#"{"operation":"move","destination_root":"remote:/records",
+                "args":["--delete-empty-src-dirs"]}"#
+                .to_owned(),
+        ),
+        ..Default::default()
+    };
+    let attempt = |moved_inputs| MockAttempt {
+        moved_inputs,
+        succeeds: true,
+    };
+
+    let runner = Arc::new(MockRcloneCommandRunner::new(vec![
+        attempt(Vec::new()),
+        attempt(vec![paths[1].clone()]),
+    ]));
+    let output = RcloneProcessor::with_command_runner("rclone", runner.clone())
+        .process(&input(&inputs), &context)
+        .await
+        .unwrap();
+    // `--files-from-raw <manifest> <op> <base_dir> <destination> <args>`
+    let base_dir = temp_dir.path().to_string_lossy().into_owned();
+    let transfers: Vec<Vec<String>> = runner
+        .commands()
+        .iter()
+        .map(|args| {
+            let index = args
+                .iter()
+                .position(|arg| arg == "--files-from-raw")
+                .unwrap();
+            let mut transfer = args[index + 2..index + 5].to_vec();
+            transfer.extend(
+                args.iter()
+                    .filter(|arg| *arg == "--delete-empty-src-dirs")
+                    .cloned(),
+            );
+            transfer
+        })
+        .collect();
+    assert_eq!(
+        transfers,
+        [
+            vec!["copy", &base_dir, "remote:/records"],
+            vec![
+                "move",
+                &base_dir,
+                "remote:/records",
+                "--delete-empty-src-dirs"
+            ],
+        ]
+    );
+    assert_eq!(runner.manifests(), [["day1/a.mp4"], ["day2/b.mp4"]]);
+    assert_eq!(output.succeeded_inputs, inputs);
+    assert_eq!(output.outputs, inputs[..1]);
+    assert_eq!(
+        output
+            .uploads
+            .iter()
+            .map(|upload| upload.remote_path.as_deref())
+            .collect::<Vec<_>>(),
+        [
+            Some("remote:/records/day1/a.mp4"),
+            Some("remote:/records/day2/b.mp4")
+        ]
+    );
+
+    let runner = Arc::new(MockRcloneCommandRunner::new(vec![attempt(Vec::new())]));
+    let output = RcloneProcessor::with_command_runner("rclone", runner.clone())
+        .process(&input(&inputs[..1]), &context)
+        .await
+        .unwrap();
+    assert!(runner.commands()[0].contains(&"copyto".to_owned()));
+    assert_eq!(output.outputs, inputs[..1]);
 }
 
 #[tokio::test(start_paused = true)]

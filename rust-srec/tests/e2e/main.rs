@@ -28,6 +28,7 @@ mod control;
 mod credential_providers;
 mod danmu;
 mod direct_downloads;
+mod failed_parts;
 mod filters;
 mod health;
 mod lifecycle;

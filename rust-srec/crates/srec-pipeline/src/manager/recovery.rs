@@ -419,15 +419,15 @@ impl PipelineManager {
                     | DagExecutionStatus::Failed
                     | DagExecutionStatus::Cancelled),
                 ) => {
-                    let outputs =
-                        Some(self.recover_stage_outputs(dag, complete).await).filter(|outputs| {
-                            status == DagExecutionStatus::Completed || !outputs.is_empty()
-                        });
+                    let failed = status != DagExecutionStatus::Completed;
+                    let outputs = Some(self.recover_stage_outputs(dag, complete).await)
+                        .filter(|outputs| !failed || !outputs.is_empty());
                     commands.extend(self.pipeline_coordinator.apply_event(
                         PipelineCoordinationEvent::RecoverPairedDagTriggered {
                             session_id: session_id.clone(),
                             streamer_id: streamer_id.clone(),
                             segment_index,
+                            failed,
                             outputs,
                         },
                     ));

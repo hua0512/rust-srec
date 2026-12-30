@@ -3,4 +3,6 @@
 //!
 //! Canonical types live in [`srec_core::domain::processor`].
 
-pub use srec_core::domain::processor::{ManifestScope, ManifestSegment, PipelineInputManifest};
+pub use srec_core::domain::processor::{
+    FailedSegment, ManifestScope, ManifestSegment, PipelineInputManifest,
+};

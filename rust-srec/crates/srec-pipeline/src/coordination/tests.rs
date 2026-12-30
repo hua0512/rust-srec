@@ -1,4 +1,5 @@
 use super::*;
+use srec_core::domain::processor::SegmentWorkflow;
 
 #[test]
 fn live_and_recovered_artifacts_share_reservation_and_failed_fallback_behavior() {
@@ -322,6 +323,67 @@ fn recovered_failed_segment_uses_artifact_without_recreating_dag() {
     ));
 }
 
+/// The session-complete DAG may remove the files of a segment, so nothing that
+/// can still fail may be left, whatever the chat setting is by then.
+#[test]
+fn session_complete_waits_for_every_kind_of_outstanding_dag() {
+    type Change = fn(&mut SessionPipelineState);
+    let outstanding: [(&str, Change, Change); 5] = [
+        (
+            "video running",
+            |session| session.pending_video_dags = 1,
+            |session| session.pending_video_dags = 0,
+        ),
+        (
+            "danmu running",
+            |session| session.pending_danmu_dags = 1,
+            |session| session.pending_danmu_dags = 0,
+        ),
+        (
+            "segment commanded",
+            |session| {
+                session
+                    .pending_segment_starts
+                    .insert((SourceType::Danmu, 0));
+            },
+            |session| session.pending_segment_starts.clear(),
+        ),
+        (
+            "paired commanded",
+            |session| {
+                session.pending_paired_starts.insert(0);
+            },
+            |session| session.pending_paired_starts.clear(),
+        ),
+        (
+            "paired running",
+            |session| {
+                session.running_paired_dags.insert(0);
+            },
+            |session| session.running_paired_dags.clear(),
+        ),
+    ];
+    for danmu_expected in [false, true] {
+        for (kind, start, finish) in outstanding {
+            let mut session =
+                SessionPipelineState::new("session".to_owned(), "streamer".to_owned());
+            session.session_complete_pipeline = Some(empty_session_pipeline());
+            session.on_source_artifact(SourceType::Video, 0, PathBuf::from("/seg0.flv"));
+            session.danmu_expected = danmu_expected;
+            session.danmu_observed = true;
+            session.danmu_complete = true;
+            session.video_complete = true;
+            session.session_end_observed = true;
+            session.session_end_persisted = true;
+
+            start(&mut session);
+            assert!(session.try_finalize().is_empty(), "{kind}");
+            finish(&mut session);
+            assert_eq!(session.try_finalize().len(), 1, "{kind}");
+        }
+    }
+}
+
 #[test]
 fn pipeline_coordinator_failed_segment_dag_drains() {
     let coord = PipelineCoordinator::new();
@@ -366,10 +428,16 @@ fn pipeline_coordinator_failed_segment_dag_drains() {
         outputs: Vec::new(),
     });
 
-    assert!(matches!(
-        commands.as_slice(),
-        [PipelineCommand::CreateSessionCompleteDag { .. }]
-    ));
+    let [PipelineCommand::CreateSessionCompleteDag { outputs, .. }] = commands.as_slice() else {
+        panic!("expected only the session-complete command: {commands:?}")
+    };
+    assert_eq!(
+        outputs.failed_segments,
+        [FailedSegment {
+            segment_index: 0,
+            workflows: vec![SegmentWorkflow::Video],
+        }]
+    );
 }
 
 #[test]
@@ -444,6 +512,7 @@ fn pipeline_coordinator_failed_segment_dag_can_be_retried_before_finalization() 
                 outputs.get_sorted_video_outputs(),
                 [PathBuf::from("/seg0.mp4")]
             );
+            assert_eq!(outputs.failed_segments, []);
         }
         other => panic!("unexpected commands: {other:?}"),
     }
@@ -688,7 +757,7 @@ fn a_paired_dag_that_finishes_twice_does_not_end_the_wait_for_another() {
         Some(non_empty_pipeline("paired")),
         Some(empty_session_pipeline()),
     ));
-    for segment_index in [0, 1] {
+    for segment_index in [0, 1, 2] {
         coord.apply_event(PipelineCoordinationEvent::VideoSegmentCompleted {
             session_id: session_id.to_string(),
             streamer_id: streamer_id.to_string(),
@@ -716,11 +785,20 @@ fn a_paired_dag_that_finishes_twice_does_not_end_the_wait_for_another() {
     };
     assert!(coord.apply_event(failed(0)).is_empty());
     assert!(coord.apply_event(completed(0)).is_empty());
+    assert!(coord.apply_event(failed(2)).is_empty());
     let commands = coord.apply_event(completed(1));
     let [PipelineCommand::CreateSessionCompleteDag { outputs, .. }] = commands.as_slice() else {
         panic!("expected only the session-complete command: {commands:?}")
     };
     assert_eq!(outputs.paired_outputs.len(), 2);
+    // Only the last result of a segment counts.
+    assert_eq!(
+        outputs.failed_segments,
+        [FailedSegment {
+            segment_index: 2,
+            workflows: vec![SegmentWorkflow::Paired],
+        }]
+    );
 }
 
 #[test]
@@ -769,6 +847,36 @@ fn what_a_failed_paired_dag_left_reaches_the_session_pipeline() {
         [(&0, &vec![burned])],
         "a segment whose files are all still there needs no stand-in"
     );
+    assert_eq!(
+        outputs.failed_segments,
+        [0, 1].map(|segment_index| FailedSegment {
+            segment_index,
+            workflows: vec![SegmentWorkflow::Paired],
+        }),
+        "files that a failed DAG left do not make it a success"
+    );
+}
+
+/// Recovery replays completed DAGs before failed ones, whichever ran last.
+#[test]
+fn recovery_marks_a_segment_failed_when_any_of_its_paired_dags_failed() {
+    let left = Some(vec![PathBuf::from("/seg0_burnin.mp4")]);
+    for (first, second, expected) in [
+        ((true, left.clone()), None, true),
+        ((true, None), None, true),
+        ((false, left.clone()), None, false),
+        ((false, left.clone()), Some((true, None)), true),
+    ] {
+        let mut session = SessionPipelineState::new("session".to_owned(), "streamer".to_owned());
+        for (failed, outputs) in [Some(first.clone()), second.clone()].into_iter().flatten() {
+            session.recover_paired_dag_triggered(0, failed, outputs);
+        }
+        assert_eq!(
+            session.segment_mut(0).paired_failed,
+            expected,
+            "{first:?}, then {second:?}"
+        );
+    }
 }
 
 #[test]

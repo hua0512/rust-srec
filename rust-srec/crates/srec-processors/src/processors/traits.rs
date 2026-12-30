@@ -10,10 +10,11 @@ use tokio_util::sync::CancellationToken;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
     FileFlow, FileKind, JobLogEntry, PipelineInputManifest, ProcessorContract, ProgressReporter,
-    SkipReason, SkippedInput, StagedOutputTracker, StepDestination, Tool, WrittenFile,
-    expand_placeholders_at,
+    SegmentWorkflow, SkipReason, SkippedInput, StagedOutputTracker, StepDestination, Tool,
+    WrittenFile, expand_placeholders_at,
 };
 use srec_core::domain::proxy::OutputScrubber;
+use srec_core::utils::fs::path_dedup_key;
 
 /// Type of processor (determines which worker pool handles it).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -231,6 +232,34 @@ pub struct ProcessorContext {
     /// downgraded to `Skipped`, and remain eligible for source cleanup after
     /// full batch success only when the active account still matches.
     pub prior_completed_uploads: std::collections::HashMap<String, ConfirmedUpload>,
+    /// Files this job must leave on disk, by [`source_key`], with the reason
+    /// for the job log; see [`Self::keeps_source`].
+    kept_sources: Arc<std::collections::HashMap<String, String>>,
+}
+
+/// Spellings of one path that differ only in how they are resolved or, where
+/// the file system folds it, in case share a key.
+fn source_key(path: &str) -> String {
+    let absolute = std::path::absolute(path)
+        .map(|path| path.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| path.to_owned());
+    path_dedup_key(&absolute)
+}
+
+/// Why the files of a segment whose `workflows` did not succeed are kept.
+fn kept_reason(workflows: &[SegmentWorkflow]) -> String {
+    let names: Vec<&str> = workflows
+        .iter()
+        .map(|workflow| match workflow {
+            SegmentWorkflow::Video => "video",
+            SegmentWorkflow::Danmu => "chat",
+            SegmentWorkflow::Paired => "video and chat",
+        })
+        .collect();
+    format!(
+        "the {} workflow of this recording part failed",
+        names.join(" workflow and the ")
+    )
 }
 
 #[derive(Clone)]
@@ -273,6 +302,7 @@ impl ProcessorContext {
             step_timeout: None,
             staged_outputs: StagedOutputTracker::default(),
             prior_completed_uploads: std::collections::HashMap::new(),
+            kept_sources: Arc::default(),
         }
     }
 
@@ -292,6 +322,7 @@ impl ProcessorContext {
             step_timeout: None,
             staged_outputs: StagedOutputTracker::default(),
             prior_completed_uploads: std::collections::HashMap::new(),
+            kept_sources: Arc::default(),
         }
     }
 
@@ -329,6 +360,40 @@ impl ProcessorContext {
         self
     }
 
+    /// Keep the files of every segment `manifest` lists as failed.
+    pub fn with_kept_sources(mut self, manifest: Option<&PipelineInputManifest>) -> Self {
+        self.kept_sources = Arc::new(
+            manifest
+                .into_iter()
+                .flat_map(PipelineInputManifest::failed_segment_files)
+                .map(|(path, workflows)| (source_key(path), kept_reason(workflows)))
+                .collect(),
+        );
+        self
+    }
+
+    /// Whether `path` must stay where it is because a workflow of its segment
+    /// failed, which leaves it as possibly the only good copy. Logs the file
+    /// and the reason when it does.
+    ///
+    /// Every processor has to ask before it removes or moves away an input. A
+    /// file that is already gone is not kept, so the caller reports it the way
+    /// it reports any missing input.
+    pub(crate) async fn keeps_source(&self, path: &str) -> bool {
+        if self.kept_sources.is_empty() {
+            return false;
+        }
+        let Some(reason) = self.kept_sources.get(&source_key(path)) else {
+            return false;
+        };
+        if super::inputs::is_confirmed_absent(std::path::Path::new(path)).await {
+            return false;
+        }
+        tracing::info!(job_id = %self.job_id, path, reason, "Keeping source file");
+        self.info(format!("Keeping {path}: {reason}"));
+        true
+    }
+
     /// This context with `scrubber` applied to the job log, for a tool
     /// that may print a proxy login.
     pub fn scrubbing(&self, scrubber: &OutputScrubber) -> Self {
@@ -353,6 +418,7 @@ impl ProcessorContext {
             step_timeout: self.step_timeout,
             staged_outputs: self.staged_outputs.clone(),
             prior_completed_uploads: self.prior_completed_uploads.clone(),
+            kept_sources: self.kept_sources.clone(),
         }
     }
 
@@ -541,6 +607,28 @@ pub struct ProcessorOutput {
 }
 
 impl ProcessorOutput {
+    /// This result of a job's first run and `other`, the result of its second
+    /// run on the remaining inputs, as one. The metadata is `other`'s.
+    pub(super) fn followed_by(mut self, other: Self) -> Self {
+        fn sum(left: Option<u64>, right: Option<u64>) -> Option<u64> {
+            left.map_or(right, |left| Some(left.saturating_add(right.unwrap_or(0))))
+        }
+        self.outputs.extend(other.outputs);
+        self.duration_secs += other.duration_secs;
+        self.metadata = other.metadata.or(self.metadata);
+        self.items_produced.extend(other.items_produced);
+        self.input_size_bytes = sum(self.input_size_bytes, other.input_size_bytes);
+        self.output_size_bytes = sum(self.output_size_bytes, other.output_size_bytes);
+        self.failed_inputs.extend(other.failed_inputs);
+        self.succeeded_inputs.extend(other.succeeded_inputs);
+        self.skipped_inputs.extend(other.skipped_inputs);
+        self.uploads.extend(other.uploads);
+        self.confirmed_uploads.extend(other.confirmed_uploads);
+        self.logs.extend(other.logs);
+        self.non_retryable |= other.non_retryable;
+        self
+    }
+
     /// `result` with `scrubber` applied to every message it reports.
     pub(crate) fn scrubbed(
         result: srec_core::CoreResult<Self>,
