@@ -26,7 +26,7 @@ use srec_core::utils::url::redact_url_for_log;
 /// Inputs kept per actor. An idle streamer adds two per check (the timer and
 /// the probe result), so this covers its last 32 checks.
 const CAPACITY: usize = 64;
-/// Longest `Debug` text kept for one input, in bytes.
+/// Maximum bytes of `Debug` text before the optional ellipsis.
 const MAX_INPUT_LEN: usize = 1_024;
 /// Probes an actor may start within [`PROBE_WINDOW`]. Polling starts a few a
 /// minute at most, so more means a loop that re-probes without waiting.
@@ -122,7 +122,7 @@ impl InputTrace {
             generation,
             started_at: ctx.now,
             started_wall: ctx.wall_now,
-            initial: bounded(format!("{initial:?}")),
+            initial: bounded(format_args!("{initial:?}")),
             entries: VecDeque::with_capacity(CAPACITY),
             next_seq: 0,
             probe_starts: VecDeque::new(),
@@ -268,16 +268,13 @@ impl fmt::Display for InputTraceDump {
 /// whether it is a download heartbeat, which folds into the previous one.
 pub fn describe(input: &FsmInput) -> (String, bool) {
     let text = match input {
-        FsmInput::ConfigUpdated { revision, config } => format!(
+        FsmInput::ConfigUpdated { revision, config } => bounded(format_args!(
             "ConfigUpdated {{ revision: {revision}, config: {:?} }}",
             redacted_config(config)
-        ),
-        input => format!("{input:?}"),
+        )),
+        input => bounded(format_args!("{input:?}")),
     };
-    (
-        bounded(text),
-        matches!(input, FsmInput::DownloadHeartbeat { .. }),
-    )
+    (text, matches!(input, FsmInput::DownloadHeartbeat { .. }))
 }
 
 fn redacted_config(config: &ResolvedActorConfig) -> ResolvedActorConfig {
@@ -288,16 +285,29 @@ fn redacted_config(config: &ResolvedActorConfig) -> ResolvedActorConfig {
     }
 }
 
-fn bounded(mut text: String) -> String {
-    if text.len() > MAX_INPUT_LEN {
-        let mut end = MAX_INPUT_LEN;
-        while !text.is_char_boundary(end) {
-            end -= 1;
+/// Stop formatting at the byte limit so a long error never needs a full
+/// second allocation just to capture its prefix.
+struct TraceWriter(String);
+
+impl fmt::Write for TraceWriter {
+    fn write_str(&mut self, s: &str) -> fmt::Result {
+        let remaining = MAX_INPUT_LEN - self.0.len();
+        if s.len() > remaining {
+            self.0.push_str(&s[..s.floor_char_boundary(remaining)]);
+            return Err(fmt::Error);
         }
-        text.truncate(end);
-        text.push('…');
+        self.0.push_str(s);
+        Ok(())
     }
-    text
+}
+
+fn bounded(args: fmt::Arguments<'_>) -> String {
+    let mut writer = TraceWriter(String::new());
+    if fmt::write(&mut writer, args).is_err() {
+        writer.0.push('…');
+        writer.0.shrink_to_fit();
+    }
+    writer.0
 }
 
 #[cfg(test)]
@@ -343,6 +353,21 @@ mod tests {
             config_revision: 1,
         };
         InputTrace::new(1, clock.ctx(), &snapshot)
+    }
+
+    #[test]
+    fn long_probe_errors_keep_only_the_utf8_prefix_in_memory() {
+        let input = FsmInput::ProbeCompleted {
+            probe_id: 1,
+            result: Err(crate::recorder::ProbeFailure::Transient {
+                message: "错误".repeat(4_096),
+            }),
+        };
+        let full = format!("{input:?}");
+        let prefix = &full[..full.floor_char_boundary(MAX_INPUT_LEN)];
+        let (text, _) = describe(&input);
+        assert_eq!(text, format!("{prefix}…"));
+        assert!(text.capacity() <= MAX_INPUT_LEN + '…'.len_utf8());
     }
 
     #[test]

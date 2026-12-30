@@ -58,6 +58,22 @@ use srec_sqlite::repositories::streamer::SqlxStreamerRepository;
 /// Minimum interval between routine `DownloadHeartbeat` deliveries per download.
 const HEARTBEAT_MIN_INTERVAL: Duration = Duration::from_secs(5);
 
+fn recover_lagged_heartbeats(
+    state: &mut HashMap<String, (Instant, bool)>,
+    skipped: u64,
+    is_registered: impl Fn(&str) -> bool,
+) {
+    // A skipped terminal event is the last event for its download ID.
+    // Keep the throttle and recovery edge for attempts still registered.
+    let before = state.len();
+    state.retain(|id, _| is_registered(id));
+    warn!(
+        skipped,
+        pruned = before - state.len(),
+        "Recorder download progress observer lagged"
+    );
+}
+
 /// Bounded capacity for reserved lifecycle feedback permits (`DownloadStarted`
 /// and `DownloadTerminalEvent`).
 const MAX_GLOBAL_FEEDBACK_PERMITS: usize = 1024;
@@ -1861,7 +1877,9 @@ impl ActorRegistry {
                         }
                         Ok(_) => {}
                         Err(broadcast::error::RecvError::Lagged(skipped)) => {
-                            warn!(skipped, "Recorder download progress observer lagged");
+                            recover_lagged_heartbeats(&mut heartbeat_state, skipped, |id| {
+                                self.deps.download_manager.is_download_registered(id)
+                            });
                         }
                         Err(broadcast::error::RecvError::Closed) => break,
                     }
@@ -2601,5 +2619,21 @@ impl PostPublicationListener for ActorRegistry {
 impl BigoCheckTrigger for ActorRegistry {
     fn request_check(&self, streamer_id: &str) {
         self.check_now(streamer_id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lag_recovery_keeps_heartbeat_state_only_for_registered_attempts() {
+        let last = Instant::now();
+        let mut state = HashMap::from([
+            ("finished".into(), (last, false)),
+            ("recording".into(), (last, true)),
+        ]);
+        recover_lagged_heartbeats(&mut state, 1, |id| id == "recording");
+        assert_eq!(state, HashMap::from([("recording".into(), (last, true))]));
     }
 }
