@@ -177,7 +177,7 @@ fn metadata_to_response(
     route: Option<&crate::proxies::ProxyRoute>,
     credential_blocked: Option<crate::credentials::CredentialBlock>,
     unrecordable: Option<crate::domain::streamer::UnrecordableInfo>,
-    danmu_down_since: Option<jiff::Timestamp>,
+    danmu_link: crate::danmu::DanmuLink,
 ) -> StreamerResponse {
     StreamerResponse {
         id: metadata.id.clone(),
@@ -196,7 +196,8 @@ fn metadata_to_response(
         last_live_time: metadata.last_live_time,
         credential_blocked: credential_blocked.filter(|_| metadata.is_active()),
         unrecordable: unrecordable.filter(|_| metadata.is_active()),
-        danmu_down_since,
+        danmu_down_since: danmu_link.down_since,
+        danmu_signed_out: danmu_link.signed_out,
         created_at: metadata.created_at,
         updated_at: metadata.updated_at,
         streamer_specific_config: crate::database::repositories::proxies::inject_document(
@@ -260,7 +261,7 @@ async fn streamer_response(
         Some(&route),
         blocked,
         unrecordable,
-        state.danmu_outages.since(&metadata.id),
+        state.danmu_outages.link(&metadata.id),
     ))
 }
 
@@ -665,7 +666,7 @@ pub async fn list_streamers(
                 routes.get(&s.id),
                 blocked,
                 unrecordable,
-                state.danmu_outages.since(&s.id),
+                state.danmu_outages.link(&s.id),
             )
         })
         .collect();
@@ -1184,7 +1185,7 @@ mod tests {
             None,
             Some(block.clone()),
             None,
-            None,
+            Default::default(),
         );
         let json = serde_json::to_value(&response).unwrap();
         assert_eq!(
@@ -1204,7 +1205,7 @@ mod tests {
                 None,
                 None,
                 None,
-                None
+                Default::default()
             ))
             .unwrap()["credential_blocked"]
                 .is_null()
@@ -1213,6 +1214,7 @@ mod tests {
         let unrecordable = crate::domain::streamer::UnrecordableInfo {
             reason: crate::domain::streamer::UnrecordableReason::Banned,
             until: Some(since),
+            account: None,
         };
         let diag_json = serde_json::to_value(metadata_to_response(
             &metadata,
@@ -1221,7 +1223,7 @@ mod tests {
             None,
             None,
             Some(unrecordable.clone()),
-            None,
+            Default::default(),
         ))
         .unwrap();
         assert_eq!(
@@ -1240,7 +1242,7 @@ mod tests {
             None,
             Some(block.clone()),
             Some(unrecordable.clone()),
-            None,
+            Default::default(),
         );
         assert!(disabled.credential_blocked.is_none());
         assert!(disabled.unrecordable.is_none());
@@ -1253,7 +1255,7 @@ mod tests {
             None,
             Some(block),
             Some(unrecordable),
-            None,
+            Default::default(),
         );
         assert!(deleted.credential_blocked.is_none());
         assert!(deleted.unrecordable.is_none());

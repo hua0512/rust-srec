@@ -14,14 +14,16 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use parking_lot::RwLock;
+use platforms_parser::danmaku::ProviderRegistry;
 use reqwest::Client;
 use serde::Serialize;
 
 pub use super::RefreshedCredentials;
 use super::platforms::{
-    BigoProvider, BilibiliProvider, DouyuProvider, SoopProvider, TwitchProvider, WeiboProvider,
+    BigoProvider, BilibiliProvider, DouyinProvider, DouyuProvider, SoopProvider, TwitchProvider,
+    WeiboProvider,
 };
-use super::{CredentialError, CredentialMaterial};
+use super::{CredentialError, CredentialMaterial, CredentialUsage};
 
 /// What accounts on a platform support. Profile validation, the extractor
 /// handoff and the account UI all follow these.
@@ -108,8 +110,29 @@ pub trait CredentialProvider: Send + Sync {
         true
     }
 
+    /// What the account's cookies are sent to while no usage is set. Media
+    /// left out here never gets them. [`default_usage`] also leaves out chat
+    /// that has no use for them.
+    fn default_usage(&self) -> CredentialUsage {
+        let forwarded = self.forward_cookies_to_media();
+        CredentialUsage {
+            extraction: true,
+            media: forwarded,
+            danmu: forwarded,
+        }
+    }
+
     /// Extractor settings the account supplies besides its cookies.
     fn extractor_authentication(
+        &self,
+        _material: &CredentialMaterial,
+    ) -> serde_json::Map<String, serde_json::Value> {
+        serde_json::Map::new()
+    }
+
+    /// Extractor settings taken from the account for checks that run without
+    /// it: what identifies the browser it came from, never its login.
+    fn guest_authentication(
         &self,
         _material: &CredentialMaterial,
     ) -> serde_json::Map<String, serde_json::Value> {
@@ -239,6 +262,18 @@ pub(super) fn registered(platform: &str) -> Option<&'static dyn CredentialProvid
         .map(|(_, provider)| *provider)
 }
 
+/// What an account on `platform` is used for while no usage is set. Turning on
+/// an operation left out here changes nothing.
+pub fn default_usage(platform: &str) -> CredentialUsage {
+    let mut usage = provider(platform).default_usage();
+    // Streamlink's sites have the chat of their own platforms, if any.
+    usage.danmu &= srec_core::domain::is_streamlink_platform(platform)
+        || ProviderRegistry::builtin()
+            .get_by_platform(platform)
+            .is_some_and(|chat| chat.uses_account());
+    usage
+}
+
 /// The provider for accounts on `platform` (a platform name, any case).
 pub fn provider(platform: &str) -> &'static dyn CredentialProvider {
     if let Some(provider) = registered(platform) {
@@ -247,6 +282,8 @@ pub fn provider(platform: &str) -> &'static dyn CredentialProvider {
         &BigoProvider
     } else if platform.eq_ignore_ascii_case("bilibili") {
         &BilibiliProvider
+    } else if platform.eq_ignore_ascii_case("douyin") {
+        &DouyinProvider
     } else if platform.eq_ignore_ascii_case("douyu") {
         &DouyuProvider
     } else if platform.eq_ignore_ascii_case("soop") {

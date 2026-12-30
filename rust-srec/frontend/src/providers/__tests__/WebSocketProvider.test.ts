@@ -143,22 +143,30 @@ describe('applyCredentialBlock', () => {
 });
 
 describe('applyDanmuLink', () => {
-  it('shows an outage from the wire and clears it when the start is absent', () => {
+  it('applies the outage and the signed-out state independently', () => {
     const queryClient = new QueryClient();
     const key = queryKeys.streamers.detail('streamer-1');
     queryClient.setQueryData(key, { id: 'streamer-1' });
-    const downSince = () =>
-      queryClient.getQueryData<{ danmu_down_since?: string | null }>(key)
-        ?.danmu_down_since;
+    const link = () => {
+      const streamer = queryClient.getQueryData<{
+        danmu_down_since?: string | null;
+        danmu_signed_out?: boolean;
+      }>(key);
+      return [streamer?.danmu_down_since, streamer?.danmu_signed_out];
+    };
 
     applyDanmuLink(queryClient, {
       streamerId: 'streamer-1',
       downSinceMs: 1_700_000_000_000n,
+      signedOut: true,
     });
-    expect(downSince()).toBe('2023-11-14T22:13:20.000Z');
+    expect(link()).toEqual(['2023-11-14T22:13:20.000Z', true]);
 
-    applyDanmuLink(queryClient, { streamerId: 'streamer-1' });
-    expect(downSince()).toBeNull();
+    applyDanmuLink(queryClient, { streamerId: 'streamer-1', signedOut: true });
+    expect(link()).toEqual([null, true]);
+
+    applyDanmuLink(queryClient, { streamerId: 'streamer-1', signedOut: false });
+    expect(link()).toEqual([null, false]);
   });
 });
 
@@ -181,6 +189,7 @@ describe('checkHistoryEntryFromWire and applyUnrecordableFromCheck', () => {
     source: 'individual',
     unrecordableReason: '',
     unrecordableUntilMs: 0n,
+    unrecordableAccount: '',
   };
 
   it('decodes known, absent, and unknown unrecordable reasons from wire frames', () => {
@@ -237,26 +246,49 @@ describe('checkHistoryEntryFromWire and applyUnrecordableFromCheck', () => {
     expect(queryClient.getQueryData(listKey)).toBe(listBefore);
     expect(queryClient.getQueryData(detailKey)).toBe(detailBefore);
 
-    applyUnrecordableFromCheck(queryClient, 's-1', {
-      outcome: 'offline',
-      unrecordable_reason: 'drm_protected',
-      unrecordable_until: null,
-    });
+    applyUnrecordableFromCheck(
+      queryClient,
+      's-1',
+      {
+        outcome: 'offline',
+        unrecordable_reason: 'permission_restricted',
+        unrecordable_until: null,
+      },
+      'none',
+    );
     const detailWithDiag = queryClient.getQueryData<{ unrecordable: unknown }>(
       detailKey,
     );
     expect(detailWithDiag?.unrecordable).toEqual({
-      reason: 'drm_protected',
+      reason: 'permission_restricted',
       until: null,
+      account: 'none',
     });
 
     // Repeated identical restriction does not churn the cache.
-    applyUnrecordableFromCheck(queryClient, 's-1', {
-      outcome: 'offline',
-      unrecordable_reason: 'drm_protected',
-      unrecordable_until: null,
-    });
+    applyUnrecordableFromCheck(
+      queryClient,
+      's-1',
+      {
+        outcome: 'offline',
+        unrecordable_reason: 'permission_restricted',
+        unrecordable_until: null,
+      },
+      'none',
+    );
     expect(queryClient.getQueryData(detailKey)).toBe(detailWithDiag);
+
+    // Selecting an account changes what the user has to do, not the reason.
+    applyUnrecordableFromCheck(
+      queryClient,
+      's-1',
+      {
+        outcome: 'offline',
+        unrecordable_reason: 'permission_restricted',
+        unrecordable_until: null,
+      },
+      'used',
+    );
 
     // Transient errors leave the last observed room diagnostic in place.
     applyUnrecordableFromCheck(queryClient, 's-1', {
@@ -267,7 +299,11 @@ describe('checkHistoryEntryFromWire and applyUnrecordableFromCheck', () => {
     expect(
       queryClient.getQueryData<{ unrecordable: unknown }>(detailKey)
         ?.unrecordable,
-    ).toEqual({ reason: 'drm_protected', until: null });
+    ).toEqual({
+      reason: 'permission_restricted',
+      until: null,
+      account: 'used',
+    });
 
     // Plain offline clears it across both list and detail caches.
     applyUnrecordableFromCheck(queryClient, 's-1', {

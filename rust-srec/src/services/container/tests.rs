@@ -265,6 +265,7 @@ async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_cl
             cookies: None,
             extras: None,
             proxy: None,
+            signed_out: false,
             statistics: crate::domain::DanmuStatisticsConfig::default(),
         })
         .await

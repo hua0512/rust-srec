@@ -282,6 +282,10 @@ pub struct StreamerResponse {
     /// Set while the running recording has lost its chat connection and keeps
     /// reconnecting. The video is not affected.
     pub danmu_down_since: Option<Timestamp>,
+    /// Whether the running recording collects chat signed out because no
+    /// selected account could be used, although credential usage gives chat
+    /// one. The video is not affected.
+    pub danmu_signed_out: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
     pub streamer_specific_config: Option<serde_json::Value>,
@@ -561,7 +565,8 @@ pub struct PlatformConfigResponse {
     pub danmu_statistics: Option<String>,
     /// JSON `CredentialSelection` the platform stores; absent when it stores
     /// none. In a request, absent keeps the stored selection and
-    /// `{"mode":"inherit"}` removes it.
+    /// `{"mode":"inherit"}` removes it. Optional `usage` overrides extraction,
+    /// media and danmu together, independently of the selected account.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub credential_selection: Option<String>,
     /// Not accepted: accounts are credential profiles. A request carrying

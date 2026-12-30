@@ -20,6 +20,10 @@ import { containerVariants, itemVariants } from '@/lib/animation';
 import { platformConfigQueryOptions } from '@/api/platform-configs';
 import { templatesQueryOptions } from '@/api/templates';
 import {
+  CredentialSelectionSchema,
+  selectionUsage,
+} from '@/api/schemas/credential-profiles';
+import {
   toStreamerFormValues,
   useStreamerForm,
   type StreamerPayload,
@@ -94,13 +98,25 @@ export function StreamerEditor({
     ...platformConfigQueryOptions(platformConfigId ?? ''),
     enabled: Boolean(platformConfigId),
   });
-  const credentialPlatform = useMemo(
-    () =>
-      platformConfig
-        ? { id: platformConfig.id, name: platformConfig.name }
-        : undefined,
-    [platformConfig],
+  const templateId = useWatch({ control: form.control, name: 'template_id' });
+  const selectedTemplate = templates.find(
+    (template) => template.id === templateId,
   );
+  const credentialPlatform = useMemo(() => {
+    if (!platformConfig) return undefined;
+    const { id, name } = platformConfig;
+    // The form can change templates before saving. Only the exact platform
+    // entry participates, even when it inherits the account itself.
+    const override = CredentialSelectionSchema.safeParse(
+      selectedTemplate?.platform_overrides?.[name]?.credential_selection,
+    );
+    const inheritedUsage =
+      templateId && templateId !== 'none' && !selectedTemplate
+        ? null
+        : (selectionUsage(override.data) ??
+          selectionUsage(platformConfig.credential_selection));
+    return { id, name, inheritedUsage };
+  }, [platformConfig, selectedTemplate, templateId]);
 
   const isDirty = form.formState.isDirty;
   const url = useWatch({ control: form.control, name: 'url' });

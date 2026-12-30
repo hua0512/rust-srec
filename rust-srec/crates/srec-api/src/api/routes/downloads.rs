@@ -839,6 +839,7 @@ pub fn map_check_record_to_protobuf(record: &CheckRecord) -> WsMessage {
         source: record.source.as_str().to_string(),
         unrecordable_reason: String::new(),
         unrecordable_until_ms: 0,
+        unrecordable_account: String::new(),
     };
 
     match &record.outcome {
@@ -866,6 +867,10 @@ pub fn map_check_record_to_protobuf(record: &CheckRecord) -> WsMessage {
                 payload.unrecordable_reason = info.reason.as_str().to_string();
                 payload.unrecordable_until_ms =
                     info.until.map(jiff::Timestamp::as_millisecond).unwrap_or(0);
+                payload.unrecordable_account = info
+                    .account
+                    .map(|account| account.as_str().to_owned())
+                    .unwrap_or_default();
             }
         }
         CheckOutcome::Filtered {
@@ -918,7 +923,8 @@ fn map_danmu_outage_to_protobuf(change: crate::danmu::DanmuOutageChange) -> WsMe
         payload: Some(Payload::StreamerDanmuLink(
             crate::api::proto::download_progress::StreamerDanmuLink {
                 streamer_id: change.streamer_id,
-                down_since_ms: change.since.map(jiff::Timestamp::as_millisecond),
+                down_since_ms: change.link.down_since.map(jiff::Timestamp::as_millisecond),
+                signed_out: change.link.signed_out,
             },
         )),
     }

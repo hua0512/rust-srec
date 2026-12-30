@@ -315,7 +315,13 @@ async fn later_migrations_keep_account_selections() {
     ] {
         let selection = selection(&pool, owner, "platform-bilibili").await;
         assert_eq!(selected(&pool, &selection).await.0, "A");
+        assert!(selection.get("usage").is_none());
     }
+    let integrity: String = sqlx::query_scalar("PRAGMA integrity_check")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(integrity, "ok");
     assert!(
         sqlx::query("PRAGMA foreign_key_check")
             .fetch_all(&pool)

@@ -379,6 +379,7 @@ pub struct MessageResponse {
             ExtractMetadataResponse,
             crate::api::schemas::UnrecordableReason,
             crate::api::schemas::UnrecordableInfo,
+            crate::api::schemas::CheckAccount,
             crate::api::models::StreamerCheckHistoryEntry,
             crate::api::models::StreamerCheckHistoryResponse,
             crate::api::schemas::InputTraceDump,
@@ -488,6 +489,7 @@ pub struct MessageResponse {
             ImportResult,
             ImportStats,
             // Credentials schemas
+            crate::api::schemas::CredentialUsage,
             crate::api::schemas::CredentialSelection,
             crate::api::schemas::CredentialOwner,
             crate::api::schemas::CredentialProfileSummary,

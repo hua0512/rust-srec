@@ -181,7 +181,7 @@ DownloadManager 负责：
 
 - session 期间维持统计（可选）
 - provider 的一个流对应一条连接。连接断开后由弹幕采集器按退避间隔重建，直到 session 结束；provider 自身不重试
-- `DanmuOutages` 保存当前的断连状态，供 API 与健康检查读取；provider 上报 `DanmuItem::Established` 后，断连即告结束
+- `DanmuOutages` 保存当前的断连状态，供 API 与健康检查读取，并记录哪些录制因没有可用账号而以未登录状态采集弹幕；provider 上报 `DanmuItem::Established` 后，断连即告结束
 - 由下载分段边界驱动，开启/结束对应的弹幕文件（如 XML）
 - Danmu 事件会转发到 pipeline，用于“视频 + 弹幕配对”等协调逻辑
 

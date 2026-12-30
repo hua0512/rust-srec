@@ -96,6 +96,7 @@ fn sample_binding(profile_id: &str, epoch: u64) -> CredentialBinding {
             platform_id: "twitch".into(),
         },
         CredentialSelection::Fixed {
+            usage: None,
             credential_id: profile_id.into(),
         },
     )

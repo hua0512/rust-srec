@@ -9,6 +9,8 @@
 
 ## New features
 
+- **Choose when to use account credentials** at the platform level, in a template override for that platform or for one streamer. For example, you can [inherit an account and use it only for chat](https://docs.srec.rs/en/concepts/configuration#account-profiles-and-selection), keeping its credentials out of live checks, stream extraction, recording and playback requests. If that account cannot be used, the video still records and the streamer card shows **Chat signed out**.
+
 - **Less memory while the desktop app records in the tray:** After 5 minutes in the tray or the macOS menu bar, the app now unloads its window to free the memory of the page. Recordings, notifications and downloads go on, and opening the window brings you back to the page you left. The app keeps the window while something is playing, being saved or not saved yet. To keep it loaded all the time, turn off **Save memory in the tray** (**Save memory in the menu bar** on macOS) under **Settings → Desktop**. See [Desktop app](https://docs.srec.rs/en/getting-started/installation#desktop-app).
 
 - **Choose what reaches the next stage:** A post-processing stage passes on only the files of its last steps, so adding a thumbnail after a conversion kept the video from a later merge or upload. Turn on **Also send files to the next stage** on a step to pass its files on too. The editor now warns you when a video would be left behind and can turn the option on for you. See [What the next stage receives](https://docs.srec.rs/en/concepts/pipeline#what-the-next-stage-receives).
@@ -29,6 +31,8 @@
 - Fixed the mesio engine requesting a failing HLS or DASH segment up to three times as often as **Segment Retries** allows. With the default of 3, it now sends at most 4 requests instead of 12 before skipping the segment. If your recordings now skip segments when a server briefly fails, raise this setting.
 - FLV recordings with the mesio engine now find out why video arrives slowly. They briefly compare the CDN with another one and write to the log whether the CDN is at fault, so that you know when an entry in **Blacklisted CDNs** would help. See [Finding a slow CDN](https://docs.srec.rs/en/concepts/engines#slow-cdn).
 - Fixed FLV recordings with the mesio engine pausing for about 10 seconds when a slow CDN closes the connection. The recording now continues at once in a new file, from another CDN if the platform offers one.
+- Private Douyin rooms, which the streamer opened only to some viewers, now show **Access restricted** on the streamer card instead of *Offline*. An account that is allowed to watch can record them. See [Douyin](https://docs.srec.rs/en/platforms/douyin#authentication).
+- **Access restricted** now says why a room that only some viewers can watch is not recorded: no account is selected, the account is not used for live checks, no selected account can be used, or the account cannot watch the room.
 
 ## Workflows and file processing
 

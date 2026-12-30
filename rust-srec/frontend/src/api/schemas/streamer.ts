@@ -284,6 +284,16 @@ export const UnrecordableReasonSchema = z
 export type UnrecordableReason = z.infer<typeof UnrecordableReasonSchema>;
 
 /**
+ * How the account figured in the check: none is selected, it is not used for
+ * live checks, no selected one could be used, or the check used it.
+ */
+export const CheckAccountSchema = z
+  .enum(['none', 'unused', 'unavailable', 'used'])
+  .nullable()
+  .catch(null);
+export type CheckAccount = z.infer<typeof CheckAccountSchema>;
+
+/**
  * Non-fatal diagnostic reported when the room or broadcast cannot currently be
  * recorded (such as a locked, hidden, password-, or DRM-protected room).
  */
@@ -291,6 +301,8 @@ export const UnrecordableInfoSchema = z.object({
   reason: UnrecordableReasonSchema,
   /** Optional timestamp when the restriction is scheduled to lift. */
   until: z.string().nullable().optional(),
+  /** Absent with an older backend. */
+  account: CheckAccountSchema.optional(),
 });
 export type UnrecordableInfo = z.infer<typeof UnrecordableInfoSchema>;
 
@@ -339,6 +351,8 @@ const StreamerResponseSchema = z.object({
   credential_blocked: CredentialBlockSchema.nullable().optional(),
   unrecordable: UnrecordableInfoSchema.nullable().optional(),
   danmu_down_since: z.string().nullable().optional(),
+  // Absent from older backends.
+  danmu_signed_out: z.boolean().optional(),
   created_at: z.string(),
   updated_at: z.string(),
   streamer_specific_config:

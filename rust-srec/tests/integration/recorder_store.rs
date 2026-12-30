@@ -1394,6 +1394,7 @@ async fn start_bound_session() -> BoundSession {
         platform_id: "platform-bilibili".into(),
     };
     let selection = CredentialSelection::Pool {
+        usage: None,
         credential_ids: vec![profile_a.id.clone(), profile_b.id.clone()],
         strategy: PoolStrategy::Priority,
         failover: true,

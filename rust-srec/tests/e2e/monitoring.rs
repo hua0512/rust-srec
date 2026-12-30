@@ -24,6 +24,51 @@ async fn watch(app: &TestApp, token: &str, name: &str, url: &str) -> String {
     )
 }
 
+/// Each case needs a different fix from the user, so a restricted room says how
+/// the account figured in its check.
+#[tokio::test]
+async fn a_restricted_room_reports_how_the_account_was_used() {
+    let fake = FakePlatform::start().await;
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    let disabled = app.select_disabled_account(&token, "platform-fake").await;
+    app.select_account(&token, "platform-fake", "session=member")
+        .await;
+    let mut socket = query_socket(&app, "/api/downloads/ws", &token).await;
+
+    let unused = json!({"extraction": false, "media": true, "danmu": true});
+    for (account, selection) in [
+        ("none", json!({"mode": "none"})),
+        ("unused", json!({"mode": "inherit", "usage": unused})),
+        (
+            "unavailable",
+            json!({"mode": "pool", "credential_ids": [disabled], "anonymous_fallback": true}),
+        ),
+        ("used", json!({"mode": "inherit"})),
+    ] {
+        let room = fake.room(account);
+        room.set_unrecordable(true, "permission_restricted", None);
+        let config = json!({"credential_selection": selection});
+        let id = app.watch(&token, account, &room, config).await;
+        let sent = next_payload(&mut socket, "a restricted check", |payload| match payload {
+            Payload::StreamerCheckRecorded(check)
+                if check.streamer_id == id && !check.unrecordable_reason.is_empty() =>
+            {
+                Some(check.unrecordable_account)
+            }
+            _ => None,
+        })
+        .await;
+        assert_eq!(sent, account);
+        assert_eq!(
+            app.streamer(&token, &id).await["unrecordable"],
+            json!({"reason": "permission_restricted", "account": account})
+        );
+    }
+
+    app.shutdown().await;
+}
+
 async fn clear_error(app: &TestApp, token: &str, id: &str) -> Value {
     let path = format!("/api/streamers/{id}/clear-error");
     app.post(&path, token, &json!({})).await.ok()

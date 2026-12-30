@@ -32,21 +32,21 @@ pub use execution::{
 };
 pub use provider::{
     AccountStatus, CookieProvider, CredentialProvider, ProviderCapabilities, QrLoginPoll,
-    QrLoginStart, provider,
+    QrLoginStart, default_usage, provider,
 };
 #[doc(hidden)]
 pub use provider::{DuplicateProvider, register_provider_for_process};
-pub use resolution::managed_authentication_extras;
+pub use resolution::{guest_authentication_extras, managed_authentication_extras};
 pub use service::CredentialProviderRegistry;
 pub use srec_core::domain::credential::{
     ATTENTION_REFRESH_FAILURES, AUTHENTICATION_FIELDS, AttentionReason, CredentialAttention,
     CredentialBinding, CredentialEvent, CredentialIdentity, CredentialMaterial, CredentialOwner,
     CredentialProfile, CredentialProfileHealth, CredentialProfileSummary, CredentialScope,
-    CredentialSelection, CredentialUnavailable, CredentialValidity, HealthReason, MAX_SITES,
-    PoolStrategy, ProfileError, ProfileReferences, RecordingReference, RefreshedCredentials,
-    ResolvedCredentialPolicy, SelectionReference, StreamerSite, UnavailableReason, covering_sites,
-    isolate_platform_authentication_extras, login_fields, merge_cookie_updates, normalize_site,
-    normalize_sites, site_host,
+    CredentialSelection, CredentialUnavailable, CredentialUsage, CredentialValidity, HealthReason,
+    MAX_SITES, PoolStrategy, ProfileError, ProfileReferences, RecordingReference,
+    RefreshedCredentials, ResolvedCredentialPolicy, SelectionReference, StreamerSite,
+    UnavailableReason, covering_sites, isolate_platform_authentication_extras, login_fields,
+    merge_cookie_updates, normalize_site, normalize_sites, site_host,
 };
 pub use srec_core::domain::credential::{
     NESTED_EXTRAS, platform_reauth_extra, remove_authentication_fields, resolve_authentication,

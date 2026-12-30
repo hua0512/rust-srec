@@ -88,6 +88,18 @@ pub enum UnrecordableReason {
     PermissionRestricted,
 }
 
+/// How the streamer's account figured in the check that found a room
+/// unrecordable: none is selected, its usage leaves out live checks, no
+/// selected one could be used, or the check used it.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckAccount {
+    None,
+    Unused,
+    Unavailable,
+    Used,
+}
+
 /// Diagnostic details for a room that is temporarily unrecordable.
 #[derive(Serialize, Deserialize, utoipa::ToSchema)]
 pub struct UnrecordableInfo {
@@ -95,6 +107,8 @@ pub struct UnrecordableInfo {
     /// Optional timestamp when the restriction is scheduled to lift.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<CheckAccount>,
 }
 
 /// A copy of an actor's input trace, oldest input first.
@@ -890,14 +904,28 @@ pub enum PoolStrategy {
     Priority,
 }
 
-/// A scope that stores no selection inherits; at the platform that is anonymous.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CredentialUsage {
+    pub extraction: bool,
+    pub media: bool,
+    pub danmu: bool,
+}
+
+/// Account choice and usage inherit independently. An omitted usage keeps
+/// the nearest explicit group, or the provider defaults if none was set.
 #[derive(Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CredentialSelection {
-    Inherit,
+    Inherit {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        usage: Option<CredentialUsage>,
+    },
     None,
     Fixed {
         credential_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        usage: Option<CredentialUsage>,
     },
     Pool {
         credential_ids: Vec<String>,
@@ -907,6 +935,8 @@ pub enum CredentialSelection {
         /// Check without an account when no account in the pool can be used.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         anonymous_fallback: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        usage: Option<CredentialUsage>,
     },
 }
 

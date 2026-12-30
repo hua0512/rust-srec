@@ -1,4 +1,5 @@
-//! Recordings whose chat link is down while collection keeps reconnecting.
+//! Recordings whose chat link is down while collection keeps reconnecting, or
+//! signed out because no selected account could be used.
 //!
 //! Runtime state of the running collections, shown on the streamer and read by
 //! the health check.
@@ -21,24 +22,48 @@ pub struct DanmuOutage {
     pub since: Timestamp,
 }
 
-/// A streamer's chat link went down (`since`), or is no longer down (`None`)
-/// because it works again or the collection ended.
+/// What is wrong with a streamer's chat link; the default is nothing, which
+/// also stands for a streamer without a collection.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct DanmuLink {
+    pub down_since: Option<Timestamp>,
+    /// Chat was meant to use an account, and none could be used.
+    pub signed_out: bool,
+}
+
+/// The state of a streamer's chat link after it changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DanmuOutageChange {
     pub streamer_id: String,
-    pub since: Option<Timestamp>,
+    pub link: DanmuLink,
+}
+
+#[derive(Default)]
+struct Links {
+    down: HashMap<String, DanmuOutage>,
+    /// Session of each streamer whose chat is signed out.
+    signed_out: HashMap<String, String>,
+}
+
+impl Links {
+    fn get(&self, streamer_id: &str) -> DanmuLink {
+        DanmuLink {
+            down_since: self.down.get(streamer_id).map(|outage| outage.since),
+            signed_out: self.signed_out.contains_key(streamer_id),
+        }
+    }
 }
 
 /// Per-streamer outages, with a change feed for live clients.
 pub struct DanmuOutages {
-    outages: Mutex<HashMap<String, DanmuOutage>>,
+    links: Mutex<Links>,
     changes: broadcast::Sender<DanmuOutageChange>,
 }
 
 impl Default for DanmuOutages {
     fn default() -> Self {
         Self {
-            outages: Mutex::default(),
+            links: Mutex::default(),
             changes: broadcast::channel(CHANGE_CAPACITY).0,
         }
     }
@@ -55,9 +80,9 @@ impl DanmuOutages {
             session_id: session_id.to_owned(),
             since: Timestamp::now(),
         };
-        let mut outages = self.outages.lock();
-        outages.insert(streamer_id.to_owned(), outage.clone());
-        self.publish(streamer_id, Some(outage.since));
+        let mut links = self.links.lock();
+        links.down.insert(streamer_id.to_owned(), outage.clone());
+        self.publish(streamer_id, &links);
         OutageRegistration {
             outages: Arc::clone(self),
             streamer_id: streamer_id.to_owned(),
@@ -65,30 +90,45 @@ impl DanmuOutages {
         }
     }
 
-    /// Since when the streamer's chat link has been down, if it is.
-    pub fn since(&self, streamer_id: &str) -> Option<Timestamp> {
-        self.outages
-            .lock()
-            .get(streamer_id)
-            .map(|outage| outage.since)
+    /// Show the session's chat as signed out until the result is dropped.
+    pub(crate) fn begin_signed_out(
+        self: &Arc<Self>,
+        streamer_id: &str,
+        session_id: &str,
+    ) -> SignedOutRegistration {
+        let mut links = self.links.lock();
+        links
+            .signed_out
+            .insert(streamer_id.to_owned(), session_id.to_owned());
+        self.publish(streamer_id, &links);
+        SignedOutRegistration {
+            outages: Arc::clone(self),
+            streamer_id: streamer_id.to_owned(),
+            session_id: session_id.to_owned(),
+        }
     }
 
+    pub fn link(&self, streamer_id: &str) -> DanmuLink {
+        self.links.lock().get(streamer_id)
+    }
+
+    /// The links that are down.
     pub fn current(&self) -> Vec<DanmuOutage> {
-        self.outages.lock().values().cloned().collect()
+        self.links.lock().down.values().cloned().collect()
     }
 
-    /// Changes applied after this call; the current outages come from
-    /// [`Self::since`].
+    /// Changes applied after this call; the current state comes from
+    /// [`Self::link`].
     pub fn subscribe(&self) -> broadcast::Receiver<DanmuOutageChange> {
         self.changes.subscribe()
     }
 
     /// Called with the map locked, so subscribers see changes in the order
     /// they were applied.
-    fn publish(&self, streamer_id: &str, since: Option<Timestamp>) {
+    fn publish(&self, streamer_id: &str, links: &Links) {
         let change = DanmuOutageChange {
             streamer_id: streamer_id.to_owned(),
-            since,
+            link: links.get(streamer_id),
         };
         // Fails only without subscribers, the normal state with no client
         // connected; the map stays the source of truth either way.
@@ -108,11 +148,30 @@ pub(crate) struct OutageRegistration {
 
 impl Drop for OutageRegistration {
     fn drop(&mut self) {
-        let mut outages = self.outages.outages.lock();
+        let mut links = self.outages.links.lock();
         // A newer collection of the streamer may have replaced the entry.
-        if outages.get(&self.streamer_id) == Some(&self.outage) {
-            outages.remove(&self.streamer_id);
-            self.outages.publish(&self.streamer_id, None);
+        if links.down.get(&self.streamer_id) == Some(&self.outage) {
+            links.down.remove(&self.streamer_id);
+            self.outages.publish(&self.streamer_id, &links);
+        }
+    }
+}
+
+/// A signed-out chat, shown for as long as this lives. A session holds at most
+/// one: a second would lose its entry when the first is dropped.
+pub(crate) struct SignedOutRegistration {
+    outages: Arc<DanmuOutages>,
+    streamer_id: String,
+    session_id: String,
+}
+
+impl Drop for SignedOutRegistration {
+    fn drop(&mut self) {
+        let mut links = self.outages.links.lock();
+        // A newer collection of the streamer may have replaced the entry.
+        if links.signed_out.get(&self.streamer_id) == Some(&self.session_id) {
+            links.signed_out.remove(&self.streamer_id);
+            self.outages.publish(&self.streamer_id, &links);
         }
     }
 }

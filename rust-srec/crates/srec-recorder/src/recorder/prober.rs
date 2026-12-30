@@ -45,7 +45,8 @@ use srec_core::CoreError;
 use srec_core::domain::StreamerState;
 use srec_core::domain::filter::Filter;
 use srec_core::domain::streamer::{
-    CheckOutcome, CheckRecord, CheckSource, FilterCause, SelectedStreamSummary, UnrecordableInfo,
+    CheckAccount, CheckOutcome, CheckRecord, CheckSource, FilterCause, SelectedStreamSummary,
+    UnrecordableInfo,
 };
 use srec_sqlite::filter_store::FilterStore;
 use srec_sqlite::repositories::config::SqlxConfigRepository;
@@ -428,17 +429,16 @@ impl RecorderProber {
                         deadline,
                         &config.proxy_route,
                         |snapshot| {
-                            let extras = crate::credentials::managed_authentication_extras(
+                            let (cookies, extras) = snapshot.extraction_authentication(
                                 streamer.platform(),
                                 config.platform_extras.clone(),
-                                &snapshot.material,
                             );
                             let proxy = snapshot.route.target.clone();
                             let (streamer, config) = (&streamer, &config);
                             let platform_metadata = platform_metadata.as_ref();
                             async move {
                                 let context = CheckContext {
-                                    cookies: Some(snapshot.material.cookies),
+                                    cookies,
                                     selection_config: Some(&config.stream_selection),
                                     platform_extras: extras,
                                     platform_metadata,
@@ -956,10 +956,9 @@ impl RecorderProber {
                 deadline,
                 &config.proxy_route,
                 |snapshot| {
-                    let extras = crate::credentials::managed_authentication_extras(
+                    let (cookies, extras) = snapshot.extraction_authentication(
                         streamer.platform(),
                         config.platform_extras.clone(),
-                        &snapshot.material,
                     );
                     let platform_metadata = platform_metadata.clone();
                     let proxy = snapshot.route.target.clone();
@@ -970,7 +969,7 @@ impl RecorderProber {
                                 streamer,
                                 filters,
                                 CheckContext {
-                                    cookies: Some(snapshot.material.cookies),
+                                    cookies,
                                     selection_config: Some(&config.stream_selection),
                                     platform_extras: extras,
                                     platform_metadata: platform_metadata.as_ref(),
@@ -1032,6 +1031,9 @@ impl RecorderProber {
         }
 
         let mut status = result.value;
+        if let Some(info) = &mut status.unrecordable {
+            info.account = Some(result.snapshot.extraction_account());
+        }
         if let LiveStatus::Live {
             credential_binding,
             credential_snapshot,
@@ -1085,6 +1087,9 @@ impl RecorderProber {
                         .observe(platform_id, &config.proxy_route, error);
                 }
             })?;
+        if let Some(info) = &mut status.unrecordable {
+            info.account = Some(CheckAccount::None);
+        }
         if let LiveStatus::Live {
             media_extras: Some(extras),
             ..

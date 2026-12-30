@@ -481,6 +481,7 @@ async fn managed_config(
             };
             let configured = selections
                 .get(&platform.id)
+                .filter(|selection| !matches!(selection, CredentialSelection::Inherit { .. }))
                 .map(|selection| {
                     ResolvedCredentialPolicy::new(
                         platform.id.clone(),
@@ -525,10 +526,24 @@ async fn managed_config(
                 "Credential profile is not accessible for this source",
             ));
         }
+        let usage = match &configured {
+            Some(policy) if !matches!(policy.selection, CredentialSelection::None) => {
+                policy.selection.usage()
+            }
+            _ => {
+                let layers = state
+                    .execution
+                    .repository()
+                    .selection_layers(&owner, &platform_id)
+                    .await?;
+                srec_core::domain::credential::resolve_credential_usage(&platform_id, &layers)
+            }
+        };
         ResolvedCredentialPolicy::new(
             platform_id,
             owner.clone(),
             CredentialSelection::Fixed {
+                usage,
                 credential_id: id.to_owned(),
             },
         )?
@@ -615,11 +630,8 @@ async fn execute_managed_extract(
             &config.route,
             |snapshot| {
                 let url = config.source.url.clone();
-                let extras = crate::credentials::managed_authentication_extras(
-                    &config.platform_name,
-                    config.extras.clone(),
-                    &snapshot.material,
-                );
+                let (cookies, extras) = snapshot
+                    .extraction_authentication(&config.platform_name, config.extras.clone());
                 let platform_metadata = config.platform_metadata.clone();
                 let factory = state
                     .extractor_runner
@@ -628,12 +640,7 @@ async fn execute_managed_extract(
                 let selection = config.extractor;
                 async move {
                     let extractor = factory?
-                        .create_extractor(
-                            &url,
-                            Some(snapshot.material.cookies.clone()),
-                            extras,
-                            selection,
-                        )
+                        .create_extractor(&url, cookies, extras, selection)
                         .map_err(srec_recorder::RecorderError::from)?;
                     let mut media = extractor
                         .extract()
@@ -646,10 +653,9 @@ async fn execute_managed_extract(
                     // account bundle. CDN cookies belong to their media variant.
                     let session_cookies = media
                         .extras
-                        .as_ref()
-                        .and_then(|extras| extras.get("session_cookies"))
-                        .filter(|cookies| !cookies.is_empty())
-                        .cloned();
+                        .as_mut()
+                        .and_then(|extras| extras.remove("session_cookies"))
+                        .filter(|cookies| !cookies.is_empty());
                     Ok(crate::credentials::Extracted {
                         preserve_health: !media.is_live || media.unrecordable.is_some(),
                         value: media,
@@ -681,7 +687,7 @@ async fn extract_managed(
     let danmu = LiveDanmuTarget::resolve(
         &config.source.url,
         &extraction.value,
-        Some(extraction.snapshot.material.cookies.clone()),
+        extraction.snapshot.playback_danmu_cookies(),
         extraction.snapshot.route.clone(),
     );
     let playback = state.playback.insert(
@@ -1558,6 +1564,7 @@ mod tests {
             .await
             .unwrap();
         let selection = CredentialSelection::Fixed {
+            usage: None,
             credential_id: profile.id.clone(),
         };
         set_platform_selection(&pool, "platform-bilibili", &selection).await;

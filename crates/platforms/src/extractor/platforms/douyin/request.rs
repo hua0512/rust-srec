@@ -10,7 +10,7 @@ use tracing::debug;
 
 use crate::extractor::default::{DEFAULT_MOBILE_UA, DEFAULT_UA};
 use crate::extractor::error::ExtractorError;
-use crate::media::media_info::MediaInfo;
+use crate::media::media_info::{MediaInfo, UnrecordableInfo, UnrecordableReason};
 use crate::media::stream_info::StreamInfo;
 
 use super::abogus::ABogus;
@@ -83,6 +83,7 @@ pub(super) struct DouyinRequest<'a> {
     category: Option<Vec<String>>,
     pc_is_app_only: bool,
     pc_is_web_offline: bool,
+    pc_is_restricted: bool,
     auto_fetched_ttwid: Option<String>,
     pub(super) platform_metadata: Option<crate::media::PlatformMetadata>,
     endpoints: DouyinEndpoints,
@@ -106,6 +107,7 @@ impl<'a> DouyinRequest<'a> {
             category: None,
             pc_is_app_only: false,
             pc_is_web_offline: false,
+            pc_is_restricted: false,
             auto_fetched_ttwid: None,
             platform_metadata: None,
             endpoints: DouyinEndpoints::default(),
@@ -136,6 +138,9 @@ impl<'a> DouyinRequest<'a> {
             if !self.pc_is_app_only && self.can_query_reflow() {
                 let app_response = self.get_app_response().await?;
                 return self.parse_app_response(&app_response);
+            }
+            if self.pc_is_restricted {
+                return Ok(restricted(self.offline_from_cached_user()));
             }
             if !self.pc_is_app_only && self.pc_is_web_offline {
                 return Ok(self.offline_from_cached_user());
@@ -185,6 +190,11 @@ impl<'a> DouyinRequest<'a> {
         }
 
         let response: DouyinPcResponse = serde_json::from_str(body)?;
+        self.pc_is_restricted = response
+            .data
+            .prompts
+            .as_deref()
+            .is_some_and(is_restricted_prompt);
 
         if let Some(user) = &response.data.user {
             if user.is_cancelled() {
@@ -194,6 +204,8 @@ impl<'a> DouyinRequest<'a> {
             if response.is_success() {
                 self.platform_metadata = super::metadata::metadata(&self.web_rid, user.id_str);
             }
+        } else if self.pc_is_restricted {
+            return Ok(());
         } else {
             let msg = response
                 .data
@@ -399,33 +411,28 @@ impl<'a> DouyinRequest<'a> {
             return Ok(());
         }
 
-        let (ttwid, auto_fetched) = match self.config.ttwid_management_mode {
-            TtwidManagementMode::Global => (
+        if let Some(ttwid) = &self.config.ttwid {
+            self.cookies.insert("ttwid".to_string(), ttwid.clone());
+            return Ok(());
+        }
+
+        let ttwid = match self.config.ttwid_management_mode {
+            TtwidManagementMode::Global => {
                 GlobalTtwidManager::ensure_global_ttwid_from(
                     &self.config.extractor.client,
                     &self.endpoints.ttwid_register_url,
                 )
-                .await?,
-                true,
-            ),
+                .await?
+            }
             TtwidManagementMode::PerExtractor => {
-                if let Some(ttwid) = &self.config.ttwid {
-                    (ttwid.clone(), false)
-                } else {
-                    (
-                        fetch_ttwid_from(
-                            &self.config.extractor.client,
-                            &self.endpoints.ttwid_register_url,
-                        )
-                        .await?,
-                        true,
-                    )
-                }
+                fetch_ttwid_from(
+                    &self.config.extractor.client,
+                    &self.endpoints.ttwid_register_url,
+                )
+                .await?
             }
         };
-        if auto_fetched {
-            self.auto_fetched_ttwid = Some(ttwid.clone());
-        }
+        self.auto_fetched_ttwid = Some(ttwid.clone());
         self.cookies.insert("ttwid".to_string(), ttwid);
         Ok(())
     }
@@ -562,7 +569,7 @@ impl<'a> DouyinRequest<'a> {
         if let Some(prompts) = &response.data.prompts
             && is_offline_prompt(prompts)
         {
-            debug!("Douyin stream ended or visibility restricted");
+            debug!(prompts = %prompts, "Douyin refused the room");
             let title = response
                 .data
                 .data
@@ -586,9 +593,10 @@ impl<'a> DouyinRequest<'a> {
                 .map(|url| url.to_string());
             let avatar_url = user.and_then(|u| first_avatar_url(u.avatar_thumb.as_ref()));
 
-            return Ok(PcOutcome::MediaInfo(Box::new(
+            return Ok(PcOutcome::MediaInfo(Box::new(refused(
+                prompts,
                 self.create_offline_media_info(title, artist, cover_url, avatar_url),
-            )));
+            ))));
         }
 
         self.validate_response(&response)?;
@@ -660,8 +668,8 @@ impl<'a> DouyinRequest<'a> {
 
         if let Some(prompts) = envelope.data.as_ref().and_then(|d| d.prompts.as_deref()) {
             if is_offline_prompt(prompts) {
-                debug!("Douyin stream ended or visibility restricted");
-                return Ok(self.offline_from_cached_user());
+                debug!(prompts = %prompts, "Douyin refused the room");
+                return Ok(refused(prompts, self.offline_from_cached_user()));
             }
             return Err(ExtractorError::ValidationError(format!(
                 "API error: {prompts}"
@@ -729,7 +737,7 @@ impl<'a> DouyinRequest<'a> {
         };
         if let Some(prompts) = &response.data.prompts {
             if is_offline_prompt(prompts) {
-                debug!("Douyin stream ended or visibility restricted");
+                debug!(prompts = %prompts, "Douyin refused the room");
                 let user = response.data.user.as_ref();
                 let title = response
                     .data
@@ -747,7 +755,10 @@ impl<'a> DouyinRequest<'a> {
                     .and_then(|cover| cover.url_list.first())
                     .map(|url| url.to_string());
 
-                return Ok(self.create_offline_media_info(title, artist, cover_url, avatar_url));
+                return Ok(refused(
+                    prompts,
+                    self.create_offline_media_info(title, artist, cover_url, avatar_url),
+                ));
             }
 
             return Err(ExtractorError::ValidationError(format!(
@@ -898,8 +909,33 @@ impl<'a> DouyinRequest<'a> {
     }
 }
 
+/// Whether the prompt that replaces a room says there is nothing to watch, as
+/// opposed to a failed request.
 fn is_offline_prompt(prompts: &str) -> bool {
-    prompts.contains("直播已结束") || prompts.contains("你不在主播设置的可见范围内")
+    prompts.contains("直播已结束") || is_restricted_prompt(prompts)
+}
+
+/// "You are not among the viewers the streamer allowed": a private room, seen
+/// by a guest or by an account that was not let in.
+fn is_restricted_prompt(prompts: &str) -> bool {
+    prompts.contains("你不在主播设置的可见范围内")
+}
+
+/// The result for a room replaced by an offline prompt.
+fn refused(prompts: &str, info: MediaInfo) -> MediaInfo {
+    if is_restricted_prompt(prompts) {
+        restricted(info)
+    } else {
+        info
+    }
+}
+
+fn restricted(mut info: MediaInfo) -> MediaInfo {
+    info.unrecordable = Some(UnrecordableInfo::new(
+        UnrecordableReason::PermissionRestricted,
+        None,
+    ));
+    info
 }
 
 fn normalize_room_id(value: Option<&str>) -> Option<String> {

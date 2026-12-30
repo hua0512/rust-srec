@@ -746,25 +746,28 @@ impl TestApp {
             )
             .await
             .expect_status(StatusCode::OK);
-        let profile_id = id_of(&profile.body);
-
-        let path = format!("/api/config/platforms/{platform_id}");
-        let mut platform = self.get(&path, token).await.ok();
-        // The platform route carries the selection as a JSON document in a string.
-        platform["credential_selection"] =
-            json!(json!({ "mode": "fixed", "credential_id": profile_id }).to_string());
-        self.put(&path, token, &platform)
-            .await
-            .expect_status(StatusCode::OK);
-
+        self.set_platform_selection(
+            token,
+            platform_id,
+            json!({"mode": "fixed", "credential_id": id_of(&profile.body)}),
+        )
+        .await;
         profile.body
+    }
+
+    /// The platform route carries the selection as a JSON document in a string.
+    pub async fn set_platform_selection(&self, token: &str, platform_id: &str, selection: Value) {
+        let path = format!("/api/config/platforms/{platform_id}");
+        let mut platform = self.get_ok(&path, token).await;
+        platform["credential_selection"] = json!(selection.to_string());
+        self.put(&path, token, &platform).await.ok();
     }
 
     /// Make a cookie account the selection on `platform_id`, then disable it,
     /// so the platform's only account is unusable and a managed parse there
     /// fails before any request. Cookie-only platforms make no request to
-    /// create, select or disable an account.
-    pub async fn select_disabled_account(&self, token: &str, platform_id: &str) {
+    /// create, select or disable an account. Returns the account's ID.
+    pub async fn select_disabled_account(&self, token: &str, platform_id: &str) -> String {
         let profile = self.select_account(token, platform_id, "session=e2e").await;
         let profile_id = id_of(&profile);
 
@@ -775,6 +778,7 @@ impl TestApp {
         )
         .await
         .expect_status(StatusCode::OK);
+        profile_id
     }
 
     /// Open a WebSocket to `path`, sending `bearer` as an `Authorization`

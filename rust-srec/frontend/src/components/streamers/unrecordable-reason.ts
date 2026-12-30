@@ -1,7 +1,11 @@
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 
-import type { UnrecordableReason } from '@/api/schemas/streamer';
+import type {
+  CheckAccount,
+  UnrecordableInfo,
+  UnrecordableReason,
+} from '@/api/schemas/streamer';
 
 export interface UnrecordableReasonCopy {
   /** Short badge / tooltip header label. */
@@ -36,13 +40,34 @@ export const UNRECORDABLE_REASONS: Record<
   },
   permission_restricted: {
     label: msg`Access restricted`,
-    detail: msg`The room is live, but no playable stream is accessible (such as a membership-only broadcast).`,
+    detail: msg`Only some viewers can watch this room, such as members or people the streamer chose. To record it, use an account with access for live checks.`,
   },
   unknown: {
     label: msg`Unrecordable`,
     detail: msg`This broadcast cannot currently be recorded due to a platform restriction.`,
   },
 };
+
+/** What to do about a room only some viewers can watch. */
+const RESTRICTED_DETAILS: Record<
+  NonNullable<CheckAccount>,
+  MessageDescriptor
+> = {
+  none: msg`Only some viewers can watch this room, and no account is selected. To record it, add an account that can watch it.`,
+  unused: msg`Only some viewers can watch this room, and your account is not used for live checks. If the account can watch it, set “Use the account for” to Everything.`,
+  unavailable: msg`Only some viewers can watch this room, and none of the selected accounts can be used right now.`,
+  used: msg`The account used for the check cannot watch this room, or its login has expired.`,
+};
+
+/** The explanation of a current restriction, as specific as the check allows. */
+export function unrecordableDetail({
+  reason,
+  account,
+}: UnrecordableInfo): MessageDescriptor {
+  return reason === 'permission_restricted' && account
+    ? RESTRICTED_DETAILS[account]
+    : UNRECORDABLE_REASONS[reason].detail;
+}
 
 /** Parse an optional restriction end timestamp, returning `null` if absent, malformed, or epoch 0. */
 export function parseUnrecordableUntil(

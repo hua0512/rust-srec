@@ -45,6 +45,7 @@ export function toStreamerFormValues(streamer?: Streamer): StreamerFormValues {
     template_id: streamer?.template_id ?? null,
     streamer_specific_config: {
       ...config,
+      credential_selection: config.credential_selection,
       danmu_statistics: danmuStatisticsFormValue(config.danmu_statistics),
       platform_extras: platformOptionsFormValue(
         streamer ? streamerPlatform(streamer) : undefined,

@@ -15,7 +15,7 @@ import {
 } from '@/components/shared/page-tabs';
 import { StreamerAvatar } from '@/components/shared/streamer-avatar';
 import { ChannelLink } from '@/components/streamers/card/channel-link';
-import { DanmuOutageBadge } from '@/components/streamers/card/danmu-outage-badge';
+import { DanmuLinkBadge } from '@/components/streamers/card/danmu-outage-badge';
 import { MonitoringMethodBadge } from '@/components/streamers/card/monitoring-method-badge';
 import { PlatformBadge } from '@/components/streamers/card/platform-badge';
 import { StatusBadge } from '@/components/streamers/card/stream-status-badge';
@@ -77,9 +77,7 @@ export function StreamerHeader({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
               <StatusBadge status={status} />
               <MonitoringMethodBadge streamer={streamer} />
-              {isRecording && streamer.danmu_down_since && (
-                <DanmuOutageBadge downSince={streamer.danmu_down_since} />
-              )}
+              {isRecording && <DanmuLinkBadge streamer={streamer} />}
               <span className="flex items-center gap-1">
                 <PlatformBadge streamer={streamer} className="h-6" />
                 <ChannelLink url={streamer.url} />

@@ -52,6 +52,7 @@ async fn fixture() -> (
         owner.id().to_string(),
         owner,
         CredentialSelection::Pool {
+            usage: None,
             credential_ids: profiles.iter().map(|profile| profile.id.clone()).collect(),
             strategy: PoolStrategy::RoundRobin,
             failover: true,
@@ -85,6 +86,90 @@ async fn selected(
         )
         .await
         .unwrap()
+}
+
+#[tokio::test]
+async fn anonymous_extraction_cannot_replace_or_reject_the_chat_account() {
+    let (repository, service, _, _) = fixture().await;
+    let profile = repository
+        .create(
+            "platform-twitch",
+            "Chat",
+            true,
+            &CredentialMaterial {
+                cookies: "account=A".into(),
+                access_token: Some("account-token".into()),
+                refresh_token: None,
+                reauth_config: None,
+            },
+            &crate::proxies::ProxyRoute::Inherit,
+        )
+        .await
+        .unwrap();
+    let policy = ResolvedCredentialPolicy::new(
+        profile.platform_config_id.clone(),
+        profile.owner(),
+        CredentialSelection::Fixed {
+            credential_id: profile.id.clone(),
+            usage: Some(CredentialUsage {
+                extraction: false,
+                media: false,
+                danmu: true,
+            }),
+        },
+    )
+    .unwrap();
+    let result = service
+        .execute(
+            &policy,
+            None,
+            false,
+            OperationDeadline::default(),
+            direct(),
+            |snapshot| async move {
+                let extras =
+                    serde_json::json!({"oauth_token":"configured", "stream_password":"room"});
+                let (cookies, extras) = snapshot.extraction_authentication("twitch", Some(extras));
+                assert_eq!(cookies, None);
+                assert_eq!(extras, Some(serde_json::json!({"stream_password":"room"})));
+                Ok(Extracted {
+                    value: (),
+                    session_cookies: Some("account=guest".into()),
+                    preserve_health: false,
+                })
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        result.snapshot.recording_danmu_cookies(["account=guest"]),
+        "account=A"
+    );
+    assert_eq!(
+        repository.get(&profile.id).await.unwrap().revision,
+        profile.revision
+    );
+    assert!(repository.health(&profile.id).await.unwrap().is_none());
+
+    let rejected = service
+        .execute(
+            &policy,
+            None,
+            false,
+            OperationDeadline::default(),
+            direct(),
+            |_| async {
+                Err::<Extracted<()>, _>(Error::Extractor(ExtractorError::Authentication {
+                    code: "login_required".into(),
+                }))
+            },
+        )
+        .await;
+    assert!(matches!(
+        rejected,
+        Err(Error::Extractor(ExtractorError::Authentication { .. }))
+    ));
+    assert!(repository.health(&profile.id).await.unwrap().is_none());
 }
 
 #[tokio::test]
@@ -150,6 +235,7 @@ async fn unrecoverable_profile_authentication_emits_one_identified_invalid_notif
             policy.platform_id,
             policy.owner,
             CredentialSelection::Fixed {
+                usage: None,
                 credential_id: profiles[0].id.clone(),
             },
         )
@@ -268,6 +354,7 @@ async fn a_throttled_account_hands_over_to_one_on_another_route() {
         policy.platform_id,
         policy.owner,
         CredentialSelection::Pool {
+            usage: None,
             credential_ids: profiles.iter().map(|profile| profile.id.clone()).collect(),
             strategy: PoolStrategy::Priority,
             failover: true,
@@ -376,6 +463,7 @@ async fn accounts_without_their_own_route_follow_the_operation() {
         policy.platform_id,
         policy.owner,
         CredentialSelection::Fixed {
+            usage: None,
             credential_id: profiles[0].id.clone(),
         },
     )
@@ -412,6 +500,7 @@ async fn disabled_profiles_are_skipped_even_when_failover_is_off() {
         policy.platform_id,
         policy.owner,
         CredentialSelection::Pool {
+            usage: None,
             credential_ids: profiles.iter().map(|profile| profile.id.clone()).collect(),
             strategy: PoolStrategy::Priority,
             failover: false,
@@ -570,6 +659,7 @@ async fn unavailable_status_survives_reading_and_clears_after_successful_replace
         policy.platform_id,
         policy.owner,
         CredentialSelection::Fixed {
+            usage: None,
             credential_id: profiles[0].id.clone(),
         },
     )
@@ -690,6 +780,7 @@ async fn repair_uses_bound_access_token_and_consumes_another_attempt() {
         policy.platform_id.clone(),
         policy.owner.clone(),
         CredentialSelection::Fixed {
+            usage: None,
             credential_id: profiles[0].id.clone(),
         },
     )
@@ -748,6 +839,7 @@ async fn repair_uses_bound_access_token_and_consumes_another_attempt() {
         policy.platform_id,
         policy.owner,
         CredentialSelection::Pool {
+            usage: None,
             credential_ids: vec![profiles[1].id.clone()],
             strategy: PoolStrategy::Priority,
             failover: true,
@@ -1223,6 +1315,7 @@ async fn acceptance_rotation_pinning_recovery_targeted_refresh_and_fixed_isolati
         pool.platform_id.clone(),
         pool.owner.clone(),
         CredentialSelection::Fixed {
+            usage: None,
             credential_id: profiles[0].id.clone(),
         },
     )
@@ -1478,6 +1571,7 @@ async fn aging_material_is_renewed_before_use_and_a_failed_renewal_keeps_it() {
                 owner.id().to_string(),
                 owner.clone(),
                 CredentialSelection::Fixed {
+                    usage: None,
                     credential_id: profile.id.clone(),
                 },
             )
@@ -1754,6 +1848,7 @@ async fn fixed_account() -> (
         owner.id().into(),
         owner,
         CredentialSelection::Fixed {
+            usage: None,
             credential_id: account.id.clone(),
         },
     )
@@ -1991,6 +2086,7 @@ async fn a_pool_with_anonymous_fallback_checks_without_an_account_when_none_work
         policy.platform_id.clone(),
         policy.owner.clone(),
         CredentialSelection::Pool {
+            usage: None,
             credential_ids,
             strategy,
             failover,
@@ -2097,6 +2193,7 @@ async fn an_unusable_account_never_stops_a_platform_that_works_without_one() {
                 policy.platform_id.clone(),
                 policy.owner.clone(),
                 CredentialSelection::Fixed {
+                    usage: None,
                     credential_id: profile.id.clone(),
                 },
             )
@@ -2204,6 +2301,89 @@ async fn an_unusable_account_never_stops_a_platform_that_works_without_one() {
             "no account was reported unavailable"
         );
 
+        // Where the platform needs an account, usage that keeps it out of
+        // extraction and media has the same effect.
+        let (repository, mut service, policy, profiles) = fixture().await;
+        Arc::get_mut(&mut service.providers)
+            .unwrap()
+            .register_provider(
+                "huya",
+                Arc::new(OptionalAccounts {
+                    optional: false,
+                    refreshes: Default::default(),
+                }),
+            );
+        let limited = |profile: &CredentialProfile, extraction, media| {
+            ResolvedCredentialPolicy::new(
+                policy.platform_id.clone(),
+                policy.owner.clone(),
+                CredentialSelection::Fixed {
+                    usage: Some(CredentialUsage {
+                        extraction,
+                        media,
+                        danmu: true,
+                    }),
+                    credential_id: profile.id.clone(),
+                },
+            )
+            .unwrap()
+        };
+        // Revoked, unchecked and unrepaired accounts in turn.
+        for (profile, chat) in profiles.iter().zip(["", "account=B", ""]) {
+            let chat_only = limited(profile, false, false);
+            for _ in 0..2 {
+                assert_eq!(extract_cookies(&service, &chat_only).await.unwrap(), chat);
+            }
+        }
+        for (extraction, media) in [(true, false), (false, true)] {
+            assert!(matches!(
+                extract_cookies(&service, &limited(&profiles[0], extraction, media)).await,
+                Err(Error::Core(CoreError::CredentialUnavailable(_)))
+            ));
+        }
+        // A recording that started with the account keeps being polled, and a
+        // room that asks for a login is not blamed on the account.
+        let chat_only = limited(&profiles[0], false, false);
+        let bound = CredentialBinding {
+            identity: CredentialIdentity::Profile {
+                profile_id: profiles[0].id.clone(),
+            },
+            revision: repository.get(&profiles[0].id).await.unwrap().revision as u64,
+            policy: chat_only.clone(),
+            epoch: 1,
+        };
+        for login_wall in [false, true] {
+            let polled = service
+                .execute(
+                    &chat_only,
+                    Some(&bound),
+                    false,
+                    OperationDeadline::new(Duration::from_secs(5)),
+                    direct(),
+                    |_| async move {
+                        if login_wall {
+                            return Err(Error::Extractor(ExtractorError::Authentication {
+                                code: "login_required".into(),
+                            }));
+                        }
+                        Ok(Extracted {
+                            preserve_health: false,
+                            value: (),
+                            session_cookies: None,
+                        })
+                    },
+                )
+                .await;
+            match polled {
+                Ok(polled) if !login_wall => assert!(matches!(
+                    polled.snapshot.binding.identity,
+                    CredentialIdentity::Anonymous
+                )),
+                Err(Error::Extractor(ExtractorError::Authentication { .. })) if login_wall => {}
+                _ => panic!("unexpected outcome with login_wall = {login_wall}"),
+            }
+        }
+
         // Elsewhere the failed check ends the operation.
         let (_, mut service, policy, profiles) = fixture().await;
         Arc::get_mut(&mut service.providers)
@@ -2241,6 +2421,7 @@ async fn resting_account_reports_resting_and_only_manual_refresh_lifts_it() {
             policy.platform_id.clone(),
             policy.owner.clone(),
             CredentialSelection::Fixed {
+                usage: None,
                 credential_id: profiles[0].id.clone(),
             },
         )
@@ -2328,6 +2509,7 @@ async fn anonymous_fallback_success_does_not_reset_unavailable_notification_thro
             policy.platform_id.clone(),
             policy.owner.clone(),
             CredentialSelection::Fixed {
+                usage: None,
                 credential_id: profiles[0].id.clone(),
             },
         )
@@ -2442,6 +2624,7 @@ async fn media_cookies_omits_account_cookies_when_provider_disables_forwarding()
                 platform_id: "platform-bigo".into(),
             },
             CredentialSelection::Fixed {
+                usage: None,
                 credential_id: bigo_profile.id.clone(),
             },
         )

@@ -352,6 +352,11 @@ impl DanmuProtocolFactory for BigoDanmu {
         "bigo"
     }
 
+    /// Joins with a guest token.
+    fn uses_account(&self) -> bool {
+        false
+    }
+
     fn supports_url(&self, url: &str) -> bool {
         URL_REGEX.is_match(url)
     }

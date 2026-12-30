@@ -276,6 +276,10 @@ pub struct PlatformCredentialCapabilities {
     /// they are for, and only a streamer chooses, as none or one fixed
     /// account. Without a choice, a streamer uses the account for its site.
     pub per_streamer_selection: bool,
+    /// What an account is used for while no usage is set. Turning on an
+    /// operation that is off here has no effect on this platform.
+    #[schema(value_type = crate::api::schemas::CredentialUsage)]
+    pub default_usage: crate::credentials::CredentialUsage,
 }
 
 #[utoipa::path(get, path = "/api/credentials/capabilities", tag = "credentials", params(PlatformProfilesQuery), responses((status = 200, body = PlatformCredentialCapabilities)), security(("bearer_auth" = [])))]
@@ -290,8 +294,10 @@ pub async fn get_capabilities(
         .config_service
         .get_platform_config(&query.platform_id)
         .await?;
+    let provider = crate::credentials::provider(&platform.platform_name);
     Ok(Json(PlatformCredentialCapabilities {
-        provider: crate::credentials::provider(&platform.platform_name).capabilities(),
+        provider: provider.capabilities(),
+        default_usage: crate::credentials::default_usage(&platform.platform_name),
         per_streamer_selection: crate::domain::is_streamlink_platform(&platform.platform_name),
     }))
 }
@@ -863,6 +869,7 @@ mod tests {
         let id = profile["id"].as_str().unwrap().to_owned();
         assert_eq!(profile["last_used_at"], serde_json::Value::Null);
         let selection = CredentialSelection::Fixed {
+            usage: None,
             credential_id: id.clone(),
         };
         let platforms = SqlxConfigRepository::new(fixture.pool.clone(), fixture.pool.clone());
@@ -1022,6 +1029,7 @@ mod tests {
             .await
             .unwrap();
         let selection = CredentialSelection::Fixed {
+            usage: None,
             credential_id: profile.id.clone(),
         };
         let platform = config_repo

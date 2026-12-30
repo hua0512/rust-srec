@@ -31,6 +31,7 @@ async fn acceptance_backup_restart_and_concurrent_qr_keep_account_identity() {
         }
         let ids: Vec<_> = backup.credential_profiles.iter().map(|profile| profile.id.clone()).collect();
         let selection = CredentialSelection::Pool {
+            usage: None,
             credential_ids: ids.clone(), strategy: PoolStrategy::RoundRobin, failover: true, max_attempts: 3,
             anonymous_fallback: false,
         };
@@ -256,7 +257,7 @@ async fn merge_preserves_omitted_policies_but_explicit_inherit_replaces_them() {
     );
 
     // An explicit inherit removes the stored selection.
-    config.platforms[0].credential_selection = Some(CredentialSelection::Inherit);
+    config.platforms[0].credential_selection = Some(CredentialSelection::Inherit { usage: None });
     let snapshot = ImportSnapshot::load(&mut tx).await.unwrap();
     apply_import(
         &mut tx,
@@ -420,6 +421,7 @@ async fn managed_profile_graph_and_configuration_credentials_are_rejected_withou
     let mut config = import_config(&snapshot.global);
     config.platforms.push(platform_export(platform));
     config.platforms[0].credential_selection = Some(CredentialSelection::Fixed {
+        usage: None,
         credential_id: uuid::Uuid::new_v4().to_string(),
     });
     config.version = "1.0.0".into();
@@ -495,6 +497,7 @@ async fn replace_profile_retirement_retains_active_session_material_until_reap()
             platform_id: platform.id.clone(),
         },
         CredentialSelection::Fixed {
+            usage: None,
             credential_id: account.id.clone(),
         },
     )
@@ -592,7 +595,7 @@ async fn backups_from_before_profiles_convert_their_cookies_on_import() {
         serde_json::from_str::<serde_json::Value>(&fields).unwrap(),
         serde_json::json!({"quality":"origin"})
     );
-    let Some(CredentialSelection::Fixed { credential_id }) =
+    let Some(CredentialSelection::Fixed { credential_id, .. }) =
         stored(&mut tx, bilibili(), "platform-bilibili").await
     else {
         panic!("the platform selects its converted account");
@@ -625,7 +628,7 @@ async fn backups_from_before_profiles_convert_their_cookies_on_import() {
         );
     }
     assert_eq!(selected[0], selected[1]);
-    let Some(CredentialSelection::Fixed { credential_id }) = &selected[0] else {
+    let Some(CredentialSelection::Fixed { credential_id, .. }) = &selected[0] else {
         panic!("both streamers select the shared converted account");
     };
     let local = crate::database::repositories::credential_profiles::load(&mut tx, credential_id)
@@ -696,7 +699,7 @@ async fn old_backups_turn_a_streamlink_platform_cookie_into_per_streamer_account
         a,
         streamer_selection(&mut tx, "https://example.test/b").await
     );
-    let Some(CredentialSelection::Fixed { credential_id }) = a else {
+    let Some(CredentialSelection::Fixed { credential_id, .. }) = a else {
         panic!("each streamer selects the platform's converted account");
     };
     let account = crate::database::repositories::credential_profiles::load(&mut tx, &credential_id)
@@ -706,7 +709,7 @@ async fn old_backups_turn_a_streamlink_platform_cookie_into_per_streamer_account
         (account.label.as_str(), account.cookies.as_str()),
         ("streamlink (migrated)", "site=platform")
     );
-    let Some(CredentialSelection::Fixed { credential_id }) =
+    let Some(CredentialSelection::Fixed { credential_id, .. }) =
         streamer_selection(&mut tx, "https://example.test/own").await
     else {
         panic!("a streamer with its own cookie keeps it");
@@ -730,6 +733,7 @@ async fn streamlink_platform_and_template_selections_in_backups_move_to_streamer
     config.credential_profiles.extend(accounts.iter().cloned());
     let mut platform = platform_export(&snapshot.platforms["streamlink"]);
     platform.credential_selection = Some(CredentialSelection::Fixed {
+        usage: None,
         credential_id: id(0),
     });
     config.platforms.push(platform);
@@ -775,6 +779,7 @@ async fn streamlink_platform_and_template_selections_in_backups_move_to_streamer
 
     let fixed = |index: usize| {
         Some(CredentialSelection::Fixed {
+            usage: None,
             credential_id: id(index),
         })
     };
@@ -838,6 +843,7 @@ async fn merge_import_keeps_stored_streamlink_selections_the_bundle_omits() {
     // The platform selection moves only onto streamers with no selection of
     // their own, stored or in the bundle; an explicit inherit clears one.
     config.platforms[0].credential_selection = Some(CredentialSelection::Fixed {
+        usage: None,
         credential_id: platform_account.id.clone(),
     });
     config.streamers[0].streamer_specific_config = None;
@@ -861,6 +867,7 @@ async fn merge_import_keeps_stored_streamlink_selections_the_bundle_omits() {
     .unwrap();
     let fixed = |account: &CredentialProfileExport| {
         Some(CredentialSelection::Fixed {
+            usage: None,
             credential_id: account.id.clone(),
         })
     };

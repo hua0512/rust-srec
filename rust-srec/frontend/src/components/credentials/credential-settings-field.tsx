@@ -8,6 +8,7 @@ import { Trans } from '@lingui/react/macro';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import {
   CredentialSelectionSchema,
+  selectionUsage,
   type CredentialOwner,
   type CredentialPlatform,
   type CredentialSelection,
@@ -21,6 +22,14 @@ function sameSelection(
   a: CredentialSelection | undefined,
   b: CredentialSelection | undefined,
 ): boolean {
+  const leftUsage = selectionUsage(a);
+  const rightUsage = selectionUsage(b);
+  if (
+    leftUsage?.extraction !== rightUsage?.extraction ||
+    leftUsage?.media !== rightUsage?.media ||
+    leftUsage?.danmu !== rightUsage?.danmu
+  )
+    return false;
   const left = a ?? { mode: 'inherit' };
   const right = b ?? { mode: 'inherit' };
   switch (left.mode) {
@@ -76,6 +85,7 @@ export function CredentialSettings({
       scope={scope}
       platformId={platform.id}
       selection={selection}
+      inheritedUsage={platform.inheritedUsage}
       onSelectionChange={onSelectionChange}
       dirty={dirty}
     />
@@ -140,7 +150,14 @@ export function CredentialSettingsField<T extends FieldValues>({
               scope={scope}
               platform={platform}
               selection={selection}
-              onSelectionChange={field.onChange}
+              onSelectionChange={(next) => {
+                // Undoing a usage-only edit should also restore an absent field.
+                field.onChange(
+                  !saved && next.mode === 'inherit' && !next.usage
+                    ? undefined
+                    : next,
+                );
+              }}
               dirty={!sameSelection(selection, saved)}
             />
             <FormMessage />

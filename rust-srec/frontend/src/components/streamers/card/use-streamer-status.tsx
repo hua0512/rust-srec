@@ -30,6 +30,7 @@ import { formatDate } from '@/lib/datetime';
 import {
   UNRECORDABLE_REASONS,
   parseUnrecordableUntil,
+  unrecordableDetail,
 } from '../unrecordable-reason';
 
 /** Badge label for a streamer whose checks found no usable account. */
@@ -560,7 +561,7 @@ export function useStreamerStatus(
               subtitle={<Trans>Monitoring continues automatically</Trans>}
             >
               <div className="text-xs text-muted-foreground leading-relaxed">
-                {i18n._(copy.detail)}{' '}
+                {i18n._(unrecordableDetail(unrecordable))}{' '}
                 <Trans>
                   Checks continue, and recording resumes automatically once the
                   restriction lifts.

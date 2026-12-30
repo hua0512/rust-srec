@@ -3,13 +3,34 @@ import { ProxyRouteSchema } from './proxies';
 
 const ProfileId = z.string().refine((value) => value.trim().length > 0);
 
+const CredentialUsageSchema = z.strictObject({
+  extraction: z.boolean(),
+  media: z.boolean(),
+  danmu: z.boolean(),
+});
+export type CredentialUsage = z.infer<typeof CredentialUsageSchema>;
+
+export const USAGE_ALL: CredentialUsage = {
+  extraction: true,
+  media: true,
+  danmu: true,
+};
+
 export const CredentialSelectionSchema = z.discriminatedUnion('mode', [
-  z.object({ mode: z.literal('inherit') }).strict(),
+  z.strictObject({
+    mode: z.literal('inherit'),
+    usage: CredentialUsageSchema.optional(),
+  }),
   z.object({ mode: z.literal('none') }).strict(),
-  z.object({ mode: z.literal('fixed'), credential_id: ProfileId }).strict(),
+  z.strictObject({
+    mode: z.literal('fixed'),
+    credential_id: ProfileId,
+    usage: CredentialUsageSchema.optional(),
+  }),
   z
     .object({
       mode: z.literal('pool'),
+      usage: CredentialUsageSchema.optional(),
       credential_ids: z
         .array(ProfileId)
         .min(1)
@@ -23,6 +44,12 @@ export const CredentialSelectionSchema = z.discriminatedUnion('mode', [
     .strict(),
 ]);
 export type CredentialSelection = z.infer<typeof CredentialSelectionSchema>;
+
+export function selectionUsage(
+  selection: CredentialSelection | null | undefined,
+) {
+  return selection?.mode === 'none' ? undefined : selection?.usage;
+}
 
 const CredentialOwnerSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('platform'), platform_id: ProfileId }).strict(),
@@ -137,6 +164,11 @@ export const PlatformCredentialCapabilitiesSchema = z.object({
    * Without a choice, a streamer uses the account for its site.
    */
   per_streamer_selection: z.boolean(),
+  /**
+   * What an account is used for while no usage is set. Turning on an operation
+   * that is off here has no effect. Absent from older backends.
+   */
+  default_usage: CredentialUsageSchema.default(USAGE_ALL),
 });
 export type PlatformCredentialCapabilities = z.infer<
   typeof PlatformCredentialCapabilitiesSchema
@@ -300,4 +332,6 @@ export const CredentialLoginReceiptSchema = z.object({
 export interface CredentialPlatform {
   id: string;
   name: string;
+  /** Omitted while no parent sets it, null while the parent is unknown. */
+  inheritedUsage?: CredentialUsage | null;
 }

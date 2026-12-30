@@ -46,6 +46,7 @@ struct FeedState {
     /// The item channel of the newest connection.
     sender: Option<mpsc::Sender<DanmuItem>>,
     connections: usize,
+    cookies: Option<String>,
 }
 
 struct FakeDanmuProvider;
@@ -59,12 +60,13 @@ impl DanmuProvider for FakeDanmuProvider {
     async fn connect(
         &self,
         room_id: &str,
-        _config: ConnectionConfig,
+        config: ConnectionConfig,
     ) -> DanmakuResult<mpsc::Receiver<DanmuItem>> {
         let feed = feed(room_id)
             .ok_or_else(|| DanmakuError::connection(format!("no fake danmu feed for {room_id}")))?;
         let (sender, items) = mpsc::channel(64);
         let mut state = feed.state.lock().expect("danmu feed lock");
+        state.cookies = config.cookies;
         state.sender = Some(sender);
         state.connections += 1;
         Ok(items)
@@ -103,6 +105,16 @@ impl FakeDanmu {
     /// How many times the backend has connected to the feed.
     pub fn connections(&self) -> usize {
         self.feed.state.lock().expect("danmu feed lock").connections
+    }
+
+    /// The cookies supplied to the newest connection.
+    pub fn cookies(&self) -> Option<String> {
+        self.feed
+            .state
+            .lock()
+            .expect("danmu feed lock")
+            .cookies
+            .clone()
     }
 
     /// Whether the backend has released the newest connection.

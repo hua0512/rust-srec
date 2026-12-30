@@ -42,6 +42,7 @@ fn material(cookies: &str) -> CredentialMaterial {
 
 fn fixed(id: &str) -> CredentialSelection {
     CredentialSelection::Fixed {
+        usage: None,
         credential_id: id.into(),
     }
 }
@@ -103,6 +104,7 @@ async fn pools_round_trip_in_saved_order_and_rewrites_are_no_ops() {
     let a = f.profile("platform-bilibili", "a=1").await;
     let b = f.profile("platform-bilibili", "b=1").await;
     let pool = CredentialSelection::Pool {
+        usage: None,
         credential_ids: vec![b.clone(), a.clone()],
         strategy: PoolStrategy::RoundRobin,
         failover: false,
@@ -310,6 +312,7 @@ fn documents_split_and_rejoin_their_selection() {
     assert_eq!(
         selection,
         CredentialSelection::Pool {
+            usage: None,
             credential_ids: vec!["a".into()],
             strategy: PoolStrategy::Priority,
             failover: true,
@@ -382,6 +385,7 @@ async fn streamlink_accounts_are_chosen_per_streamer_one_at_a_time() {
         let template = TemplateConfigDbModel::new("Streamlink");
         f.config.create_template_config(&template).await.unwrap();
         let pool = CredentialSelection::Pool {
+            usage: None,
             credential_ids: vec![account.clone(), other.clone()],
             strategy: PoolStrategy::Priority,
             failover: true,
@@ -426,7 +430,7 @@ async fn streamlink_accounts_are_chosen_per_streamer_one_at_a_time() {
                 &mut connection,
                 &platform("platform-streamlink"),
                 "platform-streamlink",
-                &CredentialSelection::Inherit
+                &CredentialSelection::Inherit { usage: None }
             )
             .await
             .unwrap()

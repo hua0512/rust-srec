@@ -65,7 +65,7 @@ impl CredentialExecutionService {
         let forward_cookies_to_media = provider.forward_cookies_to_media();
         if matches!(
             policy.selection,
-            CredentialSelection::Inherit | CredentialSelection::None
+            CredentialSelection::Inherit { .. } | CredentialSelection::None
         ) {
             return self
                 .execute_anonymous(
@@ -78,7 +78,8 @@ impl CredentialExecutionService {
                 )
                 .await;
         }
-        let accounts_optional = provider.accounts_optional();
+        let records_without_account = policy.selection.records_without_account();
+        let accounts_optional = provider.accounts_optional() || records_without_account;
         let falls_back = policy.selection.anonymous_fallback() || accounts_optional;
         if falls_back && bound_anonymous && !allow_switch {
             return self
@@ -127,7 +128,11 @@ impl CredentialExecutionService {
                     )
                     .await
                 {
-                    Err(Error::Extractor(ExtractorError::Authentication { .. })) => {
+                    // With the account kept out of extraction, a room that
+                    // asks for a login says nothing about the account.
+                    Err(Error::Extractor(ExtractorError::Authentication { .. }))
+                        if !records_without_account =>
+                    {
                         Err(self.unavailable(policy, unavailable.reason).await)
                     }
                     result => result,
@@ -274,7 +279,7 @@ impl CredentialExecutionService {
         // configured selection's accounts have recovered.
         if matches!(
             policy.selection,
-            CredentialSelection::Inherit | CredentialSelection::None
+            CredentialSelection::Inherit { .. } | CredentialSelection::None
         ) {
             self.unavailable.lock().remove(&policy.generation);
         }
@@ -492,6 +497,11 @@ impl CredentialExecutionService {
                 self.settle_success(step, attempts, &profile, snapshot, result)
                     .await
             }
+            Err(error @ Error::Extractor(ExtractorError::Authentication { .. }))
+                if !snapshot.uses_extraction_credentials() =>
+            {
+                Err(error)
+            }
             Err(error) => {
                 self.classify_failure(step, attempts, &profile, error)
                     .await?;
@@ -519,7 +529,8 @@ impl CredentialExecutionService {
         let accounts_optional = self
             .providers
             .provider(&attempts.platform)
-            .accounts_optional();
+            .accounts_optional()
+            || step.policy.selection.records_without_account();
         if accounts_optional && refresh_failed_recently(health.as_ref()) {
             attempts.previous = Some((id.to_owned(), "refresh_failed"));
             return Ok(None);
@@ -631,16 +642,18 @@ impl CredentialExecutionService {
             }
             return Err(ProfileError::SourceChanged.into());
         }
-        if let Some(cookies) = result
-            .session_cookies
-            .filter(|cookies| cookies != &profile.cookies)
-        {
-            self.store_session(profile, &attempts.platform, cookies, &mut snapshot)
-                .await?;
-        } else if !result.preserve_health {
-            self.confirm_health(profile).await?;
+        if snapshot.uses_extraction_credentials() {
+            if let Some(cookies) = result
+                .session_cookies
+                .filter(|cookies| cookies != &profile.cookies)
+            {
+                self.store_session(profile, &attempts.platform, cookies, &mut snapshot)
+                    .await?;
+            } else if !result.preserve_health {
+                self.confirm_health(profile).await?;
+            }
+            self.resting.lock().remove(step.id);
         }
-        self.resting.lock().remove(step.id);
         self.unavailable.lock().remove(&step.policy.generation);
         self.unavailable_notified
             .lock()

@@ -155,6 +155,11 @@ impl DanmuProtocolFactory for TwitchDanmu {
         "twitch"
     }
 
+    /// Joins as `justinfan…`, the guest name that may read any chat.
+    fn uses_account(&self) -> bool {
+        false
+    }
+
     fn supports_url(&self, url: &str) -> bool {
         URL_REGEX.is_match(url)
     }

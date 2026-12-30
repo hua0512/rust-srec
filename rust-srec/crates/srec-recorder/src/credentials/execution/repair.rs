@@ -205,7 +205,8 @@ impl CredentialExecutionService {
             {
                 Ok(status) => status,
                 Err(error)
-                    if provider.accounts_optional()
+                    if (provider.accounts_optional()
+                        || step.policy.selection.records_without_account())
                         && !matches!(
                             error,
                             Error::Extractor(ExtractorError::RateLimited { .. })

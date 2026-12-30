@@ -11,10 +11,30 @@ pub fn managed_authentication_extras(
     extras: Option<serde_json::Value>,
     material: &CredentialMaterial,
 ) -> Option<serde_json::Value> {
+    let authentication = super::provider(platform).extractor_authentication(material);
+    replace_authentication(platform, extras, authentication)
+}
+
+/// The extras for a request that must not use the acquired account: without a
+/// login, but still from the browser the account came from where the platform
+/// tells browsers apart.
+pub fn guest_authentication_extras(
+    platform: &str,
+    extras: Option<serde_json::Value>,
+    material: &CredentialMaterial,
+) -> Option<serde_json::Value> {
+    let authentication = super::provider(platform).guest_authentication(material);
+    replace_authentication(platform, extras, authentication)
+}
+
+fn replace_authentication(
+    platform: &str,
+    extras: Option<serde_json::Value>,
+    authentication: serde_json::Map<String, serde_json::Value>,
+) -> Option<serde_json::Value> {
     let mut extras = extras.map(|extras| {
         srec_core::domain::credential::isolate_platform_authentication_extras(platform, extras)
     });
-    let authentication = super::provider(platform).extractor_authentication(material);
     if !authentication.is_empty() {
         let fields = extras.get_or_insert_with(|| serde_json::json!({}));
         if !fields.is_object() {
@@ -50,6 +70,30 @@ mod authentication_isolation_tests {
         assert_eq!(bound["oauth_token"], "account-a");
         assert_eq!(bound["stream_password"], "room");
         assert!(!bound.to_string().contains("account-b"));
+    }
+
+    #[test]
+    fn checks_without_the_account_keep_its_ttwid_and_nothing_else() {
+        let account = |cookies: &str| CredentialMaterial {
+            cookies: cookies.into(),
+            refresh_token: None,
+            access_token: Some("token".into()),
+            reauth_config: None,
+        };
+        let configured = serde_json::json!({"ttwid":"configured","double_screen":false});
+        let signed_in = account("sessionid=secret; ttwid=own; uid_tt=secret");
+        assert_eq!(
+            guest_authentication_extras("Douyin", Some(configured.clone()), &signed_in),
+            Some(serde_json::json!({"ttwid":"own","double_screen":false}))
+        );
+        assert_eq!(
+            guest_authentication_extras("douyin", None, &account("sessionid=secret")),
+            None
+        );
+        assert_eq!(
+            guest_authentication_extras("twitch", Some(configured), &signed_in),
+            Some(serde_json::json!({"double_screen":false}))
+        );
     }
 
     #[test]

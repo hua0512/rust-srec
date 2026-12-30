@@ -27,9 +27,10 @@ import {
 } from '@/components/ui/select';
 import { CONFIG_SELECT_CONTENT } from '@/components/config/shared/config-field';
 import { cn } from '@/lib/utils';
-import type {
-  CredentialProfileDetail,
-  CredentialSelection,
+import {
+  selectionUsage,
+  type CredentialProfileDetail,
+  type CredentialSelection,
 } from '@/api/schemas/credential-profiles';
 import { HealthDot, isAccountResting } from './account-health';
 
@@ -191,13 +192,21 @@ export function CredentialSelectionEditor({
         : [];
   const changeMode = (mode: string) => {
     const strategy = mode === 'round_robin' ? 'round_robin' : 'priority';
-    if (mode === 'inherit' || mode === 'none') onChange({ mode });
+    const usage = selectionUsage(value);
+    const keepUsage = usage ? { usage } : {};
+    if (mode === 'none') onChange({ mode });
+    else if (mode === 'inherit') onChange({ mode, ...keepUsage });
     else if (mode === 'fixed')
-      onChange({ mode, credential_id: ids[0] ?? profiles[0]?.id ?? '' });
+      onChange({
+        mode,
+        ...keepUsage,
+        credential_id: ids[0] ?? profiles[0]?.id ?? '',
+      });
     else if (value?.mode === 'pool') onChange({ ...value, strategy });
     else
       onChange({
         mode: 'pool',
+        ...keepUsage,
         credential_ids: ids.length
           ? ids
           : profiles.slice(0, 1).map(({ id }) => id),
@@ -284,7 +293,7 @@ export function CredentialSelectionEditor({
           <Select
             value={value.credential_id}
             onValueChange={(credential_id) =>
-              onChange({ mode: 'fixed', credential_id })
+              onChange({ ...value, credential_id })
             }
           >
             <FormControl>

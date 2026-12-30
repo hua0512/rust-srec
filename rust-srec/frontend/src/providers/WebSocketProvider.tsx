@@ -41,10 +41,11 @@ import {
 } from '@/api/schemas/check-history';
 import { UnavailableReasonSchema } from '@/api/schemas/credential-profiles';
 import type { JobPhase } from '@/api/schemas/session';
-import type {
-  CredentialBlock,
-  Streamer,
-  UnrecordableInfo,
+import {
+  CheckAccountSchema,
+  type CredentialBlock,
+  type Streamer,
+  type UnrecordableInfo,
 } from '@/api/schemas/streamer';
 import { invalidateCredentialAttention } from '@/api/credential-profiles';
 import { invalidateBigoNotificationStatus } from '@/api/platform-configs';
@@ -140,7 +141,11 @@ function sameUnrecordable(
 ): boolean {
   if (!a && !b) return true;
   if (!a || !b) return false;
-  return a.reason === b.reason && (a.until ?? null) === (b.until ?? null);
+  return (
+    a.reason === b.reason &&
+    (a.until ?? null) === (b.until ?? null) &&
+    (a.account ?? null) === (b.account ?? null)
+  );
 }
 
 /**
@@ -173,16 +178,21 @@ export function applyCredentialBlock(
 /** Applies a change of a recording's chat link to every cached copy of the streamer. */
 export function applyDanmuLink(
   queryClient: QueryClient,
-  wire: Pick<WireDanmuLink, 'streamerId' | 'downSinceMs'>,
+  wire: Pick<WireDanmuLink, 'streamerId' | 'downSinceMs' | 'signedOut'>,
 ) {
   const downSince =
     wire.downSinceMs === undefined
       ? null
       : new Date(Number(wire.downSinceMs)).toISOString();
   patchStreamerCaches(queryClient, wire.streamerId, (streamer) =>
-    (streamer.danmu_down_since ?? null) === downSince
+    (streamer.danmu_down_since ?? null) === downSince &&
+    (streamer.danmu_signed_out ?? false) === wire.signedOut
       ? streamer
-      : { ...streamer, danmu_down_since: downSince },
+      : {
+          ...streamer,
+          danmu_down_since: downSince,
+          danmu_signed_out: wire.signedOut,
+        },
   );
 }
 
@@ -198,6 +208,8 @@ export function applyUnrecordableFromCheck(
     StreamerCheckHistoryEntry,
     'outcome' | 'unrecordable_reason' | 'unrecordable_until'
   >,
+  /** The frame's `unrecordableAccount`, which the check history leaves out. */
+  account = '',
 ) {
   if (entry.outcome === 'transient_error') {
     return;
@@ -207,6 +219,7 @@ export function applyUnrecordableFromCheck(
       ? {
           reason: entry.unrecordable_reason,
           until: entry.unrecordable_until ?? null,
+          account: CheckAccountSchema.parse(account),
         }
       : null;
   patchStreamerCaches(queryClient, streamerId, (streamer) => {
@@ -660,7 +673,12 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
               const entry = checkHistoryEntryFromWire(wire);
               if (entry) {
                 appendCheckHistoryEntry(queryClient, wire.streamerId, entry);
-                applyUnrecordableFromCheck(queryClient, wire.streamerId, entry);
+                applyUnrecordableFromCheck(
+                  queryClient,
+                  wire.streamerId,
+                  entry,
+                  wire.unrecordableAccount,
+                );
               }
             }
             break;

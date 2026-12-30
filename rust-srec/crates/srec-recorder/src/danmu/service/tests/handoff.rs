@@ -355,6 +355,7 @@ impl CancellableStartFixture {
             cookies: None,
             extras: None,
             proxy: None,
+            signed_out: false,
             statistics: srec_core::domain::DanmuStatisticsConfig {
                 enabled: statistics,
                 ..Default::default()

@@ -263,10 +263,30 @@ Requests, responses and backups carry a selection as `credential_selection` in t
 it belongs to: on the platform configuration (as a JSON string), inside a template's
 `platform_overrides[canonical_platform_name]`, or inside a streamer's `streamer_specific_config`.
 Platform names are case-sensitive here; use the exact name returned by platform configuration.
-Omitted update fields keep the stored policy, whereas `{ "mode": "inherit" }` explicitly resets
-the scope to inherit. This holds for platform, template and streamer saves alike: a template
-override or streamer document without `credential_selection` keeps the stored selection. A scope
-that inherits is returned without `credential_selection`.
+
+Omitting `credential_selection` on update keeps both the stored account choice and its usage.
+Sending `{ "mode": "inherit" }` clears both overrides. Responses omit `credential_selection`
+when both settings inherit. To inherit the account and use it only for chat, send the following
+in a template's platform override or a streamer's configuration.
+
+```json
+{
+  "credential_selection": {
+    "mode": "inherit",
+    "usage": { "extraction": false, "media": false, "danmu": true }
+  }
+}
+```
+
+The optional `usage` object sits alongside `mode` for `inherit`, `fixed` and `pool`. Supply all
+three booleans together. They control live checks and stream extraction (`extraction`),
+recording and playback requests (`media`) and chat collection (`danmu`). The first explicit
+group wins, starting with the streamer, then the template override for the exact platform,
+then the platform. A selection without `usage` inherits the group even if it changes accounts.
+If no layer sets it, the platform's `default_usage` from
+`GET /api/credentials/capabilities` applies. Omit `usage` for `none`.
+
+For example, this pool inherits its usage.
 
 ```json
 {
@@ -296,11 +316,11 @@ it to another platform loses its own selection and inherits on the new platform,
 request repeats the old selection; a streamer that is deleted stops selecting immediately. See
 [selection and inheritance](../concepts/configuration.md#account-profiles-and-selection).
 
-On the `streamlink` platform only a streamer stores a selection, and only `none` or `fixed`. A
+On the `streamlink` platform only a streamer can override the account choice, using `none` or `fixed`. A
 selection on that platform or in a template's `platform_overrides["streamlink"]`, or a pool on a
 Streamlink streamer, fails with HTTP 422 `CREDENTIAL_SELECTION_PER_STREAMER`. Backup import moves
-such selections onto the Streamlink streamers instead. A Streamlink streamer without its own
-selection uses the account whose `sites` cover its URL, or none. Profiles take `sites` on create
+such selections onto the Streamlink streamers instead. A Streamlink streamer that inherits
+its account uses the profile whose `sites` cover its URL, or none. Profiles take `sites` on create
 and update (omitting it on update keeps them); only Streamlink profiles accept them, an invalid
 site fails with HTTP 422, and a site another profile already has fails with HTTP 409
 `CREDENTIAL_SITE_TAKEN`, naming that profile. For a Streamlink streamer,

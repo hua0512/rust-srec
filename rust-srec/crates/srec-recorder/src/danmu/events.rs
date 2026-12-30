@@ -189,6 +189,8 @@ pub(crate) struct DanmuAuthentication {
     pub extras: Option<std::collections::HashMap<String, String>>,
     /// The account's network path; its `Debug` hides the login.
     pub proxy: Option<platforms_parser::danmaku::DanmuProxy>,
+    /// Chat was meant to use an account, and none could be used.
+    pub signed_out: bool,
 }
 
 impl std::fmt::Debug for DanmuAuthentication {
@@ -198,6 +200,7 @@ impl std::fmt::Debug for DanmuAuthentication {
             .field("cookies", &self.cookies.as_ref().map(|_| "[redacted]"))
             .field("extras", &self.extras.as_ref().map(|_| "[redacted]"))
             .field("proxy", &self.proxy)
+            .field("signed_out", &self.signed_out)
             .finish()
     }
 }

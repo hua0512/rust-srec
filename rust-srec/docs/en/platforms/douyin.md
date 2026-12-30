@@ -19,16 +19,22 @@ https://live.douyin.com/{room_id}
 
 ## Authentication
 
-Douyin usually records without an account: when no `ttwid` cookie is supplied, one is obtained automatically. Control how automatically fetched `ttwid` cookies are managed with `ttwid_management_mode`:
+Douyin usually records without an account: when the selected account has no `ttwid` cookie, one is obtained automatically. Control how automatically fetched `ttwid` cookies are managed with `ttwid_management_mode`:
 
 - `global` *(default)*: shares one automatically obtained `ttwid` across Douyin extractors.
 - `per_extractor`: fetches an independent `ttwid` per extractor instance.
 
-To use a logged-in session or your own `ttwid`, add its cookies as an [account profile](../concepts/configuration.md#account-profiles-and-selection) in **Settings** → **Platforms** → **Douyin**, on the **Network** tab, and select it.
+Add an [account profile](../concepts/configuration.md#account-profiles-and-selection) under **Settings → Platforms → Douyin → Network** and select it. By default, Douyin can use the selected account for live checks and extraction, recording and playback, and chat.
+
+To limit account cookies to chat, set **Use the account for** to **Chat only** under **Account selection**. Set this on the platform for all Douyin streamers. For a smaller group or a single streamer, change usage in the template's Douyin override or the streamer's settings and leave the account on **Inherit**.
+
+If the account's cookies include a `ttwid`, live checks use it even when **Live checks** is off. It identifies the browser rather than the login, and no other account cookie is sent with it, but Douyin may still be able to link these requests to the account. To avoid that, leave `ttwid` out of the account's cookies.
+
+A room that the streamer opened only to some viewers shows **Access restricted** on the streamer card instead of *Offline*, with what to do about it. To record it, use an account that is allowed to watch: choose **Everything**, or choose **Custom** and turn on **Live checks**. If media requests also require a login, turn on **Recording and playback** too. Signed-in room requests may make the account appear in the viewer list.
 
 ## Gifts
 
-Douyin sends gift messages only to signed-in viewers. To record gifts, select an account profile whose cookies come from a signed-in `live.douyin.com` session, including `sessionid`. Without one, chat is recorded and gifts are missing.
+Douyin sends gift messages only to signed-in viewers. To record gifts, allow chat collection to use an account with cookies from a signed-in `live.douyin.com` session, including `sessionid`. Signed-out chat still includes messages but omits gifts.
 
 - **Cookies**: Copy the `cookie` request header from the **Network** tab of your browser's developer tools. `document.cookie` in the console leaves out the login cookies.
 - **Limits**: Douyin may stop sending gifts to an account that watches many rooms at once, while chat keeps arriving. Spread busy channels over several accounts if gifts go missing.
