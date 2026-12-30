@@ -11,6 +11,7 @@ use std::path::Path;
 use tokio::process::Command;
 use tracing::debug;
 
+use super::content_check::{ContentCheck, KeptSources};
 use super::outputs::{OutputBatch, output_size};
 use super::traits::{
     ConfigProblem, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
@@ -120,20 +121,26 @@ pub const METADATA_EXTENSIONS: &[&str] = &[
 pub struct MetadataProcessor {
     /// Path to ffmpeg binary.
     ffmpeg_path: String,
+    /// Path to ffprobe binary, which checks results before their sources are
+    /// removed.
+    ffprobe_path: String,
 }
 
 impl MetadataProcessor {
     /// Create a new metadata processor.
     pub fn new() -> Self {
-        Self {
-            ffmpeg_path: srec_core::utils::tools::resolve(None, "FFMPEG_PATH", "ffmpeg"),
-        }
+        Self::with_ffmpeg_path(srec_core::utils::tools::resolve(
+            None,
+            "FFMPEG_PATH",
+            "ffmpeg",
+        ))
     }
 
     /// Create with a custom ffmpeg path.
     pub fn with_ffmpeg_path(path: impl Into<String>) -> Self {
         Self {
             ffmpeg_path: path.into(),
+            ffprobe_path: srec_core::utils::tools::resolve(None, "FFPROBE_PATH", "ffprobe"),
         }
     }
 
@@ -238,6 +245,7 @@ impl MetadataProcessor {
         config: &MetadataConfig,
         ctx: &ProcessorContext,
         batch: &mut OutputBatch,
+        kept_sources: &KeptSources,
     ) -> Result<ProcessorOutput> {
         let start = std::time::Instant::now();
 
@@ -347,6 +355,22 @@ impl MetadataProcessor {
             command_output.duration, output_path
         ));
 
+        let mut removable = config.remove_input_on_success;
+        if removable {
+            let source = input_path.to_owned();
+            removable = ContentCheck::of_copy(
+                &self.ffprobe_path,
+                std::slice::from_ref(&source),
+                &temp_path,
+            )
+            .with_run_logs(&command_output.logs)
+            .sources_may_be_removed(ctx)
+            .await?;
+            if !removable {
+                kept_sources.lock().insert(source);
+            }
+        }
+
         let logs = command_output.logs;
 
         // Build metadata summary for output
@@ -359,7 +383,7 @@ impl MetadataProcessor {
             "custom_fields": config.custom.keys().collect::<Vec<_>>(),
             "input": input_path,
             "output": output_path,
-            "input_removed": config.remove_input_on_success,
+            "input_removed": removable,
         });
 
         Ok(ProcessorOutput {
@@ -380,6 +404,7 @@ struct MetadataProcessorItem<'a> {
     processor: &'a MetadataProcessor,
     config: &'a MetadataConfig,
     ctx: &'a ProcessorContext,
+    kept_sources: KeptSources,
 }
 
 #[async_trait]
@@ -395,7 +420,14 @@ impl super::media_driver::MediaItem for MetadataProcessorItem<'_> {
         batch: &mut OutputBatch,
     ) -> Result<ProcessorOutput> {
         self.processor
-            .process_one(input, output, self.config, self.ctx, batch)
+            .process_one(
+                input,
+                output,
+                self.config,
+                self.ctx,
+                batch,
+                &self.kept_sources,
+            )
             .await
     }
 }
@@ -475,28 +507,36 @@ impl Processor for MetadataProcessor {
         let plan = super::planning::OutputPlan::unary_or_mapped(&input.inputs, &input.outputs)
             .map_err(|_| srec_core::CoreError::PipelineError(format!("metadata batch job requires outputs to be empty or have the same length as inputs (inputs={}, outputs={})", input.inputs.len(), input.outputs.len())))?;
         let is_batch = plan.is_batch();
+        let item = MetadataProcessorItem {
+            processor: self,
+            config: &config,
+            ctx,
+            kept_sources: KeptSources::default(),
+        };
         let mut output = super::media_driver::run_media(
             plan,
             OutputBatch::new(&input.inputs, ctx),
             &ctx.progress,
-            &MetadataProcessorItem {
-                processor: self,
-                config: &config,
-                ctx,
-            },
+            &item,
         )
         .await?;
+        let kept_sources = item.kept_sources.into_inner();
+        let removable: Vec<String> = output
+            .succeeded_inputs
+            .iter()
+            .filter(|source| config.remove_input_on_success && !kept_sources.contains(*source))
+            .cloned()
+            .collect();
         if is_batch {
             output.metadata = Some(serde_json::json!({
-                "batch": true, "inputs": input.inputs.len(), "input_removed": config.remove_input_on_success,
+                "batch": true, "inputs": input.inputs.len(), "input_removed": !removable.is_empty(),
             }).to_string());
         }
 
         // Source deletion is only allowed after every output has been published.
         if config.remove_input_on_success {
-            let summary =
-                super::utils::remove_sources(&output.succeeded_inputs, "input file", ctx).await;
-            for input_path in &output.succeeded_inputs {
+            let summary = super::utils::remove_sources(&removable, "input file", ctx).await;
+            for input_path in &removable {
                 let message = if summary.absent.contains(input_path) {
                     format!("Input file was already absent: {input_path}")
                 } else if summary.removed.contains(input_path) {

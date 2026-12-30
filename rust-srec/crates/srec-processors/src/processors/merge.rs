@@ -26,6 +26,7 @@ mod chat;
 mod flv_timing;
 mod tracks;
 
+use super::content_check::ContentCheck;
 use super::outputs::{OutputBatch, TempOutputGuard, output_size};
 use super::paths::{
     CasePolicy, remux_command_path as make_absolute, remux_comparison_key as comparison_key,
@@ -913,6 +914,15 @@ impl Processor for MergeProcessor {
         drop(list_temp_path);
 
         let output_size_bytes = Some(output_size(&staged_output).await?);
+        // A merge that lost a track or the rest of a part still succeeds, so
+        // only a checked one may replace the parts.
+        let removable = config.remove_input_on_success
+            && joinable.checked
+            && ContentCheck::of_copy(&self.ffprobe_path, &joinable.sources, &staged_output)
+                .with_output_options(&config.extra_args)
+                .with_run_logs(&logs)
+                .sources_may_be_removed(ctx)
+                .await?;
         let joined_chat = if config.merge_chat {
             let durations: Vec<Option<f64>> = joinable
                 .durations
@@ -940,9 +950,7 @@ impl Processor for MergeProcessor {
         batch.commit().await?;
 
         let mut removed_inputs = 0usize;
-        // A merge that lost a track still succeeds, so only a checked one may
-        // replace the parts.
-        if config.remove_input_on_success && joinable.checked {
+        if removable {
             let summary =
                 super::utils::remove_sources(&joinable.sources, "merged source video", ctx).await;
             removed_inputs = summary.removed.len();
@@ -1280,17 +1288,18 @@ mod tests {
         .unwrap();
     }
 
-    /// Prints `<input>.json`, and fails if there is none.
+    /// Prints `<input>.json`, and fails if there is none. When asked for
+    /// packets, lists one for a file with a `.json` and more for a merged one.
     fn fake_ffprobe_script(dir: &Path) -> String {
         #[cfg(windows)]
         let (name, script) = (
             "ffprobe.cmd",
-            "@echo off\r\n:args\r\nset \"input=%~1\"\r\nshift\r\nif not \"%~1\"==\"\" goto args\r\nif not exist \"%input%.json\" exit /b 1\r\ntype \"%input%.json\"\r\n",
+            "@echo off\r\nset \"packets=\"\r\necho %* | findstr packet= >nul && set \"packets=1\"\r\n:args\r\nset \"input=%~1\"\r\nshift\r\nif not \"%~1\"==\"\" goto args\r\nset \"packet=packet^|codec_type=video^|stream_index=0^|size=1^|flags=K__\"\r\nif defined packets (\r\necho %packet%\r\nif not exist \"%input%.json\" for %%n in (1 2 3) do echo %packet%\r\nexit /b 0\r\n)\r\nif not exist \"%input%.json\" exit /b 1\r\ntype \"%input%.json\"\r\n",
         );
         #[cfg(not(windows))]
         let (name, script) = (
             "ffprobe.sh",
-            "#!/bin/sh\nfor input in \"$@\"; do :; done\nexec cat \"$input.json\"\n",
+            "#!/bin/sh\nfor input in \"$@\"; do :; done\ncase \"$*\" in *packet=*)\n  packet='packet|codec_type=video|stream_index=0|size=1|flags=K__'\n  echo \"$packet\"\n  [ -e \"$input.json\" ] || printf '%s\\n' \"$packet\" \"$packet\" \"$packet\"\n  exit 0;;\nesac\nexec cat \"$input.json\"\n",
         );
         let path = dir.join(name);
         std::fs::write(&path, script).unwrap();

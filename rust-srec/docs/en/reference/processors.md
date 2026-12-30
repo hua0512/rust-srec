@@ -45,6 +45,24 @@ Any other encoder supported by your FFmpeg build (such as `h264_v4l2m2m` or `lib
 
 `rclone`, `rship`, `baidupcs`, `aliyunpan`, and `clouddrive2` retry a failed upload within the same job run when the workflow step does not configure its own retry budget; each retry is noted in the job log, and the job's progress and the top bar show which attempt is running. When the workflow step sets `retry.max_attempts` above `1`, each job run performs a single attempt and defers retries to the workflow step's backoff schedule so upload slots are not held during long waits. Rate-limit or quota errors in `rclone` and `rship` also stop further in-run retries immediately, and permanent errors (such as missing config sections, revoked or expired credentials, sync conflicts, or missing paths) fail without retrying.
 
+### Check before the source is removed {#source-check}
+
+**Convert**, **Merge**, **Burn chat in** and **Embed metadata** can delete their source files once the new file is ready (`remove_input_on_success`, or `delete_source_videos_on_success` and `delete_source_ass_on_success` for `ass_burnin`). FFmpeg can report success although it skipped a damaged part of a recording, so these steps compare the new file with its source first. Without one of these options nothing is checked.
+
+| Result of the check | What happens |
+| --- | --- |
+| The new file holds the same content | The source is deleted. |
+| Content is missing, the source cannot be read to its end, or an FLV or MPEG-TS source is damaged | The step fails and the source stays. The new file is discarded, so no later step uses it. |
+| The check cannot be sure, for example because `ffprobe` is missing or reports errors in an MKV source | The source stays and the job log says why. The new file is kept and later steps continue. |
+
+- **Copied tracks** must keep every packet from the first keyframe on.
+- **Re-encoded or cut tracks** are compared by playing time without pauses of more than 1.5 seconds. They may be shorter by 1 second plus 0.1%. A changed frame rate is accepted, and with `start_time`, `duration` or `end_time` only the chosen part counts.
+- **Tracks you leave out** with `map_streams`, `-an`, `-vn` or `audio_codec` set to `none` are not missing. Other tracks are: without `map_streams`, FFmpeg takes only one video and one audio track. FFmpeg also leaves out a track that starts late in a recording. With `map_streams` or `-map`, the check cannot tell whether you wanted that track, so the source stays. The parts of a merge also stay when one of them has such a track.
+- **Your own FFmpeg options and filters** can shorten a file on purpose. If the file is then shorter than expected, the source stays and the step continues.
+- **Usual flaws of recordings** are accepted, such as an end that is cut off or stream segments lost by the network.
+
+The check reads the source and the new file once in full, so it takes about as long as copying a file of that size. It needs `ffprobe` (see `FFPROBE_PATH` in the [environment reference](environment.md)).
+
 ### Merge (`merge`) {#merge-merge}
 
 The `merge` processor (aliases: `concat`, `join`) concatenates multiple video parts from a recording session into a single file using FFmpeg's `concat` demuxer (`-c copy`, no re-encoding). It belongs under the **Stream ended** stage so it receives all recorded parts together.
@@ -55,7 +73,7 @@ The `merge` processor (aliases: `concat`, `join`) concatenates multiple video pa
 | `output_path` | Optional output file template supporting `{streamer}`, `{title}`, `{platform}` and time placeholders (such as `%Y%m%d`). When omitted, writes `<first_stem>_merged.<ext>` next to the first video part. Must not match any input video path. | derived |
 | `faststart` | Pass `-movflags +faststart` when writing MP4, MOV or M4V outputs so playback starts immediately. | `true` |
 | `overwrite` | Replace an existing output file at the destination. With `false`, the step fails if the target already exists. | `true` |
-| `remove_input_on_success` | Delete the merged source video parts after the merged video is committed. | `false` |
+| `remove_input_on_success` | Delete the merged source video parts after the merged video [passes the check](#source-check). | `false` |
 | `merge_chat` | Also join the `.xml` chat files of the parts into one next to the merged video. See [Merged chat](#merged-chat). | `true` |
 | `delete_source_xml_on_success` | Delete the parts' chat files once the merged one has all of their content. | `false` |
 | `passthrough_non_video` | Pass companion non-video files (the merged `.xml` chat, `.ass` subtitles, or `.jpg` thumbnails) through to downstream steps alongside the merged video. | `true` |

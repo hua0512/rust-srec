@@ -420,8 +420,8 @@ async fn actual_processors_preserve_skip_mapping_and_publication_contracts() {
     let audio_probe = script(
         dir.path(),
         "audio-probe",
-        "echo audio\r\nexit /b 0\r\n",
-        "echo audio\nexit 0\n",
+        "echo %* | findstr packet= >nul && (echo packet^|codec_type=video^|stream_index=0^|size=1^|flags=K__) || echo audio\r\nexit /b 0\r\n",
+        "case \"$*\" in *packet=*) echo 'packet|codec_type=video|stream_index=0|size=1|flags=K__';; *) echo audio;; esac\nexit 0\n",
     );
     for (case, probe) in [
         ("early-skips", &empty_probe),

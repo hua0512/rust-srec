@@ -13,6 +13,7 @@ use std::path::Path;
 use tokio::process::Command;
 use tracing::{debug, info};
 
+use super::content_check::{ContentCheck, TrackHandling};
 use super::hwaccel::{
     append_preset_args, append_quality_args, non_empty_trimmed, plan_hw_pipeline,
 };
@@ -179,6 +180,22 @@ impl AssBurnInProcessor {
 
     fn resolve_ffmpeg_path(config: &AssBurnInConfig) -> String {
         srec_core::utils::tools::resolve(config.ffmpeg_path.as_deref(), "FFMPEG_PATH", "ffmpeg")
+    }
+
+    /// The check that `result` holds the content of `video`.
+    fn content_check<'a>(
+        config: &AssBurnInConfig,
+        ffprobe_path: &'a str,
+        video: &'a String,
+        result: &'a Path,
+    ) -> ContentCheck<'a> {
+        let audio_codec = non_empty_trimmed(config.audio_codec.as_deref()).unwrap_or("copy");
+        ContentCheck::of_copy(ffprobe_path, std::slice::from_ref(video), result)
+            .with_tracks(
+                TrackHandling::Encoded,
+                TrackHandling::of_codec(Some(audio_codec)),
+            )
+            .with_output_options(&config.output_options)
     }
 
     fn escape_filter_path(value: &str) -> String {
@@ -537,6 +554,9 @@ impl Processor for AssBurnInProcessor {
         }
 
         let ffmpeg = Self::resolve_ffmpeg_path(&config);
+        let ffprobe = srec_core::utils::tools::resolve(None, "FFPROBE_PATH", "ffprobe");
+        let removes_sources =
+            config.delete_source_videos_on_success || config.delete_source_ass_on_success;
 
         let ass_by_stem = Self::build_ass_index(&input.inputs);
 
@@ -599,7 +619,8 @@ impl Processor for AssBurnInProcessor {
         let mut produced = Vec::new();
         let mut succeeded_inputs = Vec::new();
         let mut skipped_inputs = Vec::new();
-        let mut matched_ass_for_succeeded = Vec::new();
+        let mut removable_videos = Vec::new();
+        let mut removable_ass = Vec::new();
         let mut consumed_ass = HashSet::<String>::new();
         let mut total_duration = 0.0;
         let mut input_size_bytes = 0u64;
@@ -700,6 +721,7 @@ impl Processor for AssBurnInProcessor {
             .await?;
 
             total_duration += command_output.duration;
+            let run_logs_start = logs.len();
             logs.extend(command_output.logs);
 
             if !command_output.status.success() {
@@ -710,12 +732,20 @@ impl Processor for AssBurnInProcessor {
             }
 
             output_size_bytes = output_size_bytes.saturating_add(output_size(&temp_path).await?);
+            if removes_sources
+                && Self::content_check(&config, &ffprobe, video_path, &temp_path)
+                    .with_run_logs(&logs[run_logs_start..])
+                    .sources_may_be_removed(ctx)
+                    .await?
+            {
+                removable_videos.push(video_path.clone());
+                removable_ass.push(ass_path);
+            }
             if let Ok(metadata) = tokio::fs::metadata(video_path).await {
                 input_size_bytes = input_size_bytes.saturating_add(metadata.len());
             }
             produced.push(output_path.clone());
             succeeded_inputs.push(video_path.clone());
-            matched_ass_for_succeeded.push(ass_path);
         }
 
         batch.commit().await?;
@@ -726,7 +756,7 @@ impl Processor for AssBurnInProcessor {
         let mut failed_remove_video_count = 0usize;
         if config.delete_source_videos_on_success {
             let summary =
-                super::utils::remove_sources(&succeeded_inputs, "source video", ctx).await;
+                super::utils::remove_sources(&removable_videos, "source video", ctx).await;
             removed_video_count = summary.removed.len();
             failed_remove_video_count = summary.failed.len();
             deleted_paths.extend(summary.removed);
@@ -736,7 +766,7 @@ impl Processor for AssBurnInProcessor {
         let mut failed_remove_ass_count = 0usize;
         if config.delete_source_ass_on_success {
             let mut seen = HashSet::new();
-            let unique: Vec<&String> = matched_ass_for_succeeded
+            let unique: Vec<&String> = removable_ass
                 .iter()
                 .filter(|ass| seen.insert(*ass))
                 .collect();

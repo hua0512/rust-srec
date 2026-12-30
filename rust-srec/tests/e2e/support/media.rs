@@ -108,6 +108,46 @@ impl FlvLoop {
         out.freeze()
     }
 
+    /// `loops` repetitions without the audio before `audio_from_ms`. The file
+    /// header announces no audio, as when a streamer turns it on later.
+    pub fn stream_with_late_audio(&mut self, loops: u32, audio_from_ms: u32) -> Bytes {
+        const AUDIO_FLAG: u8 = 0b100;
+        let (audio_headers, headers): (Vec<Tag>, Vec<Tag>) = std::mem::take(&mut self.header_tags)
+            .into_iter()
+            .partition(|tag| tag.bytes[0] & 0x1f == AUDIO_TAG);
+        let mut out = BytesMut::from(&self.preamble[..]);
+        out[4] &= !AUDIO_FLAG;
+        put_shifted(&mut out, &headers, 0);
+        let mut audio_headers = Some(audio_headers);
+        for _ in 0..loops {
+            if self.offset_ms >= audio_from_ms {
+                if let Some(audio_headers) = audio_headers.take() {
+                    put_shifted(&mut out, &audio_headers, self.offset_ms);
+                }
+                out.extend_from_slice(&self.next_loop());
+            } else {
+                let video = self
+                    .media
+                    .iter()
+                    .filter(|tag| tag.bytes[0] & 0x1f == VIDEO_TAG);
+                put_shifted(&mut out, video, self.offset_ms);
+                self.offset_ms += self.period_ms;
+            }
+        }
+        out.freeze()
+    }
+
+    /// The script tag alone, as repeated `at_ms` into a recording.
+    pub fn script_tag(&self, at_ms: u32) -> Bytes {
+        let mut out = BytesMut::new();
+        let script = self
+            .header_tags
+            .iter()
+            .filter(|tag| tag.bytes[0] & 0x1f == SCRIPT_TAG);
+        put_shifted(&mut out, script, at_ms);
+        out.freeze()
+    }
+
     /// Continue the open connection with `next`'s script tag and sequence
     /// headers, then `loops` repetitions of its media, as a source does when
     /// it switches quality mid-stream. Later repetitions repeat `next`.
@@ -126,7 +166,7 @@ impl FlvLoop {
 }
 
 /// Append `tags` with `offset_ms` added to their timestamps.
-fn put_shifted(out: &mut BytesMut, tags: &[Tag], offset_ms: u32) {
+fn put_shifted<'a>(out: &mut BytesMut, tags: impl IntoIterator<Item = &'a Tag>, offset_ms: u32) {
     for tag in tags {
         let timestamp = (tag.timestamp_ms + offset_ms).to_be_bytes();
         out.put_slice(&tag.bytes[..4]);

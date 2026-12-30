@@ -50,6 +50,7 @@
 - Fixed **Embed metadata** writing placeholders such as `{title}` and `{streamer}` into the file instead of the values. The date tag of the built-in **Add Metadata** preset now holds the date of the stream.
 - Fixed the built-in **Preview Gallery** workflow keeping only one of its four thumbnails. The new **File name suffix** of the **Thumbnail** action lets you make several thumbnails of one video in your own workflows too.
 - The workflow editor now also warns you about settings that are missing or cannot be read, about two steps that would overwrite each other's files, about a **Burn chat in** step that does not wait for its subtitles, and about files that would be deleted although their upload failed or another step still needs them. See [Warnings while editing](https://docs.srec.rs/en/concepts/pipeline#editing-warnings).
+- Prevented **Convert**, **Merge**, **Burn chat in** and **Embed metadata** from deleting a recording whose new file lacks part of it, for example because the recording is damaged. A step set to delete its source now compares the two files first, which takes about as long as reading both, and fails if content is missing. See [Check before the source is removed](https://docs.srec.rs/en/reference/processors#source-check).
 
 ## Web interface
 

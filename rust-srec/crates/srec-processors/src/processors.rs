@@ -6,6 +6,7 @@ mod audio_extract;
 mod baidupcs;
 mod clouddrive2;
 mod compression;
+mod content_check;
 mod copy_move;
 mod danmaku_factory;
 mod delete;

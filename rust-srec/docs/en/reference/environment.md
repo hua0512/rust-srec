@@ -125,7 +125,7 @@ The heuristic groups deep paths under broader keys: `/var/lib/rust-srec/output` 
 |----------|-------------|---------|
 | `PLAYBACK_FFMPEG_PATH` | FFmpeg binary that converts HEVC video to H.264 for browsers that cannot play it. Nothing else uses it. Live streams and FLV recordings need FFmpeg 6.1 or newer, some FLV recordings 8.0. | `FFMPEG_PATH`, then `ffmpeg` |
 | `FFMPEG_PATH` | FFmpeg binary used by pipeline processors, by the Streamlink engine when its configuration names no FFmpeg path, and by the FFmpeg download engine when its configuration names no binary path. | `ffmpeg` |
-| `FFPROBE_PATH` | FFprobe binary used by `audio_extract`, and as a fallback by `danmaku_factory` when probing containers other than FLV, MP4/MOV/fMP4 and MPEG-TS | `ffprobe` |
+| `FFPROBE_PATH` | FFprobe binary used by `audio_extract` and `merge`, to [check a new file](processors.md#source-check) before its source is deleted, and as a fallback by `danmaku_factory` when probing containers other than FLV, MP4/MOV/fMP4 and MPEG-TS | `ffprobe` |
 | `STREAMLINK_PATH` | Streamlink binary used to look up streams with Streamlink, and to check whether Streamlink can handle a URL when adding a streamer, unless `streamlink.binary_path` in the platform's settings names another. The Streamlink download engine uses the binary path in its own configuration. | `streamlink` |
 | `RCLONE_PATH` | rclone binary used by the `rclone` processor | `rclone` |
 | `RSHIP_PATH` | rship binary, used when the preset sets no `binary_path` | `rship` |

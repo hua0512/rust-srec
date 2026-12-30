@@ -6,6 +6,7 @@ use std::path::Path;
 use tokio::process::Command;
 use tracing::{debug, info, warn};
 
+use super::content_check::{ContentCheck, KeptSources, TrackHandling};
 use super::hwaccel::{
     append_preset_args, append_quality_args, non_empty_trimmed, plan_hw_pipeline,
 };
@@ -545,6 +546,34 @@ impl Default for RemuxConfig {
 }
 
 impl RemuxConfig {
+    /// The check that `result` holds what this config keeps of `source`.
+    fn content_check<'a>(
+        &self,
+        ffprobe_path: &'a str,
+        source: &'a String,
+        result: &'a Path,
+    ) -> ContentCheck<'a> {
+        let video_codec = self.video_codec.ffmpeg_name();
+        let video = TrackHandling::of_codec(Some(video_codec));
+        let audio = TrackHandling::of_codec(self.audio_codec.ffmpeg_name());
+        let filters_video = video == TrackHandling::Encoded
+            && non_empty_trimmed(self.video_filter.as_deref()).is_some();
+        let filters_audio = audio == TrackHandling::Encoded
+            && non_empty_trimmed(self.audio_filter.as_deref()).is_some();
+        let start = self.start_time.unwrap_or(0.0);
+        let length = self.duration.or(self.end_time);
+        let cut = (self.start_time.is_some() || length.is_some())
+            .then(|| start..length.map_or(f64::INFINITY, |length| start + length));
+        ContentCheck::of_copy(ffprobe_path, std::slice::from_ref(source), result)
+            .with_tracks(video, audio)
+            .with_cut(cut)
+            .with_chosen_tracks(!self.map_streams.is_empty())
+            .with_custom_processing(
+                filters_video || filters_audio || !self.input_options.is_empty(),
+            )
+            .with_output_options(&self.output_options)
+    }
+
     fn resolve_recording_metadata(&mut self, input: &ProcessorInput) {
         if !self.include_recording_metadata {
             return;
@@ -587,20 +616,26 @@ impl RemuxConfig {
 pub struct RemuxProcessor {
     /// Path to ffmpeg binary.
     ffmpeg_path: String,
+    /// Path to ffprobe binary, which checks results before their sources are
+    /// removed.
+    ffprobe_path: String,
 }
 
 impl RemuxProcessor {
     /// Create a new remux processor.
     pub fn new() -> Self {
-        Self {
-            ffmpeg_path: srec_core::utils::tools::resolve(None, "FFMPEG_PATH", "ffmpeg"),
-        }
+        Self::with_ffmpeg_path(srec_core::utils::tools::resolve(
+            None,
+            "FFMPEG_PATH",
+            "ffmpeg",
+        ))
     }
 
     /// Create with a custom ffmpeg path.
     pub fn with_ffmpeg_path(path: impl Into<String>) -> Self {
         Self {
             ffmpeg_path: path.into(),
+            ffprobe_path: srec_core::utils::tools::resolve(None, "FFPROBE_PATH", "ffprobe"),
         }
     }
 
@@ -819,6 +854,7 @@ impl RemuxProcessor {
         config: &RemuxConfig,
         ctx: &ProcessorContext,
         batch: &mut OutputBatch,
+        kept_sources: &KeptSources,
     ) -> Result<ProcessorOutput> {
         let start = std::time::Instant::now();
 
@@ -935,6 +971,17 @@ impl RemuxProcessor {
             command_output.duration, output_path
         ));
 
+        if config.remove_input_on_success {
+            let removable = config
+                .content_check(&self.ffprobe_path, &input_path_string, &temp_path)
+                .with_run_logs(&command_output.logs)
+                .sources_may_be_removed(ctx)
+                .await?;
+            if !removable {
+                kept_sources.lock().insert(input_path_string.clone());
+            }
+        }
+
         let input_size_bytes = tokio::fs::metadata(input_path).await.ok().map(|m| m.len());
 
         // Only return the newly produced output file (no additive passthrough)
@@ -955,6 +1002,7 @@ struct RemuxProcessorItem<'a> {
     processor: &'a RemuxProcessor,
     config: &'a RemuxConfig,
     ctx: &'a ProcessorContext,
+    kept_sources: KeptSources,
 }
 
 #[async_trait]
@@ -970,7 +1018,14 @@ impl super::media_driver::MediaItem for RemuxProcessorItem<'_> {
         batch: &mut OutputBatch,
     ) -> Result<ProcessorOutput> {
         self.processor
-            .process_one(input, output, self.config, self.ctx, batch)
+            .process_one(
+                input,
+                output,
+                self.config,
+                self.ctx,
+                batch,
+                &self.kept_sources,
+            )
             .await
     }
 }
@@ -1051,15 +1106,17 @@ impl Processor for RemuxProcessor {
         let plan = super::planning::OutputPlan::unary_or_mapped(&input.inputs, &input.outputs)
             .map_err(|_| srec_core::CoreError::PipelineError(format!("Remux batch job requires outputs to be empty or have the same length as inputs (inputs={}, outputs={})", input.inputs.len(), input.outputs.len())))?;
         let is_batch = plan.is_batch();
+        let item = RemuxProcessorItem {
+            processor: self,
+            config: &config,
+            ctx,
+            kept_sources: KeptSources::default(),
+        };
         let mut output = super::media_driver::run_media(
             plan,
             OutputBatch::new(&input.inputs, ctx),
             &ctx.progress,
-            &RemuxProcessorItem {
-                processor: self,
-                config: &config,
-                ctx,
-            },
+            &item,
         )
         .await?;
         if !is_batch && output.succeeded_inputs.is_empty() {
@@ -1077,8 +1134,12 @@ impl Processor for RemuxProcessor {
             }
 
             // Only remove inputs that were actually remuxed. Skipped inputs should never be removed.
+            let kept_sources = item.kept_sources.into_inner();
             let mut to_remove = Vec::with_capacity(output.succeeded_inputs.len());
             for input_path in &output.succeeded_inputs {
+                if kept_sources.contains(input_path) {
+                    continue;
+                }
                 let input_key = comparison_key(input_path).await;
                 if output_keys.iter().any(|output_key| {
                     super::paths::spelling_equal(

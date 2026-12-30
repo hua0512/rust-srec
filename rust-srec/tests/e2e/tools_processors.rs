@@ -161,6 +161,285 @@ async fn remux_turns_a_flv_recording_into_a_faststart_mp4_and_removes_the_source
     app.shutdown().await;
 }
 
+/// The subtitle that the burn-in scenarios render.
+const ASS: &str = "[Script Info]\nScriptType: v4.00+\nPlayResX: 32\nPlayResY: 32\n\n\
+    [V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, Alignment\n\
+    Style: Default,Sans,8,&H00FFFFFF,2\n\n\
+    [Events]\nFormat: Layer, Start, End, Style, Text\n\
+    Dialogue: 0,0:00:00.00,0:00:04.00,Default,hi\n";
+
+/// Every step that can replace its source: the processor, its settings with
+/// removal on, the inputs besides the recording, and its result.
+fn replacing_steps() -> [(&'static str, Value, &'static [&'static str], &'static str); 4] {
+    [
+        (
+            "remux",
+            json!({ "remove_input_on_success": true }),
+            &[],
+            "show.mp4",
+        ),
+        (
+            "metadata",
+            json!({ "title": "Live", "remove_input_on_success": true }),
+            &[],
+            "show_meta.flv",
+        ),
+        (
+            "merge",
+            json!({ "format": "mp4", "remove_input_on_success": true }),
+            &["next.flv"],
+            "show_merged.mp4",
+        ),
+        (
+            "ass_burnin",
+            json!({
+                "preset": "ultrafast",
+                "passthrough_inputs": false,
+                "delete_source_videos_on_success": true,
+                "delete_source_ass_on_success": true,
+            }),
+            &["show.ass"],
+            "show_burnin.flv",
+        ),
+    ]
+}
+
+/// Writes `recording` as `show.flv`, with `others` beside it, to a folder of
+/// its own, runs `processor` on them and then a step that copies the result.
+/// Returns the folder, the inputs and the finished workflow.
+async fn replace_source(
+    app: &TestApp,
+    token: &str,
+    folder: &str,
+    recording_bytes: &[u8],
+    (processor, config, others): (&str, Value, &[&str]),
+) -> (String, Vec<String>, Value) {
+    let mut inputs = vec![app.write_output_file(&format!("{folder}/show.flv"), recording_bytes)];
+    for other in others {
+        let path = format!("{folder}/{other}");
+        inputs.push(if other.ends_with(".ass") {
+            app.write_output_file(&path, ASS)
+        } else {
+            recording(app, &path)
+        });
+    }
+    let copies = app.output_path(&format!("{folder}/copies"));
+    let dag = run_workflow(
+        app,
+        token,
+        &inputs.iter().map(String::as_str).collect::<Vec<_>>(),
+        vec![
+            inline("replace", processor, config, &[]),
+            inline(
+                "next",
+                "copy_move",
+                json!({ "operation": "copy", "destination": copies }),
+                &["replace"],
+            ),
+        ],
+    )
+    .await;
+    (copies, inputs, dag)
+}
+
+/// Zeroes a fifth of a file in its middle, as a bad disk region does. ffmpeg
+/// skips it and still exits successfully.
+fn damaged(recording: &[u8]) -> Vec<u8> {
+    let mut bytes = recording.to_vec();
+    let len = bytes.len();
+    bytes[len * 2 / 5..len * 3 / 5].fill(0);
+    bytes
+}
+
+/// ffmpeg drops the damaged part of a recording and reports success. Each step
+/// that replaces its source then fails, so the original stays, the short
+/// result is not published and no later step takes it for a finished file.
+#[tokio::test]
+#[ignore = "requires ffmpeg with libx264 and libass, and ffprobe"]
+async fn a_result_that_lacks_content_fails_the_step_and_keeps_the_source() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let bytes = damaged(&FlvLoop::tiny().stream(10));
+
+    for (processor, config, others, result) in replacing_steps() {
+        let folder = format!("rec/{processor}");
+        let (copies, inputs, dag) =
+            replace_source(&app, &token, &folder, &bytes, (processor, config, others)).await;
+        assert_eq!(dag["status"], "FAILED", "{processor}: {dag}");
+        assert_eq!(read(&inputs[0]), bytes, "{processor}");
+        assert!(inputs.iter().all(|input| exists(input)), "{processor}");
+        let result = app.output_path(&format!("{folder}/{result}"));
+        assert!(!exists(&result), "{processor} published {result}");
+        assert!(!exists(&copies), "{processor}: a later step ran: {dag}");
+        let job_id = step(&dag, "replace")["job_id"].as_str().expect("job");
+        let job = app
+            .get_ok(&format!("/api/pipeline/jobs/{job_id}"), &token)
+            .await;
+        assert!(
+            job["error_message"]
+                .as_str()
+                .is_some_and(|error| error.contains("does not hold all of the content")),
+            "{processor}: {job}"
+        );
+    }
+
+    app.shutdown().await;
+}
+
+/// The same steps remove an intact recording. The recording ends in the middle
+/// of a packet, as one does after a crash.
+#[tokio::test]
+#[ignore = "requires ffmpeg with libx264 and libass, and ffprobe"]
+async fn a_complete_result_replaces_its_source() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let bytes = FlvLoop::tiny().stream(10);
+    let bytes = &bytes[..bytes.len() - 40];
+
+    for (processor, config, others, result) in replacing_steps() {
+        let folder = format!("rec/{processor}");
+        let (_, inputs, dag) =
+            replace_source(&app, &token, &folder, bytes, (processor, config, others)).await;
+        assert_eq!(dag["status"], "COMPLETED", "{processor}: {dag}");
+        let result = app.output_path(&format!("{folder}/{result}"));
+        assert_eq!(step(&dag, "replace")["outputs"], json!([result]));
+        assert!(exists(&result), "{processor}");
+        assert!(!inputs.iter().any(|input| exists(input)), "{processor}");
+    }
+
+    app.shutdown().await;
+}
+
+/// ffmpeg looks for tracks only at the start of a file, so it leaves out audio
+/// that starts later in a recording whose header does not announce it. That is
+/// a failure, unless the settings choose the tracks and may not want the audio.
+#[tokio::test]
+#[ignore = "requires ffmpeg and ffprobe"]
+async fn a_conversion_that_misses_late_audio_keeps_the_source() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let bytes = FlvLoop::tiny().stream_with_late_audio(60, 100_000);
+
+    let config = json!({ "remove_input_on_success": true });
+    let (copies, inputs, dag) =
+        replace_source(&app, &token, "rec", &bytes, ("remux", config, &[])).await;
+    assert_eq!(dag["status"], "FAILED", "{dag}");
+    assert_eq!(read(&inputs[0]), bytes);
+    assert!(!exists(&app.output_path("rec/show.mp4")) && !exists(&copies));
+
+    for (name, choice) in [
+        ("all", json!({ "map_streams": ["0"] })),
+        ("optional", json!({ "map_streams": ["0:v", "0:a?"] })),
+        ("option", json!({ "output_options": ["-map", "0"] })),
+    ] {
+        let mut config = choice;
+        config["remove_input_on_success"] = json!(true);
+        let folder = format!("rec/{name}");
+        let (_, inputs, dag) =
+            replace_source(&app, &token, &folder, &bytes, ("remux", config, &[])).await;
+        assert_eq!(dag["status"], "COMPLETED", "{name}: {dag}");
+        assert_eq!(read(&inputs[0]), bytes, "{name}");
+    }
+
+    app.shutdown().await;
+}
+
+/// ffmpeg names a late track of the first part only as a data track, and says
+/// nothing about the audio that starts late in the second part and is lost.
+#[tokio::test]
+#[ignore = "requires ffmpeg and ffprobe"]
+async fn a_merge_that_misses_late_audio_of_a_later_part_keeps_the_parts() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let silent = [
+        FlvLoop::tiny().stream_with_late_audio(60, u32::MAX),
+        FlvLoop::tiny().script_tag(130_000),
+    ]
+    .concat();
+    let late_audio = FlvLoop::tiny().stream_with_late_audio(60, 100_000);
+
+    for (name, options) in [("default", json!([])), ("mapped", json!(["-map", "0"]))] {
+        let parts = [("one", &silent[..]), ("two", &late_audio[..])]
+            .map(|(part, bytes)| app.write_output_file(&format!("rec/{name}/{part}.flv"), bytes));
+        let config = json!({
+            "format": "mp4",
+            "remove_input_on_success": true,
+            "extra_args": options,
+        });
+        let dag = run_workflow(
+            &app,
+            &token,
+            &[&parts[0], &parts[1]],
+            vec![inline("merge", "merge", config, &[])],
+        )
+        .await;
+        assert_eq!(dag["status"], "COMPLETED", "{name}: {dag}");
+        assert_eq!(read(&parts[0]), silent, "{name}");
+        assert_eq!(read(&parts[1]), late_audio, "{name}");
+    }
+
+    // The doubt about the first part does not hide that the second is damaged.
+    let late_script = [
+        FlvLoop::tiny().stream(60),
+        FlvLoop::tiny().script_tag(130_000),
+    ]
+    .concat();
+    let damaged = damaged(&FlvLoop::tiny().stream(10));
+    let parts = [("one", &late_script[..]), ("two", &damaged[..])]
+        .map(|(part, bytes)| app.write_output_file(&format!("rec/damaged/{part}.flv"), bytes));
+    let config = json!({ "format": "mp4", "remove_input_on_success": true });
+    let dag = run_workflow(
+        &app,
+        &token,
+        &[&parts[0], &parts[1]],
+        vec![inline("merge", "merge", config, &[])],
+    )
+    .await;
+    assert_eq!(dag["status"], "FAILED", "{dag}");
+    assert!(parts.iter().all(|part| exists(part)));
+
+    app.shutdown().await;
+}
+
+/// Content that the settings change or leave out is not missing: another
+/// codec, frame rate or length, or no audio.
+#[tokio::test]
+#[ignore = "requires ffmpeg with libx264, and ffprobe"]
+async fn changes_that_the_settings_ask_for_are_not_mistaken_for_lost_content() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    let bytes = FlvLoop::tiny().stream(10);
+
+    for (name, settings) in [
+        (
+            "encoded",
+            json!({ "video_codec": "h264", "preset": "ultrafast", "audio_codec": "aac" }),
+        ),
+        (
+            "frame-rate",
+            json!({ "video_codec": "h264", "preset": "ultrafast", "fps": 10.0 }),
+        ),
+        ("cut", json!({ "start_time": 4.0, "duration": 6.0 })),
+        (
+            "encoded-cut",
+            json!({ "video_codec": "h264", "preset": "ultrafast", "start_time": 5.0 }),
+        ),
+        ("silent", json!({ "audio_codec": "none" })),
+        ("one-track", json!({ "map_streams": ["0:v:0"] })),
+    ] {
+        let mut config = settings;
+        config["remove_input_on_success"] = json!(true);
+        let folder = format!("rec/{name}");
+        let (_, inputs, dag) =
+            replace_source(&app, &token, &folder, &bytes, ("remux", config, &[])).await;
+        assert_eq!(dag["status"], "COMPLETED", "{name}: {dag}");
+        assert!(!exists(&inputs[0]), "{name}");
+        assert!(exists(&app.output_path(&format!("{folder}/show.mp4"))));
+    }
+
+    app.shutdown().await;
+}
+
 /// Tags reach the file as given, including characters ffmpeg's option
 /// syntax gives meaning to, while the streams are copied unchanged, a
 /// faststart MP4 stays faststart and the input is kept by default.
@@ -278,11 +557,6 @@ async fn audio_extract_with_overwrite_off_keeps_the_audio_an_earlier_run_extract
 #[tokio::test]
 #[ignore = "requires ffmpeg with libx264 and libass, and ffprobe"]
 async fn ass_burnin_reads_subtitles_from_a_path_with_quotes_colons_and_brackets() {
-    const ASS: &str = "[Script Info]\nScriptType: v4.00+\nPlayResX: 32\nPlayResY: 32\n\n\
-        [V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, Alignment\n\
-        Style: Default,Sans,8,&H00FFFFFF,2\n\n\
-        [Events]\nFormat: Layer, Start, End, Style, Text\n\
-        Dialogue: 0,0:00:00.00,0:00:04.00,Default,hi\n";
     let app = TestApp::start().await;
     let token = app.admin_token().await;
     let folder = "rec/Let's [play]: part 1, take 2";
