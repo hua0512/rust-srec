@@ -11,13 +11,14 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "vite build && vite build --mode preload",
-    "test": "vitest run --dir src",
+    "test": "vitest run src/ scripts/",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "lint": "oxlint --type-aware --deny-warnings .",
     "typecheck": "tsc --noEmit",
     "test:app": "install-electron && vitest run --dir tests",
-    "package": "node scripts/package.mjs"
+    "package": "node scripts/package.mjs",
+    "check:integrity": "install-electron && node scripts/check-integrity.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.10.0",

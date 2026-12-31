@@ -141,12 +141,24 @@ jobs:
             if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
             dnf remove -y rust-srec
             test ! -e /opt/rust-srec'
+      # It starts copies only in folders of their own, and on macOS only on a
+      # runner hosted by GitHub. On Linux, Electron does not check the archive,
+      # and the Intel app does not run here, so those are checked but not started.
+      - name: Refuse changed files
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            *-linux-*) pnpm check:integrity --static /opt/rust-srec ;;
+            x86_64-apple-darwin) pnpm check:integrity --static release/mac/rust-srec.app ;;
+            *) pnpm check:integrity ;;
+          esac
       - name: Install, upgrade and remove (Windows)
         if: runner.os == 'Windows'
         timeout-minutes: 10
         run: node scripts/check-windows-setup.mjs
       - name: Open the dmg and start the app (macOS)
-        if: matrix.target == 'aarch64-apple-darwin'
+        if: runner.os == 'macOS'
         timeout-minutes: 10
         run: |
           set -euo pipefail
@@ -155,7 +167,9 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$volume" "release/rust-srec-desktop-$TARGET.dmg"
           cp -R "$volume/rust-srec.app" /Applications/
           hdiutil detach "$volume"
-          codesign --verify --deep --strict /Applications/rust-srec.app
+          node scripts/package-audit.mjs /Applications/rust-srec.app
+          # This runner does not run the Intel app.
+          if [ "$TARGET" != aarch64-apple-darwin ]; then exit; fi
           node scripts/check-package.mjs /Applications/rust-srec.app/Contents/MacOS/rust-srec-desktop
 
       - uses: actions/upload-artifact@v7

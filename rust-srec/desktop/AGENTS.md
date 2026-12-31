@@ -9,6 +9,12 @@ Applies to the Electron app: its window, menus, tray icon, notifications and pac
 - **Page**: sandboxed, without Node, on `app://rust-srec`. Its storage and its place in the API's default CORS list belong to that origin. Links leave it only through `src/main/security.ts`, and only as `http(s)` addresses.
 - **Ending**: always go through `quit()` in `src/main/main.ts`, which waits for the host to finish its recordings. Never end the host's process instead.
 - **Window**: it may not exist, for example after a start in the tray or once `Hibernation` has released it. State that has to outlive it belongs to the shell or the host. Only `MainWindow` touches the `BrowserWindow`.
+- **Integrity**: Electron compares the header of `app.asar` with the hash in its program (Windows) or `Info.plist` (macOS), and each file with the header as it reads it. Not covered:
+  - Linux, where Electron does not check the archive.
+  - The other files of the app, the host included.
+  - Someone who can write to the app's folder. The packages have no publisher's signature, so they can change the program with its hashes and fuses.
+- **Contents**: `scripts/package-audit.mjs` compares every byte of `app.asar` with the hashes in its header and lists the files that a package may have. `pnpm package` fails with damage, any other file, links that lead out, secrets and folders of the machine that built it. Add a new kind of file there on purpose. This finds mistakes and damage when it runs, and does not make Linux check the archive when the app starts.
+- **Signed checksums**: `scripts/release-draft.mjs` makes the draft of a signed release and never changes one that is there. `scripts/release-checksums.mjs` signs and checks its files, see [publication](../../.agents/skills/release-rust-srec/references/publish.md#signed-releases). It must never call a release without a signature signed.
 - **Environment of the host**: an AppImage's own variables are removed, because the user's FFmpeg and Streamlink would load its libraries.
 
 ## NAMES THAT UPGRADES DEPEND ON
@@ -38,6 +44,8 @@ Node and pnpm versions come from the root `.nvmrc` and `package.json`. Install t
 - Checks: `pnpm fmt:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`
 - App tests: `pnpm build && pnpm test:app`. They open windows; on Linux, `dbus-run-session -- xvfb-run pnpm test:app` keeps them off your screen and away from your tray.
 - Packages for the current system: `pnpm package`, into `release/`. The rpm needs `rpmbuild`.
-- Start an installed or unpacked app and wait for its data: `node scripts/check-package.mjs <program>`
+- Start an installed or unpacked app and wait for its data: `node scripts/check-package.mjs <program>`. On Windows and macOS it uses your own data folder, so run it there only on a machine that is thrown away.
+- After `pnpm package`, show on a copy that a damaged archive is refused: `pnpm check:integrity`, with `--static` only by the audit and without a start. It starts nothing unless Electron uses the folders made for it, whatever `CI` says. On Linux it needs an X display (`dbus-run-session -- xvfb-run pnpm check:integrity`) and starts only the intact app. On macOS a copy that ran may become the one that opens links, so there it starts it only on a runner hosted by GitHub.
+- Check the hashes and contents of an unpacked or installed app without starting it: `node scripts/package-audit.mjs <folder | rust-srec.app>`
 
 For changes to packaging, [build-desktop.yml](../../.github/workflows/build-desktop.yml) installs, upgrades and starts every package.

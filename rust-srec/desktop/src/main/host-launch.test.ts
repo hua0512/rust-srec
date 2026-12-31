@@ -52,8 +52,9 @@ it("uses the packaged FFmpeg for playback and where the user's own is missing", 
     FFMPEG_PATH: ffmpeg,
     FFPROBE_PATH: ffprobe,
   });
-  expect(withFfmpeg({ PATH: `/nowhere:${installed}` }, packaged)).toEqual({
-    PATH: `/nowhere:${installed}`,
+  const searchPath = ['/nowhere', installed].join(path.delimiter);
+  expect(withFfmpeg({ PATH: searchPath }, packaged)).toEqual({
+    PATH: searchPath,
     PLAYBACK_FFMPEG_PATH: ffmpeg,
     FFPROBE_PATH: ffprobe,
   });
