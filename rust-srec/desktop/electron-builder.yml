@@ -29,6 +29,8 @@ electronFuses:
   enableNodeOptionsEnvironmentVariable: false
   enableNodeCliInspectArguments: false
   onlyLoadAppFromAsar: true
+  # `scripts/package.mjs` leaves it off on Linux, where Electron ignores it.
+  enableEmbeddedAsarIntegrityValidation: true
   grantFileProtocolExtraPrivileges: false
 protocols:
   name: Rust-Srec

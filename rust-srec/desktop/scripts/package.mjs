@@ -14,6 +14,7 @@ import { parseArgs } from 'node:util';
 import { build } from 'vite';
 
 import { installFfmpeg } from './ffmpeg.mjs';
+import { checkPackage } from './package-audit.mjs';
 
 const TARGETS = {
   'x86_64-unknown-linux-gnu': ['linux', 'x64'],
@@ -100,15 +101,28 @@ if (platform === 'linux') {
 }
 
 // The Linux packages do not follow the general setting.
-const compression = options.fast
+const overrides = options.fast
   ? ['-c.compression=store', '-c.deb.compression=gz', '-c.rpm.compression=gzip']
   : [];
+// Electron checks its archive on Windows and macOS only.
+if (platform === 'linux') {
+  overrides.push(
+    '-c.electronFuses.enableEmbeddedAsarIntegrityValidation=false',
+  );
+}
 run(
   'pnpm',
-  ['exec', 'electron-builder', `--${arch}`, ...compression, ...positionals],
+  ['exec', 'electron-builder', `--${arch}`, ...overrides, ...positionals],
   root,
   { RUST_TARGET: target },
 );
+
+const folder = {
+  win32: 'win-unpacked',
+  darwin: `${arch === 'arm64' ? 'mac-arm64' : 'mac'}/rust-srec.app`,
+  linux: arch === 'arm64' ? 'linux-arm64-unpacked' : 'linux-unpacked',
+}[platform];
+checkPackage(path.join(output, folder));
 
 if (platform === 'win32') {
   // The portable version, in one folder.
