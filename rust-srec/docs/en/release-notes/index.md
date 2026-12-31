@@ -8,9 +8,11 @@ Track version updates, behavior changes, compatibility notes, and upgrade guidan
 
 ## Latest release
 
-- [`v0.9.3`](./v0.9.3.md) <Badge type="tip" text="Latest" /> — new desktop app, HEVC playback in every browser, simpler menu and a page for every streamer, chat highlights, gifts and prices on more platforms, Redbook chat, automatic CDN failover, category filters and STRM files, plus many recording, post-processing and settings fixes
+- [`v0.9.4`](./v0.9.4.md) <Badge type="tip" text="Latest" /> — workflow simulation, steps that may fail and a choice of which files reach the next stage, chat merged together with the video, accounts used only for chat, Twitch subscriptions in chat recordings and less desktop memory in the tray, plus fixes for incomplete Rclone uploads, Bilibili recordings breaking off, CDN switching and being signed out on every device
 
 ## Archive
+
+- [`v0.9.3`](./v0.9.3.md) — new desktop app, HEVC playback in every browser, simpler menu and a page for every streamer, chat highlights, gifts and prices on more platforms, Redbook chat, automatic CDN failover, category filters and STRM files, plus many recording, post-processing and settings fixes
 
 - [`v0.9.2`](./v0.9.2.md) — fixes for missing footage in high-bitrate HLS and DASH recordings, FLV files without a picture after a split, missed HLS splits and FLV seeking, lower recording memory when disk writes fall behind and rship v0.1.3 in the Docker image
 
