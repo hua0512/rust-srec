@@ -26,10 +26,25 @@ jobs:
     outputs:
       desktop_changed: ${{ steps.diff.outputs.desktop_changed }}
       base_tag: ${{ steps.diff.outputs.base_tag }}
+      signed: ${{ steps.signing.outputs.signed }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Check whether releases are signed
+        id: signing
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          key=$(git ls-tree --name-only HEAD rust-srec/docs/public/release-signers)
+          if [ -n "$key" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::This release is NOT signed: there is no release key."
+          fi
 
       - name: Detect changes since previous tag
         id: diff
@@ -328,13 +343,19 @@ jobs:
 
   release:
     name: Release
-    needs: [build, desktop, docker-merge]
+    needs: [changes, build, desktop, docker-merge]
     if: |
       always() &&
       github.repository == 'hua0512/rust-srec' &&
+      needs.changes.result == 'success' &&
       needs.build.result == 'success' &&
       needs.docker-merge.result == 'success' &&
       (needs.desktop.result == 'success' || needs.desktop.result == 'skipped')
+    # GitHub allows two drafts for one tag, so for signed releases one run waits
+    # for the other and then finds its draft.
+    concurrency:
+      group: rust-srec-release-${{ needs.changes.outputs.signed == 'true' && github.ref || github.run_id }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -360,7 +381,46 @@ jobs:
           find artifacts -maxdepth 2 -type f -name 'rust-srec-*' -exec cp -v '{}' publish/ ';'
 
           test -n "$(ls -A publish)"
+
+      # For signed releases. The private key is not here: its owner compares the
+      # files with the list, signs the draft and publishes it, see
+      # .agents/skills/release-rust-srec/references/publish.md.
+      - uses: actions/setup-node@v7
+        if: needs.changes.outputs.signed == 'true'
+        with:
+          node-version: '26'
+      - name: Create a draft to be signed
+        if: needs.changes.outputs.signed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.version && format('rust-srec-v{0}', inputs.version) || github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          # It fails if there is a release or a draft for the tag, if it cannot
+          # tell, and if a manual run was started for another ref than the tag.
+          node rust-srec/desktop/scripts/release-draft.mjs create \
+            --dir publish \
+            --release "$RELEASE" \
+            --revision "$(git rev-parse HEAD)" \
+            --ref "$GITHUB_REF" \
+            --notes rust-srec/docs/release-notes-body.md \
+            --list expected-files.txt
+          echo "::warning::This release stays a draft until it is signed."
+      - uses: actions/upload-artifact@v7
+        if: needs.changes.outputs.signed == 'true'
+        with:
+          name: rust-srec-expected-files
+          path: expected-files.txt
+          if-no-files-found: error
+          # For another attempt of this run, after the draft was deleted.
+          overwrite: true
+
+      # Without a public key, the release is published at once and has no
+      # checksums, so that nobody takes it for a signed one.
       - name: Prune stale release assets
+        if: needs.changes.outputs.signed == 'false'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -391,6 +451,7 @@ jobs:
             gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${id}" >/dev/null
           done
       - name: Create release
+        if: needs.changes.outputs.signed == 'false'
         uses: softprops/action-gh-release@v3
         with:
           files: |

@@ -42,6 +42,7 @@ Linux 用户请根据处理器选择 `x86_64` 或 `aarch64`（ARM）文件。
 - **密码：** 应用会自动登录。如果这台电脑还有其他人使用，请在 **设置 → 桌面** 中开启 **要求输入密码**，并按提示设置自己的密码。
 - **FFmpeg：** Linux 安装包自带一份 FFmpeg，用于播放 HEVC 视频；如果系统中没有安装 FFmpeg，其他功能也会使用它。在 Windows 和 macOS 上，后处理以及播放系统无法解码的 HEVC 视频都需要[自行安装 FFmpeg](#外部工具)。
 - **更新：** 直接安装新版本即可覆盖旧版本。Windows 安装程序会先让应用完成录制并退出；在其他系统上，请先自行退出应用。设置和录制文件都会保留。
+- **文件被更改：** 在 Windows 和 macOS 上，应用会在加载程序归档的各个部分时进行检查，如果检查未通过就会停止运行，此时窗口可能还没有打开。遇到这种情况时，请重新安装应用，设置和录制文件都会保留。这项检查只涵盖程序归档，且不适用于 Linux。它也不能证明安装包的来源，因为安装包没有发布者签名。请只从 GitHub Releases 下载。
 - **只能运行一个：** 同一时间只能运行一个桌面应用，且不能与独立后端共用同一个数据库。如果只想用它查看和控制另一台 rust-srec 服务器，请在 **设置 → 桌面** 中选择 **使用服务器**。
 
 ## 预编译二进制
@@ -51,6 +52,29 @@ Linux 用户请根据处理器选择 `x86_64` 或 `aarch64`（ARM）文件。
 `rust-srec` 可执行文件只运行后端。如需完整的浏览器管理体验，还需单独部署前端，或改用 Docker 部署。将后端开放给其他机器访问之前，必须生成一个至少 32 位且唯一的 `JWT_SECRET`。
 
 独立后端在创建全新数据库时，会使用 `OUTPUT_DIR` 作为初始录制目录；若未设置或留空，则默认为 `./output`。相对路径会基于启动时的工作目录解析，并以绝对路径保存。此后每次启动都会沿用已保存的设置，即使后来修改了 `OUTPUT_DIR` 也不会覆盖。如需修改已有安装的录制目录，请前往 **设置 → 全局 → 输出文件夹**。
+
+## 验证下载的文件 {#check-a-download}
+
+已签名的版本会在 [GitHub Releases](https://github.com/hua0512/rust-srec/releases) 中多提供两个文件：校验和列表 `SHA256SUMS` 及其签名 `SHA256SUMS.sig`。**缺少其中任何一个，就说明该版本没有签名；到目前为止，还没有任何版本签过名。** 对于没有签名的版本，你只能相信 GitHub 上的文件是正确的。
+
+验证已签名的版本需要 OpenSSH 中的 `ssh-keygen`，大多数系统已自带：
+
+1. 将下载的文件、`SHA256SUMS` 和 `SHA256SUMS.sig` 放在同一个文件夹中。
+2. 从 `https://docs.srec.rs/release-signers` 获取项目的公钥，保存到同一个文件夹。不要使用版本页面中附带的公钥。只要这个地址还没有公钥，就说明所有版本都没有签名，也就无法验证。
+3. 验证签名，并将 `rust-srec-vX.Y.Z` 换成你要下载的版本标签。在 PowerShell 中，请将命令放进 `cmd /c '…'`。
+
+   ```bash
+   ssh-keygen -Y verify -f release-signers -I rust-srec-release -n rust-srec-vX.Y.Z -s SHA256SUMS.sig < SHA256SUMS
+   ```
+
+   只有显示 `Good "rust-srec-vX.Y.Z" signature for rust-srec-release` 时，才能继续下一步。
+4. 计算你要打开的那个文件的校验和：
+   - **Linux：** `sha256sum <文件>`
+   - **macOS：** `shasum -a 256 <文件>`
+   - **Windows：** 在 PowerShell 中运行 `Get-FileHash <文件>`
+5. 在 `SHA256SUMS` 中找到以该文件完整名称结尾的那一行，其中的校验和必须与计算结果完全一致（共 64 个字符，不区分大小写）。如果没有哪一行的文件名与它完全相同，即使其他文件都在列表中，该文件也不属于已签名的版本。
+
+如果某一步未通过，请不要打开该文件。请从 GitHub Releases 重新下载；如果仍未通过，请[提交 Issue](https://github.com/hua0512/rust-srec/issues)。对于没有发布者签名的应用，Windows 和 macOS 仍会显示警告，验证文件不会消除这些警告。
 
 <span id="systemd-service-linux" className="block scroll-mt-24" aria-hidden="true" />
 

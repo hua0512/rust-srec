@@ -40,6 +40,7 @@ At the first start, the app asks for the first streamer and shows where recordin
 - **Password:** the app signs you in automatically. If other people use the computer, turn on **Ask for the password** under **Settings → Desktop** and set your own password when asked.
 - **FFmpeg:** the Linux packages bring a copy along. The app uses it to play HEVC video, and for everything else when no FFmpeg is installed. On Windows and macOS, [install FFmpeg](#external-tools) for post-processing and to play HEVC where the system cannot.
 - **Updating:** install the new version over the old one. The Windows setup has the app finish its recordings and quit first; elsewhere, quit it yourself. Your settings and recordings stay.
+- **Changed files:** on Windows and macOS, the app checks parts of its program archive as it loads them and stops if a check fails, which can happen before a window opens. Install the app again if that happens; your settings and recordings stay. This check covers only the archive and is not available on Linux. It does not prove where a download came from either, because the packages carry no publisher's signature, so download them only from GitHub Releases.
 - **One at a time:** only one copy can run, and it cannot share a database with a standalone backend. To use the app as a window to a rust-srec server instead, choose **Use a server** under **Settings → Desktop**.
 
 ## Pre-built Binaries
@@ -49,6 +50,29 @@ Download a package from [GitHub Releases](https://github.com/hua0512/rust-srec/r
 The `rust-srec` executable runs the backend. A complete browser-based installation also needs the frontend or the Docker deployment. Generate a unique `JWT_SECRET` of at least 32 characters before exposing the backend to another machine.
 
 When the standalone backend creates a fresh database, it initializes the recording folder from `OUTPUT_DIR`, or `./output` if unset or blank. Relative paths are saved as absolute paths resolved from the startup working directory. Later starts preserve the saved setting, even if `OUTPUT_DIR` changes. Change an existing installation's recording folder in **Settings → Global → Output Folder**.
+
+## Check a Download {#check-a-download}
+
+A signed release has two more files on [GitHub Releases](https://github.com/hua0512/rust-srec/releases): `SHA256SUMS`, a list of checksums, and `SHA256SUMS.sig`, its signature. **A release without both files is not signed, and no release has been signed so far.** For such a release, you can only rely on GitHub having the right files.
+
+To check a signed release, you need `ssh-keygen` from OpenSSH, which most systems include:
+
+1. Put your download, `SHA256SUMS` and `SHA256SUMS.sig` in one folder.
+2. Save the project's public keys from `https://docs.srec.rs/release-signers` in the same folder. Never take them from the release itself. As long as that address has no keys, no release is signed and there is nothing to check.
+3. Check the signature, with the tag of the release that you wanted in place of `rust-srec-vX.Y.Z`. In PowerShell, put the command in `cmd /c '…'`.
+
+   ```bash
+   ssh-keygen -Y verify -f release-signers -I rust-srec-release -n rust-srec-vX.Y.Z -s SHA256SUMS.sig < SHA256SUMS
+   ```
+
+   Go on only if it answers `Good "rust-srec-vX.Y.Z" signature for rust-srec-release`.
+4. Calculate the checksum of the very file that you want to open:
+   - **Linux:** `sha256sum <file>`
+   - **macOS:** `shasum -a 256 <file>`
+   - **Windows:** `Get-FileHash <file>` in PowerShell
+5. Find the line in `SHA256SUMS` that ends with the full name of that file. Its checksum must be the same, all 64 characters. Upper and lower case do not matter. If no line has exactly that name, the file is not part of the signed release, even if other files are.
+
+If a step fails, do not open the file. Download it again from GitHub Releases and [report it](https://github.com/hua0512/rust-srec/issues) if it fails again. This does not remove the warnings that Windows and macOS show for apps without a publisher's signature.
 
 ## systemd Service (Linux)
 
