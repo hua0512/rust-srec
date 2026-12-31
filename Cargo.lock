@@ -2988,7 +2988,7 @@ dependencies = [
 
 [[package]]
 name = "mesio"
-version = "0.9.3"
+version = "0.9.4"
 dependencies = [
  "byteorder",
  "bytes",
@@ -3018,7 +3018,7 @@ dependencies = [
 
 [[package]]
 name = "mesio-engine"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "aes",
  "axum",
@@ -3849,7 +3849,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "platforms-parser"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "aac",
  "aes",
@@ -5670,7 +5670,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "strev"
-version = "0.7.2"
+version = "0.7.3"
 dependencies = [
  "anyhow",
  "clap",
