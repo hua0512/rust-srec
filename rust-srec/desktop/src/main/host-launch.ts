@@ -4,6 +4,7 @@ import path from 'node:path';
 import { app } from 'electron';
 
 import type { HostLaunch } from './host-process';
+import { logProblem } from './log';
 import { dataDir, ffmpegDir, hostProgram, logDir } from './paths';
 
 /** Set by the AppImage runtime for the app itself. */
@@ -76,13 +77,28 @@ export function appProgram(): string {
   return appImage() ?? app.getPath('exe');
 }
 
+/**
+ * Electron throws on Windows if the folder does not exist, for example because
+ * it is on a drive that is gone. The backend then uses a folder of its own.
+ */
+function videosDir(): string | null {
+  try {
+    return app.getPath('videos');
+  } catch {
+    // The error has paths of the user in its stack.
+    logProblem('Cannot find the Videos folder.');
+    return null;
+  }
+}
+
 export function hostLaunch(port: number): HostLaunch {
   const args = [
     `--data-dir=${dataDir()}`,
     `--log-dir=${logDir()}`,
     `--port=${port}`,
-    `--videos-dir=${app.getPath('videos')}`,
   ];
+  const videos = videosDir();
+  if (videos) args.push(`--videos-dir=${videos}`);
   // Starting with the computer needs an installed app to start.
   if (app.isPackaged) args.push(`--app-path=${path.resolve(appProgram())}`);
   return {

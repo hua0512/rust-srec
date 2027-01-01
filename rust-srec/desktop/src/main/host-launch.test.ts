@@ -4,9 +4,15 @@ import path from 'node:path';
 
 import { expect, it, onTestFinished, vi } from 'vitest';
 
-import { withFfmpeg, withoutAppImage } from './host-launch';
+import { hostLaunch, withFfmpeg, withoutAppImage } from './host-launch';
 
-vi.mock('electron', () => ({ app: {} }));
+const { getPath } = vi.hoisted(() => ({
+  getPath: vi.fn<(name: string) => string>(),
+}));
+
+vi.mock('electron', () => ({
+  app: { isPackaged: false, getAppPath: () => '/app', getPath },
+}));
 
 it("keeps an AppImage's own libraries away from the user's programs", () => {
   const mount = '/tmp/.mount_Rust-Sabc';
@@ -65,4 +71,21 @@ it("uses the packaged FFmpeg for playback and where the user's own is missing", 
   };
   expect(withFfmpeg(chosen, packaged)).toEqual(chosen);
   expect(withFfmpeg({}, folder('empty', []))).toEqual({});
+});
+
+it('starts the backend without a Videos folder', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  // Only Electron sets it.
+  Object.assign(process, { resourcesPath: '/app' });
+  const videosArgs = (): string[] =>
+    hostLaunch(0).args.filter((arg) => arg.startsWith('--videos-dir'));
+
+  getPath.mockImplementation((name) => `/home/me/${name}`);
+  expect(videosArgs()).toEqual(['--videos-dir=/home/me/videos']);
+
+  getPath.mockImplementation((name) => {
+    if (name === 'videos') throw new Error("Failed to get 'videos' path");
+    return `/home/me/${name}`;
+  });
+  expect(videosArgs()).toEqual([]);
 });
