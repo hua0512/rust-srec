@@ -23,16 +23,17 @@ use super::{
 use crate::danmaku::DanmuProxy;
 use crate::extractor::platforms::bigo::native::ticket::{self, Ticket};
 
-/// LBS bootstrap endpoints matching `sg/bigo/live/n9z.java`.
+/// LBS bootstrap endpoints matching `sg/bigo/live/n9z.java`, ordered so all
+/// four distinct hosts are tried on their primary port within `DISCOVERY_TIMEOUT`.
 const BOOTSTRAP: [(&str, u16); 8] = [
     ("164.90.64.227", 160),
+    ("newlbs.live.bigo.sg", 80),
+    ("livelbs.ukyuh.tech", 80),
     ("164.90.67.58", 160),
     ("164.90.64.227", 80),
-    ("164.90.67.58", 80),
-    ("newlbs.live.bigo.sg", 80),
     ("newlbs.live.bigo.sg", 160),
-    ("livelbs.ukyuh.tech", 80),
     ("livelbs.ukyuh.tech", 160),
+    ("164.90.67.58", 80),
 ];
 const ACTIVATE: u32 = 1_100_801;
 const ACTIVATE_ANSWER: u32 = 1_101_057;
@@ -81,23 +82,22 @@ pub(super) struct Cache(tokio::sync::Mutex<Entry>);
 #[derive(Default)]
 struct Entry {
     addresses: Vec<Endpoint>,
-    /// Cached visitor ticket for status/probe fallback.
-    visitor: Option<Ticket>,
+    expires: Option<Instant>,
+    retry_at: Option<Instant>,
+    /// Cached visitor ticket for status/probe fallback, with its own expiry
+    /// and activation backoff.
+    visitor: Option<(Ticket, Instant)>,
+    visitor_retry_at: Option<Instant>,
     /// Dedicated visitor ticket in BIGO's 1080p bucket (`uid % 10 >= 5`) for
     /// video recording, kept separate from `visitor` so pooled status checks
     /// and video lookups do not displace each other's Linkd sessions.
-    video_visitor: Option<Ticket>,
-    expires: Option<Instant>,
-    retry_at: Option<Instant>,
+    video_visitor: Option<(Ticket, Instant)>,
+    video_visitor_retry_at: Option<Instant>,
 }
 
 impl Entry {
-    fn is_fresh(&self) -> bool {
-        self.expires.is_some_and(|until| until > Instant::now())
-    }
-
     fn current(&self) -> Vec<Endpoint> {
-        if self.is_fresh() {
+        if self.expires.is_some_and(|until| until > Instant::now()) {
             self.addresses.clone()
         } else {
             Vec::new()
@@ -105,13 +105,17 @@ impl Entry {
     }
 
     fn current_visitor(&self) -> Option<Ticket> {
-        self.is_fresh().then(|| self.visitor.clone()).flatten()
+        let now = Instant::now();
+        self.visitor
+            .as_ref()
+            .and_then(|(ticket, expires)| (*expires > now).then(|| ticket.clone()))
     }
 
     fn current_video_visitor(&self) -> Option<Ticket> {
-        self.is_fresh()
-            .then(|| self.video_visitor.clone())
-            .flatten()
+        let now = Instant::now();
+        self.video_visitor
+            .as_ref()
+            .and_then(|(ticket, expires)| (*expires > now).then(|| ticket.clone()))
     }
 }
 
@@ -143,11 +147,11 @@ impl Cache {
             Ok(Ok(activation)) => {
                 let now = Instant::now();
                 entry.addresses = activation.addresses;
-                if activation.visitor.is_some() {
-                    entry.visitor = activation.visitor;
-                }
                 entry.expires = Some(now + CACHE_TTL);
                 entry.retry_at = Some(now + REFRESH_INTERVAL);
+                if let Some(visitor) = activation.visitor {
+                    entry.visitor = Some((visitor, now + CACHE_TTL));
+                }
             }
             Ok(Err(error)) => debug!(%error, "BIGO LBS address discovery failed"),
             Err(_) => debug!("BIGO LBS address discovery timed out"),
@@ -156,65 +160,90 @@ impl Cache {
     }
 
     pub(super) async fn visitor_ticket(&self, route: &Route) -> Result<Ticket, NativeError> {
+        self.visitor_ticket_with(discover(route, &BOOTSTRAP)).await
+    }
+
+    async fn visitor_ticket_with(
+        &self,
+        fetch: impl Future<Output = Result<Activation, NativeError>>,
+    ) -> Result<Ticket, NativeError> {
         let mut entry = self.0.lock().await;
         if let Some(ticket) = entry.current_visitor() {
             return Ok(ticket);
         }
         let now = Instant::now();
-        if entry.retry_at.is_some_and(|until| until > now) && !entry.is_fresh() {
+        if entry.visitor_retry_at.is_some_and(|until| until > now) {
             return Err(NativeError::Timeout("a BIGO LBS server"));
         }
-        entry.retry_at = Some(now + FAILURE_BACKOFF);
-        let activation = timeout(DISCOVERY_TIMEOUT, discover(route, &BOOTSTRAP))
+        // Keep the activation backoff even after success so an immediately
+        // rejected visitor cannot trigger repeated server-side activations.
+        entry.visitor_retry_at = Some(now + FAILURE_BACKOFF);
+        let activation = timeout(DISCOVERY_TIMEOUT, fetch)
             .await
             .map_err(|_| NativeError::Timeout("a BIGO LBS server"))??;
         let now = Instant::now();
         entry.addresses = activation.addresses;
         entry.expires = Some(now + CACHE_TTL);
-        entry.retry_at = Some(now + REFRESH_INTERVAL);
         let ticket = activation.visitor.ok_or_else(|| {
             NativeError::Protocol("LBS visitor activation returned no visitor credentials".into())
         })?;
-        entry.visitor = Some(ticket.clone());
+        entry.visitor = Some((ticket.clone(), now + CACHE_TTL));
         Ok(ticket)
     }
 
     pub(super) async fn visitor_ticket_1080p(&self, route: &Route) -> Result<Ticket, NativeError> {
+        self.visitor_ticket_1080p_with(discover_1080p(
+            route,
+            &BOOTSTRAP,
+            ticket::MAX_1080P_BUCKET_ATTEMPTS,
+        ))
+        .await
+    }
+
+    async fn visitor_ticket_1080p_with(
+        &self,
+        fetch: impl Future<Output = Result<Activation, NativeError>>,
+    ) -> Result<Ticket, NativeError> {
         let mut entry = self.0.lock().await;
         if let Some(ticket) = entry.current_video_visitor() {
             return Ok(ticket);
         }
         let now = Instant::now();
-        if entry.retry_at.is_some_and(|until| until > now) && !entry.is_fresh() {
+        if entry
+            .video_visitor_retry_at
+            .is_some_and(|until| until > now)
+        {
             return Err(NativeError::Timeout("a BIGO LBS server"));
         }
-        entry.retry_at = Some(now + FAILURE_BACKOFF);
-        let activation =
-            discover_1080p(route, &BOOTSTRAP, ticket::MAX_1080P_BUCKET_ATTEMPTS).await?;
+        entry.video_visitor_retry_at = Some(now + FAILURE_BACKOFF);
+        let activation = fetch.await?;
         let now = Instant::now();
         entry.addresses = activation.addresses;
         entry.expires = Some(now + CACHE_TTL);
-        entry.retry_at = Some(now + REFRESH_INTERVAL);
         let ticket = activation.visitor.ok_or_else(|| {
             NativeError::Protocol("LBS visitor activation returned no visitor credentials".into())
         })?;
-        entry.video_visitor = Some(ticket.clone());
+        if ticket.is_1080p_bucket() {
+            entry.video_visitor = Some((ticket.clone(), now + CACHE_TTL));
+        }
         Ok(ticket)
     }
 
     pub(super) async fn invalidate_visitor(&self, uid: u32) {
         let mut entry = self.0.lock().await;
-        let mut cleared = false;
-        if entry.visitor.as_ref().is_some_and(|t| t.uid() == uid) {
+        if entry
+            .visitor
+            .as_ref()
+            .is_some_and(|(ticket, _)| ticket.uid() == uid)
+        {
             entry.visitor = None;
-            cleared = true;
         }
-        if entry.video_visitor.as_ref().is_some_and(|t| t.uid() == uid) {
+        if entry
+            .video_visitor
+            .as_ref()
+            .is_some_and(|(ticket, _)| ticket.uid() == uid)
+        {
             entry.video_visitor = None;
-            cleared = true;
-        }
-        if cleared {
-            entry.retry_at = None;
         }
     }
 }
@@ -253,11 +282,16 @@ async fn discover_1080p(
     max_attempts: usize,
 ) -> Result<Activation, NativeError> {
     let attempts = max_attempts.max(1);
+    let deadline = Instant::now() + 2 * DISCOVERY_TIMEOUT;
     let mut last: Option<Activation> = None;
     for _ in 0..attempts {
-        let activation = timeout(DISCOVERY_TIMEOUT, discover(route, servers))
+        let activation = match tokio::time::timeout_at(deadline, discover(route, servers))
             .await
-            .map_err(|_| NativeError::Timeout("a BIGO LBS server"))??;
+            .unwrap_or(Err(NativeError::Timeout("a BIGO LBS server")))
+        {
+            Ok(activation) => activation,
+            Err(error) => return last.ok_or(error),
+        };
         if activation
             .visitor
             .as_ref()
@@ -536,5 +570,80 @@ mod tests {
         );
         tokio::time::advance(CACHE_TTL).await;
         assert!(first.cached().is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn visitor_backoff_and_1080p_caching_stay_independent_of_address_freshness() {
+        let cache = Cache::default();
+        let addresses = vec![("45.249.47.10".to_owned(), 54953)];
+
+        // Seed fresh addresses without a visitor.
+        cache
+            .refresh_with(async {
+                Ok(Activation {
+                    addresses: addresses.clone(),
+                    visitor: None,
+                })
+            })
+            .await;
+        assert_eq!(cache.cached(), addresses);
+
+        // Failing visitor activation still enforces FAILURE_BACKOFF even though addresses are fresh.
+        let err = cache
+            .visitor_ticket_with(async { Err(NativeError::Timeout("LBS")) })
+            .await
+            .unwrap_err();
+        assert!(matches!(err, NativeError::Timeout(_)));
+        let err = cache
+            .visitor_ticket_with(async { panic!("must respect visitor backoff") })
+            .await
+            .unwrap_err();
+        assert!(matches!(err, NativeError::Timeout(_)));
+
+        // After FAILURE_BACKOFF, activation succeeds; immediate invalidation must not bypass backoff.
+        tokio::time::advance(FAILURE_BACKOFF).await;
+        let visitor =
+            Ticket::from_lbs_visitor(HIGH_VISITOR_UID, "dev".to_owned(), vec![1; 104], Vec::new());
+        let got = cache
+            .visitor_ticket_with(async {
+                Ok(Activation {
+                    addresses: addresses.clone(),
+                    visitor: Some(visitor.clone()),
+                })
+            })
+            .await
+            .unwrap();
+        assert_eq!(got.uid(), HIGH_VISITOR_UID);
+        cache.invalidate_visitor(HIGH_VISITOR_UID).await;
+        let err = cache
+            .visitor_ticket_with(async { panic!("invalidation must not clear fresh backoff") })
+            .await
+            .unwrap_err();
+        assert!(matches!(err, NativeError::Timeout(_)));
+
+        // A 0..=4 fallback video visitor is returned once but never cached for 30 minutes.
+        let low =
+            Ticket::from_lbs_visitor(3_141_783_381, "dev".to_owned(), vec![2; 104], Vec::new());
+        let got = cache
+            .visitor_ticket_1080p_with(async {
+                Ok(Activation {
+                    addresses: addresses.clone(),
+                    visitor: Some(low),
+                })
+            })
+            .await
+            .unwrap();
+        assert_eq!(got.uid(), 3_141_783_381);
+        tokio::time::advance(FAILURE_BACKOFF).await;
+        let got = cache
+            .visitor_ticket_1080p_with(async {
+                Ok(Activation {
+                    addresses: addresses.clone(),
+                    visitor: Some(visitor.clone()),
+                })
+            })
+            .await
+            .unwrap();
+        assert_eq!(got.uid(), HIGH_VISITOR_UID);
     }
 }

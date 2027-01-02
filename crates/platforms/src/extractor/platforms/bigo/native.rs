@@ -149,65 +149,104 @@ impl Route {
 
     /// Looks up `room_id` with a cached guest or LBS visitor ticket whose
     /// `uid % 10 >= 5` so BIGO's video servers deliver `1080p` when available.
-    /// Serializes only the brief Linkd handshake per tunnel so simultaneous
-    /// starts do not displace each other's Linkd login.
+    /// Holds a per-tunnel lock across ticket draws, LBS discovery, and the
+    /// Linkd room lookup so simultaneous recording starts do not displace each
+    /// other's Linkd login.
     async fn join_channel_guest_1080p(&self, room_id: u64) -> Result<linkd::Channel, NativeError> {
         let slot = video_guest_slot(self);
+        self.join_channel_guest_1080p_in_slot(
+            &slot,
+            room_id,
+            |ticket| async move {
+                match linkd::Linkd::connect(self, &ticket).await {
+                    Ok(linkd) => linkd.join_channel(room_id).await,
+                    Err(error) => Err(error),
+                }
+            },
+            || async {
+                match ticket::guest_1080p(self).await {
+                    Ok(ticket) => Ok(ticket),
+                    Err(NativeError::TicketRefused(status)) => {
+                        debug!(
+                            %status,
+                            "BIGO web guest ticket refused; falling back to 1080p LBS visitor"
+                        );
+                        linkd::Linkd::visitor_ticket_1080p(self).await
+                    }
+                    Err(error) => Err(error),
+                }
+            },
+            |uid| async move { linkd::Linkd::invalidate_visitor(self, uid).await },
+        )
+        .await
+    }
+
+    async fn join_channel_guest_1080p_in_slot<FL, FT, FI>(
+        &self,
+        slot: &tokio::sync::Mutex<VideoGuestSlot>,
+        room_id: u64,
+        mut connect_and_join: impl FnMut(ticket::Ticket) -> FL,
+        mut draw_ticket: impl FnMut() -> FT,
+        mut invalidate_visitor: impl FnMut(u32) -> FI,
+    ) -> Result<linkd::Channel, NativeError>
+    where
+        FL: Future<Output = Result<linkd::Channel, NativeError>>,
+        FT: Future<Output = Result<ticket::Ticket, NativeError>>,
+        FI: Future<Output = ()>,
+    {
         let mut guard = slot.lock().await;
-        if let Some((cached, expires)) = guard.ticket.clone()
+        if let Some((cached, expires)) = guard.ticket.take()
             && expires > Instant::now()
         {
-            match linkd::Linkd::connect(self, &cached)
-                .await
-                .map_err(|error| (true, error))
-            {
-                Ok(linkd) => match linkd.join_channel(room_id).await {
-                    Ok(channel) => return Ok(channel),
-                    Err(error) => return Err(error),
-                },
-                Err((
-                    _,
-                    NativeError::AuthRejected { .. }
-                    | NativeError::IpRestricted
-                    | NativeError::LoginRestricted(_)
-                    | NativeError::Kicked(_),
-                )) => {
-                    guard.ticket = None;
+            match connect_and_join(cached.clone()).await {
+                Ok(channel) => {
+                    guard.ticket = Some((cached, expires));
+                    return Ok(channel);
+                }
+                Err(NativeError::RoomEnded) => {
+                    // RoomEnded confirms the ticket itself is still valid.
+                    guard.ticket = Some((cached, expires));
+                    return Err(NativeError::RoomEnded);
+                }
+                Err(error @ (NativeError::Io(_) | NativeError::Timeout(_))) => {
+                    return Err(error);
+                }
+                Err(error) => {
+                    debug!(
+                        room_id,
+                        %error,
+                        "cached BIGO video ticket refused or interrupted; requesting another"
+                    );
                     if cached.kind == ticket::TicketKind::LbsVisitor {
-                        linkd::Linkd::invalidate_visitor(self, cached.uid()).await;
+                        invalidate_visitor(cached.uid()).await;
                     }
                 }
-                Err((_, error)) => return Err(error),
             }
         }
 
-        let ticket = match ticket::guest_1080p(self).await {
-            Ok(ticket) => ticket,
-            Err(NativeError::TicketRefused(status)) => {
-                debug!(
-                    %status,
-                    "BIGO web guest ticket refused; falling back to 1080p LBS visitor"
-                );
-                linkd::Linkd::visitor_ticket_1080p(self).await?
-            }
-            Err(error) => return Err(error),
-        };
-        let (ticket, linkd) = match linkd::Linkd::connect(self, &ticket).await {
-            Ok(linkd) => (ticket, linkd),
+        let ticket = draw_ticket().await?;
+        let (ticket, channel) = match connect_and_join(ticket.clone()).await {
+            Ok(channel) => (ticket, channel),
             Err(
                 NativeError::AuthRejected { .. }
                 | NativeError::IpRestricted
-                | NativeError::LoginRestricted(_),
+                | NativeError::LoginRestricted(_)
+                | NativeError::Kicked(_)
+                | NativeError::Rejected {
+                    request: "prepare-login",
+                    ..
+                },
             ) if ticket.kind == ticket::TicketKind::LbsVisitor => {
-                linkd::Linkd::invalidate_visitor(self, ticket.uid()).await;
-                let fresh = linkd::Linkd::visitor_ticket_1080p(self).await?;
-                let linkd = linkd::Linkd::connect(self, &fresh).await?;
-                (fresh, linkd)
+                invalidate_visitor(ticket.uid()).await;
+                let fresh = draw_ticket().await?;
+                let channel = connect_and_join(fresh.clone()).await?;
+                (fresh, channel)
             }
             Err(error) => return Err(error),
         };
-        let channel = linkd.join_channel(room_id).await?;
-        guard.ticket = Some((ticket, Instant::now() + VIDEO_GUEST_TTL));
+        if ticket.is_1080p_bucket() {
+            guard.ticket = Some((ticket, Instant::now() + VIDEO_GUEST_TTL));
+        }
         Ok(channel)
     }
 
@@ -215,7 +254,7 @@ impl Route {
     /// attached shared Linkd session only when its `uid` falls in BIGO's 1080p
     /// bucket (`uid % 10 >= 5`); otherwise uses a cached `uid % 10 >= 5` guest
     /// lookup so a listener account ending in `0..=4` never locks recordings
-    /// to 720p.
+    /// to 720p, falling back to the shared session if the guest lookup fails.
     pub(crate) async fn join_channel_for_video(
         &self,
         room_id: u64,
@@ -245,7 +284,19 @@ impl Route {
                 uid_mod10 = uid % 10,
                 "shared Linkd account uid is in 720p bucket; using 1080p guest lookup for video"
             );
-            return guest_1080p().await;
+            return match guest_1080p().await {
+                Err(error) if !matches!(error, NativeError::RoomEnded) => {
+                    debug!(
+                        room_id,
+                        %error,
+                        "1080p guest lookup failed; falling back to shared Linkd session"
+                    );
+                    self.join_channel_shared(room_id)
+                        .await
+                        .unwrap_or(Err(error))
+                }
+                result => result,
+            };
         }
 
         let mut low_bucket_fallback: Option<linkd::Channel> = None;
@@ -561,6 +612,23 @@ mod tests {
         assert_eq!(channel.source, 200_007);
         assert_eq!(low.calls.load(Ordering::Relaxed), 0);
 
+        // When the 1080p guest lookup fails for a 0..=4 shared account, fall back
+        // to the connected shared session so the room can still record at 720p.
+        let channel = route
+            .join_channel_for_video_with(99, || async { Err(NativeError::IpRestricted) })
+            .await
+            .unwrap();
+        assert_eq!(channel.source, 100_003);
+        assert_eq!(low.calls.load(Ordering::Relaxed), 1);
+
+        // Definitive RoomEnded does not retry on the shared session.
+        let err = route
+            .join_channel_for_video_with(99, || async { Err(NativeError::RoomEnded) })
+            .await
+            .unwrap_err();
+        assert!(matches!(err, NativeError::RoomEnded));
+        assert_eq!(low.calls.load(Ordering::Relaxed), 1);
+
         let high = Arc::new(StubLookup {
             uid: Some(100_008),
             source: 100_008,
@@ -590,5 +658,126 @@ mod tests {
             .unwrap();
         assert_eq!(channel.source, 100_002);
         assert_eq!(unknown.calls.load(Ordering::Relaxed), 1);
+    }
+
+    #[tokio::test]
+    async fn cached_video_ticket_evicts_on_rejection_and_never_caches_low_bucket() {
+        let route = Route::new(reqwest::Client::new(), None);
+        let slot = tokio::sync::Mutex::new(VideoGuestSlot::default());
+
+        let low_ticket = ticket::Ticket::from_lbs_visitor(
+            3_141_783_381,
+            "dev".to_owned(),
+            vec![1; 104],
+            Vec::new(),
+        );
+        let high_ticket = ticket::Ticket::from_lbs_visitor(
+            3_141_783_385,
+            "dev".to_owned(),
+            vec![2; 104],
+            Vec::new(),
+        );
+        let replacement = ticket::Ticket::from_lbs_visitor(
+            3_141_783_387,
+            "dev".to_owned(),
+            vec![3; 104],
+            Vec::new(),
+        );
+
+        // A 0..=4 ticket works for one call but is never cached.
+        let ch = route
+            .join_channel_guest_1080p_in_slot(
+                &slot,
+                99,
+                |t| async move { Ok(dummy_channel(t.uid(), 99)) },
+                || {
+                    let t = low_ticket.clone();
+                    async move { Ok(t) }
+                },
+                |_| async {},
+            )
+            .await
+            .unwrap();
+        assert_eq!(ch.source, low_ticket.uid());
+        assert!(slot.lock().await.ticket.is_none());
+
+        // Seed a cached 1080p visitor ticket.
+        let ch = route
+            .join_channel_guest_1080p_in_slot(
+                &slot,
+                99,
+                |t| async move { Ok(dummy_channel(t.uid(), 99)) },
+                || {
+                    let t = high_ticket.clone();
+                    async move { Ok(t) }
+                },
+                |_| async {},
+            )
+            .await
+            .unwrap();
+        assert_eq!(ch.source, high_ticket.uid());
+        assert!(slot.lock().await.ticket.is_some());
+
+        // If the cached ticket later gets 421, it is evicted, invalidated, and replaced immediately.
+        let invalidated = Arc::new(Mutex::new(Vec::new()));
+        let high_uid = high_ticket.uid();
+        let replacement_uid = replacement.uid();
+        let ch = route
+            .join_channel_guest_1080p_in_slot(
+                &slot,
+                99,
+                |t| async move {
+                    if t.uid() == high_uid {
+                        Err(NativeError::Rejected {
+                            request: "prepare-login",
+                            result: 421,
+                        })
+                    } else {
+                        Ok(dummy_channel(t.uid(), 99))
+                    }
+                },
+                || {
+                    let t = replacement.clone();
+                    async move { Ok(t) }
+                },
+                |uid| {
+                    let invalidated = invalidated.clone();
+                    async move { invalidated.lock().push(uid) }
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(ch.source, replacement_uid);
+        assert_eq!(*invalidated.lock(), vec![high_uid]);
+        assert_eq!(
+            slot.lock().await.ticket.as_ref().map(|(t, _)| t.uid()),
+            Some(replacement_uid)
+        );
+
+        // A kick on the cached ticket during join_channel also clears and invalidates it.
+        let ch = route
+            .join_channel_guest_1080p_in_slot(
+                &slot,
+                99,
+                |t| async move {
+                    if t.uid() == replacement_uid {
+                        Err(NativeError::Kicked(LinkdKick::Im { cause: 12 }))
+                    } else {
+                        Ok(dummy_channel(t.uid(), 99))
+                    }
+                },
+                || {
+                    let t = high_ticket.clone();
+                    async move { Ok(t) }
+                },
+                |uid| {
+                    let invalidated = invalidated.clone();
+                    async move { invalidated.lock().push(uid) }
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(ch.source, high_uid);
+        assert_eq!(*invalidated.lock(), vec![high_uid, replacement_uid]);
     }
 }

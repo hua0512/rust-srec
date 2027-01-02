@@ -156,27 +156,57 @@ impl Linkd {
     /// first and falling back to an LBS visitor identity (`1100801`/`1101057`)
     /// when `ta.bigo.tv` refuses ticket requests (HTTP 403/412/429).
     pub(in super::super) async fn connect_guest(route: &Route) -> Result<Self, NativeError> {
-        match ticket::guest(route).await {
-            Ok(ticket) => Self::connect(route, &ticket).await,
+        Self::connect_guest_with(
+            ticket::guest(route).await,
+            |ticket| async move { Self::connect(route, &ticket).await },
+            || Self::connect_visitor(route),
+        )
+        .await
+    }
+
+    async fn connect_guest_with<FC, FV>(
+        web_ticket: Result<Ticket, NativeError>,
+        connect: impl FnOnce(Ticket) -> FC,
+        connect_visitor: impl FnOnce() -> FV,
+    ) -> Result<Self, NativeError>
+    where
+        FC: Future<Output = Result<Self, NativeError>>,
+        FV: Future<Output = Result<Self, NativeError>>,
+    {
+        match web_ticket {
+            Ok(ticket) => connect(ticket).await,
             Err(NativeError::TicketRefused(status)) => {
                 debug!(
                     %status,
                     "BIGO web guest ticket refused; falling back to LBS visitor"
                 );
-                let visitor = lbs::visitor_ticket(route).await?;
-                match Self::connect(route, &visitor).await {
+                match connect_visitor().await {
                     Ok(linkd) => Ok(linkd),
-                    Err(
-                        NativeError::AuthRejected { .. }
-                        | NativeError::IpRestricted
-                        | NativeError::LoginRestricted(_),
-                    ) => {
-                        lbs::invalidate_visitor(route, visitor.uid()).await;
-                        let fresh = lbs::visitor_ticket(route).await?;
-                        Self::connect(route, &fresh).await
+                    Err(error @ (NativeError::IpRestricted | NativeError::LoginRestricted(_))) => {
+                        Err(error)
                     }
-                    Err(error) => Err(error),
+                    Err(error) => {
+                        debug!(%error, "LBS visitor fallback failed");
+                        Err(NativeError::TicketRefused(status))
+                    }
                 }
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    async fn connect_visitor(route: &Route) -> Result<Self, NativeError> {
+        let visitor = lbs::visitor_ticket(route).await?;
+        match Self::connect(route, &visitor).await {
+            Ok(linkd) => Ok(linkd),
+            Err(
+                NativeError::AuthRejected { .. }
+                | NativeError::IpRestricted
+                | NativeError::LoginRestricted(_),
+            ) => {
+                lbs::invalidate_visitor(route, visitor.uid()).await;
+                let fresh = lbs::visitor_ticket(route).await?;
+                Self::connect(route, &fresh).await
             }
             Err(error) => Err(error),
         }
@@ -2454,6 +2484,36 @@ mod tests {
                 ("164.90.67.6".to_owned(), 54953),
             ]
         );
+    }
+
+    #[tokio::test]
+    async fn connect_guest_preserves_ticket_refused_when_lbs_fallback_fails() {
+        let err = Linkd::connect_guest_with(
+            Err(NativeError::TicketRefused(
+                reqwest::StatusCode::PRECONDITION_FAILED,
+            )),
+            |_| async { unreachable!() },
+            || async { Err(NativeError::Timeout("a BIGO LBS server")) },
+        )
+        .await
+        .err()
+        .unwrap();
+        assert!(matches!(
+            err,
+            NativeError::TicketRefused(reqwest::StatusCode::PRECONDITION_FAILED)
+        ));
+
+        let err = Linkd::connect_guest_with(
+            Err(NativeError::TicketRefused(
+                reqwest::StatusCode::PRECONDITION_FAILED,
+            )),
+            |_| async { unreachable!() },
+            || async { Err(NativeError::IpRestricted) },
+        )
+        .await
+        .err()
+        .unwrap();
+        assert!(matches!(err, NativeError::IpRestricted));
     }
 
     #[tokio::test]

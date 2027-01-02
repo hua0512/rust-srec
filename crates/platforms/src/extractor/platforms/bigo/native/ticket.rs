@@ -122,7 +122,10 @@ async fn guest_1080p_from_url(
     let attempts = max_attempts.max(1);
     let mut last = None;
     for _ in 0..attempts {
-        let ticket = guest_from_url(route, url).await?;
+        let ticket = match guest_from_url(route, url).await {
+            Ok(ticket) => ticket,
+            Err(error) => return last.ok_or(error),
+        };
         if ticket.is_1080p_bucket() {
             return Ok(ticket);
         }
@@ -329,19 +332,16 @@ mod tests {
             assert_eq!(is_1080p_bucket(1_211_076_000 + digit), digit >= 5);
         }
 
-        async fn spawn_sequence(uids: Vec<u32>) -> String {
+        async fn spawn_sequence(responses: Vec<(&'static str, String)>) -> String {
             let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
             let addr = listener.local_addr().unwrap();
             tokio::spawn(async move {
-                for uid in uids {
+                for (status, body) in responses {
                     let (mut stream, _) = listener.accept().await.unwrap();
                     let mut buf = [0u8; 1024];
                     let _ = stream.read(&mut buf).await;
-                    let body = format!(
-                        r#"{{"code":0,"data":{{"uidToken":"AAAA","userId":"{uid}","userName":"g"}}}}"#
-                    );
                     let response = format!(
-                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                         body.len()
                     );
                     let _ = stream.write_all(response.as_bytes()).await;
@@ -350,13 +350,31 @@ mod tests {
             format!("http://{addr}")
         }
 
+        let ok_uid = |uid: u32| {
+            (
+                "200 OK",
+                format!(
+                    r#"{{"code":0,"data":{{"uidToken":"AAAA","userId":"{uid}","userName":"g"}}}}"#
+                ),
+            )
+        };
+
         let route = Route::new(reqwest::Client::new(), None);
-        let url = spawn_sequence(vec![1001, 1004, 1007]).await;
+        let url = spawn_sequence(vec![ok_uid(1001), ok_uid(1004), ok_uid(1007)]).await;
         let picked = guest_1080p_from_url(&route, &url, 5).await.unwrap();
         assert_eq!(picked.uid(), 1007);
 
-        let url = spawn_sequence(vec![2000, 2003]).await;
+        let url = spawn_sequence(vec![ok_uid(2000), ok_uid(2003)]).await;
         let fallback = guest_1080p_from_url(&route, &url, 2).await.unwrap();
         assert_eq!(fallback.uid(), 2003);
+
+        // An error on a redraw must keep an already-drawn valid ticket rather than failing.
+        let url = spawn_sequence(vec![
+            ok_uid(3001),
+            ("412 Precondition Failed", "{}".to_owned()),
+        ])
+        .await;
+        let kept = guest_1080p_from_url(&route, &url, 5).await.unwrap();
+        assert_eq!(kept.uid(), 3001);
     }
 }
