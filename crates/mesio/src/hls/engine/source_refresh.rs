@@ -208,8 +208,8 @@ pub enum IdentityBase {
     /// The source has a refresher: the base URL the session started with (see
     /// [`stable_identity`]).
     ReplacedSource(Url),
-    /// The playlist moved to another URL: the base URL and query parameters it
-    /// had before, so that what it lists keeps the identity of its old URLs.
+    /// The playlist moved to another URL, by an HTTP redirect or a master
+    /// playlist in its place: the base URL and query parameters it had before, so that what it lists keeps the identity of its old URLs.
     /// Nothing says that the query of a segment is only a signature, so it
     /// still counts.
     MovedPlaylist {

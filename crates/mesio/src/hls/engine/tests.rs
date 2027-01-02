@@ -2714,3 +2714,62 @@ async fn a_master_playlist_that_may_lead_elsewhere_is_not_recorded() {
         assert_eq!(new.hits("seg2.m4s"), 0);
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_variant_that_has_moved_is_followed_at_startup() {
+    let files = ["init.mp4", "seg0.m4s"];
+    let new = serving(unsigned_window(0, &["seg0.m4s"], true), &files);
+    let old = serving(moved_to(&new.serve().await), &[]);
+    let master = serving(moved_to(&old.serve().await), &[]);
+
+    let (names, error) = record_signed(&master.serve().await, None).await;
+
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(names, files);
+}
+
+/// Records from `old` until its playlist has been served, then from `new`, to
+/// which `old` redirects.
+async fn record_redirected(old: &Origin, new: &Origin) -> (Vec<String>, Option<DownloadError>) {
+    let new_url = format!("{}/live.m3u8", new.clone().serve().await);
+    let old_base = old.clone().serve().await;
+    let redirect = async {
+        while old.hits("live.m3u8") == 0 {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        old.redirect("live.m3u8", &new_url);
+    };
+    tokio::join!(record_signed(&old_base, None), redirect).0
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_redirect_to_another_server_does_not_repeat_media() {
+    let files = ["init.mp4", "seg0.m4s", "seg1.m4s", "seg2.m4s"];
+    let old = serving(unsigned_window(0, &["seg0.m4s", "seg1.m4s"], false), &files);
+    let new = serving(
+        unsigned_window(0, &["seg0.m4s", "seg1.m4s", "seg2.m4s"], true),
+        &files,
+    );
+
+    let (names, error) = record_redirected(&old, &new).await;
+
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(names, files);
+    for file in files {
+        assert_eq!(old.hits(file) + new.hits(file), 1, "{file}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_redirect_to_other_media_with_the_same_names_records_it() {
+    let files = ["init.mp4", "seg0.m4s", "seg1.m4s"];
+    let old = serving(unsigned_window(0, &["seg0.m4s", "seg1.m4s"], false), &files);
+    // The server names its segments from zero again: its `seg1` is new media.
+    let new = serving(unsigned_window(1, &["seg0.m4s", "seg1.m4s"], true), &files);
+
+    let (names, error) = record_redirected(&old, &new).await;
+
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(new.hits("seg1.m4s"), 1);
+    assert_eq!(names.last().map(String::as_str), Some("seg1.m4s"));
+}

@@ -15,7 +15,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::Duration;
 
-use hls::{MasterPlaylist, MediaPlaylist, VariantStream};
+use hls::{MasterPlaylist, MediaPlaylist};
 use tokio::sync::watch;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
@@ -26,7 +26,7 @@ use crate::DownloadError;
 use crate::downloader::ClientPool;
 use crate::error::SharedError;
 use crate::hls::config::HlsConfig;
-use crate::hls::playlist::document_base_url;
+use crate::hls::playlist::{document_base_url, moved_playlist, variant_url};
 use crate::hls::twitch_processor::{TwitchPlaylistProcessor, preprocess_twitch_playlist};
 use crate::redact::Redacted;
 use crate::segment_engine::descriptor::query_params;
@@ -152,10 +152,20 @@ impl Published {
         base.is_some_and(|base| continues(&current, playlist, &base, self.confirmed_at.elapsed()))
     }
 
-    /// Takes over the location of a playlist that is now served from
-    /// `playlist_url`. Segments keep the identity they have had so far.
-    fn move_to(&mut self, playlist_url: &Url) {
-        if self.identity_base.is_none() {
+    /// Prepares for `playlist`, served from another URL than the published one.
+    /// If it continues that one, the segments both list keep the identity they
+    /// have had so far. Otherwise equal names may belong to other media, which
+    /// identities that follow the new URL keep apart.
+    fn relocate(&mut self, playlist: &MediaPlaylist) {
+        if matches!(
+            self.identity_base.as_deref(),
+            Some(IdentityBase::ReplacedSource(_))
+        ) {
+            return;
+        }
+        if !self.is_continued_by(playlist) {
+            self.identity_base = None;
+        } else if self.identity_base.is_none() {
             self.identity_base = Url::parse(&self.base_url).ok().map(|url| {
                 Arc::new(IdentityBase::MovedPlaylist {
                     url,
@@ -163,18 +173,7 @@ impl Published {
                 })
             });
         }
-        self.parent_query = playlist_url.query().map(Arc::from);
     }
-}
-
-/// The variant of a master playlist served in place of a media playlist, if
-/// it can only mean that the media playlist has moved: some CDNs hand a stream
-/// to another server this way instead of with an HTTP redirect. With several
-/// variants or separate renditions, nothing tells which one was recorded.
-fn moved_playlist(master: &MasterPlaylist) -> Option<&VariantStream> {
-    let mut variants = master.variants.iter().filter(|variant| !variant.is_i_frame);
-    let variant = variants.next()?;
-    (variants.next().is_none() && master.alternatives.is_empty()).then_some(variant)
 }
 
 fn window_end(playlist: &MediaPlaylist) -> u64 {
@@ -338,13 +337,16 @@ impl PlaylistWatcher {
                         base_url: refreshed_base_url,
                         moved_to,
                     } = refreshed;
+                    if moved_to.is_some() || refreshed_base_url != published.base_url {
+                        published.relocate(&playlist);
+                    }
                     if let Some(moved_to) = moved_to {
                         info!(
                             url = %Redacted(&self.playlist_url),
                             moved_to = %Redacted(&moved_to),
                             "media playlist moved; continuing at its new URL"
                         );
-                        published.move_to(&moved_to);
+                        published.parent_query = moved_to.query().map(Arc::from);
                         self.moved_to = Some(moved_to);
                     }
                     published.base_url = refreshed_base_url;
@@ -537,14 +539,7 @@ impl PlaylistWatcher {
         let Some(variant) = moved_playlist(&master) else {
             return Err(unexpected_master(playlist_url));
         };
-        let moved_to = Url::parse(&master_base_url)
-            .and_then(|base| base.join(&variant.uri))
-            .map_err(|e| DownloadError::Playlist {
-                reason: format!(
-                    "Could not resolve the new playlist URL {}: {e}",
-                    crate::redact::redact_url_str(&variant.uri)
-                ),
-            })?;
+        let moved_to = variant_url(&master_base_url, variant)?;
         let fetched = self
             .fetch_and_parse(&moved_to, None, &published.base_url, throttle_deadline)
             .await?;

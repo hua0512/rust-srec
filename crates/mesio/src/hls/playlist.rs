@@ -14,12 +14,6 @@ use tracing::debug;
 use url::Url;
 
 #[derive(Debug, Clone)]
-pub enum InitialPlaylist {
-    Master(MasterPlaylist, String),
-    Media(MediaPlaylist, String),
-}
-
-#[derive(Debug, Clone)]
 pub struct MediaPlaylistDetails {
     pub playlist: MediaPlaylist,
     pub url: String,
@@ -46,16 +40,9 @@ impl PlaylistEngine {
         self
     }
 
-    pub async fn load_initial_playlist(
-        &self,
-        url_str: &str,
-    ) -> Result<InitialPlaylist, DownloadError> {
-        let playlist_url = Url::parse(url_str).map_err(|e| DownloadError::Playlist {
-            reason: format!(
-                "Invalid playlist URL {}: {e}",
-                crate::redact::redact_url_str(url_str)
-            ),
-        })?;
+    /// Fetches the playlist at `playlist_url`, with the base URL its URIs
+    /// resolve against.
+    async fn load_playlist(&self, playlist_url: &Url) -> Result<(Playlist, String), DownloadError> {
         let resource = ResourceId::HlsPlaylist {
             url: Arc::from(playlist_url.as_str()),
         };
@@ -63,7 +50,7 @@ impl PlaylistEngine {
             &self.events,
             DownloadEvent::ResourceStarted {
                 resource: resource.clone(),
-                display_url: Arc::from(Redacted(&playlist_url).to_string()),
+                display_url: Arc::from(Redacted(playlist_url).to_string()),
                 content_length: None,
             },
         );
@@ -71,7 +58,7 @@ impl PlaylistEngine {
         // and the requests that follow honour a cool-down this answer starts.
         let fetched = crate::http_util::fetch_bytes_capped(
             &self.clients,
-            &playlist_url,
+            playlist_url,
             &self.config.base.params,
             self.config.playlist.initial_playlist_fetch_timeout,
             crate::http_util::MAX_HLS_PLAYLIST_BYTES,
@@ -81,7 +68,7 @@ impl PlaylistEngine {
             |size| DownloadError::Playlist {
                 reason: format!(
                     "Initial playlist {} exceeds {} bytes (got at least {size} bytes)",
-                    Redacted(&playlist_url),
+                    Redacted(playlist_url),
                     crate::http_util::MAX_HLS_PLAYLIST_BYTES,
                 ),
             },
@@ -99,140 +86,8 @@ impl PlaylistEngine {
             },
         );
 
-        Self::parse_initial(&playlist_url, &document_url, &playlist_bytes)
-    }
-
-    /// `document_url` is the URL the playlist was served from (after
-    /// redirects); its relative URIs resolve against it.
-    fn parse_initial(
-        playlist_url: &Url,
-        document_url: &Url,
-        playlist_bytes: &[u8],
-    ) -> Result<InitialPlaylist, DownloadError> {
         let playlist_bytes_to_parse: Cow<[u8]> =
             if TwitchPlaylistProcessor::is_twitch_playlist(playlist_url.as_str())
-                || TwitchPlaylistProcessor::is_twitch_playlist(document_url.as_str())
-            {
-                let playlist_content = String::from_utf8_lossy(playlist_bytes);
-                Cow::Owned(preprocess_twitch_playlist(&playlist_content).into_bytes())
-            } else {
-                Cow::Borrowed(playlist_bytes)
-            };
-        let base_url = document_base_url(document_url).map_err(|e| DownloadError::Playlist {
-            reason: format!("Failed to determine base URL: {e}"),
-        })?;
-        debug!(
-            "Derived base URL from playlist: {} -> {}",
-            Redacted(document_url),
-            crate::redact::redact_url_for_log(&base_url)
-        );
-        match parse_playlist(&playlist_bytes_to_parse) {
-            Ok(Playlist::MasterPlaylist(pl)) => Ok(InitialPlaylist::Master(pl, base_url)),
-            Ok(Playlist::MediaPlaylist(pl)) => Ok(InitialPlaylist::Media(pl, base_url)),
-            Err(e) => Err(DownloadError::Playlist {
-                reason: format!("Failed to parse playlist: {e}"),
-            }),
-        }
-    }
-
-    /// Loads the media playlist to record from `url_str`, choosing a variant
-    /// by the configured policy when it serves a master playlist.
-    pub async fn load_media_playlist(
-        &self,
-        url_str: &str,
-    ) -> Result<MediaPlaylistDetails, DownloadError> {
-        let initial = self.load_initial_playlist(url_str).await?;
-        match initial {
-            InitialPlaylist::Master(_, _) => {
-                self.select_media_playlist(&initial, &self.config.playlist.variant_selection_policy)
-                    .await
-            }
-            InitialPlaylist::Media(playlist, base_url) => Ok(MediaPlaylistDetails {
-                playlist,
-                url: url_str.to_owned(),
-                base_url,
-            }),
-        }
-    }
-
-    pub async fn select_media_playlist(
-        &self,
-        initial_playlist_with_base_url: &InitialPlaylist,
-        policy: &HlsVariantSelectionPolicy,
-    ) -> Result<MediaPlaylistDetails, DownloadError> {
-        let (master_playlist_ref, master_base_url_str) = match initial_playlist_with_base_url {
-            InitialPlaylist::Master(pl, base) => (pl, base),
-            InitialPlaylist::Media(_, _) => {
-                return Err(DownloadError::Playlist {
-                    reason:
-                        "select_media_playlist called with a MediaPlaylist, expected MasterPlaylist"
-                            .to_string(),
-                });
-            }
-        };
-        let selected_variant = select_variant(master_playlist_ref, policy)?;
-        let master_playlist_url =
-            Url::parse(master_base_url_str).map_err(|e| DownloadError::Playlist {
-                reason: format!(
-                    "Invalid master base URL {}: {e}",
-                    crate::redact::redact_url_str(master_base_url_str)
-                ),
-            })?;
-        let media_playlist_url = master_playlist_url
-            .join(&selected_variant.uri)
-            .map_err(|e| DownloadError::Playlist {
-                reason: format!(
-                    "Could not join master URL with variant URI {}: {e}",
-                    crate::redact::redact_url_str(&selected_variant.uri)
-                ),
-            })?;
-
-        debug!(
-            "Selected media playlist URL: {}",
-            Redacted(&media_playlist_url)
-        );
-        let resource = ResourceId::HlsPlaylist {
-            url: Arc::from(media_playlist_url.as_str()),
-        };
-        emit_event(
-            &self.events,
-            DownloadEvent::ResourceStarted {
-                resource: resource.clone(),
-                display_url: Arc::from(Redacted(&media_playlist_url).to_string()),
-                content_length: None,
-            },
-        );
-        // Startup is not retried here: a cooling server fails it at once,
-        // and the requests that follow honour a cool-down this answer starts.
-        let fetched = crate::http_util::fetch_bytes_capped(
-            &self.clients,
-            &media_playlist_url,
-            &self.config.base.params,
-            self.config.playlist.initial_playlist_fetch_timeout,
-            crate::http_util::MAX_HLS_PLAYLIST_BYTES,
-            "media playlist fetch",
-            crate::http_util::AdmissionMode::Immediate,
-            None,
-            |size| DownloadError::Playlist {
-                reason: format!(
-                    "Media playlist {} exceeds {} bytes (got at least {size} bytes)",
-                    Redacted(&media_playlist_url),
-                    crate::http_util::MAX_HLS_PLAYLIST_BYTES,
-                ),
-            },
-        )
-        .await?;
-        let document_url = fetched.final_url;
-        let playlist_bytes = fetched.bytes;
-        emit_event(
-            &self.events,
-            DownloadEvent::ResourceFinished {
-                resource,
-                bytes: playlist_bytes.len() as u64,
-            },
-        );
-        let playlist_bytes_to_parse: Cow<[u8]> =
-            if TwitchPlaylistProcessor::is_twitch_playlist(media_playlist_url.as_str())
                 || TwitchPlaylistProcessor::is_twitch_playlist(document_url.as_str())
             {
                 let playlist_content = String::from_utf8_lossy(&playlist_bytes);
@@ -240,24 +95,83 @@ impl PlaylistEngine {
             } else {
                 Cow::Borrowed(&playlist_bytes)
             };
-        let media_base_url =
-            document_base_url(&document_url).map_err(|e| DownloadError::Playlist {
-                reason: format!("Bad base URL for media playlist: {e}"),
+        let base_url = document_base_url(&document_url).map_err(|e| DownloadError::Playlist {
+            reason: format!("Failed to determine base URL: {e}"),
+        })?;
+        debug!(
+            "Derived base URL from playlist: {} -> {}",
+            Redacted(&document_url),
+            crate::redact::redact_url_for_log(&base_url)
+        );
+        let playlist =
+            parse_playlist(&playlist_bytes_to_parse).map_err(|e| DownloadError::Playlist {
+                reason: format!("Failed to parse playlist: {e}"),
             })?;
-        match parse_playlist(&playlist_bytes_to_parse) {
-            Ok(Playlist::MediaPlaylist(pl)) => Ok(MediaPlaylistDetails {
-                playlist: pl,
-                url: media_playlist_url.to_string(),
-                base_url: media_base_url,
+        Ok((playlist, base_url))
+    }
+
+    /// Loads the media playlist to record from `url_str`, choosing a variant
+    /// by the configured policy when it serves a master playlist. The variant's
+    /// own playlist may have moved (see [`moved_playlist`]), which is followed
+    /// once.
+    pub async fn load_media_playlist(
+        &self,
+        url_str: &str,
+    ) -> Result<MediaPlaylistDetails, DownloadError> {
+        let mut url = Url::parse(url_str).map_err(|e| DownloadError::Playlist {
+            reason: format!(
+                "Invalid playlist URL {}: {e}",
+                crate::redact::redact_url_str(url_str)
+            ),
+        })?;
+        let (mut playlist, mut base_url) = self.load_playlist(&url).await?;
+        if let Playlist::MasterPlaylist(master) = &playlist {
+            let variant = select_variant(master, &self.config.playlist.variant_selection_policy)?;
+            url = variant_url(&base_url, variant)?;
+            debug!("Selected media playlist URL: {}", Redacted(&url));
+            (playlist, base_url) = self.load_playlist(&url).await?;
+
+            if let Playlist::MasterPlaylist(master) = &playlist
+                && let Some(variant) = moved_playlist(master)
+            {
+                url = variant_url(&base_url, variant)?;
+                debug!("Media playlist moved to {}", Redacted(&url));
+                (playlist, base_url) = self.load_playlist(&url).await?;
+            }
+        }
+        match playlist {
+            Playlist::MediaPlaylist(playlist) => Ok(MediaPlaylistDetails {
+                playlist,
+                url: url.into(),
+                base_url,
             }),
-            Ok(Playlist::MasterPlaylist(_)) => Err(DownloadError::Playlist {
-                reason: "Expected Media Playlist, got Master".to_string(),
-            }),
-            Err(e) => Err(DownloadError::Playlist {
-                reason: format!("Failed to parse media playlist: {e}"),
+            Playlist::MasterPlaylist(_) => Err(DownloadError::Playlist {
+                reason: format!("Expected media playlist, got master for {}", Redacted(&url)),
             }),
         }
     }
+}
+
+/// The variant of a master playlist served in place of a media playlist, if
+/// it can only mean that the media playlist has moved: some CDNs hand a stream
+/// to another server this way instead of with an HTTP redirect. With several
+/// variants or separate renditions, nothing tells which one was meant.
+pub(crate) fn moved_playlist(master: &MasterPlaylist) -> Option<&VariantStream> {
+    let mut variants = master.variants.iter().filter(|variant| !variant.is_i_frame);
+    let variant = variants.next()?;
+    (variants.next().is_none() && master.alternatives.is_empty()).then_some(variant)
+}
+
+/// The URL of a variant listed in a master playlist with base URL `base_url`.
+pub(crate) fn variant_url(base_url: &str, variant: &VariantStream) -> Result<Url, DownloadError> {
+    Url::parse(base_url)
+        .and_then(|base| base.join(&variant.uri))
+        .map_err(|e| DownloadError::Playlist {
+            reason: format!(
+                "Could not resolve the variant URL {}: {e}",
+                crate::redact::redact_url_str(&variant.uri)
+            ),
+        })
 }
 
 /// Choose the variant to record. I-frame-only entries
