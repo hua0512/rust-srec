@@ -15,7 +15,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::Duration;
 
-use hls::MediaPlaylist;
+use hls::{MasterPlaylist, MediaPlaylist, VariantStream};
 use tokio::sync::watch;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
@@ -29,11 +29,12 @@ use crate::hls::config::HlsConfig;
 use crate::hls::playlist::document_base_url;
 use crate::hls::twitch_processor::{TwitchPlaylistProcessor, preprocess_twitch_playlist};
 use crate::redact::Redacted;
+use crate::segment_engine::descriptor::query_params;
 use crate::segment_engine::refresh::AdaptiveRefreshTracker;
 use crate::session::{DownloadEvent, EventSink, ResourceId};
 
 use super::source_refresh::{
-    RefreshedPlaylistSource, SourceRefreshDriver, continues, refuses_source,
+    IdentityBase, RefreshedPlaylistSource, SourceRefreshDriver, continues, refuses_source,
 };
 
 pub use crate::segment_engine::control::TerminalCause;
@@ -49,10 +50,10 @@ pub struct PlaylistSnapshot {
     /// Query string of the media-playlist URL; segment URLs missing these
     /// params inherit them (query-param inheritance, see the planner).
     pub parent_query: Option<Arc<str>>,
-    /// The base URL that segments are identified against, for a source whose
-    /// URL gets replaced (see [`super::source_refresh::stable_identity`]).
-    /// Identity follows the fetched URL when unset.
-    pub identity_base: Option<Arc<Url>>,
+    /// What segments are identified against, for a playlist that is or may be
+    /// served from another URL than at first. Identity follows the fetched URL
+    /// when unset.
+    pub identity_base: Option<Arc<IdentityBase>>,
     /// `End` once `EXT-X-ENDLIST` is seen; a failure cause once refresh
     /// retries are exhausted.
     pub terminal: Option<TerminalCause>,
@@ -62,6 +63,9 @@ pub struct PlaylistWatcher {
     clients: Arc<ClientPool>,
     config: Arc<HlsConfig>,
     playlist_url: Url,
+    /// Where `playlist_url` last sent the watcher, which is polled in its place
+    /// until it fails.
+    moved_to: Option<Url>,
     base_url: Arc<str>,
     cancel: CancellationToken,
     events: Option<EventSink>,
@@ -76,7 +80,7 @@ struct Published {
     /// different edge, and its relative URIs resolve against that edge.
     base_url: Arc<str>,
     parent_query: Option<Arc<str>>,
-    identity_base: Option<Arc<Url>>,
+    identity_base: Option<Arc<IdentityBase>>,
     target_duration: f64,
     /// End of the last window, to feed the adaptive refresh tracker with "how
     /// many segments were new this refresh".
@@ -136,6 +140,41 @@ impl Published {
         }
         Next::Continue
     }
+
+    /// Whether `playlist`, served from another URL, lists the same numbered
+    /// segments as the published one.
+    fn is_continued_by(&self, playlist: &MediaPlaylist) -> bool {
+        let base = match self.identity_base.as_deref() {
+            Some(identity) => Some(identity.url().clone()),
+            None => Url::parse(&self.base_url).ok(),
+        };
+        let current = Arc::clone(&self.tx.borrow().playlist);
+        base.is_some_and(|base| continues(&current, playlist, &base, self.confirmed_at.elapsed()))
+    }
+
+    /// Takes over the location of a playlist that is now served from
+    /// `playlist_url`. Segments keep the identity they have had so far.
+    fn move_to(&mut self, playlist_url: &Url) {
+        if self.identity_base.is_none() {
+            self.identity_base = Url::parse(&self.base_url).ok().map(|url| {
+                Arc::new(IdentityBase::MovedPlaylist {
+                    url,
+                    params: query_params(self.parent_query.as_deref()),
+                })
+            });
+        }
+        self.parent_query = playlist_url.query().map(Arc::from);
+    }
+}
+
+/// The variant of a master playlist served in place of a media playlist, if
+/// it can only mean that the media playlist has moved: some CDNs hand a stream
+/// to another server this way instead of with an HTTP redirect. With several
+/// variants or separate renditions, nothing tells which one was recorded.
+fn moved_playlist(master: &MasterPlaylist) -> Option<&VariantStream> {
+    let mut variants = master.variants.iter().filter(|variant| !variant.is_i_frame);
+    let variant = variants.next()?;
+    (variants.next().is_none() && master.alternatives.is_empty()).then_some(variant)
 }
 
 fn window_end(playlist: &MediaPlaylist) -> u64 {
@@ -156,6 +195,7 @@ impl PlaylistWatcher {
             clients,
             config,
             playlist_url,
+            moved_to: None,
             base_url,
             cancel,
             events: None,
@@ -188,7 +228,7 @@ impl PlaylistWatcher {
             .source_refresh
             .as_ref()
             .and_then(|_| Url::parse(&self.base_url).ok())
-            .map(Arc::new);
+            .map(|url| Arc::new(IdentityBase::ReplacedSource(url)));
         let initial_terminal = initial_playlist.end_list.then_some(TerminalCause::End);
         let ended = initial_terminal.is_some();
         let target_duration =
@@ -284,7 +324,7 @@ impl PlaylistWatcher {
             let throttle_deadline = throttled_since.unwrap_or(started)
                 + self.clients.rate_limiter().policy().max_throttled;
             let fetched = tokio::select! {
-                fetched = self.fetch_and_parse(&last_playlist_bytes, &published.base_url, throttle_deadline) => fetched,
+                fetched = self.refresh(&last_playlist_bytes, &published, throttle_deadline) => fetched,
                 _ = published.tx.closed() => {
                     debug!("Playlist snapshot receiver dropped; watcher exiting");
                     return;
@@ -296,7 +336,17 @@ impl PlaylistWatcher {
                         playlist,
                         bytes: raw_bytes,
                         base_url: refreshed_base_url,
+                        moved_to,
                     } = refreshed;
+                    if let Some(moved_to) = moved_to {
+                        info!(
+                            url = %Redacted(&self.playlist_url),
+                            moved_to = %Redacted(&moved_to),
+                            "media playlist moved; continuing at its new URL"
+                        );
+                        published.move_to(&moved_to);
+                        self.moved_to = Some(moved_to);
+                    }
                     published.base_url = refreshed_base_url;
                     retries = 0;
                     throttled_since = None;
@@ -322,6 +372,12 @@ impl PlaylistWatcher {
                 Err(e) => {
                     if matches!(e, DownloadError::Cancelled) {
                         return;
+                    }
+                    // The next attempt asks the original URL again, which may
+                    // know a better place or serve the playlist itself.
+                    if self.moved_to.take().is_some() {
+                        published.parent_query = self.playlist_url.query().map(Arc::from);
+                        last_playlist_bytes = None;
                     }
                     // A refused URL stays refused, so the source is replaced
                     // at once instead of retrying through the live window.
@@ -427,16 +483,7 @@ impl PlaylistWatcher {
             }
         };
         let RefreshedPlaylistSource { source, media } = refreshed;
-        let fits = published.identity_base.as_deref().is_some_and(|base| {
-            let current = Arc::clone(&published.tx.borrow().playlist);
-            continues(
-                &current,
-                &media.playlist,
-                base,
-                published.confirmed_at.elapsed(),
-            )
-        });
-        if !fits {
+        if !published.is_continued_by(&media.playlist) {
             warn!(
                 url = %Redacted(&self.playlist_url),
                 refreshed_url = %Redacted(&playlist_url),
@@ -457,35 +504,95 @@ impl PlaylistWatcher {
         published.base_url = Arc::from(media.base_url);
         published.parent_query = playlist_url.query().map(Arc::from);
         self.playlist_url = playlist_url;
+        self.moved_to = None;
         SwapOutcome::Swapped(published.publish(media.playlist))
     }
 
-    /// Fetch and parse one refresh. `Ok(None)` means byte-identical to the
-    /// previous fetch and served from the same base (parse skipped).
-    async fn fetch_and_parse(
+    /// Runs one refresh, following the playlist if it has moved. `Ok(None)`
+    /// means the published playlist is still current.
+    async fn refresh(
         &self,
         last_playlist_bytes: &Option<bytes::Bytes>,
-        last_base_url: &Arc<str>,
+        published: &Published,
         throttle_deadline: Instant,
     ) -> Result<Option<RefreshedPlaylist>, DownloadError> {
+        let playlist_url = self.moved_to.as_ref().unwrap_or(&self.playlist_url);
+        let fetched = self
+            .fetch_and_parse(
+                playlist_url,
+                last_playlist_bytes.as_ref(),
+                &published.base_url,
+                throttle_deadline,
+            )
+            .await?;
+        let (master, master_base_url) = match fetched {
+            FetchedPlaylist::Unchanged => return Ok(None),
+            FetchedPlaylist::Media(refreshed) => return Ok(Some(refreshed)),
+            FetchedPlaylist::Master(master, base_url) => (master, base_url),
+        };
+
+        let unexpected_master = |url: &Url| DownloadError::Playlist {
+            reason: format!("Expected media playlist, got master for {}", Redacted(url)),
+        };
+        let Some(variant) = moved_playlist(&master) else {
+            return Err(unexpected_master(playlist_url));
+        };
+        let moved_to = Url::parse(&master_base_url)
+            .and_then(|base| base.join(&variant.uri))
+            .map_err(|e| DownloadError::Playlist {
+                reason: format!(
+                    "Could not resolve the new playlist URL {}: {e}",
+                    crate::redact::redact_url_str(&variant.uri)
+                ),
+            })?;
+        let fetched = self
+            .fetch_and_parse(&moved_to, None, &published.base_url, throttle_deadline)
+            .await?;
+        let FetchedPlaylist::Media(refreshed) = fetched else {
+            return Err(unexpected_master(&moved_to));
+        };
+        if !published.is_continued_by(&refreshed.playlist) {
+            return Err(DownloadError::Playlist {
+                reason: format!(
+                    "Media playlist moved to {}, which does not continue the recorded one",
+                    Redacted(&moved_to)
+                ),
+            });
+        }
+        Ok(Some(RefreshedPlaylist {
+            moved_to: Some(moved_to),
+            ..refreshed
+        }))
+    }
+
+    /// Fetches and parses the playlist at `playlist_url`. Parsing is skipped
+    /// when it is byte-identical to the previous fetch and served from the same
+    /// base.
+    async fn fetch_and_parse(
+        &self,
+        playlist_url: &Url,
+        last_playlist_bytes: Option<&bytes::Bytes>,
+        last_base_url: &Arc<str>,
+        throttle_deadline: Instant,
+    ) -> Result<FetchedPlaylist, DownloadError> {
         if self.cancel.is_cancelled() {
             return Err(DownloadError::Cancelled);
         }
 
         let resource = ResourceId::HlsPlaylist {
-            url: Arc::from(self.playlist_url.as_str()),
+            url: Arc::from(playlist_url.as_str()),
         };
         emit_event(
             &self.events,
             DownloadEvent::ResourceStarted {
                 resource: resource.clone(),
-                display_url: Arc::from(Redacted(&self.playlist_url).to_string()),
+                display_url: Arc::from(Redacted(playlist_url).to_string()),
                 content_length: None,
             },
         );
         let fetched = crate::http_util::fetch_bytes_capped(
             &self.clients,
-            &self.playlist_url,
+            playlist_url,
             &self.config.base.params,
             self.config.playlist.initial_playlist_fetch_timeout,
             crate::http_util::MAX_HLS_PLAYLIST_BYTES,
@@ -498,7 +605,7 @@ impl PlaylistWatcher {
             |size| DownloadError::Playlist {
                 reason: format!(
                     "Refreshed playlist {} exceeds {} bytes (got at least {size} bytes)",
-                    Redacted(&self.playlist_url),
+                    Redacted(playlist_url),
                     crate::http_util::MAX_HLS_PLAYLIST_BYTES,
                 ),
             },
@@ -522,15 +629,15 @@ impl PlaylistWatcher {
             },
         );
 
-        if let Some(last_bytes) = last_playlist_bytes.as_ref()
-            && last_bytes == &playlist_bytes
+        if let Some(last_bytes) = last_playlist_bytes
+            && *last_bytes == playlist_bytes
             && Arc::ptr_eq(&base_url, last_base_url)
         {
-            return Ok(None);
+            return Ok(FetchedPlaylist::Unchanged);
         }
 
         let playlist_bytes_to_parse: Cow<[u8]> =
-            if TwitchPlaylistProcessor::is_twitch_playlist(self.playlist_url.as_str())
+            if TwitchPlaylistProcessor::is_twitch_playlist(playlist_url.as_str())
                 || TwitchPlaylistProcessor::is_twitch_playlist(&base_url)
             {
                 let playlist_content = String::from_utf8_lossy(&playlist_bytes);
@@ -540,21 +647,21 @@ impl PlaylistWatcher {
             };
 
         match hls::parse_playlist(&playlist_bytes_to_parse) {
-            Ok(hls::Playlist::MediaPlaylist(new_mp)) => Ok(Some(RefreshedPlaylist {
-                playlist: new_mp,
-                bytes: playlist_bytes,
-                base_url,
-            })),
-            Ok(hls::Playlist::MasterPlaylist(_)) => Err(DownloadError::Playlist {
-                reason: format!(
-                    "Expected media playlist, got master for {}",
-                    Redacted(&self.playlist_url)
-                ),
-            }),
+            Ok(hls::Playlist::MediaPlaylist(new_mp)) => {
+                Ok(FetchedPlaylist::Media(RefreshedPlaylist {
+                    playlist: new_mp,
+                    bytes: playlist_bytes,
+                    base_url,
+                    moved_to: None,
+                }))
+            }
+            Ok(hls::Playlist::MasterPlaylist(master)) => {
+                Ok(FetchedPlaylist::Master(master, base_url))
+            }
             Err(e) => Err(DownloadError::Playlist {
                 reason: format!(
                     "Failed to parse refreshed playlist {}: {e}",
-                    Redacted(&self.playlist_url)
+                    Redacted(playlist_url)
                 ),
             }),
         }
@@ -565,6 +672,16 @@ struct RefreshedPlaylist {
     playlist: MediaPlaylist,
     bytes: bytes::Bytes,
     base_url: Arc<str>,
+    /// Set when this refresh found the playlist at another URL.
+    moved_to: Option<Url>,
+}
+
+/// The answer to one playlist request.
+enum FetchedPlaylist {
+    Unchanged,
+    Media(RefreshedPlaylist),
+    /// With the base URL its variant URIs resolve against.
+    Master(MasterPlaylist, Arc<str>),
 }
 
 /// The next finished refresh, with the driver that ran it; pending forever for

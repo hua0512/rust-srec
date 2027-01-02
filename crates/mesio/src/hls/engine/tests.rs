@@ -2481,6 +2481,17 @@ async fn record_refreshing(
     refresher: &Arc<ScriptedRefresher>,
     expires_at: Option<jiff::Timestamp>,
 ) -> (Vec<String>, Option<DownloadError>) {
+    let source_refresh = HlsSourceRefresh {
+        refresher: Arc::clone(refresher) as Arc<dyn SourceRefresher>,
+        expires_at,
+    };
+    record_signed(base, Some(source_refresh)).await
+}
+
+async fn record_signed(
+    base: &str,
+    source_refresh: Option<HlsSourceRefresh>,
+) -> (Vec<String>, Option<DownloadError>) {
     use futures::StreamExt;
 
     let mut config = fast_config();
@@ -2488,10 +2499,7 @@ async fn record_refreshing(
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8?sign=old"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Hls(HlsRequestOptions {
-            source_refresh: Some(HlsSourceRefresh {
-                refresher: Arc::clone(refresher) as Arc<dyn SourceRefresher>,
-                expires_at,
-            }),
+            source_refresh,
             ..Default::default()
         }));
     let session = match hls_downloader(config).start_hls(request).await {
@@ -2633,4 +2641,76 @@ async fn an_expired_source_is_replaced_at_startup() {
         "{error:?}"
     );
     assert_eq!(refresher.calls(), 0);
+}
+
+// --- Media playlists that move ---
+
+/// An fMP4 window whose segments inherit the query of the playlist URL.
+fn unsigned_window(seq: u64, segments: &[&str], endlist: bool) -> String {
+    playlist(seq, segments, endlist).replacen("#EXTINF", "#EXT-X-MAP:URI=\"init.mp4\"\n#EXTINF", 1)
+}
+
+/// A master playlist whose only variant is `{base}/live.m3u8`.
+fn moved_to(base: &str) -> String {
+    format!("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\n{base}/live.m3u8?sign=new\n")
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_moved_media_playlist_is_followed_without_repeating_media() {
+    let files = ["init.mp4", "seg0.m4s", "seg1.m4s", "seg2.m4s", "seg3.m4s"];
+    let new = serving(
+        unsigned_window(0, &["seg0.m4s", "seg1.m4s", "seg2.m4s"], false),
+        &files,
+    );
+    new.push_playlist(unsigned_window(2, &["seg2.m4s", "seg3.m4s"], true));
+    let old = serving(unsigned_window(0, &["seg0.m4s", "seg1.m4s"], false), &files);
+    old.push_playlist(moved_to(&new.clone().serve().await));
+    let old_base = old.clone().serve().await;
+
+    let (names, error) = record_signed(&old_base, None).await;
+
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(names, files);
+    for file in files {
+        assert_eq!(old.hits(file) + new.hits(file), 1, "{file}");
+    }
+    assert_eq!(old.hits("live.m3u8"), 2, "later refreshes use the new URL");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_moved_media_playlist_that_fails_is_looked_up_again() {
+    let files = ["init.mp4", "seg0.m4s", "seg1.m4s", "seg2.m4s"];
+    let new = serving(unsigned_window(0, &["seg0.m4s", "seg1.m4s"], false), &files);
+    new.fail_playlist_after(1);
+    let old = serving(unsigned_window(0, &["seg0.m4s"], false), &files);
+    old.push_playlist(moved_to(&new.clone().serve().await));
+    old.push_playlist(unsigned_window(1, &["seg1.m4s", "seg2.m4s"], true));
+    let old_base = old.serve().await;
+
+    let (names, error) = record_signed(&old_base, None).await;
+
+    assert!(error.is_none(), "{error:?}");
+    assert_eq!(names, files);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_master_playlist_that_may_lead_elsewhere_is_not_recorded() {
+    let other_numbering = unsigned_window(1, &["seg0.m4s", "seg1.m4s", "seg2.m4s"], true);
+    let same_numbering = unsigned_window(0, &["seg0.m4s", "seg1.m4s", "seg2.m4s"], true);
+    let second_variant = "#EXT-X-STREAM-INF:BANDWIDTH=500\nlow.m3u8\n";
+    for (window, more_variants) in [(other_numbering, ""), (same_numbering, second_variant)] {
+        let files = ["init.mp4", "seg0.m4s", "seg1.m4s", "seg2.m4s"];
+        let new = serving(window, &files);
+        let old = serving(unsigned_window(0, &["seg0.m4s", "seg1.m4s"], false), &files);
+        old.push_playlist(moved_to(&new.clone().serve().await) + more_variants);
+        let old_base = old.serve().await;
+
+        let (_, error) = record_signed(&old_base, None).await;
+
+        assert!(
+            matches!(error, Some(DownloadError::Playlist { .. })),
+            "{error:?}"
+        );
+        assert_eq!(new.hits("seg2.m4s"), 0);
+    }
 }

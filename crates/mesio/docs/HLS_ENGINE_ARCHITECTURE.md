@@ -131,6 +131,7 @@ Responsibilities:
   priority, ad filtering — is the planner's job, not the watcher's.
 - Emit `PlaylistSnapshot` values.
 - Preserve raw playlist bytes for unchanged-playlist fast path.
+- Follow a media playlist that moves to another URL (see Moved media playlists).
 - Replace the source URL before it expires, or when the server refuses it, if
   the request carries a source refresher (see Source refresh).
 
@@ -224,6 +225,23 @@ fresh URL without ending:
   snapshot's `identity_base` makes the planner derive identities from the URI in
   the playlist, resolved against the base URL the session started with and
   without its query. Fetch URLs always come from the current source.
+
+#### Moved media playlists
+
+Some CDNs hand a live stream to another server by answering a refresh of the
+media playlist with `200 OK` and a master playlist whose only variant is the
+new URL. The watcher treats that like a redirect:
+
+- **Only an unambiguous move is followed.** The master playlist must have exactly
+  one variant and no `EXT-X-MEDIA` renditions, and the playlist it names must
+  pass `continues()`. Anything else counts as a failed refresh, which is retried
+  within `live_max_refresh_retries`.
+- **The new URL is polled from then on.** If it fails, the next attempt goes back
+  to the original URL, which may name another server or serve the playlist again.
+- **Identity survives the move.** `identity_base` then holds the old base URL and
+  query, and the identity policy still applies, so segments listed by both
+  servers are downloaded once. Unlike after a source refresh, the query of a
+  segment URL still counts.
 
 ### Planner
 
@@ -616,6 +634,8 @@ Rules:
 - A session whose source URL can be replaced has an `identity_base`, which takes
   the place of the policy: the caller declares by passing a refresher that the
   query of a segment URL is only a signature (see Source refresh).
+- After a media playlist has moved, the policy is applied to the URL the segment
+  would have had at the old location (see Moved media playlists).
 - Normalization happens once, in the planner, before the key exists.
   Later stages compare keys, never URLs.
 - MSN is not a substitute for URI identity: it resets across discontinuities and
