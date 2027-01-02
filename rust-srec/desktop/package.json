@@ -21,7 +21,7 @@
     "check:integrity": "install-electron && node scripts/check-integrity.mjs"
   },
   "devDependencies": {
-    "@types/node": "^24.10.0",
+    "@types/node": "^26.6.12",
     "electron": "45.8.3",
     "electron-builder": "26.18.1",
     "oxfmt": "^0.85.0",
