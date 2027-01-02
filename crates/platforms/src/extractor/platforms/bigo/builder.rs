@@ -317,7 +317,10 @@ impl Bigo {
         site_id: &str,
         password: Option<&str>,
     ) -> Result<StudioData, ExtractorError> {
-        let mut form = vec![("siteId", site_id.to_string())];
+        let mut form = vec![
+            ("siteId", site_id.to_string()),
+            ("supportHevc", "1".to_string()),
+        ];
         if let Some(pwd) = password.filter(|p| !p.is_empty()) {
             form.push(("verify", Self::md5_hex(pwd)));
             form.push(("isEncrypt", "1".to_string()));

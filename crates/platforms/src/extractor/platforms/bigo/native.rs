@@ -8,11 +8,14 @@
 //!   notifications.
 //! - [`stream`] records a room from its media servers as FLV.
 
+use std::collections::VecDeque;
 use std::fmt;
 use std::io;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
+use parking_lot::Mutex;
 use thiserror::Error;
 use tracing::debug;
 
@@ -39,6 +42,47 @@ pub trait RoomLookup: Send + Sync {
         room_id: u64,
         proxy: Option<&DanmuProxy>,
     ) -> Option<Result<linkd::Channel, NativeError>>;
+
+    /// The signed-in BIGO uid of the shared session for `proxy`, if one is
+    /// connected. Video recording skips shared sessions whose `uid % 10 < 5`
+    /// because BIGO locks those uids to 720p.
+    fn session_uid(&self, _proxy: Option<&DanmuProxy>) -> Option<u32> {
+        None
+    }
+}
+
+/// How long a route reuses a guest/visitor ticket in BIGO's 1080p bucket
+/// (`uid % 10 >= 5`) before drawing a new one.
+const VIDEO_GUEST_TTL: Duration = Duration::from_secs(30 * 60);
+const MAX_VIDEO_GUEST_ROUTES: usize = 64;
+
+#[derive(Default)]
+struct VideoGuestSlot {
+    ticket: Option<(ticket::Ticket, Instant)>,
+}
+
+type VideoGuestRoutes = VecDeque<(Option<DanmuProxy>, Arc<tokio::sync::Mutex<VideoGuestSlot>>)>;
+static VIDEO_GUEST_ROUTES: Mutex<VideoGuestRoutes> = Mutex::new(VecDeque::new());
+
+fn video_guest_slot(route: &Route) -> Arc<tokio::sync::Mutex<VideoGuestSlot>> {
+    let mut routes = VIDEO_GUEST_ROUTES.lock();
+    if let Some(index) = routes.iter().position(|(proxy, _)| *proxy == route.proxy)
+        && let Some(entry) = routes.remove(index)
+    {
+        let slot = entry.1.clone();
+        routes.push_back(entry);
+        return slot;
+    }
+    if routes.len() >= MAX_VIDEO_GUEST_ROUTES
+        && let Some(index) = routes
+            .iter()
+            .position(|(_, slot)| Arc::strong_count(slot) == 1)
+    {
+        routes.remove(index);
+    }
+    let slot = Arc::new(tokio::sync::Mutex::new(VideoGuestSlot::default()));
+    routes.push_back((route.proxy.clone(), slot.clone()));
+    slot
 }
 
 /// How native connections reach BIGO, both taken from the platform's proxy
@@ -91,16 +135,160 @@ impl Route {
             .await
     }
 
-    /// Looks up `room_id` with a fresh guest ticket and Linkd connection.
+    /// Looks up `room_id` with a guest Linkd connection, falling back to LBS
+    /// visitor activation if `ta.bigo.tv` refuses Web guest ticket requests.
     pub(crate) async fn join_channel_guest(
         &self,
         room_id: u64,
     ) -> Result<linkd::Channel, NativeError> {
-        let ticket = ticket::guest(self).await?;
-        linkd::Linkd::connect(self, &ticket)
+        linkd::Linkd::connect_guest(self)
             .await?
             .join_channel(room_id)
             .await
+    }
+
+    /// Looks up `room_id` with a cached guest or LBS visitor ticket whose
+    /// `uid % 10 >= 5` so BIGO's video servers deliver `1080p` when available.
+    /// Serializes only the brief Linkd handshake per tunnel so simultaneous
+    /// starts do not displace each other's Linkd login.
+    async fn join_channel_guest_1080p(&self, room_id: u64) -> Result<linkd::Channel, NativeError> {
+        let slot = video_guest_slot(self);
+        let mut guard = slot.lock().await;
+        if let Some((cached, expires)) = guard.ticket.clone()
+            && expires > Instant::now()
+        {
+            match linkd::Linkd::connect(self, &cached)
+                .await
+                .map_err(|error| (true, error))
+            {
+                Ok(linkd) => match linkd.join_channel(room_id).await {
+                    Ok(channel) => return Ok(channel),
+                    Err(error) => return Err(error),
+                },
+                Err((
+                    _,
+                    NativeError::AuthRejected { .. }
+                    | NativeError::IpRestricted
+                    | NativeError::LoginRestricted(_)
+                    | NativeError::Kicked(_),
+                )) => {
+                    guard.ticket = None;
+                    if cached.kind == ticket::TicketKind::LbsVisitor {
+                        linkd::Linkd::invalidate_visitor(self, cached.uid()).await;
+                    }
+                }
+                Err((_, error)) => return Err(error),
+            }
+        }
+
+        let ticket = match ticket::guest_1080p(self).await {
+            Ok(ticket) => ticket,
+            Err(NativeError::TicketRefused(status)) => {
+                debug!(
+                    %status,
+                    "BIGO web guest ticket refused; falling back to 1080p LBS visitor"
+                );
+                linkd::Linkd::visitor_ticket_1080p(self).await?
+            }
+            Err(error) => return Err(error),
+        };
+        let (ticket, linkd) = match linkd::Linkd::connect(self, &ticket).await {
+            Ok(linkd) => (ticket, linkd),
+            Err(
+                NativeError::AuthRejected { .. }
+                | NativeError::IpRestricted
+                | NativeError::LoginRestricted(_),
+            ) if ticket.kind == ticket::TicketKind::LbsVisitor => {
+                linkd::Linkd::invalidate_visitor(self, ticket.uid()).await;
+                let fresh = linkd::Linkd::visitor_ticket_1080p(self).await?;
+                let linkd = linkd::Linkd::connect(self, &fresh).await?;
+                (fresh, linkd)
+            }
+            Err(error) => return Err(error),
+        };
+        let channel = linkd.join_channel(room_id).await?;
+        guard.ticket = Some((ticket, Instant::now() + VIDEO_GUEST_TTL));
+        Ok(channel)
+    }
+
+    /// Looks up `room_id`'s media servers for video recording. Reuses the
+    /// attached shared Linkd session only when its `uid` falls in BIGO's 1080p
+    /// bucket (`uid % 10 >= 5`); otherwise uses a cached `uid % 10 >= 5` guest
+    /// lookup so a listener account ending in `0..=4` never locks recordings
+    /// to 720p.
+    pub(crate) async fn join_channel_for_video(
+        &self,
+        room_id: u64,
+    ) -> Result<linkd::Channel, NativeError> {
+        self.join_channel_for_video_with(room_id, || self.join_channel_guest_1080p(room_id))
+            .await
+    }
+
+    async fn join_channel_for_video_with<F>(
+        &self,
+        room_id: u64,
+        guest_1080p: impl FnOnce() -> F,
+    ) -> Result<linkd::Channel, NativeError>
+    where
+        F: Future<Output = Result<linkd::Channel, NativeError>>,
+    {
+        let shared_uid = self
+            .lookup
+            .as_ref()
+            .and_then(|lookup| lookup.session_uid(self.proxy.as_ref()));
+        if let Some(uid) = shared_uid
+            && !ticket::is_1080p_bucket(uid)
+        {
+            debug!(
+                room_id,
+                uid,
+                uid_mod10 = uid % 10,
+                "shared Linkd account uid is in 720p bucket; using 1080p guest lookup for video"
+            );
+            return guest_1080p().await;
+        }
+
+        let mut low_bucket_fallback: Option<linkd::Channel> = None;
+        if let Some(result) = self.join_channel_shared(room_id).await {
+            match result {
+                Ok(channel) if ticket::is_1080p_bucket(channel.source) => return Ok(channel),
+                Ok(channel) => {
+                    debug!(
+                        room_id,
+                        uid = channel.source,
+                        uid_mod10 = channel.source % 10,
+                        "shared Linkd lookup returned 720p-bucket source; trying 1080p guest lookup"
+                    );
+                    low_bucket_fallback = Some(channel);
+                }
+                Err(
+                    error @ (NativeError::RoomEnded
+                    | NativeError::Rejected { .. }
+                    | NativeError::Protocol(_)),
+                ) => return Err(error),
+                Err(error) => {
+                    debug!(
+                        room_id,
+                        %error,
+                        "shared Linkd room lookup failed; falling back to 1080p guest login"
+                    );
+                }
+            }
+        }
+        match guest_1080p().await {
+            Ok(channel) => Ok(channel),
+            Err(error) => match low_bucket_fallback {
+                Some(channel) => {
+                    debug!(
+                        room_id,
+                        %error,
+                        "1080p guest lookup failed; keeping shared Linkd channel"
+                    );
+                    Ok(channel)
+                }
+                None => Err(error),
+            },
+        }
     }
 
     /// Looks up `room_id`'s media servers, preferring a connected shared Linkd
@@ -312,5 +500,95 @@ impl From<bytes::TryGetError> for NativeError {
             "truncated message: needed {} more bytes, {} left",
             error.requested, error.available
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use bytes::Bytes;
+
+    use super::*;
+
+    struct StubLookup {
+        uid: Option<u32>,
+        source: u32,
+        calls: AtomicUsize,
+    }
+
+    #[async_trait]
+    impl RoomLookup for StubLookup {
+        async fn join_channel(
+            &self,
+            room_id: u64,
+            _proxy: Option<&DanmuProxy>,
+        ) -> Option<Result<linkd::Channel, NativeError>> {
+            self.calls.fetch_add(1, Ordering::Relaxed);
+            Some(Ok(dummy_channel(self.source, room_id as u32)))
+        }
+
+        fn session_uid(&self, _proxy: Option<&DanmuProxy>) -> Option<u32> {
+            self.uid
+        }
+    }
+
+    fn dummy_channel(source: u32, sid: u32) -> linkd::Channel {
+        linkd::Channel {
+            source,
+            sid,
+            media_ticket: Bytes::from_static(b"ticket"),
+            timestamp: 1,
+            audio_servers: Vec::new(),
+            video_servers: Vec::new(),
+            flags: None,
+            hls_url: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn join_channel_for_video_skips_low_bucket_shared_session_and_reuses_high_bucket() {
+        let low = Arc::new(StubLookup {
+            uid: Some(100_003),
+            source: 100_003,
+            calls: AtomicUsize::new(0),
+        });
+        let route = Route::new(reqwest::Client::new(), None).with_lookup(low.clone());
+        let channel = route
+            .join_channel_for_video_with(99, || async { Ok(dummy_channel(200_007, 99)) })
+            .await
+            .unwrap();
+        assert_eq!(channel.source, 200_007);
+        assert_eq!(low.calls.load(Ordering::Relaxed), 0);
+
+        let high = Arc::new(StubLookup {
+            uid: Some(100_008),
+            source: 100_008,
+            calls: AtomicUsize::new(0),
+        });
+        let route = Route::new(reqwest::Client::new(), None).with_lookup(high.clone());
+        let channel = route
+            .join_channel_for_video_with(99, || async {
+                panic!("high-bucket shared session must be reused")
+            })
+            .await
+            .unwrap();
+        assert_eq!(channel.source, 100_008);
+        assert_eq!(high.calls.load(Ordering::Relaxed), 1);
+
+        // When RoomLookup does not report session_uid and returns a 0..=4 source,
+        // fall back to the shared channel if the 1080p guest lookup fails.
+        let unknown = Arc::new(StubLookup {
+            uid: None,
+            source: 100_002,
+            calls: AtomicUsize::new(0),
+        });
+        let route = Route::new(reqwest::Client::new(), None).with_lookup(unknown.clone());
+        let channel = route
+            .join_channel_for_video_with(99, || async { Err(NativeError::Timeout("guest")) })
+            .await
+            .unwrap();
+        assert_eq!(channel.source, 100_002);
+        assert_eq!(unknown.calls.load(Ordering::Relaxed), 1);
     }
 }

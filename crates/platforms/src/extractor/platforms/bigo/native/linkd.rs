@@ -24,7 +24,7 @@ use tokio::time::timeout;
 use tracing::{debug, warn};
 use url::Url;
 
-use super::ticket::Ticket;
+use super::ticket::{self, Ticket};
 use super::{GlobalKickCause, LinkdKick, LoginRestriction, NativeError, Route};
 use crate::danmaku::proxy::BoxedTransport;
 
@@ -32,10 +32,8 @@ mod lbs;
 
 type Endpoint = (String, u16);
 
-/// Fallback Linkd addresses tried after any valid endpoints advertised in
-/// `getWebSocketLink`'s `wssLinkd` list.
-const ADDRESSES: [(&str, u16); 2] = [("164.90.67.6", 54953), ("164.90.64.60", 1299)];
-/// Maximum number of advertised `wssLinkd` endpoints accepted before fallbacks.
+/// Maximum number of advertised `wssLinkd` endpoints accepted before LBS
+/// cached/discovered endpoints.
 const MAX_ADVERTISED_ADDRESSES: usize = 4;
 /// Bound the whole round, including discovery, regardless of the address count.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -104,8 +102,6 @@ static PRESSURED_ADDRS: LazyLock<Mutex<HashMap<(String, u16), Instant>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 /// The app state prepare-login reports.
 const FOREGROUND: i16 = 0;
-/// The client type prepare-login reports.
-const CLIENT_TYPE: i8 = 1;
 /// The `PJoinChannel2` room flag of a room with several hosts.
 const MULTI_GUEST: u32 = 4;
 
@@ -141,8 +137,8 @@ pub(in super::super) struct Frame {
 }
 
 impl Linkd {
-    /// Tries the ticket, cached LBS and built-in addresses in health order.
-    /// Discover more nodes once on exhaustion, keeping the same Web ticket.
+    /// Tries the ticket and cached LBS addresses in health order. Discovers
+    /// fresh nodes via LBS once on exhaustion while keeping the same ticket.
     pub async fn connect(route: &Route, ticket: &Ticket) -> Result<Self, NativeError> {
         let cache = lbs::for_route(route);
         let cached = cache.as_ref().map(|slot| slot.cached()).unwrap_or_default();
@@ -154,6 +150,44 @@ impl Linkd {
             }
         })
         .await
+    }
+
+    /// Signs in as a guest, trying the website's `getWebSocketLink` ticket
+    /// first and falling back to an LBS visitor identity (`1100801`/`1101057`)
+    /// when `ta.bigo.tv` refuses ticket requests (HTTP 403/412/429).
+    pub(in super::super) async fn connect_guest(route: &Route) -> Result<Self, NativeError> {
+        match ticket::guest(route).await {
+            Ok(ticket) => Self::connect(route, &ticket).await,
+            Err(NativeError::TicketRefused(status)) => {
+                debug!(
+                    %status,
+                    "BIGO web guest ticket refused; falling back to LBS visitor"
+                );
+                let visitor = lbs::visitor_ticket(route).await?;
+                match Self::connect(route, &visitor).await {
+                    Ok(linkd) => Ok(linkd),
+                    Err(
+                        NativeError::AuthRejected { .. }
+                        | NativeError::IpRestricted
+                        | NativeError::LoginRestricted(_),
+                    ) => {
+                        lbs::invalidate_visitor(route, visitor.uid()).await;
+                        let fresh = lbs::visitor_ticket(route).await?;
+                        Self::connect(route, &fresh).await
+                    }
+                    Err(error) => Err(error),
+                }
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    pub(super) async fn visitor_ticket_1080p(route: &Route) -> Result<Ticket, NativeError> {
+        lbs::visitor_ticket_1080p(route).await
+    }
+
+    pub(super) async fn invalidate_visitor(route: &Route, uid: u32) {
+        lbs::invalidate_visitor(route, uid).await;
     }
 
     async fn connect_candidates(
@@ -744,7 +778,7 @@ fn prepare_login_body(ticket: &Ticket) -> Vec<u8> {
     let mut body = Vec::with_capacity(160);
     body.put_u32_le(ticket.uid);
     put_blob(&mut body, &ticket.token);
-    put_blob(&mut body, b"0");
+    put_blob(&mut body, ticket.kind.secret());
     put_blob(&mut body, ticket.user_name.as_bytes());
     put_blob(&mut body, ticket.device_id.as_bytes());
     body.put_i32_le(0);
@@ -756,7 +790,7 @@ fn prepare_login_body(ticket: &Ticket) -> Vec<u8> {
     body.put_i16_le(0);
     body.put_i8(0);
     body.put_i16_le(0);
-    body.put_i8(CLIENT_TYPE);
+    body.put_i8(ticket.kind.client_type());
     body.put_i16_le(0);
     body.put_i32_le(0);
     body.put_i16_le(0);
@@ -1654,11 +1688,11 @@ fn order_candidates_by_pressure(
 
 /// Builds the ordered, deduplicated Linkd candidate list: valid advertised
 /// `wssLinkd` endpoints first (up to [`MAX_ADVERTISED_ADDRESSES`]), followed
-/// by validated LBS addresses and the built-in fallback [`ADDRESSES`].
+/// by validated cached LBS addresses.
 fn linkd_candidates(advertised: &[String], cached: Vec<Endpoint>) -> Vec<Endpoint> {
     let mut seen = HashSet::new();
     let mut result =
-        Vec::with_capacity(advertised.len().min(MAX_ADVERTISED_ADDRESSES) + ADDRESSES.len());
+        Vec::with_capacity(advertised.len().min(MAX_ADVERTISED_ADDRESSES) + cached.len());
     for raw in advertised {
         if result.len() >= MAX_ADVERTISED_ADDRESSES {
             break;
@@ -1669,10 +1703,7 @@ fn linkd_candidates(advertised: &[String], cached: Vec<Endpoint>) -> Vec<Endpoin
             result.push(addr);
         }
     }
-    for addr in cached
-        .into_iter()
-        .chain(ADDRESSES.map(|(host, port)| (host.to_owned(), port)))
-    {
+    for addr in cached {
         if seen.insert(addr.clone()) {
             result.push(addr);
         }
@@ -1943,21 +1974,21 @@ mod tests {
     }
 
     #[test]
-    fn linkd_candidates_prefers_valid_public_advertised_addresses_and_keeps_fallbacks() {
+    fn linkd_candidates_prefers_valid_public_advertised_addresses_then_cached_lbs() {
         let advertised: Vec<String> = [
-            "/164.90.64.60:1299", // valid public IP with leading slash (duplicates fallback)
-            "203.0.113.10:54953", // RFC 5737 documentation IP -> rejected
-            "127.0.0.1:54953",    // loopback -> rejected
-            "10.0.0.1:54953",     // private -> rejected
-            "169.254.169.254:80", // link-local / IMDS -> rejected
-            "100.64.0.1:54953",   // CGNAT -> rejected
+            "/164.90.64.60:1299",       // valid public IP with leading slash
+            "203.0.113.10:54953",       // RFC 5737 documentation IP -> rejected
+            "127.0.0.1:54953",          // loopback -> rejected
+            "10.0.0.1:54953",           // private -> rejected
+            "169.254.169.254:80",       // link-local / IMDS -> rejected
+            "100.64.0.1:54953",         // CGNAT -> rejected
             "[::ffff:127.0.0.1]:54953", // IPv4-mapped loopback -> rejected
-            "internal.corp:54953", // arbitrary hostname -> rejected
-            "wss://164.90.67.6:54953", // URL scheme -> rejected
-            "1.1.1.1:0",          // port 0 -> rejected
-            "45.249.47.10:54953", // valid public IP
-            "linkd.bigo.tv:54953", // valid BIGO hostname
-            "/45.249.47.10:54953", // duplicate -> skipped
+            "internal.corp:54953",      // arbitrary hostname -> rejected
+            "wss://164.90.67.6:54953",  // URL scheme -> rejected
+            "1.1.1.1:0",                // port 0 -> rejected
+            "45.249.47.10:54953",       // valid public IP
+            "linkd.bigo.tv:54953",      // valid BIGO hostname
+            "/45.249.47.10:54953",      // duplicate -> skipped
         ]
         .into_iter()
         .map(str::to_owned)
@@ -1976,8 +2007,45 @@ mod tests {
                 ("45.249.47.10".to_owned(), 54953),
                 ("linkd.bigo.tv".to_owned(), 54953),
                 ("45.249.47.11".to_owned(), 15493),
-                ("164.90.67.6".to_owned(), 54953),
             ]
+        );
+        assert!(linkd_candidates(&[], Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn prepare_login_body_encodes_web_and_lbs_visitor_identities() {
+        fn parse_secret_and_client_type(mut body: &[u8]) -> (u32, Vec<u8>, Vec<u8>, i8) {
+            let uid = body.get_u32_le();
+            let _token = get_blob(&mut body).unwrap();
+            let secret = get_blob(&mut body).unwrap().to_vec();
+            let user_name = get_blob(&mut body).unwrap().to_vec();
+            let _device_id = get_blob(&mut body).unwrap();
+            // 4+2+2+4+1+4+2+1+2 = 22 bytes before clientType
+            body.advance(22);
+            let client_type = body.get_i8();
+            (uid, secret, user_name, client_type)
+        }
+
+        let web = test_ticket();
+        assert_eq!(
+            parse_secret_and_client_type(&prepare_login_body(&web)),
+            (100_000_001, b"0".to_vec(), b"user".to_vec(), 7)
+        );
+
+        let visitor = Ticket::from_lbs_visitor(
+            3_141_783_385,
+            "dev123".to_owned(),
+            vec![0xaa; 104],
+            Vec::new(),
+        );
+        assert_eq!(
+            parse_secret_and_client_type(&prepare_login_body(&visitor)),
+            (
+                3_141_783_385,
+                b"video.live.visitor.android".to_vec(),
+                b"0".to_vec(),
+                1
+            )
         );
     }
 
@@ -2171,6 +2239,7 @@ mod tests {
             device_id: "0123456789abcdef0123456789abcdef".to_owned(),
             token: vec![1, 2, 3, 4],
             addresses: Vec::new(),
+            kind: ticket::TicketKind::Web,
         }
     }
 
@@ -2401,6 +2470,7 @@ mod tests {
             device_id: "0123456789abcdef0123456789abcdef".to_owned(),
             token: vec![1, 2, 3, 4],
             addresses: Vec::new(),
+            kind: ticket::TicketKind::Web,
         };
         let mut linkd = Linkd::connect_to_addr(addr, &route, &ticket).await.unwrap();
         let err = linkd.query_user_live_status(&[10_000]).await.unwrap_err();

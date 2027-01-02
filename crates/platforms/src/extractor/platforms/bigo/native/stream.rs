@@ -462,10 +462,11 @@ impl Recorder {
         Ok(())
     }
 
-    /// A room lookup (reusing a connected shared Linkd session when available,
-    /// otherwise a fresh guest login), then both media servers.
+    /// A room lookup (reusing a connected shared Linkd session when its uid is
+    /// in BIGO's 1080p bucket, otherwise a cached `uid % 10 >= 5` guest login),
+    /// then both media servers.
     async fn connect(&mut self) -> Result<Session, NativeError> {
-        let channel = self.route.join_channel(self.room_id).await?;
+        let channel = self.route.join_channel_for_video(self.room_id).await?;
         // The media ticket is accepted for a few seconds from here. A server
         // that fails is not retried on this ticket; the next attempt rotates.
         let attempt = self.connects;
