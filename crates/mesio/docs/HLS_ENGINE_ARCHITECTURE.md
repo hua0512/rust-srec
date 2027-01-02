@@ -236,12 +236,19 @@ new URL. The watcher treats that like a redirect:
   one variant and no `EXT-X-MEDIA` renditions, and the playlist it names must
   pass `continues()`. Anything else counts as a failed refresh, which is retried
   within `live_max_refresh_retries`.
+- **Startup follows one too**, when the chosen variant answers this way. There is
+  nothing to compare the new playlist with yet.
 - **The new URL is polled from then on.** If it fails, the next attempt goes back
   to the original URL, which may name another server or serve the playlist again.
 - **Identity survives the move.** `identity_base` then holds the old base URL and
   query, and the identity policy still applies, so segments listed by both
   servers are downloaded once. Unlike after a source refresh, the query of a
   segment URL still counts.
+
+An HTTP redirect to another base URL is followed on every refresh, without the
+`continues()` condition. That check only decides the identity: a continuation
+keeps it as above, and otherwise identities follow the new URL, so that other
+media under the same names is not taken for recorded segments.
 
 ### Planner
 

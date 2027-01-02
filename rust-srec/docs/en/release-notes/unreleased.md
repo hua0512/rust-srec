@@ -4,7 +4,7 @@
 
 ## Recording and recovery
 
-- Fixed HLS recordings, such as those from Bilibili, failing when the platform moves a live stream to another server partway through. The recording now continues from the new server without repeating footage.
+- Fixed HLS recordings, such as those from Bilibili, failing when the platform moves a live stream to another server, partway through or as the recording starts. Recordings now continue from the new server without repeating footage or downloading it twice.
 
 ## Desktop app
 
