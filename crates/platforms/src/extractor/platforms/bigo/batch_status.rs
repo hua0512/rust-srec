@@ -23,7 +23,9 @@ use tracing::debug;
 use super::builder::URL_REGEX;
 use super::metadata::metadata_uid;
 use super::native::linkd::{Linkd, LiveRoomInfo, MAX_BATCH_STATUS_UIDS, MAX_ROOM_INFO_UIDS};
-use super::native::{NativeError, Route, ticket};
+#[cfg(test)]
+use super::native::ticket;
+use super::native::{NativeError, Route};
 use crate::danmaku::DanmuProxy;
 use crate::extractor::batch_status::{BatchPresence, BatchProbeOutput, BatchStatusProbe};
 use crate::extractor::error::ExtractorError;
@@ -216,8 +218,7 @@ impl BigoStatusProbe {
             let ticket = ticket::guest_from_url(route, ticket_url).await?;
             return Linkd::connect_to_addr(*linkd_addr, route, &ticket).await;
         }
-        let ticket = ticket::guest(route).await?;
-        Linkd::connect(route, &ticket).await
+        Linkd::connect_guest(route).await
     }
 
     async fn query_with_pool(

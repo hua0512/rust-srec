@@ -166,10 +166,10 @@ pub(crate) async fn probe_guest(room_id: u64, route: &Route) -> Result<RoomProbe
 /// Each media connection must deliver a keyframe within 12 s, and then
 /// video at least every 20 s; audio is written whenever it comes. When the
 /// media drops, stalls or is refused, the stream reconnects up to 3 times,
-/// at once and then 2 s apart, each time with a fresh ticket and room
-/// lookup, and continues as the same FLV stream, its video at the next
-/// keyframe; 30 s of media restore the reconnects. Packets that cannot be
-/// read are skipped.
+/// at once and then 2 s apart, each time doing a room lookup (which may reuse
+/// a cached 1080p guest ticket), and continues as the same FLV stream, its
+/// video at the next keyframe; 30 s of media restore the reconnects. Packets
+/// that cannot be read are skipped.
 ///
 /// When only the audio drops or stalls while video is being written, the
 /// audio alone reconnects, at once and then every 10 s for as long as the
@@ -462,10 +462,11 @@ impl Recorder {
         Ok(())
     }
 
-    /// A room lookup (reusing a connected shared Linkd session when available,
-    /// otherwise a fresh guest login), then both media servers.
+    /// A room lookup (reusing a connected shared Linkd session when its uid is
+    /// in BIGO's 1080p bucket, otherwise a cached `uid % 10 >= 5` guest login),
+    /// then both media servers.
     async fn connect(&mut self) -> Result<Session, NativeError> {
-        let channel = self.route.join_channel(self.room_id).await?;
+        let channel = self.route.join_channel_for_video(self.room_id).await?;
         // The media ticket is accepted for a few seconds from here. A server
         // that fails is not retried on this ticket; the next attempt rotates.
         let attempt = self.connects;

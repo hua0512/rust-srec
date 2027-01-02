@@ -397,6 +397,7 @@ struct JoinRequest {
 }
 
 struct ActiveSession {
+    account_uid: u32,
     proxy: Option<DanmuProxy>,
     joins: mpsc::Sender<JoinRequest>,
 }
@@ -410,10 +411,15 @@ struct ActiveSessionGuard<'a> {
 impl<'a> ActiveSessionGuard<'a> {
     fn install(
         slot: &'a Mutex<Option<ActiveSession>>,
+        account_uid: u32,
         proxy: Option<DanmuProxy>,
         joins: mpsc::Sender<JoinRequest>,
     ) -> Self {
-        *slot.lock() = Some(ActiveSession { proxy, joins });
+        *slot.lock() = Some(ActiveSession {
+            account_uid,
+            proxy,
+            joins,
+        });
         Self { slot }
     }
 }
@@ -504,6 +510,12 @@ impl RoomLookup for BigoNotifications {
             Ok(Err(_)) => None,
             Err(_) => Some(Err(NativeError::Timeout("the room lookup"))),
         }
+    }
+
+    fn session_uid(&self, proxy: Option<&DanmuProxy>) -> Option<u32> {
+        let active = self.active_session.lock();
+        let session = active.as_ref()?;
+        (session.proxy.as_ref() == proxy).then_some(session.account_uid)
     }
 }
 
@@ -1252,7 +1264,7 @@ impl BigoNotifications {
         info!(profile_id, "Bigo notification listener connected");
         let (join_tx, mut join_rx) = mpsc::channel(JOIN_QUEUE_CAPACITY);
         let _active_session =
-            ActiveSessionGuard::install(&self.active_session, session_proxy, join_tx);
+            ActiveSessionGuard::install(&self.active_session, account_uid, session_proxy, join_tx);
         let connected_at = Instant::now();
         session.connected_at = Some(connected_at);
         self.on_connected(connected_at, account_uid);

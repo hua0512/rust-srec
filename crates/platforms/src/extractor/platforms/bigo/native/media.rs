@@ -223,6 +223,14 @@ impl MediaConnection {
                     && self.subscription.is_none()
                     && body.get(16..20).ok_or_else(short)? != [0; 4]
                 {
+                    let substreams = parse_streams_substreams(body);
+                    debug!(
+                        source = self.source,
+                        uid_mod10 = self.source % 10,
+                        sid = self.sid,
+                        ?substreams,
+                        "BIGO video server advertised substreams"
+                    );
                     let id = unix_ms();
                     put_frame(
                         &mut self.output,
@@ -359,12 +367,31 @@ fn video_login_body(channel: &Channel, owner_uid: u32, now_ms: u64) -> Vec<u8> {
     put_bytes(&mut body, &[0, 1, 2, 3, 4]);
     // A map of two strings.
     body.put_u32_le(2);
-    for value in ["client_version", "6.53.0", "os", "0"] {
+    for value in ["client_version", "6.58.3", "os", "0"] {
         put_blob(&mut body, value.as_bytes());
     }
-    body.put_u8(3);
+    // Initial live resolution mode: 0 = Origin (3 = HD can downshift rooms).
+    body.put_u8(0);
     body.put_u8(0);
     body
+}
+
+/// Parses the advertised substream bytes from a `STREAMS` (`0x36b702`) body
+/// for diagnostic logging: `[uid u32][sid u32][ts u64][cnt u32][substreams u8*cnt]...`.
+fn parse_streams_substreams(body: &[u8]) -> Vec<u8> {
+    let Some(count_bytes) = body.get(16..20) else {
+        return Vec::new();
+    };
+    let count = u32::from_le_bytes([
+        count_bytes[0],
+        count_bytes[1],
+        count_bytes[2],
+        count_bytes[3],
+    ]) as usize;
+    let Some(list) = body.get(20..20usize.saturating_add(count)) else {
+        return Vec::new();
+    };
+    list.to_vec()
 }
 
 /// The audio login, with fixed values as the app sends them.
@@ -491,5 +518,35 @@ mod tests {
         }
         // At 5, 10, ..., 30 s.
         assert_eq!(keepalives, 6);
+    }
+
+    #[test]
+    fn video_login_requests_origin_mode_and_parses_streams_substreams() {
+        let channel = Channel {
+            source: 3_141_783_385,
+            sid: 2_516_970_499,
+            media_ticket: Bytes::from_static(b"ticket"),
+            timestamp: 1_798_880_000,
+            audio_servers: Vec::new(),
+            video_servers: Vec::new(),
+            flags: None,
+            hls_url: None,
+        };
+        let body = video_login_body(&channel, 466_456_758, 1_798_880_000_000);
+        assert!(body.windows(6).any(|w| w == b"6.58.3"));
+        assert_eq!(&body[body.len() - 2..], &[0, 0]);
+
+        let mut streams = Vec::new();
+        streams.put_u32_le(channel.source);
+        streams.put_u32_le(channel.sid);
+        streams.put_u64_le(1234);
+        streams.put_u32_le(4);
+        streams.put_slice(&[0x00, 0x30, 0xa0, 0xa1]);
+        assert_eq!(
+            parse_streams_substreams(&streams),
+            vec![0x00, 0x30, 0xa0, 0xa1]
+        );
+        assert!(parse_streams_substreams(&streams[..19]).is_empty());
+        assert!(parse_streams_substreams(&streams[..22]).is_empty());
     }
 }

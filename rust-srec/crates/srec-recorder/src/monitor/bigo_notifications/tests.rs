@@ -533,10 +533,17 @@ async fn room_lookup_reuses_active_session_only_for_matching_proxy() {
     );
 
     let (tx, mut rx) = mpsc::channel(4);
-    let guard =
-        ActiveSessionGuard::install(&notifications.active_session, Some(proxy_a.clone()), tx);
+    let guard = ActiveSessionGuard::install(
+        &notifications.active_session,
+        123_456_789,
+        Some(proxy_a.clone()),
+        tx,
+    );
 
     // Different proxy or direct route must never use the listener's session.
+    assert_eq!(notifications.session_uid(Some(&proxy_a)), Some(123_456_789));
+    assert_eq!(notifications.session_uid(Some(&proxy_b)), None);
+    assert_eq!(notifications.session_uid(None), None);
     assert!(
         notifications
             .join_channel(42, Some(&proxy_b))
