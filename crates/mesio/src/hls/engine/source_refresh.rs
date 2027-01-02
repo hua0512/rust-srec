@@ -202,6 +202,30 @@ pub(crate) fn refuses_source(error: &DownloadError, expired: bool) -> bool {
     }
 }
 
+/// What segments are identified against while the URL of their playlist changes.
+#[derive(Debug, Clone)]
+pub enum IdentityBase {
+    /// The source has a refresher: the base URL the session started with (see
+    /// [`stable_identity`]).
+    ReplacedSource(Url),
+    /// The playlist moved to another URL: the base URL and query parameters it
+    /// had before, so that what it lists keeps the identity of its old URLs.
+    /// Nothing says that the query of a segment is only a signature, so it
+    /// still counts.
+    MovedPlaylist {
+        url: Url,
+        params: Vec<(String, String)>,
+    },
+}
+
+impl IdentityBase {
+    pub(crate) fn url(&self) -> &Url {
+        match self {
+            Self::ReplacedSource(url) | Self::MovedPlaylist { url, .. } => url,
+        }
+    }
+}
+
 /// The identity of a resource listed as `raw_uri`: resolved against the base
 /// URL the session started with, without query and fragment. A refreshed source
 /// may use another directory and other signatures for the same segments, and a

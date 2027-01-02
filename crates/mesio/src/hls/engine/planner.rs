@@ -35,7 +35,7 @@ use super::descriptor::{
 use super::identity::{
     ByteRangeKey, IdentityPolicy, SegmentIdentityPolicy, SegmentKey, SegmentKind,
 };
-use super::source_refresh::stable_identity;
+use super::source_refresh::{IdentityBase, stable_identity};
 use super::watcher::PlaylistSnapshot;
 
 /// Inclusive MSN range.
@@ -649,24 +649,32 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
 }
 
 /// The identity of the resource listed as `raw_uri` and fetched from `url`. A
-/// source whose URL gets replaced has an identity base, against which the
-/// listed URI keeps its identity whatever the current URL is.
+/// playlist whose URL changes has an identity base, against which the listed
+/// URI keeps its identity whatever the current URL is.
 fn identity_uri(
     policy: &SegmentIdentityPolicy,
-    identity_base: Option<&Url>,
+    identity_base: Option<&IdentityBase>,
     raw_uri: &str,
     url: &Url,
 ) -> Arc<str> {
-    match identity_base.and_then(|base| stable_identity(base, raw_uri)) {
-        Some(identity) => Arc::from(identity.as_str()),
-        None => policy.canonical_uri(url),
-    }
+    let identity = match identity_base {
+        Some(IdentityBase::ReplacedSource(base)) => {
+            stable_identity(base, raw_uri).map(|identity| Arc::from(identity.as_str()))
+        }
+        Some(IdentityBase::MovedPlaylist { url: base, params }) => base
+            .join(raw_uri)
+            .ok()
+            .and_then(|previous| Url::parse(&merge_params(params, previous.as_str())).ok())
+            .map(|previous| policy.canonical_uri(&previous)),
+        None => None,
+    };
+    identity.unwrap_or_else(|| policy.canonical_uri(url))
 }
 
 #[allow(clippy::too_many_arguments)]
 fn build_init_descriptor(
     final_map_uri: &str,
-    identity_base: Option<&Url>,
+    identity_base: Option<&IdentityBase>,
     map_info: &hls::Map,
     msn: u64,
     discontinuity: bool,
