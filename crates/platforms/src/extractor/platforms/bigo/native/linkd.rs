@@ -200,12 +200,16 @@ impl Linkd {
         match Self::connect(route, &visitor).await {
             Ok(linkd) => Ok(linkd),
             Err(
-                NativeError::AuthRejected { .. }
+                error @ (NativeError::AuthRejected { .. }
                 | NativeError::IpRestricted
-                | NativeError::LoginRestricted(_),
+                | NativeError::LoginRestricted(_)),
             ) => {
                 lbs::invalidate_visitor(route, visitor.uid()).await;
-                let fresh = lbs::visitor_ticket(route).await?;
+                // A visitor activated moments ago is not replaced yet; preserve
+                // the real refusal rather than turning it into a backoff timeout.
+                let Ok(fresh) = lbs::visitor_ticket(route).await else {
+                    return Err(error);
+                };
                 Self::connect(route, &fresh).await
             }
             Err(error) => Err(error),

@@ -184,6 +184,7 @@ impl Cache {
         let now = Instant::now();
         entry.addresses = activation.addresses;
         entry.expires = Some(now + CACHE_TTL);
+        entry.retry_at = Some(now + REFRESH_INTERVAL);
         let ticket = activation.visitor.ok_or_else(|| {
             NativeError::Protocol("LBS visitor activation returned no visitor credentials".into())
         })?;
@@ -220,12 +221,17 @@ impl Cache {
         let now = Instant::now();
         entry.addresses = activation.addresses;
         entry.expires = Some(now + CACHE_TTL);
+        entry.retry_at = Some(now + REFRESH_INTERVAL);
         let ticket = activation.visitor.ok_or_else(|| {
             NativeError::Protocol("LBS visitor activation returned no visitor credentials".into())
         })?;
-        if ticket.is_1080p_bucket() {
-            entry.video_visitor = Some((ticket.clone(), now + CACHE_TTL));
-        }
+        // A 0..=4 visitor only bridges the activation backoff until another draw is allowed.
+        let ttl = if ticket.is_1080p_bucket() {
+            CACHE_TTL
+        } else {
+            FAILURE_BACKOFF
+        };
+        entry.video_visitor = Some((ticket.clone(), now + ttl));
         Ok(ticket)
     }
 
@@ -621,7 +627,8 @@ mod tests {
             .unwrap_err();
         assert!(matches!(err, NativeError::Timeout(_)));
 
-        // A 0..=4 fallback video visitor is returned once but never cached for 30 minutes.
+        // A 0..=4 fallback video visitor bridges the 60 s backoff for concurrent
+        // lookups, then expires so the next lookup can draw a 1080p visitor.
         let low =
             Ticket::from_lbs_visitor(3_141_783_381, "dev".to_owned(), vec![2; 104], Vec::new());
         let got = cache
@@ -634,6 +641,11 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(got.uid(), 3_141_783_381);
+        let bridged = cache
+            .visitor_ticket_1080p_with(async { panic!("must reuse low visitor during backoff") })
+            .await
+            .unwrap();
+        assert_eq!(bridged.uid(), 3_141_783_381);
         tokio::time::advance(FAILURE_BACKOFF).await;
         let got = cache
             .visitor_ticket_1080p_with(async {

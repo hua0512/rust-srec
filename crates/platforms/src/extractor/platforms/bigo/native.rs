@@ -64,6 +64,22 @@ struct VideoGuestSlot {
 type VideoGuestRoutes = VecDeque<(Option<DanmuProxy>, Arc<tokio::sync::Mutex<VideoGuestSlot>>)>;
 static VIDEO_GUEST_ROUTES: Mutex<VideoGuestRoutes> = Mutex::new(VecDeque::new());
 
+/// Whether Linkd refused the ticket's identity, rather than failing because of
+/// the node or a single room.
+fn refuses_identity(error: &NativeError) -> bool {
+    matches!(
+        error,
+        NativeError::AuthRejected { .. }
+            | NativeError::IpRestricted
+            | NativeError::LoginRestricted(_)
+            | NativeError::Kicked(_)
+            | NativeError::Rejected {
+                request: "prepare-login",
+                ..
+            }
+    )
+}
+
 fn video_guest_slot(route: &Route) -> Arc<tokio::sync::Mutex<VideoGuestSlot>> {
     let mut routes = VIDEO_GUEST_ROUTES.lock();
     if let Some(index) = routes.iter().position(|(proxy, _)| *proxy == route.proxy)
@@ -217,7 +233,7 @@ impl Route {
                         %error,
                         "cached BIGO video ticket refused or interrupted; requesting another"
                     );
-                    if cached.kind == ticket::TicketKind::LbsVisitor {
+                    if cached.kind == ticket::TicketKind::LbsVisitor && refuses_identity(&error) {
                         invalidate_visitor(cached.uid()).await;
                     }
                 }
@@ -227,18 +243,15 @@ impl Route {
         let ticket = draw_ticket().await?;
         let (ticket, channel) = match connect_and_join(ticket.clone()).await {
             Ok(channel) => (ticket, channel),
-            Err(
-                NativeError::AuthRejected { .. }
-                | NativeError::IpRestricted
-                | NativeError::LoginRestricted(_)
-                | NativeError::Kicked(_)
-                | NativeError::Rejected {
-                    request: "prepare-login",
-                    ..
-                },
-            ) if ticket.kind == ticket::TicketKind::LbsVisitor => {
+            Err(error)
+                if ticket.kind == ticket::TicketKind::LbsVisitor && refuses_identity(&error) =>
+            {
                 invalidate_visitor(ticket.uid()).await;
-                let fresh = draw_ticket().await?;
+                // A visitor activated moments ago is not replaced yet; preserve
+                // the real refusal rather than turning it into a backoff timeout.
+                let Ok(fresh) = draw_ticket().await else {
+                    return Err(error);
+                };
                 let channel = connect_and_join(fresh.clone()).await?;
                 (fresh, channel)
             }
@@ -779,5 +792,59 @@ mod tests {
             .unwrap();
         assert_eq!(ch.source, high_uid);
         assert_eq!(*invalidated.lock(), vec![high_uid, replacement_uid]);
+
+        // A single-room rejection clears the video slot without invalidating the LBS visitor.
+        let ch = route
+            .join_channel_guest_1080p_in_slot(
+                &slot,
+                99,
+                |t| async move {
+                    if t.uid() == high_uid {
+                        Err(NativeError::Rejected {
+                            request: "room lookup",
+                            result: 500,
+                        })
+                    } else {
+                        Ok(dummy_channel(t.uid(), 99))
+                    }
+                },
+                || {
+                    let t = replacement.clone();
+                    async move { Ok(t) }
+                },
+                |uid| {
+                    let invalidated = invalidated.clone();
+                    async move { invalidated.lock().push(uid) }
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(ch.source, replacement_uid);
+        assert_eq!(*invalidated.lock(), vec![high_uid, replacement_uid]);
+
+        // When a newly drawn LBS visitor is refused and backoff blocks redraw, preserve the refusal.
+        let empty_slot = tokio::sync::Mutex::new(VideoGuestSlot::default());
+        let draws = AtomicUsize::new(0);
+        let err = route
+            .join_channel_guest_1080p_in_slot(
+                &empty_slot,
+                99,
+                |_| async { Err(NativeError::IpRestricted) },
+                || {
+                    let attempt = draws.fetch_add(1, Ordering::Relaxed);
+                    let t = high_ticket.clone();
+                    async move {
+                        if attempt == 0 {
+                            Ok(t)
+                        } else {
+                            Err(NativeError::Timeout("a BIGO LBS server"))
+                        }
+                    }
+                },
+                |_| async {},
+            )
+            .await
+            .unwrap_err();
+        assert!(matches!(err, NativeError::IpRestricted));
     }
 }

@@ -166,10 +166,10 @@ pub(crate) async fn probe_guest(room_id: u64, route: &Route) -> Result<RoomProbe
 /// Each media connection must deliver a keyframe within 12 s, and then
 /// video at least every 20 s; audio is written whenever it comes. When the
 /// media drops, stalls or is refused, the stream reconnects up to 3 times,
-/// at once and then 2 s apart, each time doing a fresh room lookup (reusing a
-/// cached 1080p guest ticket when available), and continues as the same FLV
-/// stream, its video at the next keyframe; 30 s of media restore the reconnects. Packets that cannot be
-/// read are skipped.
+/// at once and then 2 s apart, each time doing a room lookup (which may reuse
+/// a cached 1080p guest ticket), and continues as the same FLV stream, its
+/// video at the next keyframe; 30 s of media restore the reconnects. Packets
+/// that cannot be read are skipped.
 ///
 /// When only the audio drops or stalls while video is being written, the
 /// audio alone reconnects, at once and then every 10 s for as long as the
